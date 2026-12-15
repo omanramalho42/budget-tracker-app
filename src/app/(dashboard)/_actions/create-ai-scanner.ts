@@ -1,7 +1,7 @@
 "use server"
 
 import OpenAI from "openai"
-import { cloudinary } from "@/lib/cloudinary"
+import { cloudinary } from "@/lib/cloudinary.config"
 
 const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY!,

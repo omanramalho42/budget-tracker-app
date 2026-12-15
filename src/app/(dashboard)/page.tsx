@@ -72,7 +72,7 @@ export default async function page() {
         </div>
       </div>
       <div className="mx-8">
-        <Overview userSettings={userSettings} />
+        <Overview key={userSettings.userId} userSettings={userSettings} />
         <History userSettings={userSettings} />
       </div>
     </div>

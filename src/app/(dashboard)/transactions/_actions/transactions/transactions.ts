@@ -1,5 +1,6 @@
 'use server'
 
+import { uncategorized } from '@/lib/uncategorized'
 import { revalidateTag } from 'next/cache'
 import { redirect } from 'next/navigation'
 
@@ -37,51 +38,41 @@ export async function uploadToCloudinary(file: File) {
       url: string
       resourceType: string
     }>((resolve, reject) => {
-      cloudinary.uploader.upload_stream(
-        {
-          folder: "tasks",
-          resource_type: "auto", // 👈 detecta imagem / vídeo / pdf
-        },
-        (error, result) => {
-          if (error || !result) {
-            return reject(error)
-          }
-  
-          resolve({
-            url: result.secure_url,
-            resourceType: result.resource_type,
-          })
-        }
-      ).end(buffer)
+      cloudinary.uploader
+        .upload_stream(
+          {
+            folder: 'tasks',
+            resource_type: 'auto', // 👈 detecta imagem / vídeo / pdf
+          },
+          (error, result) => {
+            if (error || !result) {
+              return reject(error)
+            }
+
+            resolve({
+              url: result.secure_url,
+              resourceType: result.resource_type,
+            })
+          },
+        )
+        .end(buffer)
     })
   } catch (error) {
-    if(error instanceof Error) {
+    if (error instanceof Error) {
       throw new Error(error.message)
     }
   }
 }
 
 export async function CreateTransaction(form: CreateTransactionSchemaType) {
-  const log = (step: string, data?: any) => {
-    console.log(`\n🧠 [${step}]`)
-    if (data !== undefined) {
-      console.log(JSON.stringify(data, null, 2))
-    }
-  }
-
-  log('START')
-
   // =============================
   // ✅ VALIDATION
   // =============================
   const parsedBody = CreateTransactionSchema.safeParse(form)
 
   if (!parsedBody.success) {
-    log('❌ VALIDATION ERROR', parsedBody.error.format())
     throw new Error(parsedBody.error.message)
   }
-
-  log('✅ VALIDATION OK', parsedBody.data)
 
   // =============================
   // 👤 USER
@@ -89,11 +80,8 @@ export async function CreateTransaction(form: CreateTransactionSchemaType) {
   const user = await currentUser()
 
   if (!user) {
-    log('❌ NO USER')
     redirect('/sign-in')
   }
-
-  log('👤 USER AUTHENTICATED', { clerkId: user.id })
 
   // =============================
   // 🗄️ USER DB
@@ -103,11 +91,8 @@ export async function CreateTransaction(form: CreateTransactionSchemaType) {
   })
 
   if (!userDb) {
-    log('❌ USER NOT FOUND IN DB')
     throw new Error('User not found')
   }
-
-  log('✅ USER DB FOUND', { userId: userDb.id })
 
   // =============================
   // 📦 DATA EXTRACTION
@@ -115,6 +100,8 @@ export async function CreateTransaction(form: CreateTransactionSchemaType) {
   const {
     amount,
     category,
+    merchant,
+    cnpj,
     date,
     type,
     description,
@@ -127,24 +114,22 @@ export async function CreateTransaction(form: CreateTransactionSchemaType) {
     items,
   } = parsedBody.data
 
-  log('📦 RAW DATA', parsedBody.data)
   // =============================
   // 📂 CATEGORY
   // =============================
-  const categoryRow = await prisma.category.findFirst({
-    where: {
-      userId: userDb.id,
-      name: category,
-      type,
-    },
-  })
+  const categoryRow = !category
+    ? await uncategorized(userDb.id, type)
+    : await prisma.category.findFirst({
+        where: {
+          userId: userDb.id,
+          name: category,
+          type,
+        },
+      })
 
   if (!categoryRow) {
-    log('❌ CATEGORY NOT FOUND', { category })
     throw new Error('Category not found')
   }
-
-  log('✅ CATEGORY FOUND', categoryRow)
 
   // =============================
   // 🏦 ACCOUNT (opcional)
@@ -157,7 +142,6 @@ export async function CreateTransaction(form: CreateTransactionSchemaType) {
     })
 
     if (!accountRow) {
-      log('❌ ACCOUNT NOT FOUND', { accountId })
       throw new Error('Account not found')
     }
 
@@ -175,12 +159,6 @@ export async function CreateTransaction(form: CreateTransactionSchemaType) {
   const finalInstallments =
     recurrenceInterval === 'DAILY' ? 1 : installments || 1
 
-  log('🔢 INSTALLMENTS CALCULATED', {
-    original: installments,
-    final: finalInstallments,
-    recurrenceInterval,
-  })
-
   // =============================
   // 📆 TRANSACTION GENERATION
   // =============================
@@ -192,68 +170,59 @@ export async function CreateTransaction(form: CreateTransactionSchemaType) {
     const nextDate =
       i === 0
         ? currentDate
-        : calculateNextOcurrence(
-            currentDate,
-            recurrenceInterval || 'MONTHLY'
-          )
-
-    log(`📆 CALCULATING DATE [${i}]`, {
-      previousDate: currentDate,
-      nextDate,
-    })
+        : calculateNextOcurrence(currentDate, recurrenceInterval || 'MONTHLY')
 
     currentDate = nextDate
 
-  const tx = {
-    userId: userDb.id,
-    amount: amount / finalInstallments,
-    date: nextDate,
-    description: description || '',
-    type,
-    receiptUrl,
-    categoryIcon: categoryRow.icon,
-    categoryId: categoryRow.id,
+    const tx = {
+      userId: userDb.id,
+      amount: amount / finalInstallments,
+      date: nextDate,
+      description: description || merchant || '',
+      ...(i === 0 &&
+        (cnpj || merchant) && {
+          sourceApp: 'receipt',
+          sourceRefId: cnpj || null,
+          sourceRefLabel: merchant || null,
+        }),
+      type,
+      receiptUrl,
+      categoryIcon: categoryRow.icon,
+      categoryId: categoryRow.id,
 
-    isRecurring: isRecurring || false,
-    recurrenceInterval: recurrenceInterval || null,
-    nextRecurringDate:
-      isRecurring && recurrenceInterval
-        ? calculateNextOcurrence(nextDate, recurrenceInterval)
-        : null,
+      isRecurring: isRecurring || false,
+      recurrenceInterval: recurrenceInterval || null,
+      nextRecurringDate:
+        isRecurring && recurrenceInterval
+          ? calculateNextOcurrence(nextDate, recurrenceInterval)
+          : null,
 
-    paymentMethod: mapPaymentMethod(paymentMethod), // ✅ FIX
-    accountId: finalAccountId,
+      paymentMethod: mapPaymentMethod(paymentMethod), // ✅ FIX
+      accountId: finalAccountId,
 
-    // itens da nota ficam ligados à primeira parcela (compra original)
-    ...(i === 0 &&
-      validItems.length > 0 && {
-        items: {
-          create: validItems.map((item) => ({
-            name: item.name.trim(),
-            quantity: item.quantity,
-            unitPrice: item.unitPrice,
-            totalPrice: item.totalPrice,
-          })),
-        },
-      }),
-  }
-
-    log(`🧾 TRANSACTION BUILT [${i}]`, tx)
+      // itens da nota ficam ligados à primeira parcela (compra original)
+      ...(i === 0 &&
+        validItems.length > 0 && {
+          items: {
+            create: validItems.map((item) => ({
+              name: item.name.trim(),
+              quantity: item.quantity,
+              unitPrice: item.unitPrice,
+              totalPrice: item.totalPrice,
+            })),
+          },
+        }),
+    }
 
     transactionsToCreate.push(tx)
   }
-
-  log('📦 FINAL TRANSACTIONS ARRAY', transactionsToCreate)
 
   // =============================
   // 💾 DATABASE TRANSACTION
   // =============================
   try {
-    log('🚀 SENDING TO DATABASE')
-
     const result = await prisma.$transaction([
-      ...transactionsToCreate.map((tx, index) => {
-        log(`💾 INSERTING TRANSACTION [${index}]`, tx)
+      ...transactionsToCreate.map((tx) => {
         return prisma.transaction.create({ data: tx })
       }),
 
@@ -310,11 +279,8 @@ export async function CreateTransaction(form: CreateTransactionSchemaType) {
       }),
     ])
 
-    log('🎉 SUCCESS - TRANSACTIONS CREATED', result)
-
     return result
   } catch (error) {
-    log('💥 DATABASE ERROR', error)
     throw error
   }
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useMemo, useState } from 'react'
+import React, { useState } from 'react'
 
 import { useFieldArray, UseFormReturn } from 'react-hook-form'
 
@@ -38,18 +38,13 @@ export default function TransactionItemsField({
     name: 'items',
   })
 
-  const watchedItems = form.watch('items')
-  const items = useMemo(() => watchedItems || [], [watchedItems])
+  const items = form.watch('items') || []
   const amount = form.watch('amount') || 0
-
-  const itemsTotal = useMemo(
-    () =>
-      Math.round(
-        items.reduce((acc, item) => acc + (Number(item?.totalPrice) || 0), 0) *
-          100,
-      ) / 100,
-    [items],
-  )
+  const itemsTotal =
+    items.reduce(
+      (sum, item) => sum + Math.round((Number(item?.totalPrice) || 0) * 100),
+      0,
+    ) / 100
 
   const itemErrors = form.formState.errors.items
 

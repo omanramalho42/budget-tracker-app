@@ -1,18 +1,23 @@
+import { addYears, startOfDay } from 'date-fns'
 import { z } from 'zod'
 
-import { differenceInDays } from 'date-fns'
-import { MAX_DATE_RANGE_DAYS } from '@/lib/constants'
+export function validDateRange({ from, to }: { from: Date; to: Date }) {
+  const start = startOfDay(from)
+  const end = startOfDay(to)
+  return start <= end && end <= addYears(start, 1)
+}
+
+// As consultas enviam os dias do calendário convertidos por DateToUTCDate.
+function queryDay(date: Date) {
+  return new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate())
+}
 
 export const OverviewQuerySchema = z
   .object({
     from: z.coerce.date(),
     to: z.coerce.date(),
   })
-  .refine((args) => {
-    const { from, to } = args
-    const days = differenceInDays(to, from)
-
-    const isValidRange = days >= 0 && days <= MAX_DATE_RANGE_DAYS
-
-    return isValidRange
-  })
+  .refine(
+    ({ from, to }) => validDateRange({ from: queryDay(from), to: queryDay(to) }),
+    'Selecione um período de até 1 ano.',
+  )

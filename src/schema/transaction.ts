@@ -15,14 +15,25 @@ export const CreateTransactionSchema = z.object({
   description: z.string().optional(),
   date: z.coerce.date(),
 
-  category: z.string(),
+  category: z.string().trim().optional(),
+  merchant: z.string().trim().max(180).optional(),
+  cnpj: z
+    .string()
+    .transform((value) => value.replace(/[.\s/-]/g, '').toUpperCase())
+    .refine(
+      (value) => !value || /^[A-Z0-9]{12}\d{2}$/.test(value),
+      'Confira o CNPJ do estabelecimento',
+    )
+    .optional(),
   type: z.union([z.literal('income'), z.literal('expanse')]),
 
   isRecurring: z.boolean().default(false).optional(),
-  recurrenceInterval: z.enum(["DAILY","WEEKLY","MONTHLY","YEARLY"]).optional(),
+  recurrenceInterval: z
+    .enum(['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'])
+    .optional(),
   installments: z.coerce.number().min(1).max(36).default(1).optional(),
   paymentMethod: z.enum(['credit', 'debit', 'pix']).optional(),
-  
+
   // receiptFiles: z
   //   .instanceof(FileList)
   //   .optional()
