@@ -42,5 +42,5 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
-# pdf.js worker (copiado de node_modules no postinstall)
-/public/pdf.worker.min.mjs
+# pdf.js (copiado de node_modules no postinstall)
+/public/pdfjs/
