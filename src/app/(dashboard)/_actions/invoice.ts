@@ -176,6 +176,7 @@ export type ExtractedInvoiceEntry = {
   installmentTotal: number | null
   suggestedCategory: string | null
   fingerprint: string
+  occurrence: number
   // já importada numa extração anterior (mesma impressão digital)
   alreadyImported: boolean
   // existe uma despesa parecida (mesmo valor, data próxima): criada à mão ou
@@ -341,6 +342,7 @@ async function extractCardInvoiceImpl(
 
       return {
         ...entry,
+        occurrence,
         fingerprint: buildFingerprint({ ...entry, accountId, occurrence }),
       }
     })
@@ -448,6 +450,21 @@ async function importCardInvoiceImpl(form: ImportInvoiceSchemaType) {
     if (!account) throw new InvoiceError('Conta não encontrada')
   }
 
+  // a impressão digital é recalculada aqui, amarrada à conta informada, em vez
+  // de confiar no valor vindo do navegador
+  const withFingerprint = entries.map((entry) => ({
+    ...entry,
+    fingerprint: buildFingerprint({
+      accountId: accountId || null,
+      date: entry.date,
+      description: entry.description,
+      amount: entry.amount,
+      installmentCurrent: entry.installmentCurrent,
+      installmentTotal: entry.installmentTotal,
+      occurrence: entry.occurrence,
+    }),
+  }))
+
   const categories = await prisma.category.findMany({
     where: { userId: userDb.id, type: 'expanse' },
   })
@@ -456,14 +473,14 @@ async function importCardInvoiceImpl(form: ImportInvoiceSchemaType) {
   const already = await prisma.transaction.findMany({
     where: {
       userId: userDb.id,
-      fingerprint: { in: entries.map((e) => e.fingerprint) },
+      fingerprint: { in: withFingerprint.map((e) => e.fingerprint) },
     },
     select: { fingerprint: true },
   })
   const alreadySet = new Set(already.map((t) => t.fingerprint))
 
   const seen = new Set<string>()
-  const toCreate = entries.filter((entry) => {
+  const toCreate = withFingerprint.filter((entry) => {
     if (alreadySet.has(entry.fingerprint) || seen.has(entry.fingerprint)) {
       return false
     }

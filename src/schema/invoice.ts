@@ -9,7 +9,9 @@ export const InvoiceEntrySchema = z.object({
   installmentCurrent: z.coerce.number().int().min(1).nullable().optional(),
   installmentTotal: z.coerce.number().int().min(1).nullable().optional(),
   category: z.string().min(1, 'Selecione uma categoria'),
-  fingerprint: z.string(),
+  // posição do lançamento entre lançamentos idênticos da mesma fatura; o
+  // servidor recalcula a impressão digital a partir dele e dos demais campos
+  occurrence: z.coerce.number().int().min(1).default(1),
 })
 
 export type InvoiceEntry = z.infer<typeof InvoiceEntrySchema>

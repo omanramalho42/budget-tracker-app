@@ -235,7 +235,7 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
         installmentCurrent: entry.installmentCurrent,
         installmentTotal: entry.installmentTotal,
         category: (row.category || defaultCategory)!,
-        fingerprint: entry.fingerprint,
+        occurrence: entry.occurrence,
       })),
     })
   }
