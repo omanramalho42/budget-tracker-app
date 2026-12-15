@@ -2,7 +2,7 @@
 
 import * as React from 'react'
 
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { useMediaQuery } from '@/hooks/use-media-query'
 import { Button } from '@/components/ui/button'
@@ -55,6 +55,8 @@ export function CurrencyComboBox() {
     if (userCurrency) setSelectedOption(userCurrency)
   }, [userSettings.data])
 
+  const queryClient = useQueryClient()
+
   const mutation = useMutation({
     mutationFn: async (values: string) => {
       return await updateUserCurrency(values)
@@ -67,6 +69,9 @@ export function CurrencyComboBox() {
       setSelectedOption(
         Currencies.find((c) => c.value === data.currency) || null,
       )
+
+      // novas contas bancárias passam a usar a moeda escolhida
+      queryClient.setQueryData(['userSettings'], data)
     },
     onError: (e) => {
       toast.error('Algo de errado aconteceu...', {

@@ -38,6 +38,11 @@ function AccountsOverview({
     [userSettings.currency],
   )
 
+  const formatAccount = (currency: string, value: number) =>
+    currency === userSettings.currency
+      ? formatter.format(value)
+      : GetFormatterForCurrency(currency).format(value)
+
   // a conta salva pode ter sido removida: volta para "todas"
   useEffect(() => {
     if (!accountsQuery.isSuccess || !selectedAccountId) return
@@ -46,7 +51,13 @@ function AccountsOverview({
     }
   }, [accountsQuery.isSuccess, accountsQuery.data, selectedAccountId, onSelect]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const total = accounts.reduce((acc, account) => acc + account.balance, 0)
+  // o total soma só as contas na moeda principal do usuário: converter
+  // câmbio entre moedas fica para depois
+  const sameCurrency = accounts.filter(
+    (account) => account.currency === userSettings.currency,
+  )
+  const otherCurrencies = accounts.length - sameCurrency.length
+  const total = sameCurrency.reduce((acc, account) => acc + account.balance, 0)
 
   return (
     <SkeletonWrapper
@@ -59,7 +70,11 @@ function AccountsOverview({
           color="#64748b"
           icon={<Wallet className="h-4 w-4" />}
           title="Todas as contas"
-          subtitle={`${accounts.length} conta(s)`}
+          subtitle={
+            otherCurrencies > 0
+              ? `${sameCurrency.length} conta(s) em ${userSettings.currency} · ${otherCurrencies} em outra moeda`
+              : `${accounts.length} conta(s)`
+          }
           value={formatter.format(total)}
         />
 
@@ -76,11 +91,11 @@ function AccountsOverview({
                 ? `${account.institution} · ${BankAccountTypeLabel[account.type]}`
                 : BankAccountTypeLabel[account.type]
             }
-            value={formatter.format(account.balance)}
+            value={formatAccount(account.currency, account.balance)}
             negative={account.balance < 0}
             footer={
               account.availableCredit !== null && account.creditLimit !== null
-                ? `Disponível ${formatter.format(account.availableCredit)} de ${formatter.format(account.creditLimit)}`
+                ? `Disponível ${formatAccount(account.currency, account.availableCredit)} de ${formatAccount(account.currency, account.creditLimit)}`
                 : undefined
             }
           />

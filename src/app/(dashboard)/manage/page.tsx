@@ -2,7 +2,7 @@
 
 import React from 'react'
 
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { CurrencyComboBox } from '@/components/currency-combo-box'
 
@@ -22,7 +22,14 @@ import CreateCategoryDialog from '../_components/create-category-dialog'
 
 import { TransactionType } from '@/lib/types'
 
-import { Landmark, PlusSquare, Star, TrashIcon, TrendingDown, TrendingUp } from 'lucide-react'
+import {
+  Landmark,
+  PlusSquare,
+  Star,
+  TrashIcon,
+  TrendingDown,
+  TrendingUp,
+} from 'lucide-react'
 import { Separator } from '@/components/ui/separator'
 import { cn } from '@/lib/utils'
 import { translate } from '../_components/create-transaction-dialog'
@@ -34,7 +41,6 @@ import { useAccounts } from '../_components/account-picker'
 import { SetDefaultBankAccount } from '../_actions/accounts'
 import { BankAccountTypeLabel } from '@/schema/account'
 import { GetFormatterForCurrency } from '@/lib/helpers'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 
@@ -55,9 +61,7 @@ function page() {
       <div className="mx-4 flex flex-col gap-4 p-4 sm:mx-8">
         <Card>
           <CardHeader>
-            <CardTitle>
-              Moeda
-            </CardTitle>
+            <CardTitle>Moeda</CardTitle>
             <CardDescription>
               Escolhe a sua moeda padrão para transações
             </CardDescription>
@@ -158,9 +162,8 @@ function AccountList() {
     queryKey: ['userSettings'],
     queryFn: () => fetch('/api/user-settings').then((res) => res.json()),
   })
-  const formatter = GetFormatterForCurrency(
-    settingsQuery.data?.currency || 'BRL',
-  )
+  // cada conta é mostrada na própria moeda
+  const userCurrency = settingsQuery.data?.currency || 'BRL'
 
   const setDefault = useMutation({
     mutationFn: (values: { id: string }) => SetDefaultBankAccount(values),
@@ -200,79 +203,91 @@ function AccountList() {
         )}
         {accounts.length > 0 && (
           <div className="grid grid-cols-1 gap-3 p-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-            {accounts.map((account) => (
-              <div
-                key={account.id}
-                className="flex border-separate flex-col justify-between rounded-md border border-l-4 shadow-md shadow-black/[0.1] dark:shadow-white/[0.1]"
-                style={{ borderLeftColor: account.color }}
-              >
-                <div className="flex flex-col gap-1 p-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate font-medium">{account.name}</span>
-                    {account.isDefault && <Badge variant="secondary">Padrão</Badge>}
-                  </div>
-                  <span className="text-xs text-muted-foreground">
-                    {[account.institution, BankAccountTypeLabel[account.type]]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </span>
-                  <span
-                    className={cn(
-                      'text-xl font-semibold',
-                      account.balance < 0 && 'text-rose-500',
-                    )}
-                  >
-                    {formatter.format(account.balance)}
-                  </span>
-                  {account.creditLimit !== null &&
-                    account.availableCredit !== null && (
-                      <div className="space-y-1 pt-1">
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                          <div
-                            className="h-full rounded-full bg-emerald-500"
-                            style={{
-                              width: `${account.creditLimit > 0 ? Math.min(100, (account.availableCredit / account.creditLimit) * 100) : 0}%`,
-                            }}
-                          />
-                        </div>
-                        <span className="text-xs text-muted-foreground">
-                          Crédito disponível{' '}
-                          {formatter.format(account.availableCredit)} de{' '}
-                          {formatter.format(account.creditLimit)}
-                        </span>
-                      </div>
-                    )}
-                </div>
-                <div className="flex">
-                  {!account.isDefault && (
-                    <Button
-                      variant={'secondary'}
-                      className="flex flex-1 items-center gap-2 rounded-none rounded-bl-md text-muted-foreground"
-                      disabled={setDefault.isPending}
-                      onClick={() => setDefault.mutate({ id: account.id })}
-                    >
-                      <Star className="h-4 w-4" />
-                      Tornar padrão
-                    </Button>
-                  )}
-                  <DeleteAccountDialog
-                    account={account}
-                    trigger={
-                      <Button
-                        className={cn(
-                          'flex flex-1 items-center gap-2 rounded-none rounded-br-md text-muted-foreground hover:bg-rose-500/20',
-                          account.isDefault && 'rounded-bl-md',
+            {accounts.map((account) => {
+              const formatter = GetFormatterForCurrency(account.currency)
+              return (
+                <div
+                  key={account.id}
+                  className="flex border-separate flex-col justify-between rounded-md border border-l-4 shadow-md shadow-black/[0.1] dark:shadow-white/[0.1]"
+                  style={{ borderLeftColor: account.color }}
+                >
+                  <div className="flex flex-col gap-1 p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="truncate font-medium">
+                        {account.name}
+                      </span>
+                      <div className="flex items-center gap-1">
+                        {account.currency !== userCurrency && (
+                          <Badge variant="outline">{account.currency}</Badge>
                         )}
+                        {account.isDefault && (
+                          <Badge variant="secondary">Padrão</Badge>
+                        )}
+                      </div>
+                    </div>
+                    <span className="text-xs text-muted-foreground">
+                      {[account.institution, BankAccountTypeLabel[account.type]]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                    <span
+                      className={cn(
+                        'text-xl font-semibold',
+                        account.balance < 0 && 'text-rose-500',
+                      )}
+                    >
+                      {formatter.format(account.balance)}
+                    </span>
+                    {account.creditLimit !== null &&
+                      account.availableCredit !== null && (
+                        <div className="space-y-1 pt-1">
+                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                            <div
+                              className="h-full rounded-full bg-emerald-500"
+                              style={{
+                                width: `${account.creditLimit > 0 ? Math.min(100, (account.availableCredit / account.creditLimit) * 100) : 0}%`,
+                              }}
+                            />
+                          </div>
+                          <span className="text-xs text-muted-foreground">
+                            Crédito disponível{' '}
+                            {formatter.format(account.availableCredit)} de{' '}
+                            {formatter.format(account.creditLimit)}
+                          </span>
+                        </div>
+                      )}
+                  </div>
+                  <div className="flex">
+                    {!account.isDefault && (
+                      <Button
                         variant={'secondary'}
+                        className="flex flex-1 items-center gap-2 rounded-none rounded-bl-md text-muted-foreground"
+                        disabled={setDefault.isPending}
+                        onClick={() => setDefault.mutate({ id: account.id })}
                       >
-                        <TrashIcon className="h-4 w-4" />
-                        Remover
+                        <Star className="h-4 w-4" />
+                        Tornar padrão
                       </Button>
-                    }
-                  />
+                    )}
+                    <DeleteAccountDialog
+                      account={account}
+                      trigger={
+                        <Button
+                          className={cn(
+                            'flex flex-1 items-center gap-2 rounded-none rounded-br-md text-muted-foreground hover:bg-rose-500/20',
+                            account.isDefault && 'rounded-bl-md',
+                          )}
+                          variant={'secondary'}
+                        >
+                          <TrashIcon className="h-4 w-4" />
+                          Remover
+                        </Button>
+                      }
+                    />
+                  </div>
                 </div>
-              </div>
-            ))}
+              )
+            })}
           </div>
         )}
       </Card>

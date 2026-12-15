@@ -1,10 +1,10 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
 import {
@@ -47,6 +47,8 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Switch } from '@/components/ui/switch'
 import MoneyInput from '@/components/money-input'
+import { Currencies } from '@/lib/currencies'
+import { UserSettings } from '@prisma/client'
 
 import { Loader2, PlusSquare } from 'lucide-react'
 
@@ -61,6 +63,17 @@ function CreateAccountDialog({
 }: CreateAccountDialogProps) {
   const [open, setOpen] = useState<boolean>(false)
 
+  // a moeda da conta começa com a moeda escolhida no /wizard
+  const userSettings = useQuery<UserSettings>({
+    queryKey: ['userSettings'],
+    queryFn: () => fetch('/api/user-settings').then((res) => res.json()),
+  })
+  const userCurrency = Currencies.some(
+    (c) => c.value === userSettings.data?.currency,
+  )
+    ? (userSettings.data!.currency as CreateBankAccountSchemaType['currency'])
+    : 'BRL'
+
   const form = useForm<CreateBankAccountSchemaType>({
     resolver: zodResolver(CreateBankAccountSchema),
     defaultValues: {
@@ -70,8 +83,20 @@ function CreateAccountDialog({
       initialBalance: 0,
       creditLimit: null,
       isDefault: false,
+      currency: userCurrency,
     },
   })
+
+  // ao abrir, a moeda acompanha a moeda atual do usuário (se não foi mudada)
+  useEffect(() => {
+    if (open && !form.formState.dirtyFields.currency) {
+      form.setValue('currency', userCurrency)
+    }
+  }, [open, userCurrency, form])
+
+  const currency = form.watch('currency') || userCurrency
+  const currencySymbol =
+    Currencies.find((c) => c.value === currency)?.label.split(' ')[0] || 'R$'
 
   const queryClient = useQueryClient()
 
@@ -81,7 +106,7 @@ function CreateAccountDialog({
     mutationFn: (values: CreateBankAccountSchemaType) =>
       CreateBankAccount(values),
     onSuccess: async (account) => {
-      form.reset()
+      form.reset({ ...form.formState.defaultValues, currency: userCurrency })
       toast.success(`Conta ${account.name} criada com sucesso 🎉`, {
         id: 'create-account',
       })
@@ -201,23 +226,52 @@ function CreateAccountDialog({
               )}
             />
 
-            <MoneyInput
-              form={form}
-              allowNegative
-              name="initialBalance"
-              label="Saldo inicial"
-              placeholder="R$ 0,00"
+            <FormField
+              control={form.control}
+              name="currency"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Moeda</FormLabel>
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <FormControl>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {Currencies.map((c) => (
+                        <SelectItem key={c.value} value={c.value}>
+                          {c.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormDescription>
+                    Saldo e limite desta conta são mostrados nessa moeda
+                  </FormDescription>
+                </FormItem>
+              )}
             />
 
             <MoneyInput
               form={form}
+              allowNegative
+              currency={currency}
+              name="initialBalance"
+              label="Saldo inicial"
+              placeholder={`${currencySymbol} 0,00`}
+            />
+
+            <MoneyInput
+              form={form}
+              currency={currency}
               name="creditLimit"
               label={
                 form.watch('type') === 'CREDIT_CARD'
                   ? 'Limite de crédito'
                   : 'Limite de crédito / cheque especial (opcional)'
               }
-              placeholder="R$ 0,00"
+              placeholder={`${currencySymbol} 0,00`}
             />
             <p className="-mt-2 text-xs text-muted-foreground">
               Usado para mostrar quanto crédito ainda está disponível. Deixe

@@ -1,5 +1,12 @@
 import { z } from 'zod'
 
+import { Currencies } from '@/lib/currencies'
+
+const CURRENCY_CODES = Currencies.map((c) => c.value) as [
+  (typeof Currencies)[number]['value'],
+  ...(typeof Currencies)[number]['value'][],
+]
+
 export const BANK_ACCOUNT_TYPES = [
   'CHECKING',
   'SAVINGS',
@@ -43,6 +50,8 @@ export const CreateBankAccountSchema = z.object({
   creditLimit: z.coerce.number().min(0).nullable().optional(),
   color: z.string().max(20).optional(),
   isDefault: z.boolean().default(false).optional(),
+  // moeda da conta; sem valor, usa a moeda escolhida no /wizard
+  currency: z.enum(CURRENCY_CODES).optional(),
 })
 
 export type CreateBankAccountSchemaType = z.infer<

@@ -187,6 +187,8 @@ model BankAccount {
   initialBalance Float           @default(0)
   // limite de crédito (cartão) ou cheque especial (conta); null = sem limite
   creditLimit    Float?
+  // moeda da conta (código ISO, ex.: BRL); vem da moeda escolhida no /wizard
+  currency       String          @default("BRL")
   color          String          @default("#8b5cf6")
   isDefault      Boolean         @default(false)
   // Campos reservados para a futura integração com Open Finance

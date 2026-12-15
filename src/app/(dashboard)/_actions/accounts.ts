@@ -44,6 +44,7 @@ export async function CreateBankAccount(form: CreateBankAccountSchemaType) {
     creditLimit,
     color,
     isDefault,
+    currency,
   } = parsedBody.data
 
   const existing = await prisma.bankAccount.findUnique({
@@ -51,9 +52,13 @@ export async function CreateBankAccount(form: CreateBankAccountSchemaType) {
   })
   if (existing) throw new Error('Já existe uma conta com esse nome')
 
-  const accountsCount = await prisma.bankAccount.count({
-    where: { userId: userDb.id },
-  })
+  const [accountsCount, settings] = await Promise.all([
+    prisma.bankAccount.count({ where: { userId: userDb.id } }),
+    prisma.userSettings.findUnique({
+      where: { userId: userDb.id },
+      select: { currency: true },
+    }),
+  ])
 
   // A primeira conta criada vira a padrão automaticamente
   const shouldBeDefault = isDefault || accountsCount === 0
@@ -78,6 +83,8 @@ export async function CreateBankAccount(form: CreateBankAccountSchemaType) {
         type,
         initialBalance,
         creditLimit: creditLimit || null,
+        // sem moeda informada, a conta usa a moeda escolhida no /wizard
+        currency: currency || settings?.currency || 'BRL',
         color: color || institutionColor || '#8b5cf6',
         isDefault: shouldBeDefault,
       },
