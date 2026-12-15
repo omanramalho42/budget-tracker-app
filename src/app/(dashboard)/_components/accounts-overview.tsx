@@ -78,6 +78,11 @@ function AccountsOverview({
             }
             value={formatter.format(account.balance)}
             negative={account.balance < 0}
+            footer={
+              account.availableCredit !== null && account.creditLimit !== null
+                ? `Disponível ${formatter.format(account.availableCredit)} de ${formatter.format(account.creditLimit)}`
+                : undefined
+            }
           />
         ))}
 
@@ -108,6 +113,7 @@ function AccountCard({
   subtitle,
   value,
   negative,
+  footer,
 }: {
   active: boolean
   onClick: () => void
@@ -117,6 +123,7 @@ function AccountCard({
   subtitle: string
   value: string
   negative?: boolean
+  footer?: string
 }) {
   return (
     <Card
@@ -148,6 +155,9 @@ function AccountCard({
       >
         {value}
       </span>
+      {footer && (
+        <span className="text-xs text-muted-foreground">{footer}</span>
+      )}
     </Card>
   )
 }

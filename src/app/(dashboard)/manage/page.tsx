@@ -224,6 +224,24 @@ function AccountList() {
                   >
                     {formatter.format(account.balance)}
                   </span>
+                  {account.creditLimit !== null &&
+                    account.availableCredit !== null && (
+                      <div className="space-y-1 pt-1">
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                          <div
+                            className="h-full rounded-full bg-emerald-500"
+                            style={{
+                              width: `${account.creditLimit > 0 ? Math.min(100, (account.availableCredit / account.creditLimit) * 100) : 0}%`,
+                            }}
+                          />
+                        </div>
+                        <span className="text-xs text-muted-foreground">
+                          Crédito disponível{' '}
+                          {formatter.format(account.availableCredit)} de{' '}
+                          {formatter.format(account.creditLimit)}
+                        </span>
+                      </div>
+                    )}
                 </div>
                 <div className="flex">
                   {!account.isDefault && (

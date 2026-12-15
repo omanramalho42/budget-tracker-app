@@ -68,6 +68,7 @@ function CreateAccountDialog({
       institution: undefined,
       type: 'CHECKING',
       initialBalance: 0,
+      creditLimit: null,
       isDefault: false,
     },
   })
@@ -204,6 +205,21 @@ function CreateAccountDialog({
               label="Saldo inicial"
               placeholder="R$ 0,00"
             />
+
+            <MoneyInput
+              form={form}
+              name="creditLimit"
+              label={
+                form.watch('type') === 'CREDIT_CARD'
+                  ? 'Limite de crédito'
+                  : 'Limite de crédito / cheque especial (opcional)'
+              }
+              placeholder="R$ 0,00"
+            />
+            <p className="-mt-2 text-xs text-muted-foreground">
+              Usado para mostrar quanto crédito ainda está disponível. Deixe
+              zerado se a conta não tiver limite.
+            </p>
 
             <FormField
               control={form.control}

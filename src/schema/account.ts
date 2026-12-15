@@ -40,6 +40,7 @@ export const CreateBankAccountSchema = z.object({
   institution: z.string().max(40).optional(),
   type: z.enum(BANK_ACCOUNT_TYPES).default('CHECKING'),
   initialBalance: z.coerce.number().default(0),
+  creditLimit: z.coerce.number().min(0).nullable().optional(),
   color: z.string().max(20).optional(),
   isDefault: z.boolean().default(false).optional(),
 })

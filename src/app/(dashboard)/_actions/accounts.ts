@@ -36,8 +36,15 @@ export async function CreateBankAccount(form: CreateBankAccountSchemaType) {
 
   const userDb = await getUserDb()
 
-  const { name, institution, type, initialBalance, color, isDefault } =
-    parsedBody.data
+  const {
+    name,
+    institution,
+    type,
+    initialBalance,
+    creditLimit,
+    color,
+    isDefault,
+  } = parsedBody.data
 
   const existing = await prisma.bankAccount.findUnique({
     where: { userId_name: { userId: userDb.id, name } },
@@ -70,6 +77,7 @@ export async function CreateBankAccount(form: CreateBankAccountSchemaType) {
         institution: institution || null,
         type,
         initialBalance,
+        creditLimit: creditLimit || null,
         color: color || institutionColor || '#8b5cf6',
         isDefault: shouldBeDefault,
       },

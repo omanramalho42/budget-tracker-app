@@ -57,11 +57,19 @@ async function getAccountsWithBalance(userId: string) {
       totals.find((t) => t.accountId === account.id && t.type === 'expanse')
         ?._sum.amount || 0
 
+    const balance = account.initialBalance + income - expense
+
     return {
       ...account,
       income,
       expense,
-      balance: account.initialBalance + income - expense,
+      balance,
+      // crédito disponível: limite menos o que está sendo usado (saldo
+      // negativo = fatura em aberto / cheque especial usado)
+      availableCredit:
+        account.creditLimit !== null
+          ? Math.max(0, account.creditLimit + Math.min(balance, 0))
+          : null,
     }
   })
 }
