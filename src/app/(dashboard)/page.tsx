@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button'
 import CreateTransactionDialog from './_components/create-transaction-dialog'
 import Overview from './_components/overview'
 import History from './_components/history'
+import ImportInvoiceButton from './_components/import-invoice-button'
 
 import { prisma } from '@/lib/prisma'
 
@@ -43,7 +44,7 @@ export default async function page() {
       <div className="mx-6 border-b bg-card">
         <div className="flex flex-wrap items-center justify-between gap-6 py-8">
           <p className="text-3xl font-bold">Olá, {userDb.firstName}! 👋</p>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <CreateTransactionDialog
               trigger={
                 <Button
@@ -66,11 +67,12 @@ export default async function page() {
               }
               type="expanse"
             />
+            <ImportInvoiceButton />
           </div>
         </div>
       </div>
       <div className="mx-8">
-        <Overview userSettings={userSettings} />
+        <Overview key={userSettings.userId} userSettings={userSettings} />
         <History userSettings={userSettings} />
       </div>
     </div>

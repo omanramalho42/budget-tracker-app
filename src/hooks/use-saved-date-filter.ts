@@ -1,14 +1,15 @@
 'use client'
 
+import { toast } from 'sonner'
 import { useCallback, useEffect, useState } from 'react'
-import { differenceInCalendarDays, startOfMonth } from 'date-fns'
+import { format, parseISO, startOfMonth } from 'date-fns'
 
 import {
   type DateRangePresetName,
   getPresetRange,
   isDateRangePreset,
 } from '@/components/ui/date-range-picker'
-import { MAX_DATE_RANGE_DAYS } from '@/lib/constants'
+import { validDateRange } from '@/schema/overview'
 
 export interface DateFilterRange {
   from: Date
@@ -30,12 +31,6 @@ const defaultRange = (): DateFilterRange => ({
   to: new Date(),
 })
 
-const isValidRange = ({ from, to }: DateFilterRange): boolean => {
-  if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) return false
-  const days = differenceInCalendarDays(to, from)
-  return days >= 0 && days <= MAX_DATE_RANGE_DAYS
-}
-
 function readStoredFilter(
   storageKey: string,
 ): { range: DateFilterRange; preset?: DateRangePresetName } | null {
@@ -52,8 +47,8 @@ function readStoredFilter(
 
     if (!stored.from || !stored.to) return null
 
-    const range = { from: new Date(stored.from), to: new Date(stored.to) }
-    return isValidRange(range) ? { range } : null
+    const range = { from: parseISO(stored.from), to: parseISO(stored.to) }
+    return validDateRange(range) ? { range } : null
   } catch {
     return null
   }
@@ -66,21 +61,23 @@ function writeStoredFilter(
 ) {
   try {
     const value: StoredDateFilter = {
-      from: range.from.toISOString(),
-      to: range.to.toISOString(),
+      from: format(range.from, 'yyyy-MM-dd'),
+      to: format(range.to, 'yyyy-MM-dd'),
       preset,
     }
     window.localStorage.setItem(storageKey, JSON.stringify(value))
+    return true
   } catch {
-    // Storage may be unavailable (private mode, quota): keep working in memory
+    return false
   }
 }
 
 function removeStoredFilter(storageKey: string) {
   try {
     window.localStorage.removeItem(storageKey)
+    return true
   } catch {
-    // ignore
+    return false
   }
 }
 
@@ -116,7 +113,10 @@ export function useSavedDateFilter(storageKey: string) {
     (range: DateFilterRange, newPreset?: DateRangePresetName) => {
       setDateRangeState(range)
       setPreset(newPreset)
-      if (isSaved) writeStoredFilter(storageKey, range, newPreset)
+      if (isSaved && !writeStoredFilter(storageKey, range, newPreset)) {
+        setIsSaved(false)
+        toast.error('Não foi possível atualizar o filtro salvo.')
+      }
     },
     [isSaved, storageKey],
   )
@@ -125,8 +125,13 @@ export function useSavedDateFilter(storageKey: string) {
   const toggleSaved = useCallback(() => {
     const next = !isSaved
 
-    if (next) writeStoredFilter(storageKey, dateRange, preset)
-    else removeStoredFilter(storageKey)
+    const success = next
+      ? writeStoredFilter(storageKey, dateRange, preset)
+      : removeStoredFilter(storageKey)
+    if (!success) {
+      toast.error('Não foi possível atualizar o filtro salvo.')
+      return null
+    }
 
     setIsSaved(next)
     return next

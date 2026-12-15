@@ -1,6 +1,6 @@
 'use client'
 
-import React, { Fragment, useCallback, useState, useRef } from 'react'
+import React, { Fragment, useCallback, useState } from 'react'
 
 import { format } from 'date-fns'
 
@@ -8,6 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 
 import { TransactionType } from '@/lib/types'
 import { cn, fileToBase64 } from '@/lib/utils'
+import { prepareUploads } from '@/lib/compress-image'
 
 import { useForm } from 'react-hook-form'
 
@@ -60,9 +61,12 @@ import CategoryPicker from './category-picker'
 
 import { CalendarIcon, Loader, Loader2 } from 'lucide-react'
 import MoneyInput from '@/components/money-input'
-import { uploadAndScanReceipt } from '../transactions/_actions/upload-file'
-import { createAIScanner } from '../_actions/create-ai-scanner'
-import { Card } from '@/components/ui/card'
+import type { uploadAndScanReceipt } from '../transactions/_actions/upload-file'
+import { scanDocument } from '@/lib/scan-document'
+import ComparePrices from './compare-prices'
+
+import AccountPicker, { useAccounts } from './account-picker'
+import TransactionItemsField from './transaction-items-field'
 
 interface CreateTransactionsDialogProps {
   trigger: React.ReactNode
@@ -75,8 +79,7 @@ function CreateTransactionDialog({
   trigger,
   type,
 }: CreateTransactionsDialogProps) {
-  const abortControllerRef =
-    useRef<AbortController | null>(null)
+  const [receiptFile, setReceiptFile] = useState<File | null>(null)
 
   const [loading, setLoading] = useState<boolean>(false)
   const [open, setOpen] = useState<boolean>(false)
@@ -84,21 +87,6 @@ function CreateTransactionDialog({
   const [openAi, setOpenAi] = useState<boolean>(false)
 
   const [aiStep, setAiStep] = useState<string>('')
-  const simulateAIProcessing = async () => {
-    const steps = [
-      '📸 Lendo imagem...',
-      '🧠 Analisando recibo...',
-      '💰 Identificando valores...',
-      '📅 Extraindo data...',
-      '🏷️ Gerando descrição...',
-      '✅ Finalizando...',
-    ]
-
-    for (let i = 0; i < steps.length; i++) {
-      setAiStep(steps[i])
-      await new Promise((res) => setTimeout(res, 700))
-    }
-  }
   const form = useForm<CreateTransactionSchemaType>({
     resolver: zodResolver(CreateTransactionSchema),
       defaultValues: {
@@ -109,9 +97,23 @@ function CreateTransactionDialog({
         description: "",   // ✅ importante
         amount: 0,         // ✅ importante
         isRecurring: false, // ✅ importante
-        paymentMethod: undefined // 👈 adicionar aqui
+        paymentMethod: undefined, // 👈 adicionar aqui
+        accountId: null,
+        merchant: '', cnpj: '', items: [],
       }
   })
+
+  // 🏦 pré-seleciona a conta padrão ao abrir o formulário
+  const accountsQuery = useAccounts()
+  const defaultAccountId = Array.isArray(accountsQuery.data)
+    ? accountsQuery.data.find((account) => account.isDefault)?.id ?? null
+    : null
+
+  React.useEffect(() => {
+    if (open && defaultAccountId && !form.getValues('accountId')) {
+      form.setValue('accountId', defaultAccountId)
+    }
+  }, [open, defaultAccountId, form])
 
   const queryClient = useQueryClient()
 
@@ -140,7 +142,9 @@ function CreateTransactionDialog({
         installments: 1,
         receiptUrl: "",
         isRecurring: false,
-        paymentMethod: undefined
+        paymentMethod: undefined,
+        accountId: defaultAccountId,
+        merchant: '', cnpj: '', items: [],
       })
 
       // Invalidate and refetch
@@ -149,6 +153,8 @@ function CreateTransactionDialog({
           'overview',
         ],
       })
+      await queryClient.invalidateQueries({ queryKey: ['accounts'] })
+      await queryClient.invalidateQueries({ queryKey: ['transactions'] })
 
       setOpen((prev) => !prev)
     },
@@ -165,7 +171,7 @@ function CreateTransactionDialog({
       toast.loading('Criando transação...', {
         id: 'create-transaction',
       })
-      console.log(values, "values")
+
       mutate(values)
     },
     [mutate],
@@ -194,7 +200,7 @@ function CreateTransactionDialog({
             className="space-y-4"
             onSubmit={form.handleSubmit(onSubmit)}
           >
-            <Dialog open={openAi} onOpenChange={setOpenAi}>
+            <Dialog open={openAi} onOpenChange={next => { if (!loading) { setReceiptFile(null); setOpenAi(next) } }}>
               <DialogTrigger asChild>
                 <Button
                   type="button"
@@ -208,84 +214,45 @@ function CreateTransactionDialog({
                 <DialogHeader>
                   <DialogTitle>Escanear recibo</DialogTitle>
                 </DialogHeader>
-
-                {/* <FormField
-                  control={form.control}
-                  name="receiptFiles"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Upload do recibo</FormLabel>
-                      <FormControl>
-                        <FileUploader
-                          files={field.value}
-                          onChange={(file) => field.onChange(file)}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                /> */}
-
-                {/* IMAGE */}
-                <FormField
-                  control={form.control}
-                  name="receiptUrl"
-                  render={({ field }) => {
-                    const inputRef = useRef<HTMLInputElement | null>(null)
-
-                    return (
-                      <FormItem>
-                        <FormControl>
-                          <div className="cursor-pointer">
-                            <Input
-                              type="file"
-                              accept="image/*"
-                              ref={inputRef}
-                              hidden
-                              onChange={(e) => {
-                                // console.log(e.target.files?.[0],"files")
-                                const file = e.target.files?.[0]
-                                if (!file) return
-
-                                const url = URL.createObjectURL(file)
-                                field.onChange(file)
-                              }}
-                            />
-                            <Card 
-                              className="p-3 flex flex-col items-center justify-center text-xs"
-                              onClick={() => inputRef.current?.click()}
-                            >
-                              📷 Imagem
-                              {field.value !== null && (
-                                <span className="text-green-500 mt-1">Selecionado</span>
-                              )}
-                            </Card>
-                          </div>
-                        </FormControl>
-                      </FormItem>
-                    )
-                  }}
+                <Input
+                  type="file"
+                  accept="image/*"
+                  disabled={loading}
+                  onChange={e => setReceiptFile(e.target.files?.[0] || null)}
                 />
-
                 <Button
-                  disabled={!form.watch('receiptUrl') || loading}
+                  type="button"
+                  disabled={!receiptFile || loading}
                   onClick={async () => {
+                    if (!receiptFile) return
                     setLoading(true)
-                    simulateAIProcessing()
+                    setAiStep('Preparando imagem…')
 
                     try {
-                      const file = form.watch('receiptUrl') as File;
-                      if (!file) return;
+                      // 📉 reduz fotos grandes antes de enviar
+                      const prepared = await prepareUploads([receiptFile])
+                      if ('error' in prepared) {
+                        toast.error(prepared.error)
+                        setLoading(false)
+                        return
+                      }
+                      const file = prepared.files[0]
 
                       // ✅ Crie um FormData e adicione o arquivo
                       const formData = new FormData();
                       formData.append('file', file);
 
-                      // Chame a action passando o formData
-                      const result = await uploadAndScanReceipt(formData); 
+                      const result = await scanDocument<Awaited<ReturnType<typeof uploadAndScanReceipt>>>('receipt', formData, setAiStep)
+                      form.setValue('merchant', result.merchant)
+                      form.setValue('cnpj', result.cnpj)
 
                       form.setValue('receiptUrl', result.url)
                       form.setValue('description', result.description)
                       form.setValue('amount', result.amount)
+
+                      // 🧾 itens da nota (ex.: supermercado)
+                      // sempre substitui: um novo recibo sem itens limpa os anteriores
+                      form.setValue('items', result.items || [])
 
                       if (result.date) {
                         const [year, month, day] = result.date.split('-').map(Number)
@@ -300,17 +267,9 @@ function CreateTransactionDialog({
                         )
                       }
 
-                      const [year, month, day] = result?.date.split('-').map(Number)
+                      setAiStep(`${result.items.length} itens processados`)
 
-                      const parsedDate = new Date(year, month - 1, day)
-
-                      form.setValue('date', parsedDate, {
-                        shouldValidate: true,
-                        shouldDirty: true,
-                      })
-
-                      setAiStep('🎉 Concluído!')
-
+                      setReceiptFile(null)
                       setTimeout(() => {
                         setLoading(false)
                         setOpenAi(false)
@@ -332,14 +291,11 @@ function CreateTransactionDialog({
                     
                     <Loader className="animate-spin w-6 h-6" />
 
-                    <p className="text-sm text-muted-foreground text-center">
+                    <p role="status" className="text-sm text-muted-foreground text-center">
                       {aiStep}
                     </p>
 
-                    {/* Barra fake de progresso */}
-                    <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
-                      <div className="h-full bg-blue-500 animate-[progress_3s_linear]" />
-                    </div>
+
                   </div>
                 )}
               </DialogContent>
@@ -370,6 +326,38 @@ function CreateTransactionDialog({
               label="Valor total"
               placeholder="Valor"
               name="amount"
+            />
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-sm font-medium">Estabelecimento
+                <Input {...form.register('merchant')} placeholder="Nome da loja" />
+              </label>
+              <label className="text-sm font-medium">CNPJ do emitente
+                <Input {...form.register('cnpj')} placeholder="Opcional" maxLength={18} />
+                <span className="text-xs text-destructive">{form.formState.errors.cnpj?.message}</span>
+              </label>
+            </div>
+            <TransactionItemsField form={form} />
+            {type === 'expanse' && <ComparePrices cnpj={form.watch('cnpj')} date={form.watch('date')} items={form.watch('items') || []} />}
+
+            <FormField
+              control={form.control}
+              name="accountId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Conta</FormLabel>
+                  <FormControl>
+                    <AccountPicker
+                      value={field.value}
+                      onChange={field.onChange}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    De qual conta sai (ou entra) esse valor
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
 
             <FormField
@@ -502,7 +490,7 @@ function CreateTransactionDialog({
                 render={() => (
                   <FormItem className="flex flex-col w-full">
                     <FormLabel className="mr-5">
-                      Categoria
+                      Categoria (opcional)
                     </FormLabel>
                     <FormControl className='w-full'>
                       <CategoryPicker

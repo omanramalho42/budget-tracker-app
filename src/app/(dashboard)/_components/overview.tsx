@@ -1,46 +1,98 @@
 'use client'
 
-import React from 'react'
-import { differenceInDays } from 'date-fns'
+import React, { useEffect, useState } from 'react'
+import { format, parseISO, startOfMonth } from 'date-fns'
 import { toast } from 'sonner'
+import { SaveIcon } from 'lucide-react'
 
-import { MAX_DATE_RANGE_DAYS, MAX_DATE_RANGE_LABEL } from '@/lib/constants'
+import { validDateRange } from '@/schema/overview'
 import { UserSettings } from '@prisma/client'
+import { DateRangePicker } from '@/components/ui/date-range-picker'
+import { Button } from '@/components/ui/button'
+import { cn } from '@/lib/utils'
 import {
-  DateRangePicker,
-  type DateRangePickerProps,
-} from '@/components/ui/date-range-picker'
-import SaveFilterButton from '@/components/save-filter-button'
-import { useSavedDateFilter } from '@/hooks/use-saved-date-filter'
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
 
 import StatsCards from './stats-cards'
 import CategoriesStats from './categories-stats'
-
-const STORAGE_KEY = '@overview-date-filter'
+import AccountsOverview from './accounts-overview'
 
 interface OverviewProps {
   userSettings: UserSettings
 }
 
 function Overview({ userSettings }: OverviewProps) {
-  const { dateRange, setDateRange, isSaved, toggleSaved, isLoaded } =
-    useSavedDateFilter(STORAGE_KEY)
+  const [record, setRecord] = useState(false)
 
-  const handleUpdate: DateRangePickerProps['onUpdate'] = ({
-    range,
-    preset,
-  }) => {
+  const storageKey = '@overview-filters:' + userSettings.userId
+  const [accountId, handleAccountChange] = useState<string | null>(null)
+  const [dateRange, setDateRange] = useState<{
+    from: Date
+    to: Date
+  }>({
+    from: startOfMonth(new Date()),
+    to: new Date(),
+  })
+
+  useEffect(() => {
+    try {
+      const value = localStorage.getItem(storageKey)
+      if (!value) return
+      const saved = JSON.parse(value)
+      const range = { from: parseISO(saved.from), to: parseISO(saved.to) }
+      if (!validDateRange(range)) return
+      setDateRange(range)
+      handleAccountChange(
+        typeof saved.accountId === 'string' ? saved.accountId : null,
+      )
+      setRecord(true)
+    } catch {
+      toast.error('Não foi possível recuperar os filtros.')
+    }
+  }, [storageKey])
+
+  useEffect(() => {
+    if (!record) return
+    try {
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify({
+          from: format(dateRange.from, 'yyyy-MM-dd'),
+          to: format(dateRange.to, 'yyyy-MM-dd'),
+          accountId,
+        }),
+      )
+    } catch {
+      setRecord(false)
+      toast.error('Não foi possível salvar os filtros neste navegador.')
+    }
+  }, [dateRange, accountId, record, storageKey])
+
+  const handleSaveToggle = () => {
+    if (record) {
+      try {
+        localStorage.removeItem(storageKey)
+      } catch {
+        toast.error('Não foi possível remover os filtros salvos.')
+        return
+      }
+    }
+    setRecord(!record)
+  }
+
+  const handleUpdate = ({ range }: { range: { from: Date; to?: Date } }) => {
     const { from, to } = range
     if (!from || !to) return
 
-    if (differenceInDays(to, from) > MAX_DATE_RANGE_DAYS) {
-      toast.error(
-        `A seleção entre datas é muito grande. O máximo permitido é ${MAX_DATE_RANGE_LABEL}.`,
-      )
+    if (!validDateRange({ from, to })) {
+      toast.error('Selecione um período de até 1 ano.')
       return
     }
-
-    setDateRange({ from, to }, preset)
+    setDateRange({ from, to })
   }
 
   return (
@@ -49,14 +101,35 @@ function Overview({ userSettings }: OverviewProps) {
         <h2 className="text-2xl font-bold sm:text-3xl">Visão geral</h2>
 
         <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
-          <SaveFilterButton
-            isSaved={isSaved}
-            onToggle={toggleSaved}
-            disabled={!isLoaded}
-          />
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  onClick={handleSaveToggle}
+                  aria-pressed={record}
+                  aria-label="Lembrar período e conta neste navegador"
+                  variant="outline"
+                  size="icon"
+                >
+                  <SaveIcon
+                    className={cn(
+                      'h-4 w-4 transition-colors',
+                      record ? 'text-emerald-500' : 'text-muted-foreground',
+                    )}
+                  />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                {record
+                  ? 'Período e conta salvos. Clique para esquecer.'
+                  : 'Lembrar período e conta neste navegador'}
+              </TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
 
           <div className="w-full sm:w-auto">
             <DateRangePicker
+              key={`${dateRange.from.toISOString()}-${dateRange.to.toISOString()}`}
               initialDateFrom={dateRange.from}
               initialDateTo={dateRange.to}
               showCompare={false}
@@ -68,22 +141,25 @@ function Overview({ userSettings }: OverviewProps) {
       </div>
 
       <div className="container flex flex-col gap-2">
-        {/* Wait for the saved filter to load to avoid fetching the default period first */}
-        {isLoaded && (
-          <>
-            <StatsCards
-              userSettings={userSettings}
-              from={dateRange.from}
-              to={dateRange.to}
-            />
+        <AccountsOverview
+          userSettings={userSettings}
+          selectedAccountId={accountId}
+          onSelect={handleAccountChange}
+        />
 
-            <CategoriesStats
-              userSettings={userSettings}
-              from={dateRange.from}
-              to={dateRange.to}
-            />
-          </>
-        )}
+        <StatsCards
+          userSettings={userSettings}
+          from={dateRange.from}
+          to={dateRange.to}
+          accountId={accountId}
+        />
+
+        <CategoriesStats
+          userSettings={userSettings}
+          from={dateRange.from}
+          to={dateRange.to}
+          accountId={accountId}
+        />
       </div>
     </>
   )

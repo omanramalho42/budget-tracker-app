@@ -3,17 +3,26 @@
 import { DateRangePicker } from '@/components/ui/date-range-picker'
 import SaveFilterButton from '@/components/save-filter-button'
 import { useSavedDateFilter } from '@/hooks/use-saved-date-filter'
-import { MAX_DATE_RANGE_DAYS, MAX_DATE_RANGE_LABEL } from '@/lib/constants'
-import { differenceInDays } from 'date-fns'
+import { validDateRange } from '@/schema/overview'
+import { useUser } from '@clerk/nextjs'
 import React from 'react'
 import { toast } from 'sonner'
 import TransactionTable from './_components/transaction-table'
 
-const STORAGE_KEY = '@transactions-date-filter'
-
 function TransactionsPage() {
+  const { user } = useUser()
+  if (!user) return null
+  return (
+    <TransactionHistory
+      key={user.id}
+      storageKey={'@transactions-date-filter:' + user.id}
+    />
+  )
+}
+
+function TransactionHistory({ storageKey }: { storageKey: string }) {
   const { dateRange, setDateRange, isSaved, toggleSaved, isLoaded } =
-    useSavedDateFilter(STORAGE_KEY)
+    useSavedDateFilter(storageKey)
 
   return (
     <>
@@ -29,6 +38,7 @@ function TransactionsPage() {
               disabled={!isLoaded}
             />
             <DateRangePicker
+              key={dateRange.from.getTime() + '-' + dateRange.to.getTime()}
               initialDateFrom={dateRange.from}
               initialDateTo={dateRange.to}
               showCompare={false}
@@ -37,11 +47,8 @@ function TransactionsPage() {
 
                 if (!from || !to) return
 
-                if (differenceInDays(to, from) > MAX_DATE_RANGE_DAYS) {
-                  toast.error(
-                    `A seleção entre datas é muito grande. O máximo permitido é ${MAX_DATE_RANGE_LABEL}.`,
-                  )
-
+                if (!validDateRange({ from, to })) {
+                  toast.error('Selecione um período de até 1 ano.')
                   return
                 }
                 setDateRange({ from, to }, values.preset)

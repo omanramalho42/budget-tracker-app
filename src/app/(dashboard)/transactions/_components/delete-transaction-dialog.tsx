@@ -41,6 +41,7 @@ function DeleteTransactionDialog({
       await queryClient.invalidateQueries({
         queryKey: ['transactions'],
       })
+      await queryClient.invalidateQueries({ queryKey: ['accounts'] })
     },
     onError: () => {
       toast.error('Aconteceu algo de errado', {

@@ -75,7 +75,13 @@ async function getTransactionHistory(userId: string, from: Date, to: Date) {
       date: 'desc',
     },
     include: {
-      category: true
+      category: true,
+      account: {
+        select: { id: true, name: true, color: true, institution: true },
+      },
+      items: {
+        orderBy: { createdAt: 'asc' },
+      },
     }
   })
 

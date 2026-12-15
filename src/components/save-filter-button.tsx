@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils'
 
 interface SaveFilterButtonProps {
   isSaved: boolean
-  onToggle: () => boolean
+  onToggle: () => boolean | null
   disabled?: boolean
 }
 
@@ -28,6 +28,7 @@ function SaveFilterButton({
   const handleClick = () => {
     const saved = onToggle()
 
+    if (saved === null) return
     if (saved) {
       toast.success('Filtro salvo! Ele será mantido quando você voltar ao app.')
     } else {

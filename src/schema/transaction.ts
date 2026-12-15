@@ -1,18 +1,39 @@
 import { z } from 'zod'
 
+// Item opcional que compõe uma nota/cupom fiscal (ex.: itens do supermercado)
+export const TransactionItemSchema = z.object({
+  name: z.string().min(1),
+  quantity: z.coerce.number().positive().default(1),
+  unitPrice: z.coerce.number().min(0),
+  totalPrice: z.coerce.number().min(0),
+})
+
+export type TransactionItemSchemaType = z.infer<typeof TransactionItemSchema>
+
 export const CreateTransactionSchema = z.object({
   amount: z.coerce.number().positive().multipleOf(0.01),
   description: z.string().optional(),
   date: z.coerce.date(),
 
-  category: z.string(),
+  category: z.string().trim().optional(),
+  merchant: z.string().trim().max(180).optional(),
+  cnpj: z
+    .string()
+    .transform((value) => value.replace(/[.\s/-]/g, '').toUpperCase())
+    .refine(
+      (value) => !value || /^[A-Z0-9]{12}\d{2}$/.test(value),
+      'Confira o CNPJ do estabelecimento',
+    )
+    .optional(),
   type: z.union([z.literal('income'), z.literal('expanse')]),
 
   isRecurring: z.boolean().default(false).optional(),
-  recurrenceInterval: z.enum(["DAILY","WEEKLY","MONTHLY","YEARLY"]).optional(),
+  recurrenceInterval: z
+    .enum(['DAILY', 'WEEKLY', 'MONTHLY', 'YEARLY'])
+    .optional(),
   installments: z.coerce.number().min(1).max(36).default(1).optional(),
   paymentMethod: z.enum(['credit', 'debit', 'pix']).optional(),
-  
+
   // receiptFiles: z
   //   .instanceof(FileList)
   //   .optional()
@@ -24,6 +45,9 @@ export const CreateTransactionSchema = z.object({
   //   })
   receiptUrl: z.any().optional().nullable(),
   imageUrl: z.string().optional(),
+
+  accountId: z.string().uuid().nullable().optional(),
+  items: z.array(TransactionItemSchema).optional(),
 })
 
 export type CreateTransactionSchemaType = z.infer<

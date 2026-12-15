@@ -11,7 +11,7 @@ import {
   CommandInput,
   CommandItem,
   CommandList,
-  CommandEmpty
+  CommandEmpty,
 } from '@/components/ui/command'
 import {
   Popover,
@@ -39,8 +39,6 @@ export default function CategoryPicker({
   const [value, setValue] = useState('')
 
   useEffect(() => {
-    if (!value) return
-
     onChange(value)
   }, [onChange, value])
 
@@ -90,32 +88,44 @@ export default function CategoryPicker({
             type={type}
             onSuccessCallback={onSuccessCallback}
           />
-          <CommandEmpty className='p-2'>
-            <p className='text-sm'>Categoria não encontrada</p>
+          <CommandEmpty className="p-2">
+            <p className="text-sm">Categoria não encontrada</p>
             <p className="text-xs text-muted-foreground">
               Criar uma nova categoria
             </p>
           </CommandEmpty>
           <CommandGroup>
             <CommandList>
+              <CommandItem
+                onSelect={() => {
+                  setValue('')
+                  setOpen(false)
+                }}
+              >
+                Sem categoria
+              </CommandItem>
               {categoriesQuery.data &&
-                categoriesQuery.data.map((category: Category) => (
-                  <CommandItem
-                    key={category.name}
-                    onSelect={() => {
-                      setValue(category.name)
-                      setOpen((prev) => !prev)
-                    }}
-                  >
-                    <CategoryRow category={category} />
-                    <Check
-                      className={cn(
-                        'mr-2 h-4 w-4 opacity-0',
-                        value === category.name && 'opacity-100',
-                      )}
-                    />
-                  </CommandItem>
-                ))}
+                categoriesQuery.data
+                  .filter(
+                    (category: Category) => category.name !== 'Sem categoria',
+                  )
+                  .map((category: Category) => (
+                    <CommandItem
+                      key={category.name}
+                      onSelect={() => {
+                        setValue(category.name)
+                        setOpen((prev) => !prev)
+                      }}
+                    >
+                      <CategoryRow category={category} />
+                      <Check
+                        className={cn(
+                          'mr-2 h-4 w-4 opacity-0',
+                          value === category.name && 'opacity-100',
+                        )}
+                      />
+                    </CommandItem>
+                  ))}
             </CommandList>
           </CommandGroup>
         </Command>

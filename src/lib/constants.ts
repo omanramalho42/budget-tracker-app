@@ -1,9 +1,5 @@
 import { PaymentMethodEnum } from "./types"
 
-// Intervalo máximo de pesquisa entre datas: 1 ano (366 dias cobre anos bissextos)
-export const MAX_DATE_RANGE_DAYS = 366
-export const MAX_DATE_RANGE_LABEL = '1 ano'
-
 export const receiptPrompt = `
 You are a financial assistant that helps users analyze and
 extract transaction details from receipt image (base64

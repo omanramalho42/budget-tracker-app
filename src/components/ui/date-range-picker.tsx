@@ -2,6 +2,7 @@
 /* eslint-disable max-lines */
 'use client'
 
+import { endOfDay, startOfDay, subMonths } from 'date-fns'
 import React, { type FC, useState, useEffect, useRef } from 'react'
 import { Button } from './button'
 import { Popover, PopoverContent, PopoverTrigger } from './popover'
@@ -22,21 +23,12 @@ import {
   CheckIcon,
 } from '@radix-ui/react-icons'
 import { cn } from '@/lib/utils'
-import {
-  addDays,
-  differenceInCalendarDays,
-  subMonths,
-  subYears,
-} from 'date-fns'
-import { ptBR } from 'date-fns/locale'
-import { MAX_DATE_RANGE_DAYS, MAX_DATE_RANGE_LABEL } from '@/lib/constants'
 
 export interface DateRangePickerProps {
   /** Click handler for applying the updates from DateRangePicker. */
   onUpdate?: (values: {
     range: DateRange
     rangeCompare?: DateRange
-    /** Name of the preset matching the selected range, if any */
     preset?: DateRangePresetName
   }) => void
   /** Initial value for start date */
@@ -53,11 +45,9 @@ export interface DateRangePickerProps {
   locale?: string
   /** Option for showing compare feature */
   showCompare?: boolean
-  /** Maximum number of days allowed between start and end dates */
-  maxDays?: number
 }
 
-const formatDate = (date: Date, locale: string = 'pt-BR'): string => {
+const formatDate = (date: Date, locale: string = 'en-us'): string => {
   return date.toLocaleDateString(locale, {
     month: 'short',
     day: 'numeric',
@@ -79,102 +69,112 @@ const getDateAdjustedForTimezone = (dateInput: Date | string): Date => {
   }
 }
 
-export interface DateRange {
+interface DateRange {
   from: Date
   to: Date | undefined
 }
 
+interface Preset {
+  name: string
+  label: string
+}
+
 // Define presets
-export const PRESETS = [
+const PRESETS: Preset[] = [
   { name: 'today', label: 'Hoje' },
   { name: 'yesterday', label: 'Ontem' },
   { name: 'last7', label: 'Últimos 7 dias' },
+  { name: 'last14', label: 'Últimos 14 dias' },
   { name: 'last30', label: 'Últimos 30 dias' },
   { name: 'thisWeek', label: 'Esta semana' },
   { name: 'lastWeek', label: 'Semana passada' },
   { name: 'thisMonth', label: 'Este mês' },
   { name: 'lastMonth', label: 'Mês passado' },
-  { name: 'last3Months', label: 'Últimos 3 meses' },
-  { name: 'last6Months', label: 'Últimos 6 meses' },
-  { name: 'last12Months', label: 'Últimos 12 meses' },
+  { name: 'last3', label: 'Últimos 3 meses' },
+  { name: 'last6', label: 'Últimos 6 meses' },
+  { name: 'last12', label: 'Últimos 12 meses' },
   { name: 'thisYear', label: 'Este ano' },
-] as const
+  { name: 'lastYear', label: 'Ano passado' },
+]
 
-export type DateRangePresetName = (typeof PRESETS)[number]['name']
-
+export type DateRangePresetName = string
 export const isDateRangePreset = (
   value: unknown,
 ): value is DateRangePresetName =>
   PRESETS.some((preset) => preset.name === value)
 
-/** Returns the date range of a preset, computed relative to today */
-export const getPresetRange = (presetName: DateRangePresetName): DateRange => {
+export const getPresetRange = (presetName: string): DateRange => {
+  const preset = PRESETS.find(({ name }) => name === presetName)
+  if (!preset) throw new Error(`Unknown date range preset: ${presetName}`)
   const from = new Date()
   const to = new Date()
   const first = from.getDate() - from.getDay()
 
-  switch (presetName) {
+  switch (preset.name) {
     case 'today':
+      from.setHours(0, 0, 0, 0)
+      to.setHours(23, 59, 59, 999)
       break
     case 'yesterday':
       from.setDate(from.getDate() - 1)
+      from.setHours(0, 0, 0, 0)
       to.setDate(to.getDate() - 1)
+      to.setHours(23, 59, 59, 999)
       break
     case 'last7':
       from.setDate(from.getDate() - 6)
+      from.setHours(0, 0, 0, 0)
+      to.setHours(23, 59, 59, 999)
+      break
+    case 'last14':
+      from.setDate(from.getDate() - 13)
+      from.setHours(0, 0, 0, 0)
+      to.setHours(23, 59, 59, 999)
       break
     case 'last30':
       from.setDate(from.getDate() - 29)
+      from.setHours(0, 0, 0, 0)
+      to.setHours(23, 59, 59, 999)
       break
+    case 'last3':
+    case 'last6':
+    case 'last12':
+      return {
+        from: startOfDay(subMonths(from, Number(preset.name.slice(4)))),
+        to: endOfDay(to),
+      }
+    case 'thisYear':
+      return { from: new Date(from.getFullYear(), 0, 1), to: endOfDay(to) }
+    case 'lastYear':
+      return {
+        from: new Date(from.getFullYear() - 1, 0, 1),
+        to: endOfDay(new Date(to.getFullYear(), 0, 0)),
+      }
     case 'thisWeek':
       from.setDate(first)
+      from.setHours(0, 0, 0, 0)
+      to.setHours(23, 59, 59, 999)
       break
     case 'lastWeek':
       from.setDate(from.getDate() - 7 - from.getDay())
       to.setDate(to.getDate() - to.getDay() - 1)
+      from.setHours(0, 0, 0, 0)
+      to.setHours(23, 59, 59, 999)
       break
     case 'thisMonth':
       from.setDate(1)
+      from.setHours(0, 0, 0, 0)
+      to.setHours(23, 59, 59, 999)
       break
     case 'lastMonth':
-      from.setDate(1)
-      from.setMonth(from.getMonth() - 1)
+      from.setMonth(from.getMonth() - 1, 1)
+      from.setHours(0, 0, 0, 0)
       to.setDate(0)
-      break
-    case 'last3Months':
-      from.setTime(addDays(subMonths(to, 3), 1).getTime())
-      break
-    case 'last6Months':
-      from.setTime(addDays(subMonths(to, 6), 1).getTime())
-      break
-    case 'last12Months':
-      from.setTime(addDays(subYears(to, 1), 1).getTime())
-      break
-    case 'thisYear':
-      from.setMonth(0, 1)
+      to.setHours(23, 59, 59, 999)
       break
   }
 
-  from.setHours(0, 0, 0, 0)
-  to.setHours(23, 59, 59, 999)
-
   return { from, to }
-}
-
-/** Finds the preset whose range matches the given range (ignoring time) */
-export const findMatchingPreset = (
-  range: DateRange,
-): DateRangePresetName | undefined => {
-  const sameDay = (a?: Date, b?: Date): boolean =>
-    !!a && !!b && differenceInCalendarDays(a, b) === 0
-
-  return PRESETS.find((preset) => {
-    const presetRange = getPresetRange(preset.name)
-    return (
-      sameDay(range.from, presetRange.from) &&
-      sameDay(range.to ?? range.from, presetRange.to)
-    )
-  })?.name
 }
 
 /** The DateRangePicker component allows a user to select a range of dates */
@@ -189,7 +189,6 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
   align = 'end',
   locale = 'pt-BR',
   showCompare = true,
-  maxDays = MAX_DATE_RANGE_DAYS,
 }): JSX.Element => {
   const [isOpen, setIsOpen] = useState(false)
 
@@ -214,10 +213,9 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
   const openedRangeRef = useRef<DateRange | undefined>()
   const openedRangeCompareRef = useRef<DateRange | undefined>()
 
-  const selectedPreset = findMatchingPreset(range)
-
-  const rangeDays = differenceInCalendarDays(range.to ?? range.from, range.from)
-  const isRangeTooLarge = rangeDays > maxDays
+  const [selectedPreset, setSelectedPreset] = useState<string | undefined>(
+    undefined,
+  )
 
   const [isSmallScreen, setIsSmallScreen] = useState(
     typeof window !== 'undefined' ? window.innerWidth < 960 : false,
@@ -236,8 +234,10 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
     }
   }, [])
 
-  const setPreset = (preset: DateRangePresetName): void => {
+  const chosenPreset = useRef<string>()
+  const setPreset = (preset: string): void => {
     const range = getPresetRange(preset)
+    chosenPreset.current = preset
     setRange(range)
     if (rangeCompare) {
       const rangeCompare = {
@@ -256,6 +256,34 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
       }
       setRangeCompare(rangeCompare)
     }
+  }
+
+  const checkPreset = (): void => {
+    for (const preset of PRESETS) {
+      const presetRange = getPresetRange(preset.name)
+
+      const normalizedRangeFrom = new Date(range.from)
+      normalizedRangeFrom.setHours(0, 0, 0, 0)
+      const normalizedPresetFrom = new Date(
+        presetRange.from.setHours(0, 0, 0, 0),
+      )
+
+      const normalizedRangeTo = new Date(range.to ?? 0)
+      normalizedRangeTo.setHours(0, 0, 0, 0)
+      const normalizedPresetTo = new Date(
+        presetRange.to?.setHours(0, 0, 0, 0) ?? 0,
+      )
+
+      if (
+        normalizedRangeFrom.getTime() === normalizedPresetFrom.getTime() &&
+        normalizedRangeTo.getTime() === normalizedPresetTo.getTime()
+      ) {
+        setSelectedPreset(preset.name)
+        return
+      }
+    }
+
+    setSelectedPreset(undefined)
   }
 
   const resetValues = (): void => {
@@ -291,26 +319,16 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
     )
   }
 
-  // Keep the picker in sync when the applied filter changes outside of it
-  // (e.g. a saved filter restored after the first render)
-  const initialFromTime = initialDateFrom
-    ? getDateAdjustedForTimezone(initialDateFrom).getTime()
-    : undefined
-  const initialToTime = initialDateTo
-    ? getDateAdjustedForTimezone(initialDateTo).getTime()
-    : undefined
-
   useEffect(() => {
-    if (!isOpen) resetValues()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialFromTime, initialToTime])
+    checkPreset()
+  }, [range])
 
   const PresetButton = ({
     preset,
     label,
     isSelected,
   }: {
-    preset: DateRangePresetName
+    preset: string
     label: string
     isSelected: boolean
   }): JSX.Element => (
@@ -341,6 +359,7 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
 
   useEffect(() => {
     if (isOpen) {
+      chosenPreset.current = undefined
       openedRangeRef.current = range
       openedRangeCompareRef.current = rangeCompare
     }
@@ -436,6 +455,7 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
                       onChange={(date) => {
                         const toDate =
                           range.to == null || date > range.to ? date : range.to
+                        chosenPreset.current = undefined
                         setRange((prevRange) => ({
                           ...prevRange,
                           from: date,
@@ -448,6 +468,7 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
                       value={range.to}
                       onChange={(date) => {
                         const fromDate = date < range.from ? date : range.from
+                        chosenPreset.current = undefined
                         setRange((prevRange) => ({
                           ...prevRange,
                           from: fromDate,
@@ -504,11 +525,11 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
                 <Select
                   value={selectedPreset ?? ''}
                   onValueChange={(value) => {
-                    if (isDateRangePreset(value)) setPreset(value)
+                    setPreset(value)
                   }}
                 >
                   <SelectTrigger className="mx-auto mb-2 w-[180px]">
-                    <SelectValue placeholder="Períodos..." />
+                    <SelectValue placeholder="Selecione o período" />
                   </SelectTrigger>
                   <SelectContent>
                     {PRESETS.map((preset) => (
@@ -522,36 +543,28 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
               <div>
                 <Calendar
                   mode="range"
-                  locale={ptBR}
                   onSelect={(value: { from?: Date; to?: Date } | undefined) => {
                     if (value?.from != null) {
+                      chosenPreset.current = undefined
                       setRange({ from: value.from, to: value?.to })
                     }
                   }}
                   selected={range}
                   numberOfMonths={isSmallScreen ? 1 : 2}
-                  defaultMonth={(() => {
-                    // Show the month of the selected end date (and the one before it)
-                    const end = range.to ?? range.from
-                    return new Date(
-                      end.getFullYear(),
-                      end.getMonth() - (isSmallScreen ? 0 : 1),
-                      1,
+                  defaultMonth={
+                    new Date(
+                      new Date().setMonth(
+                        new Date().getMonth() - (isSmallScreen ? 0 : 1),
+                      ),
                     )
-                  })()}
+                  }
                 />
               </div>
-              {isRangeTooLarge && (
-                <p className="px-3 text-sm text-destructive">
-                  O intervalo máximo de pesquisa é de {MAX_DATE_RANGE_LABEL}.
-                  Selecione um período menor.
-                </p>
-              )}
             </div>
           </div>
           {!isSmallScreen && (
             <div className="flex flex-col items-end gap-1 pb-6 pl-6 pr-2">
-              <div className="flex w-full flex-col items-end gap-1 pb-6 pl-6 pr-2">
+              <div className="flex max-h-[45vh] w-full flex-col items-end gap-1 overflow-y-auto pr-2">
                 {PRESETS.map((preset) => (
                   <PresetButton
                     key={preset.name}
@@ -575,23 +588,18 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
             Cancelar
           </Button>
           <Button
-            disabled={isRangeTooLarge}
             onClick={() => {
-              // A range with only the start date selected means a single day
-              const appliedRange: DateRange = {
-                from: range.from,
-                to: range.to ?? range.from,
-              }
-              setRange(appliedRange)
               setIsOpen(false)
+              resetValues()
               if (
-                !areRangesEqual(appliedRange, openedRangeRef.current) ||
+                chosenPreset.current ||
+                !areRangesEqual(range, openedRangeRef.current) ||
                 !areRangesEqual(rangeCompare, openedRangeCompareRef.current)
               ) {
                 onUpdate?.({
-                  range: appliedRange,
+                  range,
                   rangeCompare,
-                  preset: findMatchingPreset(appliedRange),
+                  preset: chosenPreset.current,
                 })
               }
             }}
