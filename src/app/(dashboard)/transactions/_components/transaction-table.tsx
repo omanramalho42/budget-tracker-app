@@ -3,7 +3,8 @@ import React, { useMemo, useState } from 'react'
 
 import { useQuery } from '@tanstack/react-query'
 
-import { download, generateCsv, mkConfig } from 'export-to-csv'
+import ExportShareMenu from '@/components/export/export-share-menu'
+import { ExportRow } from '@/lib/export/share-export'
 
 import { GetTransactionHistoryResponseType } from '@/app/api/transactions-history/route'
 
@@ -58,12 +59,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 
-import {
-  DownloadIcon,
-  ListChecks,
-  MoreHorizontal,
-  TrashIcon,
-} from 'lucide-react'
+import { ListChecks, MoreHorizontal, TrashIcon } from 'lucide-react'
 
 interface TransactionTableProps {
   from: Date
@@ -190,15 +186,6 @@ export const columns: ColumnDef<TransactionHistoryRow>[] = [
   },
 ]
 
-type TransactionCsvRow = {
-  categoryId: string
-  categoryIcon: string
-  description: string
-  type: 'income' | 'expense'
-  amount: number
-  formattedAmount: string
-  date: string
-}
 function TransactionTable({ from, to }: TransactionTableProps) {
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
 
@@ -212,20 +199,10 @@ function TransactionTable({ from, to }: TransactionTableProps) {
       ).then((res) => res.json()),
   })
 
-  const csvConfig = mkConfig({
-    fieldSeparator: ';',
-    decimalSeparator: ',',
-    useKeysAsHeaders: true,
-    useBom: true,
-    filename: `transacoes-${new Date().toISOString().slice(0, 10)}`,
+  const settingsQuery = useQuery<{ currency?: string }>({
+    queryKey: ['userSettings'],
+    queryFn: () => fetch('/api/user-settings').then((res) => res.json()),
   })
-
-  const handleExportCsv = (rows: any[]) => {
-    if (!rows.length) return
-
-    const csv = generateCsv(csvConfig)(rows)
-    download(csvConfig)(csv)
-  }
 
   const table = useReactTable({
     data: history.data || emptyData,
@@ -285,34 +262,34 @@ function TransactionTable({ from, to }: TransactionTableProps) {
         </div>
 
         <div className="flex flex-wrap gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            className="ml-auto h-8 lg:flex"
-            onClick={() => {
-              const data = table.getFilteredRowModel().rows.map((row) => ({
-                categoryId: row.original.categoryId,
-                categoryIcon: row.original.categoryIcon,
-                description: row.original.description,
-                type: row.original.type,
-                amount: row.original.amount,
-                formattedAmount: row.original.formattedAmount,
-                date: row.original.date,
-                account: row.original.account?.name ?? '',
-                items: (row.original.items || [])
-                  .map(
-                    (item) =>
-                      `${item.quantity}x ${item.name} (${item.totalPrice})`,
-                  )
+          <ExportShareMenu
+            className="ml-auto lg:flex"
+            disabled={!history.data?.length}
+            title="Transações"
+            subtitle={`${from.toLocaleDateString('pt-BR')} a ${to.toLocaleDateString('pt-BR')}`}
+            filename={`transacoes-${new Date().toISOString().slice(0, 10)}`}
+            currency={settingsQuery.data?.currency || 'BRL'}
+            currencyColumns={['Valor']}
+            rows={(): ExportRow[] =>
+              table.getFilteredRowModel().rows.map(({ original }) => ({
+                Data: new Date(original.date).toLocaleDateString('pt-BR', {
+                  timeZone: 'UTC',
+                }),
+                Descrição: original.description,
+                Categoria: original.category?.name ?? '',
+                Tipo:
+                  translate[original.type as TransactionType] ?? original.type,
+                Conta: original.account?.name ?? '',
+                Valor:
+                  original.type === 'expanse'
+                    ? -original.amount
+                    : original.amount,
+                Itens: (original.items || [])
+                  .map((item) => `${item.quantity}x ${item.name} (${item.totalPrice})`)
                   .join(' | '),
               }))
-
-              handleExportCsv(data)
-            }}
-          >
-            <DownloadIcon className="mr-2 h-2 w-2" />
-            Exportar csv
-          </Button>
+            }
+          />
 
           <DataTableViewOptions table={table} />
         </div>
