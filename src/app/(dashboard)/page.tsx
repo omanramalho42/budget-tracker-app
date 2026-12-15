@@ -10,17 +10,19 @@ import Overview from './_components/overview'
 import History from './_components/history'
 
 import { prisma } from '@/lib/prisma'
+import ConnectBankButton from '@/components/connect-bank-button'
+import BankAccounts from '@/components/bank-accounts'
 
 export default async function page() {
   const user = await currentUser()
-  
+
   if (!user) {
     redirect('/sign-in')
   }
 
   const userDb = await prisma.user.findFirst({
     where: {
-      clerkUserId: user.id
+      clerkUserId: user.id,
     },
   })
 
@@ -39,16 +41,22 @@ export default async function page() {
   }
 
   return (
-    <div className="h-full border-2 py-6">
-      <div className="mx-6 border-b bg-card">
-        <div className="flex flex-wrap items-center justify-between gap-6 py-8">
-          <p className="text-3xl font-bold">Olá, {userDb.firstName}! 👋</p>
-          <div className="flex items-center gap-3">
+    <div className="min-h-full w-full py-4 sm:py-6">
+      {/* Cabeçalho */}
+      <header className="border-b bg-card px-4 sm:px-6">
+        <div className="flex flex-col gap-4 py-6 sm:py-8 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
+          <p className="break-words text-2xl font-bold sm:text-3xl">
+            Olá, {userDb.firstName}! 👋
+          </p>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:flex lg:flex-wrap lg:items-center">
+            <ConnectBankButton />
+
             <CreateTransactionDialog
               trigger={
                 <Button
                   variant={'outline'}
-                  className="border-emerald-500 bg-emerald-950 text-white hover:bg-emerald-900 hover:text-white"
+                  className="w-full border-emerald-500 bg-emerald-950 text-white hover:bg-emerald-900 hover:text-white lg:w-auto"
                 >
                   Novo depósito 🤑
                 </Button>
@@ -59,7 +67,7 @@ export default async function page() {
               trigger={
                 <Button
                   variant={'outline'}
-                  className="border-rose-500 bg-rose-950 text-white hover:bg-rose-900 hover:text-white"
+                  className="w-full border-rose-500 bg-rose-950 text-white hover:bg-rose-900 hover:text-white lg:w-auto"
                 >
                   Nova Retirada 😡
                 </Button>
@@ -68,11 +76,14 @@ export default async function page() {
             />
           </div>
         </div>
-      </div>
-      <div className="mx-8">
+      </header>
+
+      {/* Conteúdo */}
+      <main className="space-y-6 px-4 pb-10 sm:px-6 lg:px-8">
         <Overview userSettings={userSettings} />
         <History userSettings={userSettings} />
-      </div>
+        <BankAccounts userId={userDb.id} currency={userSettings.currency} />
+      </main>
     </div>
   )
 }

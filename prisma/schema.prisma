@@ -6,6 +6,31 @@ datasource db {
   provider = "postgresql"
 }
 
+model BankConnection {
+  id            String        @id @default(uuid())
+  userId        String
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  pluggyItemId  String        @unique
+  connectorName String?
+  status        String        @default("UPDATED")
+  lastSyncAt    DateTime?
+  createdAt     DateTime      @default(now())
+  accounts      BankAccount[]
+
+  @@index([userId])
+}
+
+model BankAccount {
+  id              String         @id @default(uuid())
+  connectionId    String
+  connection      BankConnection @relation(fields: [connectionId], references: [id], onDelete: Cascade)
+  pluggyAccountId String         @unique
+  name            String
+  type            String         // BANK | CREDIT
+  balance         Float          @default(0)
+  transactions    Transaction[]
+}
+
 model UserUsage {
   id                String   @id @default(uuid())
   userId            String   @unique
@@ -19,27 +44,28 @@ model UserUsage {
 }
 
 model User {
-  id                   String         @id @default(uuid())
-  email                String
-  createdAt            DateTime       @default(now())
-  updatedAt            DateTime       @updatedAt
-  clerkUserId          String         @unique
-  firstName            String?
-  imageUrl             String?
-  lastName             String?
-  role                 Role           @default(USER)
-  habits_clerk_user_id String?        @unique
-  habits_linked_at     DateTime?
-  habits_user_id       String?        @unique
-  categories           Category[]
-  monthHistory         MonthHistory[]
-  transactions         Transaction[]
-  settings             UserSettings?
-  usage                UserUsage?
-  yearHistory          YearHistory[]
-  oauthAuthorizationCodes OAuthAuthorizationCode[]
-  oauthAccessTokens       OAuthAccessToken[]
+  id                      String         @id @default(uuid())
+  email                   String
+  createdAt               DateTime       @default(now())
+  updatedAt               DateTime       @updatedAt
+  clerkUserId             String         @unique
+  firstName               String?
+  imageUrl                String?
+  lastName                String?
+  role                     Role           @default(USER)
+  habits_clerk_user_id     String?        @unique
+  habits_linked_at         DateTime?
+  habits_user_id           String?        @unique
+  categories               Category[]
+  monthHistory             MonthHistory[]
+  transactions             Transaction[]
+  settings                 UserSettings?
+  usage                    UserUsage?
+  yearHistory              YearHistory[]
+  oauthAuthorizationCodes  OAuthAuthorizationCode[]
+  oauthAccessTokens        OAuthAccessToken[]
   accountLinkConfirmations AccountLinkConfirmation[]
+  BankConnection           BankConnection[]
 }
 
 model OAuthClient {
@@ -147,8 +173,13 @@ model Transaction {
   sourceApp          String?
   sourceRefId        String?
   sourceRefLabel     String?
+  
   category           Category            @relation(fields: [categoryId], references: [id])
   user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  bankAccountId      String?
+  bankAccount        BankAccount? @relation(fields: [bankAccountId], references: [id], onDelete: SetNull)
+  pluggyTransactionId String? @unique
 
   @@index([sourceApp, sourceRefId])
 }

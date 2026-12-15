@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { differenceInDays, startOfMonth } from 'date-fns'
 import { toast } from 'sonner'
 import { SaveIcon } from 'lucide-react'
@@ -30,6 +30,7 @@ interface OverviewProps {
 
 function Overview({ userSettings }: OverviewProps) {
   const [record, setRecord] = useState(false)
+  const isFirstRender = useRef(true)
 
   const [dateRange, setDateRange] = useState<{
     from: Date
@@ -39,8 +40,30 @@ function Overview({ userSettings }: OverviewProps) {
     to: new Date(),
   })
 
-  // 🔁 Carrega filtro salvo no mount
+  // Carrega o filtro salvo no mount
   useEffect(() => {
+    try {
+      const saved = getCookie(COOKIE_KEY)
+      if (saved) {
+        const parsed = JSON.parse(saved as string)
+        setDateRange({
+          from: new Date(parsed.from),
+          to: new Date(parsed.to),
+        })
+        setRecord(true)
+      }
+    } catch {
+      deleteCookie(COOKIE_KEY)
+    }
+  }, [])
+
+  // Salva ou remove o cookie quando o usuário alterna o botão
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false
+      return
+    }
+
     if (record) {
       setCookie(
         COOKIE_KEY,
@@ -56,6 +79,19 @@ function Overview({ userSettings }: OverviewProps) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [record])
+
+  // Mantém o cookie atualizado quando o período muda
+  useEffect(() => {
+    if (!record) return
+
+    setCookie(
+      COOKIE_KEY,
+      JSON.stringify({
+        from: dateRange.from.toISOString(),
+        to: dateRange.to.toISOString(),
+      }),
+    )
+  }, [dateRange, record])
 
   const handleSaveToggle = () => {
     setRecord((prev) => !prev)
@@ -79,24 +115,12 @@ function Overview({ userSettings }: OverviewProps) {
     setDateRange({ from, to })
   }
 
-  useEffect(() => {
-    if (!record) return
-
-    setCookie(
-      COOKIE_KEY,
-      JSON.stringify({
-        from: dateRange.from.toISOString(),
-        to: dateRange.to.toISOString(),
-      }),
-    )
-  }, [dateRange, record])
-
   return (
-    <>
-      <div className="container flex flex-col gap-4 py-6 sm:flex-row sm:items-end sm:justify-between">
+    <section className="w-full">
+      <div className="flex flex-col gap-4 py-4 sm:py-6 md:flex-row md:items-end md:justify-between">
         <h2 className="text-2xl font-bold sm:text-3xl">Visão geral</h2>
 
-        <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
+        <div className="flex w-full items-center gap-3 md:w-auto">
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
@@ -104,13 +128,13 @@ function Overview({ userSettings }: OverviewProps) {
                   onClick={handleSaveToggle}
                   variant="outline"
                   size="icon"
+                  className="shrink-0"
+                  aria-label="Salvar filtro de período"
                 >
                   <SaveIcon
                     className={cn(
                       'h-4 w-4 transition-colors',
-                      record
-                        ? 'text-emerald-500'
-                        : 'text-muted-foreground',
+                      record ? 'text-emerald-500' : 'text-muted-foreground',
                     )}
                   />
                 </Button>
@@ -123,20 +147,20 @@ function Overview({ userSettings }: OverviewProps) {
             </Tooltip>
           </TooltipProvider>
 
-          <div className="w-full sm:w-auto">
+          <div className="min-w-0 flex-1 md:flex-none">
             <DateRangePicker
               key={`${dateRange.from.toISOString()}-${dateRange.to.toISOString()}`}
               initialDateFrom={dateRange.from}
               initialDateTo={dateRange.to}
               showCompare={false}
-              align="center"
+              align="end"
               onUpdate={handleUpdate}
             />
           </div>
         </div>
       </div>
 
-      <div className="container flex flex-col gap-2">
+      <div className="flex w-full flex-col gap-4">
         <StatsCards
           userSettings={userSettings}
           from={dateRange.from}
@@ -149,7 +173,7 @@ function Overview({ userSettings }: OverviewProps) {
           to={dateRange.to}
         />
       </div>
-    </>
+    </section>
   )
 }
 
