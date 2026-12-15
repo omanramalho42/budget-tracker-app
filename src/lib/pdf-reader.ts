@@ -17,9 +17,9 @@ export type PdfContent =
 async function loadPdfJs() {
   const pdfjs = await import('pdfjs-dist')
   if (!pdfjs.GlobalWorkerOptions.workerSrc) {
-    // o worker fica em /public (cópia de node_modules/pdfjs-dist/build) porque
-    // o minificador do Next não consegue processá-lo; a versão do pacote está
-    // fixada no package.json para os dois não divergirem
+    // o worker é copiado de node_modules para /public no postinstall
+    // (scripts/copy-pdf-worker.mjs) porque
+    // o minificador do Next não consegue processá-lo
     pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs'
   }
   return pdfjs
