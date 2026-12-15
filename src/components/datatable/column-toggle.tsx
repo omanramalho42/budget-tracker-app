@@ -15,25 +15,23 @@ import {
 
 interface DataTableViewOptionsProps<TData> {
   table: Table<TData>
+  columnLabels?: Record<string, string>
 }
 
 export function DataTableViewOptions<TData>({
   table,
+  columnLabels,
 }: DataTableViewOptionsProps<TData>) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          variant="outline"
-          size="sm"
-          className="ml-auto hidden h-8 lg:flex"
-        >
+        <Button variant="outline" size="sm" className="ml-auto h-8">
           <MixerHorizontalIcon className="mr-2 h-4 w-4" />
-          View
+          Visualização
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-[150px]">
-        <DropdownMenuLabel>Toggle columns</DropdownMenuLabel>
+        <DropdownMenuLabel>Exibir colunas</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {table
           .getAllColumns()
