@@ -13,6 +13,10 @@ import { prisma } from '@/lib/prisma'
 import { cloudinary } from '@/lib/cloudinary.config'
 
 import { MAX_UPLOAD_BYTES, formatBytes } from '@/lib/compress-image'
+import {
+  MAX_INVOICE_IMAGES,
+  MAX_INVOICE_TEXT_CHARS,
+} from '@/lib/invoice-limits'
 import { ImportInvoiceSchema, ImportInvoiceSchemaType } from '@/schema/invoice'
 
 const openai = new OpenAI({
@@ -38,10 +42,6 @@ async function asResult<T>(fn: () => Promise<T>): Promise<ActionResult<T>> {
   }
 }
 
-// imagens por envio (um PDF escaneado vira uma imagem por página no navegador)
-const MAX_FILES = 20
-// texto extraído de PDFs no navegador
-const MAX_TEXT_CHARS = 120_000
 const MAX_PDF_PAGES = 20
 
 async function getUserDb() {
@@ -258,12 +258,23 @@ async function extractCardInvoiceImpl(
   const files = formData
     .getAll('files')
     .filter((f): f is File => f instanceof File && f.size > 0)
-    .slice(0, MAX_FILES)
 
   const texts = formData
     .getAll('texts')
     .filter((t): t is string => typeof t === 'string' && t.trim().length > 0)
-  const pdfText = texts.join('\n\n').slice(0, MAX_TEXT_CHARS)
+  const pdfText = texts.join('\n\n')
+
+  // nada é cortado em silêncio: acima dos limites, a fatura vai em partes
+  if (files.length > MAX_INVOICE_IMAGES) {
+    throw new InvoiceError(
+      `Envie no máximo ${MAX_INVOICE_IMAGES} imagens/páginas por vez.`,
+    )
+  }
+  if (pdfText.length > MAX_INVOICE_TEXT_CHARS) {
+    throw new InvoiceError(
+      'O texto da fatura é grande demais para uma análise. Envie em partes.',
+    )
+  }
 
   if (files.length === 0 && !pdfText) {
     throw new InvoiceError('Nenhum arquivo enviado')

@@ -1,25 +1,33 @@
 'use client'
 
 // Lê PDFs no navegador com pdf.js, para não enviar arquivos enormes ao servidor.
-// Faturas digitais (a maioria) têm texto: extraímos só o texto, que tem poucos
+// Páginas digitais (a maioria) têm texto: extraímos só o texto, que tem poucos
 // KB mesmo quando o PDF tem dezenas de MB por causa de imagens e fontes.
-// PDFs escaneados (sem texto) viram imagens JPEG leves, uma por página.
+// Páginas escaneadas (sem texto) viram imagens JPEG leves, uma por página.
+// Um mesmo PDF pode misturar os dois tipos.
 
-const MAX_PAGES = 20
-const MIN_TEXT_CHARS = 200
+export const MAX_PDF_PAGES = 20
+// abaixo disso a página é tratada como escaneada (só imagem)
+const MIN_PAGE_TEXT_CHARS = 40
 const RENDER_MAX_DIMENSION = 2000
 const JPEG_QUALITY = 0.8
 
-export type PdfContent =
-  | { kind: 'text'; text: string; pages: number }
-  | { kind: 'images'; images: File[]; pages: number }
+export type PdfContent = {
+  // texto das páginas digitais (null se nenhuma tiver texto)
+  text: string | null
+  // páginas escaneadas renderizadas como JPEG
+  images: File[]
+  pages: number
+}
 
 async function loadPdfJs() {
-  const pdfjs = await import('pdfjs-dist')
+  // build "legacy": traz os polyfills (ex.: Promise.withResolvers) que
+  // navegadores um pouco mais antigos, como Safari 16, não têm
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
   if (!pdfjs.GlobalWorkerOptions.workerSrc) {
     // o worker é copiado de node_modules para /public no postinstall
-    // (scripts/copy-pdf-worker.mjs) porque
-    // o minificador do Next não consegue processá-lo
+    // (scripts/copy-pdf-worker.mjs) porque o minificador do Next não
+    // consegue processá-lo
     pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs'
   }
   return pdfjs
@@ -31,14 +39,15 @@ export async function readPdf(file: File): Promise<PdfContent> {
   const pdf = await pdfjs.getDocument({ data }).promise
 
   try {
-    if (pdf.numPages > MAX_PAGES) {
+    if (pdf.numPages > MAX_PDF_PAGES) {
       throw new Error(
-        `O PDF "${file.name}" tem ${pdf.numPages} páginas. O limite é ${MAX_PAGES}.`,
+        `O PDF "${file.name}" tem ${pdf.numPages} páginas. O limite é ${MAX_PDF_PAGES}.`,
       )
     }
 
-    // 1. tenta o texto
     const pageTexts: string[] = []
+    const images: File[] = []
+
     for (let n = 1; n <= pdf.numPages; n++) {
       const page = await pdf.getPage(n)
       const content = await page.getTextContent()
@@ -64,45 +73,43 @@ export async function readPdf(file: File): Promise<PdfContent> {
         )
         .join('\n')
 
-      pageTexts.push(`--- Página ${n} ---\n${text}`)
-      page.cleanup()
-    }
+      if (text.replace(/\s/g, '').length >= MIN_PAGE_TEXT_CHARS) {
+        pageTexts.push(`--- Página ${n} ---\n${text}`)
+      } else {
+        // página escaneada: renderiza como JPEG
+        const base = page.getViewport({ scale: 1 })
+        const scale = Math.min(
+          3,
+          RENDER_MAX_DIMENSION / Math.max(base.width, base.height),
+        )
+        const viewport = page.getViewport({ scale })
 
-    const fullText = pageTexts.join('\n\n')
-    const meaningful = fullText.replace(/--- Página \d+ ---/g, '').trim()
-    if (meaningful.length >= MIN_TEXT_CHARS) {
-      return { kind: 'text', text: fullText, pages: pdf.numPages }
-    }
+        const canvas = document.createElement('canvas')
+        canvas.width = Math.round(viewport.width)
+        canvas.height = Math.round(viewport.height)
+        const ctx = canvas.getContext('2d')
+        if (!ctx) throw new Error('Não foi possível ler o PDF neste navegador')
 
-    // 2. sem texto (PDF escaneado): renderiza cada página como JPEG
-    const images: File[] = []
-    for (let n = 1; n <= pdf.numPages; n++) {
-      const page = await pdf.getPage(n)
-      const base = page.getViewport({ scale: 1 })
-      const scale = Math.min(
-        3,
-        RENDER_MAX_DIMENSION / Math.max(base.width, base.height),
-      )
-      const viewport = page.getViewport({ scale })
-
-      const canvas = document.createElement('canvas')
-      canvas.width = Math.round(viewport.width)
-      canvas.height = Math.round(viewport.height)
-      const ctx = canvas.getContext('2d')
-      if (!ctx) throw new Error('Não foi possível ler o PDF neste navegador')
-
-      await page.render({ canvasContext: ctx, viewport }).promise
-      const blob = await new Promise<Blob | null>((resolve) =>
-        canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY),
-      )
-      if (blob) {
+        await page.render({ canvasContext: ctx, viewport }).promise
+        const blob = await new Promise<Blob | null>((resolve) =>
+          canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY),
+        )
+        if (!blob) {
+          throw new Error(
+            `Não foi possível converter a página ${n} de "${file.name}"`,
+          )
+        }
         const name = file.name.replace(/\.pdf$/i, '') + `-p${n}.jpg`
         images.push(new File([blob], name, { type: 'image/jpeg' }))
       }
       page.cleanup()
     }
 
-    return { kind: 'images', images, pages: pdf.numPages }
+    return {
+      text: pageTexts.length > 0 ? pageTexts.join('\n\n') : null,
+      images,
+      pages: pdf.numPages,
+    }
   } finally {
     await pdf.destroy()
   }
