@@ -20,17 +20,30 @@ export type PdfContent = {
   pages: number
 }
 
-async function loadPdfJs() {
-  // build "legacy": traz os polyfills (ex.: Promise.withResolvers) que
-  // navegadores um pouco mais antigos, como Safari 16, não têm
-  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
-  if (!pdfjs.GlobalWorkerOptions.workerSrc) {
-    // o worker é copiado de node_modules para /public no postinstall
-    // (scripts/copy-pdf-worker.mjs) porque o minificador do Next não
-    // consegue processá-lo
-    pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs'
+type PdfJs = typeof import('pdfjs-dist')
+
+let pdfjsPromise: Promise<PdfJs> | null = null
+
+// O pdf.js é servido de /public/pdfjs (copiado no postinstall por
+// scripts/copy-pdf-worker.mjs) e importado direto pelo navegador, fora do
+// webpack: assim não existe chunk do Next para falhar ao carregar.
+function loadPdfJs(): Promise<PdfJs> {
+  if (!pdfjsPromise) {
+    const url = '/pdfjs/pdf.min.mjs'
+    pdfjsPromise = (import(/* webpackIgnore: true */ url) as Promise<PdfJs>)
+      .then((pdfjs) => {
+        pdfjs.GlobalWorkerOptions.workerSrc = '/pdfjs/pdf.worker.min.mjs'
+        return pdfjs
+      })
+      .catch((error) => {
+        pdfjsPromise = null
+        console.error(error)
+        throw new Error(
+          'Não foi possível carregar o leitor de PDF. Recarregue a página e tente de novo.',
+        )
+      })
   }
-  return pdfjs
+  return pdfjsPromise
 }
 
 export async function readPdf(file: File): Promise<PdfContent> {
