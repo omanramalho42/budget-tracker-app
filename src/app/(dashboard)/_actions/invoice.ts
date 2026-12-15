@@ -18,6 +18,25 @@ const openai = new OpenAI({
   apiKey: process.env.OPENAI_API_KEY!,
 })
 
+// Erros que o usuário precisa ver. Em produção o Next.js troca a mensagem de
+// erros lançados por Server Actions por uma genérica, então eles voltam como
+// valor ({ ok: false, error }) em vez de exceção.
+class InvoiceError extends Error {}
+
+export type ActionResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; error: string }
+
+async function asResult<T>(fn: () => Promise<T>): Promise<ActionResult<T>> {
+  try {
+    return { ok: true, data: await fn() }
+  } catch (error) {
+    if (error instanceof InvoiceError)
+      return { ok: false, error: error.message }
+    throw error
+  }
+}
+
 const MAX_FILES = 6
 const MAX_PDF_PAGES = 20
 
@@ -68,7 +87,7 @@ async function uploadInvoiceFile(file: File): Promise<string[]> {
 
   // melhor recusar do que importar uma fatura pela metade
   if (pages > MAX_PDF_PAGES) {
-    throw new Error(
+    throw new InvoiceError(
       `O PDF tem ${pages} páginas. Envie no máximo ${MAX_PDF_PAGES} (só as páginas com os lançamentos).`,
     )
   }
@@ -208,7 +227,11 @@ Regras:
 }.
 `
 
-export async function extractCardInvoice(
+export async function extractCardInvoice(formData: FormData) {
+  return asResult(() => extractCardInvoiceImpl(formData))
+}
+
+async function extractCardInvoiceImpl(
   formData: FormData,
 ): Promise<ExtractInvoiceResult> {
   const userDb = await getUserDb()
@@ -218,7 +241,7 @@ export async function extractCardInvoice(
     .filter((f): f is File => f instanceof File && f.size > 0)
     .slice(0, MAX_FILES)
 
-  if (files.length === 0) throw new Error('Nenhum arquivo enviado')
+  if (files.length === 0) throw new InvoiceError('Nenhum arquivo enviado')
 
   const accountId = (formData.get('accountId') as string) || null
 
@@ -263,7 +286,7 @@ export async function extractCardInvoice(
       'extractCardInvoice RAW:',
       response.choices[0].message.content,
     )
-    throw new Error('Não foi possível ler a fatura')
+    throw new InvoiceError('Não foi possível ler a fatura')
   }
 
   const rawEntries: any[] = Array.isArray(parsed.entries) ? parsed.entries : []
@@ -406,8 +429,12 @@ export async function extractCardInvoice(
 }
 
 export async function importCardInvoice(form: ImportInvoiceSchemaType) {
+  return asResult(() => importCardInvoiceImpl(form))
+}
+
+async function importCardInvoiceImpl(form: ImportInvoiceSchemaType) {
   const parsedBody = ImportInvoiceSchema.safeParse(form)
-  if (!parsedBody.success) throw new Error(parsedBody.error.message)
+  if (!parsedBody.success) throw new InvoiceError(parsedBody.error.message)
 
   const userDb = await getUserDb()
 
@@ -418,7 +445,7 @@ export async function importCardInvoice(form: ImportInvoiceSchemaType) {
     const account = await prisma.bankAccount.findFirst({
       where: { id: accountId, userId: userDb.id },
     })
-    if (!account) throw new Error('Conta não encontrada')
+    if (!account) throw new InvoiceError('Conta não encontrada')
   }
 
   const categories = await prisma.category.findMany({
@@ -451,10 +478,10 @@ export async function importCardInvoice(form: ImportInvoiceSchemaType) {
   const rows = toCreate.map((entry) => {
     const category = categories.find((c) => c.name === entry.category)
     if (!category)
-      throw new Error(`Categoria não encontrada: ${entry.category}`)
+      throw new InvoiceError(`Categoria não encontrada: ${entry.category}`)
 
     const purchaseDate = parseDate(entry.date)
-    if (!purchaseDate) throw new Error(`Data inválida: ${entry.date}`)
+    if (!purchaseDate) throw new InvoiceError(`Data inválida: ${entry.date}`)
 
     const date = effectiveDate(purchaseDate, entry.installmentCurrent)
     const installmentLabel =

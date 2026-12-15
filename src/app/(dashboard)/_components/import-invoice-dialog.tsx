@@ -127,7 +127,9 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
       const formData = new FormData()
       files.forEach((file) => formData.append('files', file))
       if (accountId) formData.append('accountId', accountId)
-      return { session, data: await extractCardInvoice(formData) }
+      const response = await extractCardInvoice(formData)
+      if (!response.ok) throw new Error(response.error)
+      return { session, data: response.data }
     },
     onSuccess: ({ session, data }) => {
       if (session !== sessionRef.current) return
@@ -165,7 +167,11 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
   }, [extractMutation.isPending])
 
   const importMutation = useMutation({
-    mutationFn: importCardInvoice,
+    mutationFn: async (values: Parameters<typeof importCardInvoice>[0]) => {
+      const response = await importCardInvoice(values)
+      if (!response.ok) throw new Error(response.error)
+      return response.data
+    },
     onSuccess: async ({ created, skipped }) => {
       toast.success(
         `${created} despesa(s) criada(s)${skipped ? `, ${skipped} ignorada(s) por já existirem` : ''} 🎉`,
