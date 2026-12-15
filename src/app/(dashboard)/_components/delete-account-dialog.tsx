@@ -27,7 +27,7 @@ function DeleteAccountDialog({ account, trigger }: DeleteAccountDialogProps) {
   const queryClient = useQueryClient()
 
   const deleteMutation = useMutation({
-    mutationFn: DeleteBankAccount,
+    mutationFn: (values: { id: string }) => DeleteBankAccount(values),
     onSuccess: async () => {
       toast.success('Conta removida com sucesso! 🎉', { id: toastId })
 

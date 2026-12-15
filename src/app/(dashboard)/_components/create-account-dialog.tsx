@@ -76,7 +76,10 @@ function CreateAccountDialog({
   const queryClient = useQueryClient()
 
   const { mutate, isPending } = useMutation({
-    mutationFn: CreateBankAccount,
+    // wrapper: o React Query passa um 2º argumento (contexto com classes) que
+    // Server Actions não aceitam
+    mutationFn: (values: CreateBankAccountSchemaType) =>
+      CreateBankAccount(values),
     onSuccess: async (account) => {
       form.reset()
       toast.success(`Conta ${account.name} criada com sucesso 🎉`, {

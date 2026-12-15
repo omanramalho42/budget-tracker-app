@@ -163,7 +163,7 @@ function AccountList() {
   )
 
   const setDefault = useMutation({
-    mutationFn: SetDefaultBankAccount,
+    mutationFn: (values: { id: string }) => SetDefaultBankAccount(values),
     onSuccess: async () => {
       toast.success('Conta padrão atualizada')
       await queryClient.invalidateQueries({ queryKey: ['accounts'] })
