@@ -1,6 +1,6 @@
 'use client'
 
-import React, { Fragment, useCallback, useState, useRef } from 'react'
+import React, { Fragment, useCallback, useState } from 'react'
 
 import { format } from 'date-fns'
 
@@ -61,9 +61,10 @@ import CategoryPicker from './category-picker'
 
 import { CalendarIcon, Loader, Loader2 } from 'lucide-react'
 import MoneyInput from '@/components/money-input'
-import { uploadAndScanReceipt } from '../transactions/_actions/upload-file'
-import { createAIScanner } from '../_actions/create-ai-scanner'
-import { Card } from '@/components/ui/card'
+import type { uploadAndScanReceipt } from '../transactions/_actions/upload-file'
+import { scanDocument } from '@/lib/scan-document'
+import ComparePrices from './compare-prices'
+
 import AccountPicker, { useAccounts } from './account-picker'
 import TransactionItemsField from './transaction-items-field'
 
@@ -78,8 +79,7 @@ function CreateTransactionDialog({
   trigger,
   type,
 }: CreateTransactionsDialogProps) {
-  const abortControllerRef =
-    useRef<AbortController | null>(null)
+  const [receiptFile, setReceiptFile] = useState<File | null>(null)
 
   const [loading, setLoading] = useState<boolean>(false)
   const [open, setOpen] = useState<boolean>(false)
@@ -87,21 +87,6 @@ function CreateTransactionDialog({
   const [openAi, setOpenAi] = useState<boolean>(false)
 
   const [aiStep, setAiStep] = useState<string>('')
-  const simulateAIProcessing = async () => {
-    const steps = [
-      '📸 Lendo imagem...',
-      '🧠 Analisando recibo...',
-      '💰 Identificando valores...',
-      '📅 Extraindo data...',
-      '🏷️ Gerando descrição...',
-      '✅ Finalizando...',
-    ]
-
-    for (let i = 0; i < steps.length; i++) {
-      setAiStep(steps[i])
-      await new Promise((res) => setTimeout(res, 700))
-    }
-  }
   const form = useForm<CreateTransactionSchemaType>({
     resolver: zodResolver(CreateTransactionSchema),
       defaultValues: {
@@ -114,7 +99,7 @@ function CreateTransactionDialog({
         isRecurring: false, // ✅ importante
         paymentMethod: undefined, // 👈 adicionar aqui
         accountId: null,
-        items: [],
+        merchant: '', cnpj: '', items: [],
       }
   })
 
@@ -159,7 +144,7 @@ function CreateTransactionDialog({
         isRecurring: false,
         paymentMethod: undefined,
         accountId: defaultAccountId,
-        items: [],
+        merchant: '', cnpj: '', items: [],
       })
 
       // Invalidate and refetch
@@ -169,6 +154,7 @@ function CreateTransactionDialog({
         ],
       })
       await queryClient.invalidateQueries({ queryKey: ['accounts'] })
+      await queryClient.invalidateQueries({ queryKey: ['transactions'] })
 
       setOpen((prev) => !prev)
     },
@@ -185,7 +171,7 @@ function CreateTransactionDialog({
       toast.loading('Criando transação...', {
         id: 'create-transaction',
       })
-      console.log(values, "values")
+
       mutate(values)
     },
     [mutate],
@@ -214,7 +200,7 @@ function CreateTransactionDialog({
             className="space-y-4"
             onSubmit={form.handleSubmit(onSubmit)}
           >
-            <Dialog open={openAi} onOpenChange={setOpenAi}>
+            <Dialog open={openAi} onOpenChange={next => { if (!loading) { setReceiptFile(null); setOpenAi(next) } }}>
               <DialogTrigger asChild>
                 <Button
                   type="button"
@@ -228,76 +214,23 @@ function CreateTransactionDialog({
                 <DialogHeader>
                   <DialogTitle>Escanear recibo</DialogTitle>
                 </DialogHeader>
-
-                {/* <FormField
-                  control={form.control}
-                  name="receiptFiles"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Upload do recibo</FormLabel>
-                      <FormControl>
-                        <FileUploader
-                          files={field.value}
-                          onChange={(file) => field.onChange(file)}
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                /> */}
-
-                {/* IMAGE */}
-                <FormField
-                  control={form.control}
-                  name="receiptUrl"
-                  render={({ field }) => {
-                    const inputRef = useRef<HTMLInputElement | null>(null)
-
-                    return (
-                      <FormItem>
-                        <FormControl>
-                          <div className="cursor-pointer">
-                            <Input
-                              type="file"
-                              accept="image/*"
-                              ref={inputRef}
-                              hidden
-                              onChange={(e) => {
-                                // console.log(e.target.files?.[0],"files")
-                                const file = e.target.files?.[0]
-                                if (!file) return
-
-                                const url = URL.createObjectURL(file)
-                                field.onChange(file)
-                              }}
-                            />
-                            <Card 
-                              className="p-3 flex flex-col items-center justify-center text-xs"
-                              onClick={() => inputRef.current?.click()}
-                            >
-                              📷 Imagem
-                              {field.value !== null && (
-                                <span className="text-green-500 mt-1">Selecionado</span>
-                              )}
-                            </Card>
-                          </div>
-                        </FormControl>
-                      </FormItem>
-                    )
-                  }}
+                <Input
+                  type="file"
+                  accept="image/*"
+                  disabled={loading}
+                  onChange={e => setReceiptFile(e.target.files?.[0] || null)}
                 />
-
                 <Button
-                  disabled={!form.watch('receiptUrl') || loading}
+                  type="button"
+                  disabled={!receiptFile || loading}
                   onClick={async () => {
+                    if (!receiptFile) return
                     setLoading(true)
-                    simulateAIProcessing()
+                    setAiStep('Preparando imagem…')
 
                     try {
-                      const original = form.watch('receiptUrl') as File;
-                      if (!original) return;
-
                       // 📉 reduz fotos grandes antes de enviar
-                      const prepared = await prepareUploads([original])
+                      const prepared = await prepareUploads([receiptFile])
                       if ('error' in prepared) {
                         toast.error(prepared.error)
                         setLoading(false)
@@ -309,8 +242,9 @@ function CreateTransactionDialog({
                       const formData = new FormData();
                       formData.append('file', file);
 
-                      // Chame a action passando o formData
-                      const result = await uploadAndScanReceipt(formData); 
+                      const result = await scanDocument<Awaited<ReturnType<typeof uploadAndScanReceipt>>>('receipt', formData, setAiStep)
+                      form.setValue('merchant', result.merchant)
+                      form.setValue('cnpj', result.cnpj)
 
                       form.setValue('receiptUrl', result.url)
                       form.setValue('description', result.description)
@@ -319,10 +253,6 @@ function CreateTransactionDialog({
                       // 🧾 itens da nota (ex.: supermercado)
                       // sempre substitui: um novo recibo sem itens limpa os anteriores
                       form.setValue('items', result.items || [])
-
-                      if (!result.amount && result.itemsTotal) {
-                        form.setValue('amount', result.itemsTotal)
-                      }
 
                       if (result.date) {
                         const [year, month, day] = result.date.split('-').map(Number)
@@ -337,8 +267,9 @@ function CreateTransactionDialog({
                         )
                       }
 
-                      setAiStep('🎉 Concluído!')
+                      setAiStep(`${result.items.length} itens processados`)
 
+                      setReceiptFile(null)
                       setTimeout(() => {
                         setLoading(false)
                         setOpenAi(false)
@@ -360,14 +291,11 @@ function CreateTransactionDialog({
                     
                     <Loader className="animate-spin w-6 h-6" />
 
-                    <p className="text-sm text-muted-foreground text-center">
+                    <p role="status" className="text-sm text-muted-foreground text-center">
                       {aiStep}
                     </p>
 
-                    {/* Barra fake de progresso */}
-                    <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
-                      <div className="h-full bg-blue-500 animate-[progress_3s_linear]" />
-                    </div>
+
                   </div>
                 )}
               </DialogContent>
@@ -400,7 +328,17 @@ function CreateTransactionDialog({
               name="amount"
             />
 
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-sm font-medium">Estabelecimento
+                <Input {...form.register('merchant')} placeholder="Nome da loja" />
+              </label>
+              <label className="text-sm font-medium">CNPJ do emitente
+                <Input {...form.register('cnpj')} placeholder="Opcional" maxLength={18} />
+                <span className="text-xs text-destructive">{form.formState.errors.cnpj?.message}</span>
+              </label>
+            </div>
             <TransactionItemsField form={form} />
+            {type === 'expanse' && <ComparePrices cnpj={form.watch('cnpj')} date={form.watch('date')} items={form.watch('items') || []} />}
 
             <FormField
               control={form.control}
@@ -552,7 +490,7 @@ function CreateTransactionDialog({
                 render={() => (
                   <FormItem className="flex flex-col w-full">
                     <FormLabel className="mr-5">
-                      Categoria
+                      Categoria (opcional)
                     </FormLabel>
                     <FormControl className='w-full'>
                       <CategoryPicker

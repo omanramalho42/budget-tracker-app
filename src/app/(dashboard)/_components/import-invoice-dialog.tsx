@@ -6,11 +6,9 @@ import { Category } from '@prisma/client'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
-import {
-  ExtractInvoiceResult,
-  extractCardInvoice,
-  importCardInvoice,
-} from '../_actions/invoice'
+import type { ExtractInvoiceResult } from '../_actions/invoice'
+import { importCardInvoice } from '../_actions/import-invoice'
+import { scanDocument } from '@/lib/scan-document'
 
 import {
   Dialog,
@@ -96,14 +94,6 @@ const KIND_LABEL: Record<string, string> = {
   refund: 'Estorno',
 }
 
-const AI_STEPS = [
-  '📄 Lendo as páginas da fatura...',
-  '🧠 Identificando os lançamentos...',
-  '🔁 Separando assinaturas, parcelas e compras avulsas...',
-  '🏷️ Sugerindo categorias...',
-  '🔍 Conferindo o que já foi importado...',
-]
-
 interface ImportInvoiceDialogProps {
   trigger: React.ReactNode
 }
@@ -116,7 +106,7 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
   const [rows, setRows] = useState<RowState[]>([])
   const [filter, setFilter] = useState<EntryFilter>('all')
   const [search, setSearch] = useState('')
-  const [aiStep, setAiStep] = useState(AI_STEPS[0])
+  const [aiStep, setAiStep] = useState('Preparando fatura…')
 
   const inputRef = useRef<HTMLInputElement | null>(null)
   // cada abertura/reset do diálogo é uma "sessão": resultados de uma análise
@@ -165,6 +155,7 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
   const extractMutation = useMutation({
     mutationFn: async () => {
       const session = sessionRef.current
+      setAiStep('Preparando fatura…')
 
       // PDFs são lidos aqui no navegador: o texto (poucos KB) vai para a IA
       // em vez do arquivo, que pode ter dezenas de MB. Página escaneada vira
@@ -201,9 +192,14 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
       }
       texts.forEach((text) => formData.append('texts', text))
       if (accountId) formData.append('accountId', accountId)
-      const response = await extractCardInvoice(formData)
-      if (!response.ok) throw new Error(response.error)
-      return { session, data: response.data }
+      const data = await scanDocument<ExtractInvoiceResult>(
+        'invoice',
+        formData,
+        (message) => {
+          if (session === sessionRef.current) setAiStep(message)
+        },
+      )
+      return { session, data }
     },
     onSuccess: ({ session, data }) => {
       if (session !== sessionRef.current) return
@@ -229,18 +225,6 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
       toast.error(error.message || 'Não foi possível analisar a fatura')
     },
   })
-
-  // mensagens de progresso enquanto a IA trabalha
-  useEffect(() => {
-    if (!extractMutation.isPending) return
-    let index = 0
-    setAiStep(AI_STEPS[0])
-    const interval = setInterval(() => {
-      index = Math.min(index + 1, AI_STEPS.length - 1)
-      setAiStep(AI_STEPS[index])
-    }, 2500)
-    return () => clearInterval(interval)
-  }, [extractMutation.isPending])
 
   const importMutation = useMutation({
     mutationFn: async (values: Parameters<typeof importCardInvoice>[0]) => {
@@ -277,9 +261,6 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
     (acc, { entry }) => acc + entry.amount,
     0,
   )
-  const missingCategory = selectedEntries.filter(
-    ({ row }) => !row.category,
-  ).length
 
   const isDisabled = (entry: ExtractInvoiceResult['entries'][number]) =>
     entry.alreadyImported || entry.kind === 'refund'
@@ -376,14 +357,6 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
 
   const handleImport = () => {
     if (!result) return
-    if (missingCategory > 0) {
-      toast.error(
-        `Escolha a categoria de ${missingCategory} despesa(s) selecionada(s)`,
-      )
-      setFilter('uncategorized')
-      return
-    }
-
     toast.loading('Criando despesas...', { id: 'import-invoice' })
     importMutation.mutate({
       // a conta da análise, não a selecionada depois
@@ -399,11 +372,19 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
         isRecurring: entry.isRecurring,
         installmentCurrent: entry.installmentCurrent,
         installmentTotal: entry.installmentTotal,
-        category: row.category!,
+        category: row.category,
         occurrence: entry.occurrence,
       })),
     })
   }
+
+  const extractedCents =
+    result?.entries.reduce(
+      (sum, entry) =>
+        sum +
+        Math.round(entry.amount * 100) * (entry.kind === 'refund' ? -1 : 1),
+      0,
+    ) ?? 0
 
   const counts = useMemo(() => {
     const entries = result?.entries || []
@@ -482,7 +463,10 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
             {extractMutation.isPending && (
               <div className="flex flex-col items-center gap-3 rounded-xl border bg-muted/50 p-4 animate-in fade-in">
                 <Loader className="h-6 w-6 animate-spin" />
-                <p className="text-center text-sm text-muted-foreground">
+                <p
+                  role="status"
+                  className="text-center text-sm text-muted-foreground"
+                >
                   {aiStep}
                 </p>
               </div>
@@ -525,6 +509,23 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
                 </Badge>
               )}
             </div>
+
+            {result.pageCounts.length > 1 && (
+              <p className="text-xs text-muted-foreground">
+                Lançamentos por parte: {result.pageCounts.join(' · ')}
+              </p>
+            )}
+            {result.totalAmount !== null &&
+              extractedCents !== Math.round(result.totalAmount * 100) && (
+                <p
+                  role="alert"
+                  className="text-sm text-amber-700 dark:text-amber-400"
+                >
+                  Os lançamentos lidos somam{' '}
+                  {moneyFormatter.format(extractedCents / 100)}. Confira
+                  possíveis omissões, repetições ou créditos antes de importar.
+                </p>
+              )}
 
             <div className="flex flex-col gap-2">
               <div className="relative">
@@ -658,18 +659,14 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
                       </p>
                       <div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
                         <span>{formatDate(entry.date)}</span>
-                        {entry.installmentTotal && (
-                          <Badge variant="outline" className="h-5 text-[10px]">
-                            Parcela {entry.installmentCurrent}/
-                            {entry.installmentTotal}
-                          </Badge>
-                        )}
                         {entry.isRecurring && (
                           <Badge
                             variant="outline"
                             className="h-5 gap-1 border-blue-500 text-[10px] text-blue-500"
                           >
                             <Repeat className="h-3 w-3" /> Recorrente
+                            {entry.installmentTotal &&
+                              ` · Parcela ${entry.installmentCurrent} de ${entry.installmentTotal}`}
                           </Badge>
                         )}
                         {entry.kind === 'fee' && (
@@ -707,21 +704,31 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
                     </span>
                     <div className="col-start-2 sm:col-start-auto">
                       <Select
-                        value={row?.category || undefined}
+                        value={row?.category || ''}
                         disabled={disabled}
                         onValueChange={(value) =>
-                          updateRow(index, { category: value })
+                          updateRow(index, {
+                            category: value === '__none__' ? null : value,
+                          })
                         }
                       >
                         <SelectTrigger className="h-8 text-xs">
-                          <SelectValue placeholder="Sem categoria" />
+                          <SelectValue placeholder="Categoria opcional" />
                         </SelectTrigger>
                         <SelectContent>
-                          {categories.map((category) => (
-                            <SelectItem key={category.id} value={category.name}>
-                              {category.icon} {category.name}
-                            </SelectItem>
-                          ))}
+                          <SelectItem value="__none__">
+                            Sem categoria
+                          </SelectItem>
+                          {categories
+                            .filter((c) => c.name !== 'Sem categoria')
+                            .map((category) => (
+                              <SelectItem
+                                key={category.id}
+                                value={category.name}
+                              >
+                                {category.icon} {category.name}
+                              </SelectItem>
+                            ))}
                         </SelectContent>
                       </Select>
                       {!disabled &&

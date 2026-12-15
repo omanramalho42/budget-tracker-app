@@ -46,6 +46,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 
+import ComparePrices from '../../_components/compare-prices'
 import { translate } from '../../_components/create-transaction-dialog'
 
 import { DateToUTCDate, GetFormatterForCurrency } from '@/lib/helpers'
@@ -102,7 +103,7 @@ export const columns: ColumnDef<TransactionHistoryRow>[] = [
       return (
         <div className="flex items-center gap-2">
           <span className="capitalize">{row.original.description}</span>
-          {items.length > 0 && <TransactionItemsHover items={items} />}
+          {items.length > 0 && <TransactionItemsHover row={row.original} />}
         </div>
       )
     },
@@ -238,6 +239,7 @@ function TransactionTable({ from, to }: TransactionTableProps) {
 
   return (
     <div className="w-full">
+      <MerchantSummary rows={history.data || emptyData} />
       <div className="flex flex-wrap items-center justify-between gap-2 py-4">
         <div className="flex gap-2">
           {table.getColumn('category') && (
@@ -283,7 +285,7 @@ function TransactionTable({ from, to }: TransactionTableProps) {
                     ? -original.amount
                     : original.amount,
                 Itens: (original.items || [])
-                  .map((item) => `${item.quantity}x ${item.name}`)
+                  .map((item) => `${item.quantity}x ${item.name} (${item.totalPrice})`)
                   .join(' | '),
               }))
             }
@@ -403,11 +405,8 @@ function RowActions({ transaction }: { transaction: Transaction }) {
   )
 }
 
-function TransactionItemsHover({
-  items,
-}: {
-  items: TransactionHistoryRow['items']
-}) {
+function TransactionItemsHover({ row }: { row: TransactionHistoryRow }) {
+  const items = row.items
   // mesma moeda usada no total da linha
   const settingsQuery = useQuery<{ currency?: string }>({
     queryKey: ['userSettings'],
@@ -429,14 +428,32 @@ function TransactionItemsHover({
           {items.length} itens
         </button>
       </PopoverTrigger>
-      <PopoverContent className="w-80">
+      <PopoverContent className="max-h-[75vh] w-80 space-y-2 overflow-y-auto">
         <p className="mb-2 text-sm font-semibold">Itens da nota</p>
+        {row.sourceApp === 'receipt' && (
+          <>
+            <p className="text-xs">
+              {row.sourceRefLabel}{' '}
+              {row.sourceRefId && '· CNPJ ' + row.sourceRefId}
+            </p>
+            {row.type === 'expanse' && row.sourceRefId && (
+              <ComparePrices
+                cnpj={row.sourceRefId}
+                items={items}
+                date={row.date}
+                transactionId={row.id}
+              />
+            )}
+          </>
+        )}
         <div className="max-h-64 space-y-1 overflow-y-auto text-xs">
           {items.map((item) => (
             <div key={item.id} className="flex justify-between gap-2">
-              <span className="truncate">
-                {item.quantity !== 1 && `${item.quantity}x `}
+              <span className="break-words">
                 {item.name}
+                <span className="block text-muted-foreground">
+                  {item.quantity} × {formatter.format(item.unitPrice)}
+                </span>
               </span>
               <span className="shrink-0">
                 {formatter.format(item.totalPrice)}
@@ -450,5 +467,70 @@ function TransactionItemsHover({
         </div>
       </PopoverContent>
     </Popover>
+  )
+}
+
+function MerchantSummary({ rows }: { rows: TransactionHistoryRow[] }) {
+  const { data } = useQuery<{ currency?: string }>({
+    queryKey: ['userSettings'],
+    queryFn: () => fetch('/api/user-settings').then((res) => res.json()),
+  })
+  const money = GetFormatterForCurrency(data?.currency || 'BRL')
+  const frequent = useMemo(() => {
+    const stores = new Map<
+      string,
+      { name: string; count: number; amount: number }
+    >()
+    for (const row of rows) {
+      if (row.type !== 'expanse') continue
+      const receipt = row.sourceApp === 'receipt'
+      if (!receipt && !row.invoiceImportId) continue
+      const name = ((receipt && row.sourceRefLabel) || row.description)
+        .replace(/\s*\(\d+\/\d+\)$/, '')
+        .trim()
+      if (!name) continue
+      const key =
+        receipt && row.sourceRefId
+          ? 'cnpj:' + row.sourceRefId
+          : name
+              .normalize('NFD')
+              .replace(/[\u0300-\u036f]/g, '')
+              .toLowerCase()
+              .replace(/\s+/g, ' ')
+      const store = stores.get(key) || { name, count: 0, amount: 0 }
+      store.count++
+      store.amount += row.amount
+      stores.set(key, store)
+    }
+    return Array.from(stores.values())
+      .filter((s) => s.count > 1)
+      .sort((a, b) => b.count - a.count || b.amount - a.amount)
+      .slice(0, 5)
+  }, [rows])
+  if (!frequent.length) return null
+  return (
+    <section className="my-4 rounded-lg border p-4">
+      <h2 className="font-semibold">
+        Estabelecimentos mais frequentes no período
+      </h2>
+      <p className="mb-3 text-xs text-muted-foreground">
+        Cupons por CNPJ e faturas por descrição. Parcelas e assinaturas contam
+        como lançamentos, não necessariamente visitas.
+      </p>
+      {frequent.map((store, i) => (
+        <div
+          key={i}
+          className="flex flex-wrap justify-between gap-2 border-t py-2 text-sm"
+        >
+          <span>
+            {store.name} · {store.count} lançamentos
+          </span>
+          <span>
+            {money.format(store.amount)} · média de{' '}
+            {money.format(store.amount / store.count)}
+          </span>
+        </div>
+      ))}
+    </section>
   )
 }

@@ -1,8 +1,8 @@
 'use client'
 
 import { DateRangePicker } from '@/components/ui/date-range-picker'
-import { MAX_DATE_RANGE_DAYS } from '@/lib/constants'
-import { differenceInDays, startOfMonth } from 'date-fns'
+import { validDateRange } from '@/schema/overview'
+import { startOfMonth } from 'date-fns'
 import React, { useState } from 'react'
 import { toast } from 'sonner'
 import TransactionTable from './_components/transaction-table'
@@ -21,6 +21,7 @@ function TransactionsPage() {
             <p className="text-3xl font-bold">Histórico de transações</p>
           </div>
           <DateRangePicker
+            key={dateRange.from.getTime() + '-' + dateRange.to.getTime()}
             initialDateFrom={dateRange.from}
             initialDateTo={dateRange.to}
             showCompare={false}
@@ -29,11 +30,8 @@ function TransactionsPage() {
 
               if (!from || !to) return
 
-              if (differenceInDays(to, from) > MAX_DATE_RANGE_DAYS) {
-                toast.error(
-                  `A seleção entre datas é muito grande. O máximo permitido é ${MAX_DATE_RANGE_DAYS} dias`,
-                )
-
+              if (!validDateRange({ from, to })) {
+                toast.error('Selecione um período de até 1 ano.')
                 return
               }
               setDateRange({ from, to })
