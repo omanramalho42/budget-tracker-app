@@ -5,7 +5,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Category } from '@prisma/client'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { download, generateCsv, mkConfig } from 'export-to-csv'
 
 import {
   ExtractInvoiceResult,
@@ -37,6 +36,8 @@ import { Label } from '@/components/ui/label'
 
 import AccountPicker, { useAccounts } from './account-picker'
 import CreateCategoryDialog from './create-category-dialog'
+import ExportShareMenu from '@/components/export/export-share-menu'
+import { ExportRow } from '@/lib/export/share-export'
 
 import { cn } from '@/lib/utils'
 import { prepareUploads } from '@/lib/compress-image'
@@ -44,7 +45,6 @@ import { readPdf } from '@/lib/pdf-reader'
 import {
   AlertTriangle,
   CheckCircle2,
-  Download,
   FileUp,
   Loader,
   Repeat,
@@ -337,16 +337,8 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
     )
   }
 
-  const handleExport = () => {
-    if (selectedEntries.length === 0) return
-    const csvConfig = mkConfig({
-      fieldSeparator: ';',
-      decimalSeparator: ',',
-      useKeysAsHeaders: true,
-      useBom: true,
-      filename: `fatura-${result?.issuer ? `${result.issuer.toLowerCase().replace(/\s+/g, '-')}-` : ''}${new Date().toISOString().slice(0, 10)}`,
-    })
-    const data = selectedEntries.map(({ entry, row }) => ({
+  const exportRows = (): ExportRow[] =>
+    selectedEntries.map(({ entry, row }) => ({
       Data: formatDate(entry.date),
       Descrição: entry.description,
       Valor: entry.amount,
@@ -363,8 +355,6 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
           ? 'Possível duplicada'
           : 'Nova',
     }))
-    download(csvConfig)(generateCsv(csvConfig)(data))
-  }
 
   const updateRow = (index: number, patch: Partial<RowState>) =>
     setRows((prev) =>
@@ -610,16 +600,16 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
                     </Button>
                   }
                 />
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="h-8 gap-1 text-xs"
+                <ExportShareMenu
+                  className="text-xs"
+                  label="Exportar selecionados"
                   disabled={selectedEntries.length === 0}
-                  onClick={handleExport}
-                >
-                  <Download className="h-3 w-3" /> Exportar planilha
-                </Button>
+                  title={`Fatura${result?.issuer ? ` ${result.issuer}` : ''}`}
+                  subtitle={`${selectedEntries.length} lançamento(s) selecionado(s)`}
+                  filename={`fatura-${result?.issuer ? `${result.issuer}-` : ''}${new Date().toISOString().slice(0, 10)}`}
+                  currencyColumns={['Valor']}
+                  rows={exportRows}
+                />
               </div>
             </div>
 
