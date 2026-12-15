@@ -45,13 +45,25 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 
+import ComparePrices from '../../_components/compare-prices'
 import { translate } from '../../_components/create-transaction-dialog'
 
-import { DateToUTCDate } from '@/lib/helpers'
+import { DateToUTCDate, GetFormatterForCurrency } from '@/lib/helpers'
 import { cn } from '@/lib/utils'
 import { TransactionType } from '@/lib/types'
 
-import { DownloadIcon, MoreHorizontal, TrashIcon } from 'lucide-react'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover'
+
+import {
+  DownloadIcon,
+  ListChecks,
+  MoreHorizontal,
+  TrashIcon,
+} from 'lucide-react'
 
 interface TransactionTableProps {
   from: Date
@@ -89,9 +101,40 @@ export const columns: ColumnDef<TransactionHistoryRow>[] = [
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Descrição" />
     ),
-    cell: ({ row }) => (
-      <div className="capitalize">{row.original.description}</div>
+    cell: ({ row }) => {
+      const items = row.original.items || []
+
+      return (
+        <div className="flex items-center gap-2">
+          <span className="capitalize">{row.original.description}</span>
+          {items.length > 0 && <TransactionItemsHover row={row.original} />}
+        </div>
+      )
+    },
+  },
+  {
+    id: 'account',
+    accessorFn: (row) => row.account?.name ?? 'Sem conta',
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="Conta" />
     ),
+    cell: ({ row }) => {
+      const account = row.original.account
+
+      if (!account) {
+        return <span className="text-xs text-muted-foreground">—</span>
+      }
+
+      return (
+        <div className="flex items-center gap-2 text-sm">
+          <span
+            className="h-2.5 w-2.5 rounded-full"
+            style={{ backgroundColor: account.color }}
+          />
+          {account.name}
+        </div>
+      )
+    },
   },
   {
     accessorKey: 'date',
@@ -174,9 +217,7 @@ function TransactionTable({ from, to }: TransactionTableProps) {
     decimalSeparator: ',',
     useKeysAsHeaders: true,
     useBom: true,
-    filename: `transacoes-${new Date()
-      .toISOString()
-      .slice(0, 10)}`,
+    filename: `transacoes-${new Date().toISOString().slice(0, 10)}`,
   })
 
   const handleExportCsv = (rows: any[]) => {
@@ -221,6 +262,7 @@ function TransactionTable({ from, to }: TransactionTableProps) {
 
   return (
     <div className="w-full">
+      <MerchantSummary rows={history.data || emptyData} />
       <div className="flex flex-wrap items-center justify-between gap-2 py-4">
         <div className="flex gap-2">
           {table.getColumn('category') && (
@@ -243,29 +285,34 @@ function TransactionTable({ from, to }: TransactionTableProps) {
         </div>
 
         <div className="flex flex-wrap gap-2">
-        <Button
-          variant="outline"
-          size="sm"
-          className="ml-auto h-8 lg:flex"
-          onClick={() => {
-            const data = table.getFilteredRowModel().rows.map((row) => ({
-              categoryId: row.original.categoryId,
-              categoryIcon: row.original.categoryIcon,
-              description: row.original.description,
-              type: row.original.type,
-              amount: row.original.amount,
-              formattedAmount: row.original.formattedAmount,
-              date: row.original.date,
-            }))
+          <Button
+            variant="outline"
+            size="sm"
+            className="ml-auto h-8 lg:flex"
+            onClick={() => {
+              const data = table.getFilteredRowModel().rows.map((row) => ({
+                categoryId: row.original.categoryId,
+                categoryIcon: row.original.categoryIcon,
+                description: row.original.description,
+                type: row.original.type,
+                amount: row.original.amount,
+                formattedAmount: row.original.formattedAmount,
+                date: row.original.date,
+                account: row.original.account?.name ?? '',
+                items: (row.original.items || [])
+                  .map(
+                    (item) =>
+                      `${item.quantity}x ${item.name} (${item.totalPrice})`,
+                  )
+                  .join(' | '),
+              }))
 
-            console.log(data, "data");
-
-            handleExportCsv(data)
-          }}
-        >
-          <DownloadIcon className="mr-2 h-2 w-2" />
-          Exportar csv
-        </Button>
+              handleExportCsv(data)
+            }}
+          >
+            <DownloadIcon className="mr-2 h-2 w-2" />
+            Exportar csv
+          </Button>
 
           <DataTableViewOptions table={table} />
         </div>
@@ -378,5 +425,135 @@ function RowActions({ transaction }: { transaction: Transaction }) {
         </DropdownMenuContent>
       </DropdownMenu>
     </>
+  )
+}
+
+function TransactionItemsHover({ row }: { row: TransactionHistoryRow }) {
+  const items = row.items
+  // mesma moeda usada no total da linha
+  const settingsQuery = useQuery<{ currency?: string }>({
+    queryKey: ['userSettings'],
+    queryFn: () => fetch('/api/user-settings').then((res) => res.json()),
+  })
+  const formatter = GetFormatterForCurrency(
+    settingsQuery.data?.currency || 'BRL',
+  )
+  const total = items.reduce((acc, item) => acc + item.totalPrice, 0)
+
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          className="flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs text-muted-foreground hover:text-foreground"
+        >
+          <ListChecks className="h-3 w-3" />
+          {items.length} itens
+        </button>
+      </PopoverTrigger>
+      <PopoverContent className="max-h-[75vh] w-80 space-y-2 overflow-y-auto">
+        <p className="mb-2 text-sm font-semibold">Itens da nota</p>
+        {row.sourceApp === 'receipt' && (
+          <>
+            <p className="text-xs">
+              {row.sourceRefLabel}{' '}
+              {row.sourceRefId && '· CNPJ ' + row.sourceRefId}
+            </p>
+            {row.type === 'expanse' && row.sourceRefId && (
+              <ComparePrices
+                cnpj={row.sourceRefId}
+                items={items}
+                date={row.date}
+                transactionId={row.id}
+              />
+            )}
+          </>
+        )}
+        <div className="max-h-64 space-y-1 overflow-y-auto text-xs">
+          {items.map((item) => (
+            <div key={item.id} className="flex justify-between gap-2">
+              <span className="break-words">
+                {item.name}
+                <span className="block text-muted-foreground">
+                  {item.quantity} × {formatter.format(item.unitPrice)}
+                </span>
+              </span>
+              <span className="shrink-0">
+                {formatter.format(item.totalPrice)}
+              </span>
+            </div>
+          ))}
+        </div>
+        <div className="mt-2 flex justify-between border-t pt-2 text-xs font-semibold">
+          <span>Soma</span>
+          <span>{formatter.format(total)}</span>
+        </div>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
+function MerchantSummary({ rows }: { rows: TransactionHistoryRow[] }) {
+  const { data } = useQuery<{ currency?: string }>({
+    queryKey: ['userSettings'],
+    queryFn: () => fetch('/api/user-settings').then((res) => res.json()),
+  })
+  const money = GetFormatterForCurrency(data?.currency || 'BRL')
+  const frequent = useMemo(() => {
+    const stores = new Map<
+      string,
+      { name: string; count: number; amount: number }
+    >()
+    for (const row of rows) {
+      if (row.type !== 'expanse') continue
+      const receipt = row.sourceApp === 'receipt'
+      if (!receipt && !row.invoiceImportId) continue
+      const name = ((receipt && row.sourceRefLabel) || row.description)
+        .replace(/\s*\(\d+\/\d+\)$/, '')
+        .trim()
+      if (!name) continue
+      const key =
+        receipt && row.sourceRefId
+          ? 'cnpj:' + row.sourceRefId
+          : name
+              .normalize('NFD')
+              .replace(/[\u0300-\u036f]/g, '')
+              .toLowerCase()
+              .replace(/\s+/g, ' ')
+      const store = stores.get(key) || { name, count: 0, amount: 0 }
+      store.count++
+      store.amount += row.amount
+      stores.set(key, store)
+    }
+    return Array.from(stores.values())
+      .filter((s) => s.count > 1)
+      .sort((a, b) => b.count - a.count || b.amount - a.amount)
+      .slice(0, 5)
+  }, [rows])
+  if (!frequent.length) return null
+  return (
+    <section className="my-4 rounded-lg border p-4">
+      <h2 className="font-semibold">
+        Estabelecimentos mais frequentes no período
+      </h2>
+      <p className="mb-3 text-xs text-muted-foreground">
+        Cupons por CNPJ e faturas por descrição. Parcelas e assinaturas contam
+        como lançamentos, não necessariamente visitas.
+      </p>
+      {frequent.map((store, i) => (
+        <div
+          key={i}
+          className="flex flex-wrap justify-between gap-2 border-t py-2 text-sm"
+        >
+          <span>
+            {store.name} · {store.count} lançamentos
+          </span>
+          <span>
+            {money.format(store.amount)} · média de{' '}
+            {money.format(store.amount / store.count)}
+          </span>
+        </div>
+      ))}
+    </section>
   )
 }

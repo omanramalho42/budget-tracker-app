@@ -2,6 +2,7 @@
 /* eslint-disable max-lines */
 'use client'
 
+import { endOfDay, startOfDay, subMonths } from 'date-fns'
 import React, { type FC, useState, useEffect, useRef } from 'react'
 import { Button } from './button'
 import { Popover, PopoverContent, PopoverTrigger } from './popover'
@@ -76,15 +77,20 @@ interface Preset {
 
 // Define presets
 const PRESETS: Preset[] = [
-  { name: 'today', label: 'Today' },
-  { name: 'yesterday', label: 'Yesterday' },
-  { name: 'last7', label: 'Last 7 days' },
-  { name: 'last14', label: 'Last 14 days' },
-  { name: 'last30', label: 'Last 30 days' },
-  { name: 'thisWeek', label: 'This Week' },
-  { name: 'lastWeek', label: 'Last Week' },
-  { name: 'thisMonth', label: 'This Month' },
-  { name: 'lastMonth', label: 'Last Month' },
+  { name: 'today', label: 'Hoje' },
+  { name: 'yesterday', label: 'Ontem' },
+  { name: 'last7', label: 'Últimos 7 dias' },
+  { name: 'last14', label: 'Últimos 14 dias' },
+  { name: 'last30', label: 'Últimos 30 dias' },
+  { name: 'thisWeek', label: 'Esta semana' },
+  { name: 'lastWeek', label: 'Semana passada' },
+  { name: 'thisMonth', label: 'Este mês' },
+  { name: 'lastMonth', label: 'Mês passado' },
+  { name: 'last3', label: 'Últimos 3 meses' },
+  { name: 'last6', label: 'Últimos 6 meses' },
+  { name: 'last12', label: 'Últimos 12 meses' },
+  { name: 'thisYear', label: 'Este ano' },
+  { name: 'lastYear', label: 'Ano passado' },
 ]
 
 /** The DateRangePicker component allows a user to select a range of dates */
@@ -97,7 +103,7 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
   initialCompareTo,
   onUpdate,
   align = 'end',
-  locale = 'en-US',
+  locale = 'pt-BR',
   showCompare = true,
 }): JSX.Element => {
   const [isOpen, setIsOpen] = useState(false)
@@ -177,6 +183,20 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
         from.setHours(0, 0, 0, 0)
         to.setHours(23, 59, 59, 999)
         break
+      case 'last3':
+      case 'last6':
+      case 'last12':
+        return {
+          from: startOfDay(subMonths(from, Number(preset.name.slice(4)))),
+          to: endOfDay(to),
+        }
+      case 'thisYear':
+        return { from: new Date(from.getFullYear(), 0, 1), to: endOfDay(to) }
+      case 'lastYear':
+        return {
+          from: new Date(from.getFullYear() - 1, 0, 1),
+          to: endOfDay(new Date(to.getFullYear(), 0, 0)),
+        }
       case 'thisWeek':
         from.setDate(first)
         from.setHours(0, 0, 0, 0)
@@ -194,8 +214,7 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
         to.setHours(23, 59, 59, 999)
         break
       case 'lastMonth':
-        from.setMonth(from.getMonth() - 1)
-        from.setDate(1)
+        from.setMonth(from.getMonth() - 1, 1)
         from.setHours(0, 0, 0, 0)
         to.setDate(0)
         to.setHours(23, 59, 59, 999)
@@ -489,13 +508,13 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
               </div>
               {isSmallScreen && (
                 <Select
-                  defaultValue={selectedPreset}
+                  value={selectedPreset ?? ''}
                   onValueChange={(value) => {
                     setPreset(value)
                   }}
                 >
                   <SelectTrigger className="mx-auto mb-2 w-[180px]">
-                    <SelectValue placeholder="Select..." />
+                    <SelectValue placeholder="Selecione o período" />
                   </SelectTrigger>
                   <SelectContent>
                     {PRESETS.map((preset) => (
@@ -529,7 +548,7 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
           </div>
           {!isSmallScreen && (
             <div className="flex flex-col items-end gap-1 pb-6 pl-6 pr-2">
-              <div className="flex w-full flex-col items-end gap-1 pb-6 pl-6 pr-2">
+              <div className="flex max-h-[45vh] w-full flex-col items-end gap-1 overflow-y-auto pr-2">
                 {PRESETS.map((preset) => (
                   <PresetButton
                     key={preset.name}
@@ -555,6 +574,7 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
           <Button
             onClick={() => {
               setIsOpen(false)
+              resetValues()
               if (
                 !areRangesEqual(range, openedRangeRef.current) ||
                 !areRangesEqual(rangeCompare, openedRangeCompareRef.current)

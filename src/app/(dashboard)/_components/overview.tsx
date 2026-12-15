@@ -1,11 +1,11 @@
 'use client'
 
 import React, { useEffect, useState } from 'react'
-import { differenceInDays, startOfMonth } from 'date-fns'
+import { format, parseISO, startOfMonth } from 'date-fns'
 import { toast } from 'sonner'
 import { SaveIcon } from 'lucide-react'
 
-import { MAX_DATE_RANGE_DAYS } from '@/lib/constants'
+import { validDateRange } from '@/schema/overview'
 import { UserSettings } from '@prisma/client'
 import { DateRangePicker } from '@/components/ui/date-range-picker'
 import { Button } from '@/components/ui/button'
@@ -19,10 +19,7 @@ import {
 
 import StatsCards from './stats-cards'
 import CategoriesStats from './categories-stats'
-
-import { getCookie, setCookie, deleteCookie } from '@/lib/cookie'
-
-const COOKIE_KEY = '@overview-date-filter'
+import AccountsOverview from './accounts-overview'
 
 interface OverviewProps {
   userSettings: UserSettings
@@ -31,6 +28,8 @@ interface OverviewProps {
 function Overview({ userSettings }: OverviewProps) {
   const [record, setRecord] = useState(false)
 
+  const storageKey = '@overview-filters:' + userSettings.userId
+  const [accountId, handleAccountChange] = useState<string | null>(null)
   const [dateRange, setDateRange] = useState<{
     from: Date
     to: Date
@@ -39,57 +38,62 @@ function Overview({ userSettings }: OverviewProps) {
     to: new Date(),
   })
 
-  // 🔁 Carrega filtro salvo no mount
   useEffect(() => {
-    if (record) {
-      setCookie(
-        COOKIE_KEY,
-        JSON.stringify({
-          from: dateRange.from.toISOString(),
-          to: dateRange.to.toISOString(),
-        }),
+    try {
+      const value = localStorage.getItem(storageKey)
+      if (!value) return
+      const saved = JSON.parse(value)
+      const range = { from: parseISO(saved.from), to: parseISO(saved.to) }
+      if (!validDateRange(range)) return
+      setDateRange(range)
+      handleAccountChange(
+        typeof saved.accountId === 'string' ? saved.accountId : null,
       )
-      toast.success('Filtro salvo com sucesso ✅')
-    } else {
-      deleteCookie(COOKIE_KEY)
-      toast.warning('Filtro salvo desativado ❌')
+      setRecord(true)
+    } catch {
+      toast.error('Não foi possível recuperar os filtros.')
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [record])
-
-  const handleSaveToggle = () => {
-    setRecord((prev) => !prev)
-  }
-
-  const handleUpdate = ({
-    range,
-  }: {
-    range: { from: Date; to?: Date }
-  }) => {
-    const { from, to } = range
-    if (!from || !to) return
-
-    if (differenceInDays(to, from) > MAX_DATE_RANGE_DAYS) {
-      toast.error(
-        `A seleção entre datas é muito grande. Máximo ${MAX_DATE_RANGE_DAYS} dias`,
-      )
-      return
-    }
-
-    setDateRange({ from, to })
-  }
+  }, [storageKey])
 
   useEffect(() => {
     if (!record) return
+    try {
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify({
+          from: format(dateRange.from, 'yyyy-MM-dd'),
+          to: format(dateRange.to, 'yyyy-MM-dd'),
+          accountId,
+        }),
+      )
+    } catch {
+      setRecord(false)
+      toast.error('Não foi possível salvar os filtros neste navegador.')
+    }
+  }, [dateRange, accountId, record, storageKey])
 
-    setCookie(
-      COOKIE_KEY,
-      JSON.stringify({
-        from: dateRange.from.toISOString(),
-        to: dateRange.to.toISOString(),
-      }),
-    )
-  }, [dateRange, record])
+  const handleSaveToggle = () => {
+    if (record) {
+      try {
+        localStorage.removeItem(storageKey)
+      } catch {
+        toast.error('Não foi possível remover os filtros salvos.')
+        return
+      }
+    }
+    setRecord(!record)
+  }
+
+  const handleUpdate = ({ range }: { range: { from: Date; to?: Date } }) => {
+    const { from, to } = range
+    if (!from || !to) return
+
+    if (!validDateRange({ from, to })) {
+      toast.error('Selecione um período de até 1 ano.')
+      return
+    }
+    setDateRange({ from, to })
+  }
 
   return (
     <>
@@ -102,23 +106,23 @@ function Overview({ userSettings }: OverviewProps) {
               <TooltipTrigger asChild>
                 <Button
                   onClick={handleSaveToggle}
+                  aria-pressed={record}
+                  aria-label="Lembrar período e conta neste navegador"
                   variant="outline"
                   size="icon"
                 >
                   <SaveIcon
                     className={cn(
                       'h-4 w-4 transition-colors',
-                      record
-                        ? 'text-emerald-500'
-                        : 'text-muted-foreground',
+                      record ? 'text-emerald-500' : 'text-muted-foreground',
                     )}
                   />
                 </Button>
               </TooltipTrigger>
               <TooltipContent>
                 {record
-                  ? 'Filtro salvo automaticamente'
-                  : 'Clique para salvar o filtro'}
+                  ? 'Período e conta salvos. Clique para esquecer.'
+                  : 'Lembrar período e conta neste navegador'}
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
@@ -137,16 +141,24 @@ function Overview({ userSettings }: OverviewProps) {
       </div>
 
       <div className="container flex flex-col gap-2">
+        <AccountsOverview
+          userSettings={userSettings}
+          selectedAccountId={accountId}
+          onSelect={handleAccountChange}
+        />
+
         <StatsCards
           userSettings={userSettings}
           from={dateRange.from}
           to={dateRange.to}
+          accountId={accountId}
         />
 
         <CategoriesStats
           userSettings={userSettings}
           from={dateRange.from}
           to={dateRange.to}
+          accountId={accountId}
         />
       </div>
     </>

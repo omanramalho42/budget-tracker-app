@@ -13,9 +13,11 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import React from 'react'
 
+import { WizardAccounts } from './_components/wizard-accounts'
+
 async function page() {
   const user = await currentUser()
-  
+
   if (!user) {
     redirect('/sign-in?redirect=wizard')
   }
@@ -39,11 +41,30 @@ async function page() {
         <CardHeader>
           <CardTitle>Moeda</CardTitle>
           <CardDescription>
-            Defina sua moeda padrão para transações.
+            Defina sua moeda padrão. Ela é usada nas transações e nas novas
+            contas bancárias.
           </CardDescription>
         </CardHeader>
         <CardContent>
           <CurrencyComboBox />
+        </CardContent>
+      </Card>
+      <Card className="w-full">
+        <CardHeader>
+          <CardTitle>
+            Conta bancária{' '}
+            <span className="text-sm font-normal text-muted-foreground">
+              (opcional)
+            </span>
+          </CardTitle>
+          <CardDescription>
+            Cadastre suas contas (ex.: Bradesco, Santander) para separar os
+            saldos. Elas usam a moeda escolhida acima, e você pode criar outras
+            depois em Gerenciar.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <WizardAccounts />
         </CardContent>
       </Card>
       <Separator />

@@ -1,7 +1,5 @@
 import { PaymentMethodEnum } from "./types"
 
-export const MAX_DATE_RANGE_DAYS = 90
-
 export const receiptPrompt = `
 You are a financial assistant that helps users analyze and
 extract transaction details from receipt image (base64

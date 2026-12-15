@@ -3,6 +3,8 @@
 import React, { useCallback, useState } from 'react'
 
 import data from '@emoji-mart/data'
+// textos do seletor em português (busca, categorias, tons de pele)
+import emojiI18nPt from '@emoji-mart/data/i18n/pt.json'
 import Picker from '@emoji-mart/react'
 
 import { useForm } from 'react-hook-form'
@@ -91,7 +93,7 @@ function CreateCategoryDialog({
       onSuccessCallback(data)
 
       await queryClient.invalidateQueries({
-        queryKey: ['categories']
+        queryKey: ['categories'],
       })
 
       setOpen(false)
@@ -130,7 +132,7 @@ function CreateCategoryDialog({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className='w-[95vw] max-w-lg sm:max-w-2xl max-h-[90vh] overflow-y-auto'>
+      <DialogContent className="max-h-[90vh] w-[95vw] max-w-lg overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
             Criar{' '}
@@ -176,7 +178,7 @@ function CreateCategoryDialog({
                       <PopoverTrigger asChild>
                         <Button
                           variant="outline"
-                          className="w-full min-h-[72px] sm:min-h-[100px]"
+                          className="min-h-[72px] w-full sm:min-h-[100px]"
                         >
                           {field.value ? (
                             <div className="flex flex-col items-center justify-center gap-1">
@@ -201,17 +203,13 @@ function CreateCategoryDialog({
                       <PopoverContent
                         side="bottom"
                         align="center"
-                        className="
-                          w-[95vw] max-w-sm
-                          sm:w-[420px]
-                          p-0
-                          max-h-[80vh]
-                          overflow-hidden
-                        "
+                        className="max-h-[80vh] w-[95vw] max-w-sm overflow-hidden p-0 sm:w-[420px]"
                       >
                         <div className="max-h-[70vh] overflow-y-auto">
                           <Picker
                             data={data}
+                            locale="pt"
+                            i18n={emojiI18nPt}
                             theme={theme.resolvedTheme}
                             navPosition="bottom"
                             previewPosition="top"
@@ -232,10 +230,9 @@ function CreateCategoryDialog({
                 </FormItem>
               )}
             />
-
           </form>
         </Form>
-        <DialogFooter className='gap-2 sm:gap-0'>
+        <DialogFooter className="gap-2 sm:gap-0">
           <DialogClose asChild>
             <Button
               type="button"
