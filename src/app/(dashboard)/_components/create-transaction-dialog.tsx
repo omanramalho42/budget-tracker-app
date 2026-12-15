@@ -8,6 +8,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 
 import { TransactionType } from '@/lib/types'
 import { cn, fileToBase64 } from '@/lib/utils'
+import { prepareUploads } from '@/lib/compress-image'
 
 import { useForm } from 'react-hook-form'
 
@@ -292,8 +293,17 @@ function CreateTransactionDialog({
                     simulateAIProcessing()
 
                     try {
-                      const file = form.watch('receiptUrl') as File;
-                      if (!file) return;
+                      const original = form.watch('receiptUrl') as File;
+                      if (!original) return;
+
+                      // 📉 reduz fotos grandes antes de enviar
+                      const prepared = await prepareUploads([original])
+                      if ('error' in prepared) {
+                        toast.error(prepared.error)
+                        setLoading(false)
+                        return
+                      }
+                      const file = prepared.files[0]
 
                       // ✅ Crie um FormData e adicione o arquivo
                       const formData = new FormData();

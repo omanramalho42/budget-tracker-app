@@ -37,6 +37,7 @@ import AccountPicker, { useAccounts } from './account-picker'
 import CreateCategoryDialog from './create-category-dialog'
 
 import { cn } from '@/lib/utils'
+import { prepareUploads } from '@/lib/compress-image'
 import {
   AlertTriangle,
   CheckCircle2,
@@ -124,8 +125,11 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
   const extractMutation = useMutation({
     mutationFn: async () => {
       const session = sessionRef.current
+      const prepared = await prepareUploads(files)
+      if ('error' in prepared) throw new Error(prepared.error)
+
       const formData = new FormData()
-      files.forEach((file) => formData.append('files', file))
+      prepared.files.forEach((file) => formData.append('files', file))
       if (accountId) formData.append('accountId', accountId)
       const response = await extractCardInvoice(formData)
       if (!response.ok) throw new Error(response.error)

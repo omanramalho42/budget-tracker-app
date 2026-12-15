@@ -12,6 +12,7 @@ import { currentUser } from '@clerk/nextjs/server'
 import { prisma } from '@/lib/prisma'
 import { cloudinary } from '@/lib/cloudinary.config'
 
+import { MAX_UPLOAD_BYTES, formatBytes } from '@/lib/compress-image'
 import { ImportInvoiceSchema, ImportInvoiceSchemaType } from '@/schema/invoice'
 
 const openai = new OpenAI({
@@ -58,6 +59,12 @@ async function getUserDb() {
 // Sobe a fatura (imagem ou PDF) para o Cloudinary e devolve uma URL de imagem
 // por página, que é o formato que a IA consegue ler.
 async function uploadInvoiceFile(file: File): Promise<string[]> {
+  if (file.size > MAX_UPLOAD_BYTES) {
+    throw new InvoiceError(
+      `"${file.name}" tem ${formatBytes(file.size)}; o limite por arquivo é ${formatBytes(MAX_UPLOAD_BYTES)}.`,
+    )
+  }
+
   const buffer = Buffer.from(await file.arrayBuffer())
   const isPdf = file.type === 'application/pdf'
 
@@ -74,7 +81,15 @@ async function uploadInvoiceFile(file: File): Promise<string[]> {
           resource_type: 'image',
         },
         (error, result) => {
-          if (error || !result) return reject(error)
+          if (error || !result) {
+            // o Cloudinary rejeita com um objeto simples, não um Error
+            console.error('Cloudinary upload error:', error)
+            return reject(
+              new InvoiceError(
+                `Não foi possível enviar "${file.name}": ${error?.message || 'erro no upload'}`,
+              ),
+            )
+          }
           resolve(result as any)
         },
       )
@@ -247,7 +262,15 @@ async function extractCardInvoiceImpl(
   const accountId = (formData.get('accountId') as string) || null
 
   // 1. Upload
-  const imageUrls = (await Promise.all(files.map(uploadInvoiceFile))).flat()
+  // allSettled: se um arquivo falhar, os outros não viram "unhandledRejection"
+  const uploads = await Promise.allSettled(files.map(uploadInvoiceFile))
+  const failed = uploads.find(
+    (u): u is PromiseRejectedResult => u.status === 'rejected',
+  )
+  if (failed) throw failed.reason
+  const imageUrls = uploads
+    .map((u) => (u.status === 'fulfilled' ? u.value : []))
+    .flat()
 
   // 2. Categorias de despesa do usuário para a IA sugerir
   const categories = await prisma.category.findMany({
