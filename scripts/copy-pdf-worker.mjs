@@ -9,6 +9,6 @@ const require = createRequire(import.meta.url)
 const pkgDir = dirname(require.resolve('pdfjs-dist/package.json'))
 mkdirSync('public', { recursive: true })
 copyFileSync(
-  join(pkgDir, 'build', 'pdf.worker.min.mjs'),
+  join(pkgDir, 'legacy', 'build', 'pdf.worker.min.mjs'),
   join('public', 'pdf.worker.min.mjs'),
 )

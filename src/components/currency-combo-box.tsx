@@ -61,7 +61,7 @@ export function CurrencyComboBox() {
     mutationFn: async (values: string) => {
       return await updateUserCurrency(values)
     },
-    onSuccess: (data: UserSettings) => {
+    onSuccess: async (data: UserSettings) => {
       toast.success('Moeda atualizada com sucesso 🎉', {
         id: 'update-currency',
       })
@@ -70,7 +70,9 @@ export function CurrencyComboBox() {
         Currencies.find((c) => c.value === data.currency) || null,
       )
 
-      // novas contas bancárias passam a usar a moeda escolhida
+      // novas contas bancárias passam a usar a moeda escolhida; cancela
+      // buscas antigas para que não sobrescrevam a moeda nova
+      await queryClient.cancelQueries({ queryKey: ['userSettings'] })
       queryClient.setQueryData(['userSettings'], data)
     },
     onError: (e) => {

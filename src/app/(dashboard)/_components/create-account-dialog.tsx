@@ -68,11 +68,13 @@ function CreateAccountDialog({
     queryKey: ['userSettings'],
     queryFn: () => fetch('/api/user-settings').then((res) => res.json()),
   })
+  // enquanto as configurações não carregam não há moeda padrão: o campo fica
+  // vazio e, se o usuário não escolher, o servidor usa a moeda salva
   const userCurrency = Currencies.some(
     (c) => c.value === userSettings.data?.currency,
   )
     ? (userSettings.data!.currency as CreateBankAccountSchemaType['currency'])
-    : 'BRL'
+    : undefined
 
   const form = useForm<CreateBankAccountSchemaType>({
     resolver: zodResolver(CreateBankAccountSchema),
@@ -89,12 +91,12 @@ function CreateAccountDialog({
 
   // ao abrir, a moeda acompanha a moeda atual do usuário (se não foi mudada)
   useEffect(() => {
-    if (open && !form.formState.dirtyFields.currency) {
+    if (open && userCurrency && !form.formState.dirtyFields.currency) {
       form.setValue('currency', userCurrency)
     }
   }, [open, userCurrency, form])
 
-  const currency = form.watch('currency') || userCurrency
+  const currency = form.watch('currency') || userCurrency || 'BRL'
   const currencySymbol =
     Currencies.find((c) => c.value === currency)?.label.split(' ')[0] || 'R$'
 
@@ -235,7 +237,7 @@ function CreateAccountDialog({
                   <Select value={field.value} onValueChange={field.onChange}>
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue />
+                        <SelectValue placeholder="Moeda padrão do app" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>

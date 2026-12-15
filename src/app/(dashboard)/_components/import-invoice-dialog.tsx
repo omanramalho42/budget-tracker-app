@@ -42,6 +42,10 @@ import { cn } from '@/lib/utils'
 import { prepareUploads } from '@/lib/compress-image'
 import { readPdf } from '@/lib/pdf-reader'
 import {
+  MAX_INVOICE_IMAGES,
+  MAX_INVOICE_TEXT_CHARS,
+} from '@/lib/invoice-limits'
+import {
   AlertTriangle,
   CheckCircle2,
   Download,
@@ -163,8 +167,8 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
       const session = sessionRef.current
 
       // PDFs são lidos aqui no navegador: o texto (poucos KB) vai para a IA
-      // em vez do arquivo, que pode ter dezenas de MB. PDF escaneado vira
-      // uma imagem leve por página.
+      // em vez do arquivo, que pode ter dezenas de MB. Página escaneada vira
+      // uma imagem leve.
       const texts: string[] = []
       const images: File[] = []
       for (const file of files) {
@@ -173,11 +177,20 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
           continue
         }
         const pdf = await readPdf(file)
-        if (pdf.kind === 'text') {
-          texts.push(`Arquivo: ${file.name}\n${pdf.text}`)
-        } else {
-          images.push(...pdf.images)
-        }
+        if (pdf.text) texts.push(`Arquivo: ${file.name}\n${pdf.text}`)
+        images.push(...pdf.images)
+      }
+
+      if (images.length > MAX_INVOICE_IMAGES) {
+        throw new Error(
+          `São ${images.length} imagens/páginas escaneadas; o limite é ${MAX_INVOICE_IMAGES} por envio. Envie a fatura em partes.`,
+        )
+      }
+      const textLength = texts.reduce((acc, text) => acc + text.length, 0)
+      if (textLength > MAX_INVOICE_TEXT_CHARS) {
+        throw new Error(
+          'O texto da fatura é grande demais para uma análise. Envie em partes (menos páginas por vez).',
+        )
       }
 
       const formData = new FormData()
