@@ -5,6 +5,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { Category } from '@prisma/client'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { download, generateCsv, mkConfig } from 'export-to-csv'
 
 import {
   ExtractInvoiceResult,
@@ -31,6 +32,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
 import AccountPicker, { useAccounts } from './account-picker'
@@ -42,9 +44,12 @@ import { readPdf } from '@/lib/pdf-reader'
 import {
   AlertTriangle,
   CheckCircle2,
+  Download,
   FileUp,
   Loader,
   Repeat,
+  Search,
+  Sparkles,
 } from 'lucide-react'
 
 const moneyFormatter = new Intl.NumberFormat('pt-BR', {
@@ -58,6 +63,34 @@ const formatDate = (value: string) => {
 }
 
 type RowState = { selected: boolean; category: string | null }
+
+type EntryFilter =
+  | 'all'
+  | 'selected'
+  | 'unselected'
+  | 'uncategorized'
+  | 'recurring'
+  | 'installments'
+  | 'imported'
+  | 'duplicates'
+
+const FILTERS: { value: EntryFilter; label: string }[] = [
+  { value: 'all', label: 'Todos' },
+  { value: 'selected', label: 'Selecionados' },
+  { value: 'unselected', label: 'Não selecionados' },
+  { value: 'uncategorized', label: 'Sem categoria' },
+  { value: 'recurring', label: 'Recorrentes' },
+  { value: 'installments', label: 'Parcelados' },
+  { value: 'duplicates', label: 'Possíveis duplicadas' },
+  { value: 'imported', label: 'Já importados' },
+]
+
+const KIND_LABEL: Record<string, string> = {
+  purchase: 'Compra',
+  subscription: 'Assinatura',
+  fee: 'Tarifa / juros',
+  refund: 'Estorno',
+}
 
 const AI_STEPS = [
   '📄 Lendo as páginas da fatura...',
@@ -77,7 +110,8 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
   const [accountId, setAccountId] = useState<string | null>(null)
   const [result, setResult] = useState<ExtractInvoiceResult | null>(null)
   const [rows, setRows] = useState<RowState[]>([])
-  const [defaultCategory, setDefaultCategory] = useState<string | null>(null)
+  const [filter, setFilter] = useState<EntryFilter>('all')
+  const [search, setSearch] = useState('')
   const [aiStep, setAiStep] = useState(AI_STEPS[0])
 
   const inputRef = useRef<HTMLInputElement | null>(null)
@@ -120,7 +154,8 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
     setFiles([])
     setResult(null)
     setRows([])
-    setDefaultCategory(null)
+    setFilter('all')
+    setSearch('')
   }
 
   const extractMutation = useMutation({
@@ -167,7 +202,9 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
             !entry.alreadyImported &&
             !entry.possibleDuplicate &&
             entry.kind !== 'refund',
-          category: entry.suggestedCategory,
+          // começa sem categoria: a sugestão da IA aparece ao lado e só é
+          // aplicada quando o usuário escolhe
+          category: null,
         })),
       )
       if (data.entries.length === 0) {
@@ -228,8 +265,106 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
     0,
   )
   const missingCategory = selectedEntries.filter(
-    ({ row }) => !row.category && !defaultCategory,
+    ({ row }) => !row.category,
   ).length
+
+  const isDisabled = (entry: ExtractInvoiceResult['entries'][number]) =>
+    entry.alreadyImported || entry.kind === 'refund'
+
+  // índices das linhas que passam pelo filtro e pela busca
+  const visibleIndexes = useMemo(() => {
+    if (!result) return []
+    const term = search.trim().toLowerCase()
+    return result.entries
+      .map((entry, index) => ({ entry, row: rows[index], index }))
+      .filter(({ entry, row }) => {
+        if (term && !entry.description.toLowerCase().includes(term)) {
+          return false
+        }
+        switch (filter) {
+          case 'selected':
+            return row?.selected
+          case 'unselected':
+            return !row?.selected
+          case 'uncategorized':
+            return !row?.category && !isDisabled(entry)
+          case 'recurring':
+            return entry.isRecurring
+          case 'installments':
+            return !!entry.installmentTotal
+          case 'imported':
+            return entry.alreadyImported
+          case 'duplicates':
+            return !!entry.possibleDuplicate
+          default:
+            return true
+        }
+      })
+      .map(({ index }) => index)
+  }, [result, rows, filter, search])
+
+  const selectableVisible = visibleIndexes.filter(
+    (index) => result && !isDisabled(result.entries[index]),
+  )
+  const allVisibleSelected =
+    selectableVisible.length > 0 &&
+    selectableVisible.every((index) => rows[index]?.selected)
+  const someVisibleSelected = selectableVisible.some(
+    (index) => rows[index]?.selected,
+  )
+
+  const toggleVisible = (checked: boolean) => {
+    const target = new Set(selectableVisible)
+    setRows((prev) =>
+      prev.map((row, i) =>
+        target.has(i) ? { ...row, selected: checked } : row,
+      ),
+    )
+  }
+
+  // aplica uma categoria (ou a sugestão da IA) só às linhas selecionadas
+  const applyCategoryToSelected = (category: string | 'suggested') => {
+    if (!result) return
+    setRows((prev) =>
+      prev.map((row, i) => {
+        if (!row.selected) return row
+        const next =
+          category === 'suggested'
+            ? result.entries[i].suggestedCategory
+            : category
+        return next ? { ...row, category: next } : row
+      }),
+    )
+  }
+
+  const handleExport = () => {
+    if (selectedEntries.length === 0) return
+    const csvConfig = mkConfig({
+      fieldSeparator: ';',
+      decimalSeparator: ',',
+      useKeysAsHeaders: true,
+      useBom: true,
+      filename: `fatura-${result?.issuer ? `${result.issuer.toLowerCase().replace(/\s+/g, '-')}-` : ''}${new Date().toISOString().slice(0, 10)}`,
+    })
+    const data = selectedEntries.map(({ entry, row }) => ({
+      Data: formatDate(entry.date),
+      Descrição: entry.description,
+      Valor: entry.amount,
+      Tipo: KIND_LABEL[entry.kind] || entry.kind,
+      Parcela: entry.installmentTotal
+        ? `${entry.installmentCurrent}/${entry.installmentTotal}`
+        : '',
+      Recorrente: entry.isRecurring ? 'Sim' : 'Não',
+      Categoria: row.category || '',
+      'Sugestão da IA': entry.suggestedCategory || '',
+      Situação: entry.alreadyImported
+        ? 'Já importada'
+        : entry.possibleDuplicate
+          ? 'Possível duplicada'
+          : 'Nova',
+    }))
+    download(csvConfig)(generateCsv(csvConfig)(data))
+  }
 
   const updateRow = (index: number, patch: Partial<RowState>) =>
     setRows((prev) =>
@@ -240,8 +375,9 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
     if (!result) return
     if (missingCategory > 0) {
       toast.error(
-        `Escolha a categoria de ${missingCategory} despesa(s) ou uma categoria padrão`,
+        `Escolha a categoria de ${missingCategory} despesa(s) selecionada(s)`,
       )
+      setFilter('uncategorized')
       return
     }
 
@@ -260,7 +396,7 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
         isRecurring: entry.isRecurring,
         installmentCurrent: entry.installmentCurrent,
         installmentTotal: entry.installmentTotal,
-        category: (row.category || defaultCategory)!,
+        category: row.category!,
         occurrence: entry.occurrence,
       })),
     })
@@ -387,15 +523,58 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
               )}
             </div>
 
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-              <div className="flex-1 space-y-1">
-                <Label>Categoria padrão</Label>
+            <div className="flex flex-col gap-2">
+              <div className="relative">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Buscar pela descrição..."
+                  className="pl-8"
+                />
+              </div>
+              <div className="flex flex-wrap gap-1">
+                {FILTERS.map((item) => (
+                  <Button
+                    key={item.value}
+                    type="button"
+                    size="sm"
+                    variant={filter === item.value ? 'default' : 'outline'}
+                    className="h-7 rounded-full px-3 text-xs"
+                    onClick={() => setFilter(item.value)}
+                  >
+                    {item.label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2 rounded-lg border bg-muted/40 p-2 sm:flex-row sm:flex-wrap sm:items-center">
+              <label className="flex items-center gap-2 px-1 text-sm">
+                <Checkbox
+                  checked={
+                    allVisibleSelected
+                      ? true
+                      : someVisibleSelected
+                        ? 'indeterminate'
+                        : false
+                  }
+                  disabled={selectableVisible.length === 0}
+                  onCheckedChange={(checked) => toggleVisible(checked === true)}
+                />
+                Selecionar{' '}
+                {visibleIndexes.length === result.entries.length
+                  ? 'todos'
+                  : 'visíveis'}
+              </label>
+              <div className="flex flex-1 flex-wrap items-center gap-2 sm:justify-end">
                 <Select
-                  value={defaultCategory || undefined}
-                  onValueChange={setDefaultCategory}
+                  value=""
+                  disabled={selectedEntries.length === 0}
+                  onValueChange={(value) => applyCategoryToSelected(value)}
                 >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Usada quando a linha não tiver categoria" />
+                  <SelectTrigger className="h-8 w-full text-xs sm:w-56">
+                    <SelectValue placeholder="Categoria para os selecionados" />
                   </SelectTrigger>
                   <SelectContent>
                     {categories.map((category) => (
@@ -405,26 +584,55 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
                     ))}
                   </SelectContent>
                 </Select>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-8 gap-1 text-xs"
+                  disabled={selectedEntries.length === 0}
+                  onClick={() => applyCategoryToSelected('suggested')}
+                >
+                  <Sparkles className="h-3 w-3" /> Usar sugestões da IA
+                </Button>
+                <CreateCategoryDialog
+                  type="expanse"
+                  // só atualiza a lista: a nova categoria não é aplicada a
+                  // nenhuma linha automaticamente
+                  onSuccessCallback={() => categoriesQuery.refetch()}
+                  trigger={
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      type="button"
+                      className="h-8 text-xs"
+                    >
+                      Nova categoria
+                    </Button>
+                  }
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-8 gap-1 text-xs"
+                  disabled={selectedEntries.length === 0}
+                  onClick={handleExport}
+                >
+                  <Download className="h-3 w-3" /> Exportar planilha
+                </Button>
               </div>
-              <CreateCategoryDialog
-                type="expanse"
-                onSuccessCallback={(category) => {
-                  categoriesQuery.refetch()
-                  setDefaultCategory(category.name)
-                }}
-                trigger={
-                  <Button variant="outline" type="button">
-                    Nova categoria
-                  </Button>
-                }
-              />
             </div>
 
             <div className="divide-y rounded-lg border">
-              {result.entries.map((entry, index) => {
+              {visibleIndexes.length === 0 && (
+                <p className="p-6 text-center text-sm text-muted-foreground">
+                  Nenhum lançamento neste filtro
+                </p>
+              )}
+              {visibleIndexes.map((index) => {
+                const entry = result.entries[index]
                 const row = rows[index]
-                const disabled =
-                  entry.alreadyImported || entry.kind === 'refund'
+                const disabled = isDisabled(entry)
 
                 return (
                   <div
@@ -503,13 +711,7 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
                         }
                       >
                         <SelectTrigger className="h-8 text-xs">
-                          <SelectValue
-                            placeholder={
-                              defaultCategory
-                                ? `${defaultCategory} (padrão)`
-                                : 'Categoria'
-                            }
-                          />
+                          <SelectValue placeholder="Sem categoria" />
                         </SelectTrigger>
                         <SelectContent>
                           {categories.map((category) => (
@@ -519,6 +721,22 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
                           ))}
                         </SelectContent>
                       </Select>
+                      {!disabled &&
+                        entry.suggestedCategory &&
+                        row?.category !== entry.suggestedCategory && (
+                          <button
+                            type="button"
+                            className="mt-1 flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground"
+                            onClick={() =>
+                              updateRow(index, {
+                                category: entry.suggestedCategory,
+                              })
+                            }
+                          >
+                            <Sparkles className="h-3 w-3" /> Sugestão:{' '}
+                            {entry.suggestedCategory}
+                          </button>
+                        )}
                     </div>
                   </div>
                 )
