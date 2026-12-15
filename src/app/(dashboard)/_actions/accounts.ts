@@ -1,0 +1,118 @@
+'use server'
+
+import { redirect } from 'next/navigation'
+
+import { currentUser } from '@clerk/nextjs/server'
+
+import { prisma } from '@/lib/prisma'
+
+import {
+  CreateBankAccountSchema,
+  CreateBankAccountSchemaType,
+  DeleteBankAccountSchema,
+  DeleteBankAccountSchemaType,
+  BANK_INSTITUTIONS,
+} from '@/schema/account'
+
+async function getUserDb() {
+  const user = await currentUser()
+  if (!user) {
+    redirect('/sign-in')
+  }
+
+  // VERIFICAR SE O USUARIO EXISTE NO BD
+  const userDb = await prisma.user.findFirst({
+    where: { clerkUserId: user.id },
+  })
+
+  if (!userDb) throw new Error('User not found')
+
+  return userDb
+}
+
+export async function CreateBankAccount(form: CreateBankAccountSchemaType) {
+  const parsedBody = CreateBankAccountSchema.safeParse(form)
+  if (!parsedBody.success) throw new Error(parsedBody.error.message)
+
+  const userDb = await getUserDb()
+
+  const { name, institution, type, initialBalance, color, isDefault } =
+    parsedBody.data
+
+  const existing = await prisma.bankAccount.findUnique({
+    where: { userId_name: { userId: userDb.id, name } },
+  })
+  if (existing) throw new Error('Já existe uma conta com esse nome')
+
+  const accountsCount = await prisma.bankAccount.count({
+    where: { userId: userDb.id },
+  })
+
+  // A primeira conta criada vira a padrão automaticamente
+  const shouldBeDefault = isDefault || accountsCount === 0
+
+  const institutionColor = BANK_INSTITUTIONS.find(
+    (i) => i.name === institution,
+  )?.color
+
+  return await prisma.$transaction(async (tx) => {
+    if (shouldBeDefault) {
+      await tx.bankAccount.updateMany({
+        where: { userId: userDb.id },
+        data: { isDefault: false },
+      })
+    }
+
+    return tx.bankAccount.create({
+      data: {
+        userId: userDb.id,
+        name,
+        institution: institution || null,
+        type,
+        initialBalance,
+        color: color || institutionColor || '#8b5cf6',
+        isDefault: shouldBeDefault,
+      },
+    })
+  })
+}
+
+export async function SetDefaultBankAccount(form: DeleteBankAccountSchemaType) {
+  const parsedBody = DeleteBankAccountSchema.safeParse(form)
+  if (!parsedBody.success) throw new Error(parsedBody.error.message)
+
+  const userDb = await getUserDb()
+
+  const account = await prisma.bankAccount.findFirst({
+    where: { id: parsedBody.data.id, userId: userDb.id },
+  })
+  if (!account) throw new Error('Conta não encontrada')
+
+  return await prisma.$transaction([
+    prisma.bankAccount.updateMany({
+      where: { userId: userDb.id },
+      data: { isDefault: false },
+    }),
+    prisma.bankAccount.update({
+      where: { id: account.id },
+      data: { isDefault: true },
+    }),
+  ])
+}
+
+export async function DeleteBankAccount(form: DeleteBankAccountSchemaType) {
+  const parsedBody = DeleteBankAccountSchema.safeParse(form)
+  if (!parsedBody.success) throw new Error(parsedBody.error.message)
+
+  const userDb = await getUserDb()
+
+  const account = await prisma.bankAccount.findFirst({
+    where: { id: parsedBody.data.id, userId: userDb.id },
+  })
+  if (!account) throw new Error('Conta não encontrada')
+
+  // As transações não são apagadas: ficam sem conta (onDelete: SetNull)
+  return await prisma.bankAccount.delete({
+    where: { id: account.id },
+  })
+}

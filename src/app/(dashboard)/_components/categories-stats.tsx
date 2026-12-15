@@ -19,14 +19,15 @@ interface CategoriesCardsProps {
   userSettings: UserSettings
   from: Date
   to: Date
+  accountId?: string | null
 }
 
-function CategoriesStats({ from, to, userSettings }: CategoriesCardsProps) {
+function CategoriesStats({ from, to, userSettings, accountId }: CategoriesCardsProps) {
   const statsQuery = useQuery<GetCategoriesStatsResponseType>({
-    queryKey: ['overview', 'stats', 'categories', from, to],
+    queryKey: ['overview', 'stats', 'categories', from, to, accountId],
     queryFn: () =>
       fetch(
-        `/api/stats/categories?from=${DateToUTCDate(from)}&to=${DateToUTCDate(to)}`,
+        `/api/stats/categories?from=${DateToUTCDate(from)}&to=${DateToUTCDate(to)}${accountId ? `&accountId=${accountId}` : ''}`,
       ).then((res) => res.json()),
   })
 

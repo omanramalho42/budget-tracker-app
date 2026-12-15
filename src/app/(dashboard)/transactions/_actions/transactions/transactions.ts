@@ -123,6 +123,8 @@ export async function CreateTransaction(form: CreateTransactionSchemaType) {
     recurrenceInterval,
     installments,
     paymentMethod, // 👈 ADD
+    accountId,
+    items,
   } = parsedBody.data
 
   log('📦 RAW DATA', parsedBody.data)
@@ -143,6 +145,29 @@ export async function CreateTransaction(form: CreateTransactionSchemaType) {
   }
 
   log('✅ CATEGORY FOUND', categoryRow)
+
+  // =============================
+  // 🏦 ACCOUNT (opcional)
+  // =============================
+  let finalAccountId: string | null = null
+
+  if (accountId) {
+    const accountRow = await prisma.bankAccount.findFirst({
+      where: { id: accountId, userId: userDb.id },
+    })
+
+    if (!accountRow) {
+      log('❌ ACCOUNT NOT FOUND', { accountId })
+      throw new Error('Account not found')
+    }
+
+    finalAccountId = accountRow.id
+  }
+
+  // =============================
+  // 🧾 ITEMS (opcional, itens da nota fiscal)
+  // =============================
+  const validItems = (items || []).filter((item) => item.name.trim())
 
   // =============================
   // 🔢 INSTALLMENTS LOGIC
@@ -197,6 +222,20 @@ export async function CreateTransaction(form: CreateTransactionSchemaType) {
         : null,
 
     paymentMethod: mapPaymentMethod(paymentMethod), // ✅ FIX
+    accountId: finalAccountId,
+
+    // itens da nota ficam ligados à primeira parcela (compra original)
+    ...(i === 0 &&
+      validItems.length > 0 && {
+        items: {
+          create: validItems.map((item) => ({
+            name: item.name.trim(),
+            quantity: item.quantity,
+            unitPrice: item.unitPrice,
+            totalPrice: item.totalPrice,
+          })),
+        },
+      }),
   }
 
     log(`🧾 TRANSACTION BUILT [${i}]`, tx)

@@ -51,7 +51,13 @@ import { DateToUTCDate } from '@/lib/helpers'
 import { cn } from '@/lib/utils'
 import { TransactionType } from '@/lib/types'
 
-import { DownloadIcon, MoreHorizontal, TrashIcon } from 'lucide-react'
+import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from '@/components/ui/hover-card'
+
+import { DownloadIcon, ListChecks, MoreHorizontal, TrashIcon } from 'lucide-react'
 
 interface TransactionTableProps {
   from: Date
@@ -89,9 +95,40 @@ export const columns: ColumnDef<TransactionHistoryRow>[] = [
     header: ({ column }) => (
       <DataTableColumnHeader column={column} title="Descrição" />
     ),
-    cell: ({ row }) => (
-      <div className="capitalize">{row.original.description}</div>
+    cell: ({ row }) => {
+      const items = row.original.items || []
+
+      return (
+        <div className="flex items-center gap-2">
+          <span className="capitalize">{row.original.description}</span>
+          {items.length > 0 && <TransactionItemsHover items={items} />}
+        </div>
+      )
+    },
+  },
+  {
+    id: 'account',
+    accessorFn: (row) => row.account?.name ?? 'Sem conta',
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title="Conta" />
     ),
+    cell: ({ row }) => {
+      const account = row.original.account
+
+      if (!account) {
+        return <span className="text-xs text-muted-foreground">—</span>
+      }
+
+      return (
+        <div className="flex items-center gap-2 text-sm">
+          <span
+            className="h-2.5 w-2.5 rounded-full"
+            style={{ backgroundColor: account.color }}
+          />
+          {account.name}
+        </div>
+      )
+    },
   },
   {
     accessorKey: 'date',
@@ -256,6 +293,10 @@ function TransactionTable({ from, to }: TransactionTableProps) {
               amount: row.original.amount,
               formattedAmount: row.original.formattedAmount,
               date: row.original.date,
+              account: row.original.account?.name ?? '',
+              items: (row.original.items || [])
+                .map((item) => `${item.quantity}x ${item.name} (${item.totalPrice})`)
+                .join(' | '),
             }))
 
             console.log(data, "data");
@@ -378,5 +419,51 @@ function RowActions({ transaction }: { transaction: Transaction }) {
         </DropdownMenuContent>
       </DropdownMenu>
     </>
+  )
+}
+
+function TransactionItemsHover({
+  items,
+}: {
+  items: TransactionHistoryRow['items']
+}) {
+  const formatter = new Intl.NumberFormat('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+  })
+  const total = items.reduce((acc, item) => acc + item.totalPrice, 0)
+
+  return (
+    <HoverCard openDelay={100}>
+      <HoverCardTrigger asChild>
+        <button
+          type="button"
+          className="flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs text-muted-foreground hover:text-foreground"
+        >
+          <ListChecks className="h-3 w-3" />
+          {items.length} itens
+        </button>
+      </HoverCardTrigger>
+      <HoverCardContent className="w-80">
+        <p className="mb-2 text-sm font-semibold">Itens da nota</p>
+        <div className="max-h-64 space-y-1 overflow-y-auto text-xs">
+          {items.map((item) => (
+            <div key={item.id} className="flex justify-between gap-2">
+              <span className="truncate">
+                {item.quantity !== 1 && `${item.quantity}x `}
+                {item.name}
+              </span>
+              <span className="shrink-0">
+                {formatter.format(item.totalPrice)}
+              </span>
+            </div>
+          ))}
+        </div>
+        <div className="mt-2 flex justify-between border-t pt-2 text-xs font-semibold">
+          <span>Soma</span>
+          <span>{formatter.format(total)}</span>
+        </div>
+      </HoverCardContent>
+    </HoverCard>
   )
 }

@@ -19,10 +19,12 @@ import {
 
 import StatsCards from './stats-cards'
 import CategoriesStats from './categories-stats'
+import AccountsOverview from './accounts-overview'
 
 import { getCookie, setCookie, deleteCookie } from '@/lib/cookie'
 
 const COOKIE_KEY = '@overview-date-filter'
+const ACCOUNT_STORAGE_KEY = '@overview-account-filter'
 
 interface OverviewProps {
   userSettings: UserSettings
@@ -30,6 +32,20 @@ interface OverviewProps {
 
 function Overview({ userSettings }: OverviewProps) {
   const [record, setRecord] = useState(false)
+
+  // 🏦 conta selecionada (null = todas as contas)
+  const [accountId, setAccountId] = useState<string | null>(null)
+
+  useEffect(() => {
+    const saved = window.localStorage.getItem(ACCOUNT_STORAGE_KEY)
+    if (saved) setAccountId(saved)
+  }, [])
+
+  const handleAccountChange = (next: string | null) => {
+    setAccountId(next)
+    if (next) window.localStorage.setItem(ACCOUNT_STORAGE_KEY, next)
+    else window.localStorage.removeItem(ACCOUNT_STORAGE_KEY)
+  }
 
   const [dateRange, setDateRange] = useState<{
     from: Date
@@ -137,16 +153,24 @@ function Overview({ userSettings }: OverviewProps) {
       </div>
 
       <div className="container flex flex-col gap-2">
+        <AccountsOverview
+          userSettings={userSettings}
+          selectedAccountId={accountId}
+          onSelect={handleAccountChange}
+        />
+
         <StatsCards
           userSettings={userSettings}
           from={dateRange.from}
           to={dateRange.to}
+          accountId={accountId}
         />
 
         <CategoriesStats
           userSettings={userSettings}
           from={dateRange.from}
           to={dateRange.to}
+          accountId={accountId}
         />
       </div>
     </>

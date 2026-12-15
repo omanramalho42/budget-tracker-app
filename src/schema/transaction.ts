@@ -1,5 +1,15 @@
 import { z } from 'zod'
 
+// Item opcional que compõe uma nota/cupom fiscal (ex.: itens do supermercado)
+export const TransactionItemSchema = z.object({
+  name: z.string().min(1),
+  quantity: z.coerce.number().positive().default(1),
+  unitPrice: z.coerce.number().min(0),
+  totalPrice: z.coerce.number().min(0),
+})
+
+export type TransactionItemSchemaType = z.infer<typeof TransactionItemSchema>
+
 export const CreateTransactionSchema = z.object({
   amount: z.coerce.number().positive().multipleOf(0.01),
   description: z.string().optional(),
@@ -24,6 +34,9 @@ export const CreateTransactionSchema = z.object({
   //   })
   receiptUrl: z.any().optional().nullable(),
   imageUrl: z.string().optional(),
+
+  accountId: z.string().uuid().nullable().optional(),
+  items: z.array(TransactionItemSchema).optional(),
 })
 
 export type CreateTransactionSchemaType = z.infer<

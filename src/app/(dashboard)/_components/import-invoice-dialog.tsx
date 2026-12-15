@@ -1,0 +1,530 @@
+'use client'
+
+import React, { useEffect, useMemo, useRef, useState } from 'react'
+
+import { Category } from '@prisma/client'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+
+import {
+  ExtractInvoiceResult,
+  extractCardInvoice,
+  importCardInvoice,
+} from '../_actions/invoice'
+
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
+import { Button } from '@/components/ui/button'
+import { Badge } from '@/components/ui/badge'
+import { Card } from '@/components/ui/card'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Label } from '@/components/ui/label'
+
+import AccountPicker, { useAccounts } from './account-picker'
+import CreateCategoryDialog from './create-category-dialog'
+
+import { cn } from '@/lib/utils'
+import {
+  AlertTriangle,
+  CheckCircle2,
+  FileUp,
+  Loader,
+  Repeat,
+} from 'lucide-react'
+
+const moneyFormatter = new Intl.NumberFormat('pt-BR', {
+  style: 'currency',
+  currency: 'BRL',
+})
+
+const formatDate = (value: string) => {
+  const [y, m, d] = value.split('-')
+  return `${d}/${m}/${y}`
+}
+
+type RowState = { selected: boolean; category: string | null }
+
+const AI_STEPS = [
+  '📄 Lendo as páginas da fatura...',
+  '🧠 Identificando os lançamentos...',
+  '🔁 Separando assinaturas, parcelas e compras avulsas...',
+  '🏷️ Sugerindo categorias...',
+  '🔍 Conferindo o que já foi importado...',
+]
+
+interface ImportInvoiceDialogProps {
+  trigger: React.ReactNode
+}
+
+function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
+  const [open, setOpen] = useState(false)
+  const [files, setFiles] = useState<File[]>([])
+  const [accountId, setAccountId] = useState<string | null>(null)
+  const [result, setResult] = useState<ExtractInvoiceResult | null>(null)
+  const [rows, setRows] = useState<RowState[]>([])
+  const [defaultCategory, setDefaultCategory] = useState<string | null>(null)
+  const [aiStep, setAiStep] = useState(AI_STEPS[0])
+
+  const inputRef = useRef<HTMLInputElement | null>(null)
+  const queryClient = useQueryClient()
+
+  // conta padrão: prefere um cartão de crédito, senão a conta padrão
+  const accountsQuery = useAccounts()
+  useEffect(() => {
+    if (!open || accountId || !Array.isArray(accountsQuery.data)) return
+    const accounts = accountsQuery.data
+    const card =
+      accounts.find((a) => a.type === 'CREDIT_CARD' && a.isDefault) ||
+      accounts.find((a) => a.type === 'CREDIT_CARD') ||
+      accounts.find((a) => a.isDefault)
+    if (card) setAccountId(card.id)
+  }, [open, accountId, accountsQuery.data])
+
+  const categoriesQuery = useQuery<Category[]>({
+    queryKey: ['categories', 'expanse'],
+    queryFn: () =>
+      fetch('/api/categories?type=expanse').then((res) => res.json()),
+  })
+  const categories = Array.isArray(categoriesQuery.data)
+    ? categoriesQuery.data
+    : []
+
+  const reset = () => {
+    setFiles([])
+    setResult(null)
+    setRows([])
+    setDefaultCategory(null)
+  }
+
+  const extractMutation = useMutation({
+    mutationFn: async () => {
+      const formData = new FormData()
+      files.forEach((file) => formData.append('files', file))
+      if (accountId) formData.append('accountId', accountId)
+      return extractCardInvoice(formData)
+    },
+    onSuccess: (data) => {
+      setResult(data)
+      setRows(
+        data.entries.map((entry) => ({
+          // já importadas, estornos e possíveis duplicadas começam desmarcadas
+          selected:
+            !entry.alreadyImported &&
+            !entry.possibleDuplicate &&
+            entry.kind !== 'refund',
+          category: entry.suggestedCategory,
+        })),
+      )
+      if (data.entries.length === 0) {
+        toast.warning('Nenhum lançamento encontrado na fatura')
+      }
+    },
+    onError: (error) => {
+      console.error(error)
+      toast.error('Não foi possível analisar a fatura')
+    },
+  })
+
+  // mensagens de progresso enquanto a IA trabalha
+  useEffect(() => {
+    if (!extractMutation.isPending) return
+    let index = 0
+    setAiStep(AI_STEPS[0])
+    const interval = setInterval(() => {
+      index = Math.min(index + 1, AI_STEPS.length - 1)
+      setAiStep(AI_STEPS[index])
+    }, 2500)
+    return () => clearInterval(interval)
+  }, [extractMutation.isPending])
+
+  const importMutation = useMutation({
+    mutationFn: importCardInvoice,
+    onSuccess: async ({ created, skipped }) => {
+      toast.success(
+        `${created} despesa(s) criada(s)${skipped ? `, ${skipped} ignorada(s) por já existirem` : ''} 🎉`,
+        { id: 'import-invoice' },
+      )
+      await queryClient.invalidateQueries({ queryKey: ['overview'] })
+      await queryClient.invalidateQueries({ queryKey: ['accounts'] })
+      await queryClient.invalidateQueries({ queryKey: ['transactions'] })
+      reset()
+      setOpen(false)
+    },
+    onError: (error) => {
+      toast.error(error.message || 'Erro ao importar a fatura', {
+        id: 'import-invoice',
+      })
+    },
+  })
+
+  const selectedEntries = useMemo(() => {
+    if (!result) return []
+    return result.entries
+      .map((entry, index) => ({ entry, row: rows[index] }))
+      .filter(({ row }) => row?.selected)
+  }, [result, rows])
+
+  const selectedTotal = selectedEntries.reduce(
+    (acc, { entry }) => acc + entry.amount,
+    0,
+  )
+  const missingCategory = selectedEntries.filter(
+    ({ row }) => !row.category && !defaultCategory,
+  ).length
+
+  const updateRow = (index: number, patch: Partial<RowState>) =>
+    setRows((prev) =>
+      prev.map((row, i) => (i === index ? { ...row, ...patch } : row)),
+    )
+
+  const handleImport = () => {
+    if (!result) return
+    if (missingCategory > 0) {
+      toast.error(
+        `Escolha a categoria de ${missingCategory} despesa(s) ou uma categoria padrão`,
+      )
+      return
+    }
+
+    toast.loading('Criando despesas...', { id: 'import-invoice' })
+    importMutation.mutate({
+      accountId,
+      issuer: result.issuer,
+      dueDate: result.dueDate,
+      totalAmount: result.totalAmount,
+      imageUrls: result.imageUrls,
+      entries: selectedEntries.map(({ entry, row }) => ({
+        date: entry.date,
+        description: entry.description,
+        amount: entry.amount,
+        isRecurring: entry.isRecurring,
+        installmentCurrent: entry.installmentCurrent,
+        installmentTotal: entry.installmentTotal,
+        category: (row.category || defaultCategory)!,
+        fingerprint: entry.fingerprint,
+      })),
+    })
+  }
+
+  const counts = useMemo(() => {
+    const entries = result?.entries || []
+    return {
+      recurring: entries.filter((e) => e.isRecurring).length,
+      installments: entries.filter((e) => e.installmentTotal).length,
+      imported: entries.filter((e) => e.alreadyImported).length,
+    }
+  }, [result])
+
+  return (
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next)
+        if (!next && !importMutation.isPending) reset()
+      }}
+    >
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      <DialogContent className="max-h-[90vh] w-[95vw] max-w-lg overflow-y-auto sm:max-w-4xl">
+        <DialogHeader>
+          <DialogTitle>Importar fatura do cartão 💳</DialogTitle>
+          <DialogDescription>
+            Envie a fatura mensal (fotos ou PDF). A IA lista cada lançamento e
+            você revisa antes de criar as despesas.
+          </DialogDescription>
+        </DialogHeader>
+
+        {!result && (
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label>Cartão / conta</Label>
+              <AccountPicker value={accountId} onChange={setAccountId} />
+            </div>
+
+            <input
+              ref={inputRef}
+              type="file"
+              accept="image/*,application/pdf"
+              multiple
+              hidden
+              onChange={(e) => {
+                const selected = Array.from(e.target.files || []).slice(0, 6)
+                setFiles(selected)
+                e.target.value = ''
+              }}
+            />
+            <Card
+              role="button"
+              tabIndex={0}
+              onClick={() => inputRef.current?.click()}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-dashed p-8 text-center text-sm hover:bg-accent/50"
+            >
+              <FileUp className="h-8 w-8 text-muted-foreground" />
+              {files.length === 0 ? (
+                <>
+                  <span className="font-medium">
+                    Clique para escolher a fatura
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    Até 6 arquivos: fotos de cada página ou o PDF da fatura
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span className="font-medium text-emerald-500">
+                    {files.length} arquivo(s) selecionado(s)
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {files.map((f) => f.name).join(', ')}
+                  </span>
+                </>
+              )}
+            </Card>
+
+            {extractMutation.isPending && (
+              <div className="flex flex-col items-center gap-3 rounded-xl border bg-muted/50 p-4 animate-in fade-in">
+                <Loader className="h-6 w-6 animate-spin" />
+                <p className="text-center text-sm text-muted-foreground">
+                  {aiStep}
+                </p>
+              </div>
+            )}
+          </div>
+        )}
+
+        {result && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap gap-2 text-xs">
+              {result.issuer && (
+                <Badge variant="outline">{result.issuer}</Badge>
+              )}
+              {result.dueDate && (
+                <Badge variant="outline">
+                  Vencimento {formatDate(result.dueDate)}
+                </Badge>
+              )}
+              {result.totalAmount !== null && (
+                <Badge variant="outline">
+                  Total da fatura {moneyFormatter.format(result.totalAmount)}
+                </Badge>
+              )}
+              <Badge variant="outline">
+                {result.entries.length} lançamento(s)
+              </Badge>
+              {counts.recurring > 0 && (
+                <Badge variant="outline">
+                  {counts.recurring} recorrente(s)
+                </Badge>
+              )}
+              {counts.installments > 0 && (
+                <Badge variant="outline">
+                  {counts.installments} parcelado(s)
+                </Badge>
+              )}
+              {counts.imported > 0 && (
+                <Badge variant="secondary">
+                  {counts.imported} já importado(s)
+                </Badge>
+              )}
+            </div>
+
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+              <div className="flex-1 space-y-1">
+                <Label>Categoria padrão</Label>
+                <Select
+                  value={defaultCategory || undefined}
+                  onValueChange={setDefaultCategory}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Usada quando a linha não tiver categoria" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {categories.map((category) => (
+                      <SelectItem key={category.id} value={category.name}>
+                        {category.icon} {category.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <CreateCategoryDialog
+                type="expanse"
+                onSuccessCallback={(category) => {
+                  categoriesQuery.refetch()
+                  setDefaultCategory(category.name)
+                }}
+                trigger={
+                  <Button variant="outline" type="button">
+                    Nova categoria
+                  </Button>
+                }
+              />
+            </div>
+
+            <div className="divide-y rounded-lg border">
+              {result.entries.map((entry, index) => {
+                const row = rows[index]
+                const disabled =
+                  entry.alreadyImported || entry.kind === 'refund'
+
+                return (
+                  <div
+                    key={`${entry.fingerprint}-${index}`}
+                    className={cn(
+                      'grid grid-cols-[24px_1fr] items-center gap-3 p-3 sm:grid-cols-[24px_1fr_110px_200px]',
+                      disabled && 'opacity-50',
+                    )}
+                  >
+                    <Checkbox
+                      checked={row?.selected}
+                      disabled={disabled}
+                      onCheckedChange={(checked) =>
+                        updateRow(index, { selected: checked === true })
+                      }
+                    />
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-medium">
+                        {entry.description}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
+                        <span>{formatDate(entry.date)}</span>
+                        {entry.installmentTotal && (
+                          <Badge variant="outline" className="h-5 text-[10px]">
+                            Parcela {entry.installmentCurrent}/
+                            {entry.installmentTotal}
+                          </Badge>
+                        )}
+                        {entry.isRecurring && (
+                          <Badge
+                            variant="outline"
+                            className="h-5 gap-1 border-blue-500 text-[10px] text-blue-500"
+                          >
+                            <Repeat className="h-3 w-3" /> Recorrente
+                          </Badge>
+                        )}
+                        {entry.kind === 'fee' && (
+                          <Badge variant="outline" className="h-5 text-[10px]">
+                            Tarifa / juros
+                          </Badge>
+                        )}
+                        {entry.kind === 'refund' && (
+                          <Badge variant="outline" className="h-5 text-[10px]">
+                            Estorno (não importado)
+                          </Badge>
+                        )}
+                        {entry.alreadyImported && (
+                          <Badge
+                            variant="secondary"
+                            className="h-5 gap-1 text-[10px]"
+                          >
+                            <CheckCircle2 className="h-3 w-3" /> Já importada
+                          </Badge>
+                        )}
+                        {entry.possibleDuplicate && (
+                          <Badge
+                            variant="outline"
+                            className="h-5 gap-1 border-amber-500 text-[10px] text-amber-500"
+                            title={`Parecida com "${entry.possibleDuplicate.description}" em ${formatDate(entry.possibleDuplicate.date)}`}
+                          >
+                            <AlertTriangle className="h-3 w-3" /> Possível
+                            duplicada
+                          </Badge>
+                        )}
+                      </div>
+                    </div>
+                    <span className="col-start-2 text-sm font-semibold text-rose-500 sm:col-start-auto sm:text-right">
+                      {moneyFormatter.format(entry.amount)}
+                    </span>
+                    <div className="col-start-2 sm:col-start-auto">
+                      <Select
+                        value={row?.category || undefined}
+                        disabled={disabled}
+                        onValueChange={(value) =>
+                          updateRow(index, { category: value })
+                        }
+                      >
+                        <SelectTrigger className="h-8 text-xs">
+                          <SelectValue
+                            placeholder={
+                              defaultCategory
+                                ? `${defaultCategory} (padrão)`
+                                : 'Categoria'
+                            }
+                          />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {categories.map((category) => (
+                            <SelectItem key={category.id} value={category.name}>
+                              {category.icon} {category.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        )}
+
+        <DialogFooter className="gap-2 sm:items-center sm:justify-between sm:gap-0">
+          {result ? (
+            <>
+              <span className="text-sm text-muted-foreground">
+                {selectedEntries.length} selecionada(s) ·{' '}
+                {moneyFormatter.format(selectedTotal)}
+              </span>
+              <div className="flex gap-2">
+                <Button variant="secondary" type="button" onClick={reset}>
+                  Voltar
+                </Button>
+                <Button
+                  type="button"
+                  disabled={
+                    selectedEntries.length === 0 || importMutation.isPending
+                  }
+                  onClick={handleImport}
+                >
+                  {importMutation.isPending ? (
+                    <Loader className="animate-spin" />
+                  ) : (
+                    `Criar ${selectedEntries.length} despesa(s)`
+                  )}
+                </Button>
+              </div>
+            </>
+          ) : (
+            <Button
+              type="button"
+              className="sm:ml-auto"
+              disabled={files.length === 0 || extractMutation.isPending}
+              onClick={() => extractMutation.mutate()}
+            >
+              {extractMutation.isPending ? (
+                <Loader className="animate-spin" />
+              ) : (
+                'Analisar fatura'
+              )}
+            </Button>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+export default ImportInvoiceDialog

@@ -22,6 +22,8 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url)
     const from = searchParams.get('from')
     const to = searchParams.get('to')
+    // filtro opcional por conta bancária
+    const accountId = searchParams.get('accountId') || undefined
   
     const queryParams = OverviewQuerySchema.safeParse({
       from,
@@ -38,6 +40,7 @@ export async function GET(request: Request) {
       userDb.id,
       queryParams.data.from,
       queryParams.data.to,
+      accountId,
     )
   
     return Response.json(stats)
@@ -49,11 +52,17 @@ export type GetBalanceStatsResponseType = Awaited<
   ReturnType<typeof getBalanceStats>
 >
 
-async function getBalanceStats(userId: string, from: Date, to: Date) {
+async function getBalanceStats(
+  userId: string,
+  from: Date,
+  to: Date,
+  accountId?: string,
+) {
   const totals = await prisma.transaction.groupBy({
     by: ['type'],
     where: {
       userId,
+      ...(accountId && { accountId }),
       date: {
         gte: startOfDay(from),
         lte: endOfDay(to),

@@ -63,6 +63,8 @@ import MoneyInput from '@/components/money-input'
 import { uploadAndScanReceipt } from '../transactions/_actions/upload-file'
 import { createAIScanner } from '../_actions/create-ai-scanner'
 import { Card } from '@/components/ui/card'
+import AccountPicker, { useAccounts } from './account-picker'
+import TransactionItemsField from './transaction-items-field'
 
 interface CreateTransactionsDialogProps {
   trigger: React.ReactNode
@@ -109,9 +111,23 @@ function CreateTransactionDialog({
         description: "",   // ✅ importante
         amount: 0,         // ✅ importante
         isRecurring: false, // ✅ importante
-        paymentMethod: undefined // 👈 adicionar aqui
+        paymentMethod: undefined, // 👈 adicionar aqui
+        accountId: null,
+        items: [],
       }
   })
+
+  // 🏦 pré-seleciona a conta padrão ao abrir o formulário
+  const accountsQuery = useAccounts()
+  const defaultAccountId = Array.isArray(accountsQuery.data)
+    ? accountsQuery.data.find((account) => account.isDefault)?.id ?? null
+    : null
+
+  React.useEffect(() => {
+    if (open && defaultAccountId && !form.getValues('accountId')) {
+      form.setValue('accountId', defaultAccountId)
+    }
+  }, [open, defaultAccountId, form])
 
   const queryClient = useQueryClient()
 
@@ -140,7 +156,9 @@ function CreateTransactionDialog({
         installments: 1,
         receiptUrl: "",
         isRecurring: false,
-        paymentMethod: undefined
+        paymentMethod: undefined,
+        accountId: defaultAccountId,
+        items: [],
       })
 
       // Invalidate and refetch
@@ -149,6 +167,7 @@ function CreateTransactionDialog({
           'overview',
         ],
       })
+      await queryClient.invalidateQueries({ queryKey: ['accounts'] })
 
       setOpen((prev) => !prev)
     },
@@ -287,6 +306,15 @@ function CreateTransactionDialog({
                       form.setValue('description', result.description)
                       form.setValue('amount', result.amount)
 
+                      // 🧾 itens da nota (ex.: supermercado)
+                      if (result.items?.length) {
+                        form.setValue('items', result.items)
+
+                        if (!result.amount && result.itemsTotal) {
+                          form.setValue('amount', result.itemsTotal)
+                        }
+                      }
+
                       if (result.date) {
                         const [year, month, day] = result.date.split('-').map(Number)
 
@@ -299,15 +327,6 @@ function CreateTransactionDialog({
                           }
                         )
                       }
-
-                      const [year, month, day] = result?.date.split('-').map(Number)
-
-                      const parsedDate = new Date(year, month - 1, day)
-
-                      form.setValue('date', parsedDate, {
-                        shouldValidate: true,
-                        shouldDirty: true,
-                      })
 
                       setAiStep('🎉 Concluído!')
 
@@ -370,6 +389,28 @@ function CreateTransactionDialog({
               label="Valor total"
               placeholder="Valor"
               name="amount"
+            />
+
+            <TransactionItemsField form={form} />
+
+            <FormField
+              control={form.control}
+              name="accountId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Conta</FormLabel>
+                  <FormControl>
+                    <AccountPicker
+                      value={field.value}
+                      onChange={field.onChange}
+                    />
+                  </FormControl>
+                  <FormDescription>
+                    De qual conta sai (ou entra) esse valor
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
             />
 
             <FormField

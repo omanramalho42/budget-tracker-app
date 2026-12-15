@@ -40,6 +40,8 @@ model User {
   oauthAuthorizationCodes OAuthAuthorizationCode[]
   oauthAccessTokens       OAuthAccessToken[]
   accountLinkConfirmations AccountLinkConfirmation[]
+  bankAccounts         BankAccount[]
+  invoiceImports       InvoiceImport[]
 }
 
 model OAuthClient {
@@ -147,10 +149,69 @@ model Transaction {
   sourceApp          String?
   sourceRefId        String?
   sourceRefLabel     String?
+  accountId          String?
+  invoiceImportId    String?
+  // Impressão digital usada para não duplicar despesas importadas de faturas
+  fingerprint        String?
   category           Category            @relation(fields: [categoryId], references: [id])
   user               User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account            BankAccount?        @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  invoiceImport      InvoiceImport?      @relation(fields: [invoiceImportId], references: [id], onDelete: SetNull)
+  items              TransactionItem[]
 
+  @@unique([userId, fingerprint])
   @@index([sourceApp, sourceRefId])
+  @@index([accountId])
+}
+
+model TransactionItem {
+  id            String      @id @default(uuid())
+  createdAt     DateTime    @default(now())
+  name          String
+  quantity      Float       @default(1)
+  unitPrice     Float
+  totalPrice    Float
+  transactionId String
+  transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@index([transactionId])
+}
+
+model BankAccount {
+  id             String          @id @default(uuid())
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  name           String
+  institution    String?
+  type           BANKACCOUNTTYPE @default(CHECKING)
+  initialBalance Float           @default(0)
+  color          String          @default("#8b5cf6")
+  isDefault      Boolean         @default(false)
+  // Campos reservados para a futura integração com Open Finance
+  provider       String?
+  externalId     String?
+  userId         String
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions   Transaction[]
+  invoiceImports InvoiceImport[]
+
+  @@unique([userId, name])
+}
+
+model InvoiceImport {
+  id             String        @id @default(uuid())
+  createdAt      DateTime      @default(now())
+  issuer         String?
+  dueDate        DateTime?
+  totalAmount    Float?
+  imageUrls      String[]
+  userId         String
+  accountId      String?
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account        BankAccount?  @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  transactions   Transaction[]
+
+  @@index([userId])
 }
 
 model MonthHistory {
@@ -193,6 +254,14 @@ enum RECURRENCEINTERVAL {
   WEEKLY
   MONTHLY
   YEARLY
+}
+
+enum BANKACCOUNTTYPE {
+  CHECKING
+  SAVINGS
+  CREDIT_CARD
+  WALLET
+  INVESTMENT
 }
 
 enum PAYMENTMETHOD {

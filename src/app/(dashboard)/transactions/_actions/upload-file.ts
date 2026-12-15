@@ -33,6 +33,13 @@ export async function uploadToCloudinary(file: File) {
   })
 }
 
+export type ScannedReceiptItem = {
+  name: string
+  quantity: number
+  unitPrice: number
+  totalPrice: number
+}
+
 export async function uploadAndScanReceipt(formData: FormData) {
   try {
     // 1. Validação de Usuário
@@ -64,7 +71,21 @@ export async function uploadAndScanReceipt(formData: FormData) {
       messages: [
         {
           role: "system",
-          content: `Você é um extrator de dados de recibos. Retorne APENAS um JSON válido com os campos: description, amount (number), date (YYYY-MM-DD) e merchant.`
+          content: `Você é um extrator de dados de recibos, cupons e notas fiscais brasileiras.
+Retorne APENAS um JSON válido no formato:
+{
+  "description": string,      // descrição curta da compra (ex.: "Compras no Supermercado X")
+  "amount": number,           // valor TOTAL pago
+  "date": "YYYY-MM-DD",
+  "merchant": string,         // nome do estabelecimento
+  "items": [                  // todos os itens listados na nota, na ordem em que aparecem
+    { "name": string, "quantity": number, "unitPrice": number, "totalPrice": number }
+  ]
+}
+Regras:
+- Se a nota listar produtos (ex.: supermercado, farmácia, restaurante), descreva TODOS os itens com quantidade, preço unitário e preço total de cada um.
+- Descontos devem ser lançados como item com totalPrice negativo apenas se aparecerem explicitamente.
+- Use ponto como separador decimal. Não invente itens: se a nota não listar itens, retorne "items": [].`
         },
         {
           role: "user",
@@ -83,7 +104,35 @@ export async function uploadAndScanReceipt(formData: FormData) {
     const content = response.choices[0].message.content || "{}"
     const parsed = JSON.parse(content)
 
+    const items: ScannedReceiptItem[] = Array.isArray(parsed.items)
+      ? parsed.items
+          .map((item: any) => {
+            const quantity = Number(item?.quantity) || 1
+            const totalPrice = Number(item?.totalPrice)
+            const unitPrice = Number(item?.unitPrice)
+
+            return {
+              name: String(item?.name || "").trim(),
+              quantity,
+              unitPrice: Number.isFinite(unitPrice)
+                ? unitPrice
+                : Number.isFinite(totalPrice)
+                  ? totalPrice / quantity
+                  : 0,
+              totalPrice: Number.isFinite(totalPrice)
+                ? totalPrice
+                : (Number.isFinite(unitPrice) ? unitPrice : 0) * quantity,
+            }
+          })
+          // descontos negativos não entram como item (o total já os considera)
+          .filter((item: ScannedReceiptItem) => item.name && item.totalPrice >= 0)
+      : []
+
+    const itemsTotal = items.reduce((acc, item) => acc + item.totalPrice, 0)
+
     return {
+      items,
+      itemsTotal: Math.round(itemsTotal * 100) / 100,
       url: imageUrl, 
       description: parsed.description || "",
       amount: Number(parsed.amount) || 0,

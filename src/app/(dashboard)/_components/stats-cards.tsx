@@ -19,19 +19,21 @@ interface StatsCardsProps {
   userSettings: UserSettings
   from: Date
   to: Date
+  accountId?: string | null
 }
 
-function StatsCards({ from, to, userSettings }: StatsCardsProps) {
+function StatsCards({ from, to, userSettings, accountId }: StatsCardsProps) {
   const statsQuery = useQuery<GetBalanceStatsResponseType>({
     queryKey: [
       'overview',
       'stats',
       from,
       to,
+      accountId,
     ],
     queryFn: () =>
       fetch(
-        `/api/stats/balance?from=${DateToUTCDate(from)}&to=${DateToUTCDate(to)}`
+        `/api/stats/balance?from=${DateToUTCDate(from)}&to=${DateToUTCDate(to)}${accountId ? `&accountId=${accountId}` : ''}`
       ).then((res) => res.json()),
   })
 
