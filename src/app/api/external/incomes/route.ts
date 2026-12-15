@@ -133,6 +133,7 @@ export async function GET(request: Request) {
 
   const incomes = await prisma.transaction.findMany({
     where: {
+      isActive: true,
       userId: auth.token.userId,
       type: "income",
 

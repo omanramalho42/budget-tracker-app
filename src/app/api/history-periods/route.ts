@@ -19,9 +19,9 @@ export async function GET(request: Request) {
 
   if (request.method !== 'GET') return
 
-  if(userDb) {
+  if (userDb) {
     const periods = await getHistoryPeriods(userDb.id)
-  
+
     return Response.json(periods)
   }
 }
@@ -31,26 +31,13 @@ export type GetHistoryPeriodsResponseType = Awaited<
 >
 
 async function getHistoryPeriods(userId: string) {
-  const result = await prisma.monthHistory.findMany({
-    where: {
-      userId,
-    },
-    select: {
-      year: true,
-    },
-    distinct: ['year'],
-    orderBy: [
-      {
-        year: 'asc',
-      },
-    ],
-  })
-
-  const years = result.map((el) => el.year)
-
-  if (years.length === 0) {
-    return [new Date().getFullYear()]
-  }
-
-  return years
+  const years = await prisma.$queryRaw<{ year: number }[]>`
+    SELECT DISTINCT EXTRACT(YEAR FROM "date")::int AS year
+    FROM "Transaction"
+    WHERE "userId" = ${userId} AND "isActive"
+    ORDER BY year
+  `
+  return years.length
+    ? years.map(({ year }) => year)
+    : [new Date().getFullYear()]
 }

@@ -103,7 +103,7 @@ export function WhatsNewBanner() {
   return (
     <>
       <div className="sticky top-0 z-50 w-full border-b bg-primary/10 backdrop-blur supports-[backdrop-filter]:bg-primary/10">
-        <div className="container flex items-center gap-2 px-4 py-2 text-sm sm:px-8">
+        <div className="mx-auto flex w-full max-w-screen-2xl items-center gap-2 px-4 py-2 text-sm sm:px-6 lg:px-8">
           <button
             type="button"
             onClick={() => setOpen(true)}

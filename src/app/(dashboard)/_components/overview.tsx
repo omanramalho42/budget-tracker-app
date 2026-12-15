@@ -96,11 +96,11 @@ function Overview({ userSettings }: OverviewProps) {
   }
 
   return (
-    <>
-      <div className="container flex flex-col gap-4 py-6 sm:flex-row sm:items-end sm:justify-between">
+    <section className="min-w-0">
+      <div className="flex flex-col gap-4 pb-4 sm:flex-row sm:items-end sm:justify-between">
         <h2 className="text-2xl font-bold sm:text-3xl">Visão geral</h2>
 
-        <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
+        <div className="flex w-full items-center gap-2 sm:w-auto">
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
@@ -110,6 +110,7 @@ function Overview({ userSettings }: OverviewProps) {
                   aria-label="Lembrar período e conta neste navegador"
                   variant="outline"
                   size="icon"
+                  className="shrink-0"
                 >
                   <SaveIcon
                     className={cn(
@@ -127,7 +128,7 @@ function Overview({ userSettings }: OverviewProps) {
             </Tooltip>
           </TooltipProvider>
 
-          <div className="w-full sm:w-auto">
+          <div className="min-w-0 flex-1 sm:flex-none [&>button]:w-full">
             <DateRangePicker
               key={`${dateRange.from.toISOString()}-${dateRange.to.toISOString()}`}
               initialDateFrom={dateRange.from}
@@ -140,7 +141,7 @@ function Overview({ userSettings }: OverviewProps) {
         </div>
       </div>
 
-      <div className="container flex flex-col gap-2">
+      <div className="flex min-w-0 flex-col gap-4">
         <AccountsOverview
           userSettings={userSettings}
           selectedAccountId={accountId}
@@ -161,7 +162,7 @@ function Overview({ userSettings }: OverviewProps) {
           accountId={accountId}
         />
       </div>
-    </>
+    </section>
   )
 }
 

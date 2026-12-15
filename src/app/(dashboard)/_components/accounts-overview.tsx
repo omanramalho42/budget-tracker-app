@@ -63,7 +63,7 @@ function AccountsOverview({
     <SkeletonWrapper
       isLoading={accountsQuery.isFetching && !accountsQuery.data}
     >
-      <div className="flex w-full gap-2 overflow-x-auto pb-2">
+      <div className="flex w-full min-w-0 gap-2 overflow-x-auto pb-2 sm:flex-wrap">
         <AccountCard
           active={!selectedAccountId}
           onClick={() => onSelect(null)}

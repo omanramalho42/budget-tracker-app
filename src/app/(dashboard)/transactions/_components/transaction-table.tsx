@@ -1,7 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useEffect, useMemo, useState } from 'react'
 
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import ExportShareMenu from '@/components/export/export-share-menu'
 import { ExportRow } from '@/lib/export/share-export'
@@ -10,6 +10,9 @@ import { GetTransactionHistoryResponseType } from '@/app/api/transactions-histor
 
 import { Transaction } from '@prisma/client'
 
+import { toast } from 'sonner'
+import { Switch } from '@/components/ui/switch'
+import { SetTransactionStatus } from '../_actions/delete-transaction'
 import DeleteTransactionDialog from './delete-transaction-dialog'
 
 import {
@@ -212,6 +215,13 @@ export const columns: ColumnDef<TransactionHistoryRow>[] = [
     ),
   },
   {
+    id: 'status',
+    accessorFn: (row) => (row.isActive ? 'active' : 'inactive'),
+    header: 'Status',
+    filterFn: (row, id, values: string[]) => values.includes(row.getValue(id)),
+    cell: ({ row }) => <TransactionStatus transaction={row.original} />,
+  },
+  {
     id: 'actions',
     enableHiding: false,
     cell: ({ row }) => <RowActions transaction={row.original} />,
@@ -300,7 +310,7 @@ function TransactionTable({ from, to }: TransactionTableProps) {
       />
       <MerchantSummary rows={history.data || emptyData} />
       <div className="flex flex-wrap items-center justify-between gap-2 py-4">
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {table.getColumn('category') && (
             <DataTableFacetedFilter
               title="Categoria"
@@ -315,6 +325,16 @@ function TransactionTable({ from, to }: TransactionTableProps) {
               options={[
                 { label: 'Depósito', value: 'income' },
                 { label: 'Retirada', value: 'expanse' },
+              ]}
+            />
+          )}
+          {table.getColumn('status') && (
+            <DataTableFacetedFilter
+              title="Status"
+              column={table.getColumn('status')}
+              options={[
+                { label: 'Ativa', value: 'active' },
+                { label: 'Inativa', value: 'inactive' },
               ]}
             />
           )}
@@ -336,6 +356,7 @@ function TransactionTable({ from, to }: TransactionTableProps) {
                 }),
                 Descrição: original.description,
                 Categoria: original.category?.name ?? '',
+                Status: original.isActive ? 'Ativa' : 'Inativa',
                 Tipo:
                   translate[original.type as TransactionType] ?? original.type,
                 Conta: original.account?.name ?? '',
@@ -362,6 +383,7 @@ function TransactionTable({ from, to }: TransactionTableProps) {
               date: 'Data',
               type: 'Tipo',
               amount: 'Total',
+              status: 'Status',
             }}
           />
         </div>
@@ -416,6 +438,9 @@ function TransactionTable({ from, to }: TransactionTableProps) {
                 table.getRowModel().rows.map((row) => (
                   <TableRow
                     key={row.id}
+                    className={cn(
+                      !row.original.isActive && 'text-muted-foreground',
+                    )}
                     data-state={row.getIsSelected() && 'selected'}
                   >
                     {row.getVisibleCells().map((cell) => (
@@ -490,6 +515,36 @@ function TransactionTable({ from, to }: TransactionTableProps) {
 }
 
 export default TransactionTable
+
+function TransactionStatus({ transaction }: { transaction: Transaction }) {
+  const queryClient = useQueryClient()
+  const mutation = useMutation({
+    mutationFn: (active: boolean) =>
+      SetTransactionStatus(transaction.id, active),
+    onSuccess: async (_, active) => {
+      await Promise.all(
+        ['transactions', 'accounts', 'overview'].map((key) =>
+          queryClient.invalidateQueries({ queryKey: [key] }),
+        ),
+      )
+      toast.success(active ? 'Transação ativada.' : 'Transação desativada.')
+    },
+    onError: () =>
+      toast.error('Não foi possível alterar o status. Tente novamente.'),
+  })
+
+  return (
+    <label className="flex items-center gap-2 text-sm">
+      <Switch
+        aria-label={`Transação ativa: ${transaction.description || transaction.id}`}
+        checked={transaction.isActive}
+        disabled={mutation.isPending}
+        onCheckedChange={(active) => mutation.mutate(active)}
+      />
+      {transaction.isActive ? 'Ativa' : 'Inativa'}
+    </label>
+  )
+}
 
 function RowActions({ transaction }: { transaction: Transaction }) {
   const [showDeleteDialog, setShowDeleteDialog] = useState<boolean>(false)
@@ -603,7 +658,7 @@ function MerchantSummary({ rows }: { rows: TransactionHistoryRow[] }) {
       { name: string; count: number; amount: number }
     >()
     for (const row of rows) {
-      if (row.type !== 'expanse') continue
+      if (!row.isActive || row.type !== 'expanse') continue
       const receipt = row.sourceApp === 'receipt'
       if (!receipt && !row.invoiceImportId) continue
       const name = ((receipt && row.sourceRefLabel) || row.description)

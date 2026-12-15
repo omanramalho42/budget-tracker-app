@@ -61,6 +61,7 @@ async function getBalanceStats(
   const totals = await prisma.transaction.groupBy({
     by: ['type'],
     where: {
+      isActive: true,
       userId,
       ...(accountId && { accountId }),
       date: {

@@ -52,11 +52,11 @@ function History({ userSettings }: { userSettings: UserSettings }) {
     historyDataQuery.data && historyDataQuery.data.length > 0
 
   return (
-    <div className="container">
-      <h2 className="mt-12 text-3xl font-bold">Histórico</h2>
+    <section className="min-w-0">
+      <h2 className="text-2xl font-bold sm:text-3xl">Histórico</h2>
       <Card className="col-span-12 mt-2 w-full">
-        <CardHeader className="gap-2">
-          <CardTitle className="grid grid-flow-row justify-between gap-2 md:grid-flow-col">
+        <CardHeader className="gap-2 p-4 sm:p-6">
+          <CardTitle className="flex flex-wrap items-center justify-between gap-3">
             <HistoryPeriodSelector
               period={period}
               setPeriod={setPeriod}
@@ -82,7 +82,7 @@ function History({ userSettings }: { userSettings: UserSettings }) {
             </div>
           </CardTitle>
         </CardHeader>
-        <CardContent>
+        <CardContent className="px-2 pb-4 sm:px-6">
           <SkeletonWrapper isLoading={historyDataQuery.isFetching}>
             {dataAvaliable && (
               <ResponsiveContainer width={'100%'} height={300}>
@@ -167,7 +167,7 @@ function History({ userSettings }: { userSettings: UserSettings }) {
           </SkeletonWrapper>
         </CardContent>
       </Card>
-    </div>
+    </section>
   )
 }
 
@@ -189,7 +189,7 @@ export function CustomTooltip({
   const { expense, income } = data
 
   return (
-    <div className="min-w-[300px] rounded border bg-background p-4">
+    <div className="max-w-[75vw] rounded border bg-background p-4">
       <TooltipRow
         formatter={formatter}
         label="Retirada"

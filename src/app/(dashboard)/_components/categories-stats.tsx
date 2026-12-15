@@ -22,7 +22,12 @@ interface CategoriesCardsProps {
   accountId?: string | null
 }
 
-function CategoriesStats({ from, to, userSettings, accountId }: CategoriesCardsProps) {
+function CategoriesStats({
+  from,
+  to,
+  userSettings,
+  accountId,
+}: CategoriesCardsProps) {
   const statsQuery = useQuery<GetCategoriesStatsResponseType>({
     queryKey: ['overview', 'stats', 'categories', from, to, accountId],
     queryFn: () =>
@@ -36,7 +41,7 @@ function CategoriesStats({ from, to, userSettings, accountId }: CategoriesCardsP
   }, [userSettings.currency])
 
   return (
-    <div className="flex w-full flex-wrap gap-2 md:flex-nowrap">
+    <div className="grid w-full gap-4 md:grid-cols-2">
       <SkeletonWrapper isLoading={statsQuery.isFetching}>
         <CategoriesCard
           formatter={formatter}
@@ -73,7 +78,7 @@ function CategoriesCard({
   )
 
   return (
-    <Card className="col-span-6 h-80 w-full">
+    <Card className="h-80 w-full min-w-0">
       <CardHeader>
         <CardTitle className="grid grid-flow-row justify-between gap-2 text-muted-foreground md:grid-flow-col">
           {type === 'income' ? 'Depósitos' : 'Retiradas'}

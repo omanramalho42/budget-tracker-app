@@ -66,7 +66,7 @@ function NavbarItem({ label, link, onClickCallback }: NavbarItemProps) {
         {label}
       </Link>
       {isActive && (
-        <div className="absolute -bottom-[2px] left-1/2 hidden h-[2px] w-[80%] -translate-x-1/2 rounded-xl bg-foreground md:block"></div>
+        <div className="absolute -bottom-[2px] left-1/2 hidden h-[2px] w-[80%] -translate-x-1/2 rounded-xl bg-foreground lg:block"></div>
       )}
     </div>
   )
@@ -74,8 +74,8 @@ function NavbarItem({ label, link, onClickCallback }: NavbarItemProps) {
 
 function DesktopNavbar() {
   return (
-    <div className="hidden border-separate border-b bg-background md:block">
-      <nav className="container flex items-center justify-between px-8">
+    <div className="hidden border-separate border-b bg-background lg:block">
+      <nav className="mx-auto flex w-full max-w-screen-2xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
         <div className="flex h-[80px] min-h-[60px] items-center gap-x-4">
           <Logo />
           <div className="flex h-full">
@@ -103,15 +103,15 @@ function MobileNavbar() {
   const [isOpen, setIsOpen] = useState<boolean>(false)
 
   return (
-    <div className="block border-separate bg-background md:hidden">
-      <nav className="container flex items-center justify-between px-8">
+    <div className="block border-separate bg-background lg:hidden">
+      <nav className="mx-auto flex w-full max-w-screen-2xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
         <Sheet open={isOpen} onOpenChange={setIsOpen}>
           <SheetTrigger asChild>
             <Button variant="ghost" size="icon">
               <Menu />
             </Button>
           </SheetTrigger>
-          <SheetContent className="w-[400px] sm:w-[540px]" side="left">
+          <SheetContent className="w-[min(85vw,400px)]" side="left">
             <Logo />
             <div className="flex flex-col gap-1 pt-4">
               {items.map((item) => {

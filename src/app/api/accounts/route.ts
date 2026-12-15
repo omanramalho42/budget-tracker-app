@@ -40,6 +40,7 @@ async function getAccountsWithBalance(userId: string) {
     prisma.transaction.groupBy({
       by: ['accountId', 'type'],
       where: {
+        isActive: true,
         userId,
         accountId: { not: null },
         // saldo atual: considera só o que já aconteceu
