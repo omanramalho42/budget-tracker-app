@@ -26,7 +26,11 @@ import { cn } from '@/lib/utils'
 
 export interface DateRangePickerProps {
   /** Click handler for applying the updates from DateRangePicker. */
-  onUpdate?: (values: { range: DateRange; rangeCompare?: DateRange }) => void
+  onUpdate?: (values: {
+    range: DateRange
+    rangeCompare?: DateRange
+    preset?: DateRangePresetName
+  }) => void
   /** Initial value for start date */
   initialDateFrom?: Date | string
   /** Initial value for end date */
@@ -93,6 +97,86 @@ const PRESETS: Preset[] = [
   { name: 'lastYear', label: 'Ano passado' },
 ]
 
+export type DateRangePresetName = string
+export const isDateRangePreset = (
+  value: unknown,
+): value is DateRangePresetName =>
+  PRESETS.some((preset) => preset.name === value)
+
+export const getPresetRange = (presetName: string): DateRange => {
+  const preset = PRESETS.find(({ name }) => name === presetName)
+  if (!preset) throw new Error(`Unknown date range preset: ${presetName}`)
+  const from = new Date()
+  const to = new Date()
+  const first = from.getDate() - from.getDay()
+
+  switch (preset.name) {
+    case 'today':
+      from.setHours(0, 0, 0, 0)
+      to.setHours(23, 59, 59, 999)
+      break
+    case 'yesterday':
+      from.setDate(from.getDate() - 1)
+      from.setHours(0, 0, 0, 0)
+      to.setDate(to.getDate() - 1)
+      to.setHours(23, 59, 59, 999)
+      break
+    case 'last7':
+      from.setDate(from.getDate() - 6)
+      from.setHours(0, 0, 0, 0)
+      to.setHours(23, 59, 59, 999)
+      break
+    case 'last14':
+      from.setDate(from.getDate() - 13)
+      from.setHours(0, 0, 0, 0)
+      to.setHours(23, 59, 59, 999)
+      break
+    case 'last30':
+      from.setDate(from.getDate() - 29)
+      from.setHours(0, 0, 0, 0)
+      to.setHours(23, 59, 59, 999)
+      break
+    case 'last3':
+    case 'last6':
+    case 'last12':
+      return {
+        from: startOfDay(subMonths(from, Number(preset.name.slice(4)))),
+        to: endOfDay(to),
+      }
+    case 'thisYear':
+      return { from: new Date(from.getFullYear(), 0, 1), to: endOfDay(to) }
+    case 'lastYear':
+      return {
+        from: new Date(from.getFullYear() - 1, 0, 1),
+        to: endOfDay(new Date(to.getFullYear(), 0, 0)),
+      }
+    case 'thisWeek':
+      from.setDate(first)
+      from.setHours(0, 0, 0, 0)
+      to.setHours(23, 59, 59, 999)
+      break
+    case 'lastWeek':
+      from.setDate(from.getDate() - 7 - from.getDay())
+      to.setDate(to.getDate() - to.getDay() - 1)
+      from.setHours(0, 0, 0, 0)
+      to.setHours(23, 59, 59, 999)
+      break
+    case 'thisMonth':
+      from.setDate(1)
+      from.setHours(0, 0, 0, 0)
+      to.setHours(23, 59, 59, 999)
+      break
+    case 'lastMonth':
+      from.setMonth(from.getMonth() - 1, 1)
+      from.setHours(0, 0, 0, 0)
+      to.setDate(0)
+      to.setHours(23, 59, 59, 999)
+      break
+  }
+
+  return { from, to }
+}
+
 /** The DateRangePicker component allows a user to select a range of dates */
 export const DateRangePicker: FC<DateRangePickerProps> & {
   filePath: string
@@ -150,82 +234,10 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
     }
   }, [])
 
-  const getPresetRange = (presetName: string): DateRange => {
-    const preset = PRESETS.find(({ name }) => name === presetName)
-    if (!preset) throw new Error(`Unknown date range preset: ${presetName}`)
-    const from = new Date()
-    const to = new Date()
-    const first = from.getDate() - from.getDay()
-
-    switch (preset.name) {
-      case 'today':
-        from.setHours(0, 0, 0, 0)
-        to.setHours(23, 59, 59, 999)
-        break
-      case 'yesterday':
-        from.setDate(from.getDate() - 1)
-        from.setHours(0, 0, 0, 0)
-        to.setDate(to.getDate() - 1)
-        to.setHours(23, 59, 59, 999)
-        break
-      case 'last7':
-        from.setDate(from.getDate() - 6)
-        from.setHours(0, 0, 0, 0)
-        to.setHours(23, 59, 59, 999)
-        break
-      case 'last14':
-        from.setDate(from.getDate() - 13)
-        from.setHours(0, 0, 0, 0)
-        to.setHours(23, 59, 59, 999)
-        break
-      case 'last30':
-        from.setDate(from.getDate() - 29)
-        from.setHours(0, 0, 0, 0)
-        to.setHours(23, 59, 59, 999)
-        break
-      case 'last3':
-      case 'last6':
-      case 'last12':
-        return {
-          from: startOfDay(subMonths(from, Number(preset.name.slice(4)))),
-          to: endOfDay(to),
-        }
-      case 'thisYear':
-        return { from: new Date(from.getFullYear(), 0, 1), to: endOfDay(to) }
-      case 'lastYear':
-        return {
-          from: new Date(from.getFullYear() - 1, 0, 1),
-          to: endOfDay(new Date(to.getFullYear(), 0, 0)),
-        }
-      case 'thisWeek':
-        from.setDate(first)
-        from.setHours(0, 0, 0, 0)
-        to.setHours(23, 59, 59, 999)
-        break
-      case 'lastWeek':
-        from.setDate(from.getDate() - 7 - from.getDay())
-        to.setDate(to.getDate() - to.getDay() - 1)
-        from.setHours(0, 0, 0, 0)
-        to.setHours(23, 59, 59, 999)
-        break
-      case 'thisMonth':
-        from.setDate(1)
-        from.setHours(0, 0, 0, 0)
-        to.setHours(23, 59, 59, 999)
-        break
-      case 'lastMonth':
-        from.setMonth(from.getMonth() - 1, 1)
-        from.setHours(0, 0, 0, 0)
-        to.setDate(0)
-        to.setHours(23, 59, 59, 999)
-        break
-    }
-
-    return { from, to }
-  }
-
+  const chosenPreset = useRef<string>()
   const setPreset = (preset: string): void => {
     const range = getPresetRange(preset)
+    chosenPreset.current = preset
     setRange(range)
     if (rangeCompare) {
       const rangeCompare = {
@@ -347,6 +359,7 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
 
   useEffect(() => {
     if (isOpen) {
+      chosenPreset.current = undefined
       openedRangeRef.current = range
       openedRangeCompareRef.current = rangeCompare
     }
@@ -442,6 +455,7 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
                       onChange={(date) => {
                         const toDate =
                           range.to == null || date > range.to ? date : range.to
+                        chosenPreset.current = undefined
                         setRange((prevRange) => ({
                           ...prevRange,
                           from: date,
@@ -454,6 +468,7 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
                       value={range.to}
                       onChange={(date) => {
                         const fromDate = date < range.from ? date : range.from
+                        chosenPreset.current = undefined
                         setRange((prevRange) => ({
                           ...prevRange,
                           from: fromDate,
@@ -530,6 +545,7 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
                   mode="range"
                   onSelect={(value: { from?: Date; to?: Date } | undefined) => {
                     if (value?.from != null) {
+                      chosenPreset.current = undefined
                       setRange({ from: value.from, to: value?.to })
                     }
                   }}
@@ -576,10 +592,15 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
               setIsOpen(false)
               resetValues()
               if (
+                chosenPreset.current ||
                 !areRangesEqual(range, openedRangeRef.current) ||
                 !areRangesEqual(rangeCompare, openedRangeCompareRef.current)
               ) {
-                onUpdate?.({ range, rangeCompare })
+                onUpdate?.({
+                  range,
+                  rangeCompare,
+                  preset: chosenPreset.current,
+                })
               }
             }}
           >

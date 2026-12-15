@@ -1,17 +1,28 @@
 'use client'
 
 import { DateRangePicker } from '@/components/ui/date-range-picker'
+import SaveFilterButton from '@/components/save-filter-button'
+import { useSavedDateFilter } from '@/hooks/use-saved-date-filter'
 import { validDateRange } from '@/schema/overview'
-import { startOfMonth } from 'date-fns'
-import React, { useState } from 'react'
+import { useUser } from '@clerk/nextjs'
+import React from 'react'
 import { toast } from 'sonner'
 import TransactionTable from './_components/transaction-table'
 
 function TransactionsPage() {
-  const [dateRange, setDateRange] = useState<{ from: Date; to: Date }>({
-    from: startOfMonth(new Date()),
-    to: new Date(),
-  })
+  const { user } = useUser()
+  if (!user) return null
+  return (
+    <TransactionHistory
+      key={user.id}
+      storageKey={'@transactions-date-filter:' + user.id}
+    />
+  )
+}
+
+function TransactionHistory({ storageKey }: { storageKey: string }) {
+  const { dateRange, setDateRange, isSaved, toggleSaved, isLoaded } =
+    useSavedDateFilter(storageKey)
 
   return (
     <>
@@ -20,27 +31,36 @@ function TransactionsPage() {
           <div>
             <p className="text-3xl font-bold">Histórico de transações</p>
           </div>
-          <DateRangePicker
-            key={dateRange.from.getTime() + '-' + dateRange.to.getTime()}
-            initialDateFrom={dateRange.from}
-            initialDateTo={dateRange.to}
-            showCompare={false}
-            onUpdate={(values) => {
-              const { from, to } = values.range
+          <div className="flex flex-wrap items-center gap-3">
+            <SaveFilterButton
+              isSaved={isSaved}
+              onToggle={toggleSaved}
+              disabled={!isLoaded}
+            />
+            <DateRangePicker
+              key={dateRange.from.getTime() + '-' + dateRange.to.getTime()}
+              initialDateFrom={dateRange.from}
+              initialDateTo={dateRange.to}
+              showCompare={false}
+              onUpdate={(values) => {
+                const { from, to } = values.range
 
-              if (!from || !to) return
+                if (!from || !to) return
 
-              if (!validDateRange({ from, to })) {
-                toast.error('Selecione um período de até 1 ano.')
-                return
-              }
-              setDateRange({ from, to })
-            }}
-          />
+                if (!validDateRange({ from, to })) {
+                  toast.error('Selecione um período de até 1 ano.')
+                  return
+                }
+                setDateRange({ from, to }, values.preset)
+              }}
+            />
+          </div>
         </div>
       </div>
       <div className="mx-8">
-        <TransactionTable from={dateRange.from} to={dateRange.to} />
+        {isLoaded && (
+          <TransactionTable from={dateRange.from} to={dateRange.to} />
+        )}
       </div>
     </>
   )
