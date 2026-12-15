@@ -377,7 +377,11 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
       }}
     >
       <PopoverTrigger asChild>
-        <Button size={'lg'} variant="outline">
+        <Button
+          size={'lg'}
+          variant="outline"
+          className="h-auto min-h-10 max-w-full gap-1 whitespace-normal px-2 sm:px-4"
+        >
           <div className="text-right">
             <div className="py-1">
               <div>{`${formatDate(range.from, locale)}${
@@ -404,7 +408,10 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
           </div>
         </Button>
       </PopoverTrigger>
-      <PopoverContent align={align} className="w-auto">
+      <PopoverContent
+        align={align}
+        className="max-h-[85vh] w-auto max-w-[calc(100vw-1rem)] overflow-auto"
+      >
         <div className="flex py-2">
           <div className="flex">
             <div className="flex flex-col">

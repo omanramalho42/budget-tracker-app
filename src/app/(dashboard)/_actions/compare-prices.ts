@@ -34,6 +34,7 @@ export async function comparePrices(input: z.infer<typeof inputSchema>) {
       unitPrice: { gt: 0 },
       transaction: {
         ...store,
+        isActive: true,
         ...(current
           ? {
               OR: [

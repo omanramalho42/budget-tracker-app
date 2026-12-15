@@ -34,7 +34,7 @@ function HistoryPeriodSelector({
   })
 
   return (
-    <div className="flex flex-wrap items-center gap-4">
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
       <SkeletonWrapper isLoading={historyPeriods.isFetching} fullWidth={false}>
         <Tabs
           value={timeframe}
@@ -91,7 +91,7 @@ function YearSelector({
         })
       }}
     >
-      <SelectTrigger className="w-[180px]">
+      <SelectTrigger className="w-28 sm:w-36">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

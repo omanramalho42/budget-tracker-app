@@ -29,6 +29,7 @@ export async function GET(request: Request) {
   const [transactions, totals] = await Promise.all([
     prisma.transaction.findMany({
       where: {
+        isActive: true,
         userId: auth.userDb.id,
         date: { gte: startOfDay(from), lte: endOfDay(to) },
         ...(sourceApp ? { sourceApp } : {}),
@@ -39,6 +40,7 @@ export async function GET(request: Request) {
     prisma.transaction.groupBy({
       by: ['type'],
       where: {
+        isActive: true,
         userId: auth.userDb.id,
         date: { gte: startOfDay(from), lte: endOfDay(to) },
         ...(sourceApp ? { sourceApp } : {}),

@@ -16,12 +16,12 @@ import { InfoIcon } from 'lucide-react'
 // Botão "Importar fatura" do painel, com um tooltip que explica a ferramenta
 export default function ImportInvoiceButton() {
   return (
-    <div className="flex items-center gap-1">
+    <div className="col-span-full flex min-w-0 items-center gap-1">
       <ImportInvoiceDialog
         trigger={
           <Button
             variant={'outline'}
-            className="border-violet-500 bg-violet-950 text-white hover:bg-violet-900 hover:text-white"
+            className="flex-1 border-violet-500 bg-violet-950 text-white hover:bg-violet-900 hover:text-white sm:flex-none"
           >
             Importar fatura 💳
           </Button>

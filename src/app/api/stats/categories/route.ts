@@ -58,6 +58,7 @@ async function getCategoriesStats(
   const stats = await prisma.transaction.groupBy({
     by: ['type', 'categoryId', 'categoryIcon'],
     where: {
+      isActive: true,
       userId,
       ...(accountId && { accountId }),
       date: {

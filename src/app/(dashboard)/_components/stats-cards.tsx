@@ -14,7 +14,6 @@ import { DateToUTCDate, GetFormatterForCurrency } from '@/lib/helpers'
 
 import { TrendingDown, TrendingUp, Wallet } from 'lucide-react'
 
-
 interface StatsCardsProps {
   userSettings: UserSettings
   from: Date
@@ -24,16 +23,10 @@ interface StatsCardsProps {
 
 function StatsCards({ from, to, userSettings, accountId }: StatsCardsProps) {
   const statsQuery = useQuery<GetBalanceStatsResponseType>({
-    queryKey: [
-      'overview',
-      'stats',
-      from,
-      to,
-      accountId,
-    ],
+    queryKey: ['overview', 'stats', from, to, accountId],
     queryFn: () =>
       fetch(
-        `/api/stats/balance?from=${DateToUTCDate(from)}&to=${DateToUTCDate(to)}${accountId ? `&accountId=${accountId}` : ''}`
+        `/api/stats/balance?from=${DateToUTCDate(from)}&to=${DateToUTCDate(to)}${accountId ? `&accountId=${accountId}` : ''}`,
       ).then((res) => res.json()),
   })
 
@@ -47,7 +40,7 @@ function StatsCards({ from, to, userSettings, accountId }: StatsCardsProps) {
   const balance = income - expense
 
   return (
-    <div className="relative flex w-full flex-wrap gap-2 md:flex-nowrap">
+    <div className="grid w-full gap-3 sm:grid-cols-3">
       <SkeletonWrapper isLoading={statsQuery.isFetching}>
         <StatCard
           formatter={formatter}
@@ -105,9 +98,9 @@ function StatCard({
   )
 
   return (
-    <Card className="flex h-24 w-full items-center gap-2 p-4">
+    <Card className="flex min-h-24 w-full min-w-0 items-center gap-2 p-3 lg:p-4">
       {icon}
-      <div className="flex flex-col items-center gap-0">
+      <div className="flex min-w-0 flex-col items-start">
         <p className="text-muted-foreground">{title}</p>
         <CountUp
           preserveValue
