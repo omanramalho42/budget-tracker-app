@@ -307,12 +307,11 @@ function CreateTransactionDialog({
                       form.setValue('amount', result.amount)
 
                       // 🧾 itens da nota (ex.: supermercado)
-                      if (result.items?.length) {
-                        form.setValue('items', result.items)
+                      // sempre substitui: um novo recibo sem itens limpa os anteriores
+                      form.setValue('items', result.items || [])
 
-                        if (!result.amount && result.itemsTotal) {
-                          form.setValue('amount', result.itemsTotal)
-                        }
+                      if (!result.amount && result.itemsTotal) {
+                        form.setValue('amount', result.itemsTotal)
                       }
 
                       if (result.date) {

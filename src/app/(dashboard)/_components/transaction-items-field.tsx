@@ -51,6 +51,8 @@ export default function TransactionItemsField({
     [items],
   )
 
+  const itemErrors = form.formState.errors.items
+
   const difference = Math.round((amount - itemsTotal) * 100) / 100
 
   // abre automaticamente quando a IA preenche itens
@@ -121,6 +123,8 @@ export default function TransactionItemsField({
           >
             <Input
               placeholder="Nome do item"
+              aria-invalid={!!itemErrors?.[index]?.name}
+              className={cn(itemErrors?.[index]?.name && 'border-rose-500')}
               {...form.register(`items.${index}.name`)}
             />
             <Button
@@ -136,8 +140,12 @@ export default function TransactionItemsField({
               <Input
                 type="number"
                 step="0.001"
-                min={0}
+                min={0.001}
                 aria-label="Quantidade"
+                aria-invalid={!!itemErrors?.[index]?.quantity}
+                className={cn(
+                  itemErrors?.[index]?.quantity && 'border-rose-500',
+                )}
                 value={items[index]?.quantity ?? ''}
                 onChange={(e) =>
                   updateItem(index, 'quantity', Number(e.target.value))
@@ -175,6 +183,24 @@ export default function TransactionItemsField({
             </Button>
           </div>
         ))}
+
+        {Array.isArray(itemErrors) && itemErrors.some(Boolean) && (
+          <p className="text-xs text-rose-500">
+            {itemErrors
+              .map((error, index) => {
+                if (!error) return null
+                const fields = [
+                  error.name && 'nome obrigatório',
+                  error.quantity && 'quantidade maior que zero',
+                  error.unitPrice && 'preço unitário inválido',
+                  error.totalPrice && 'total inválido',
+                ].filter(Boolean)
+                return `Item ${index + 1}: ${fields.join(', ')}`
+              })
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+        )}
 
         <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
           <Button

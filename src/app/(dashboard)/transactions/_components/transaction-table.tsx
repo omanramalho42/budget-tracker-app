@@ -47,15 +47,15 @@ import {
 
 import { translate } from '../../_components/create-transaction-dialog'
 
-import { DateToUTCDate } from '@/lib/helpers'
+import { DateToUTCDate, GetFormatterForCurrency } from '@/lib/helpers'
 import { cn } from '@/lib/utils'
 import { TransactionType } from '@/lib/types'
 
 import {
-  HoverCard,
-  HoverCardContent,
-  HoverCardTrigger,
-} from '@/components/ui/hover-card'
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover'
 
 import { DownloadIcon, ListChecks, MoreHorizontal, TrashIcon } from 'lucide-react'
 
@@ -427,15 +427,19 @@ function TransactionItemsHover({
 }: {
   items: TransactionHistoryRow['items']
 }) {
-  const formatter = new Intl.NumberFormat('pt-BR', {
-    style: 'currency',
-    currency: 'BRL',
+  // mesma moeda usada no total da linha
+  const settingsQuery = useQuery<{ currency?: string }>({
+    queryKey: ['userSettings'],
+    queryFn: () => fetch('/api/user-settings').then((res) => res.json()),
   })
+  const formatter = GetFormatterForCurrency(
+    settingsQuery.data?.currency || 'BRL',
+  )
   const total = items.reduce((acc, item) => acc + item.totalPrice, 0)
 
   return (
-    <HoverCard openDelay={100}>
-      <HoverCardTrigger asChild>
+    <Popover>
+      <PopoverTrigger asChild>
         <button
           type="button"
           className="flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs text-muted-foreground hover:text-foreground"
@@ -443,8 +447,8 @@ function TransactionItemsHover({
           <ListChecks className="h-3 w-3" />
           {items.length} itens
         </button>
-      </HoverCardTrigger>
-      <HoverCardContent className="w-80">
+      </PopoverTrigger>
+      <PopoverContent className="w-80">
         <p className="mb-2 text-sm font-semibold">Itens da nota</p>
         <div className="max-h-64 space-y-1 overflow-y-auto text-xs">
           {items.map((item) => (
@@ -463,7 +467,7 @@ function TransactionItemsHover({
           <span>Soma</span>
           <span>{formatter.format(total)}</span>
         </div>
-      </HoverCardContent>
-    </HoverCard>
+      </PopoverContent>
+    </Popover>
   )
 }

@@ -30,7 +30,6 @@ import {
 } from '@/components/ui/select'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Card } from '@/components/ui/card'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 
@@ -80,19 +79,30 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
   const [aiStep, setAiStep] = useState(AI_STEPS[0])
 
   const inputRef = useRef<HTMLInputElement | null>(null)
+  // cada abertura/reset do diálogo é uma "sessão": resultados de uma análise
+  // iniciada numa sessão anterior são descartados
+  const sessionRef = useRef(0)
+  const defaultAppliedRef = useRef(false)
   const queryClient = useQueryClient()
 
   // conta padrão: prefere um cartão de crédito, senão a conta padrão
   const accountsQuery = useAccounts()
   useEffect(() => {
-    if (!open || accountId || !Array.isArray(accountsQuery.data)) return
+    if (!open) {
+      defaultAppliedRef.current = false
+      return
+    }
+    // aplica a conta sugerida só uma vez por abertura, para respeitar
+    // quem escolher "Sem conta vinculada"
+    if (defaultAppliedRef.current || !Array.isArray(accountsQuery.data)) return
+    defaultAppliedRef.current = true
     const accounts = accountsQuery.data
     const card =
       accounts.find((a) => a.type === 'CREDIT_CARD' && a.isDefault) ||
       accounts.find((a) => a.type === 'CREDIT_CARD') ||
       accounts.find((a) => a.isDefault)
     if (card) setAccountId(card.id)
-  }, [open, accountId, accountsQuery.data])
+  }, [open, accountsQuery.data])
 
   const categoriesQuery = useQuery<Category[]>({
     queryKey: ['categories', 'expanse'],
@@ -104,6 +114,7 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
     : []
 
   const reset = () => {
+    sessionRef.current += 1
     setFiles([])
     setResult(null)
     setRows([])
@@ -112,12 +123,14 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
 
   const extractMutation = useMutation({
     mutationFn: async () => {
+      const session = sessionRef.current
       const formData = new FormData()
       files.forEach((file) => formData.append('files', file))
       if (accountId) formData.append('accountId', accountId)
-      return extractCardInvoice(formData)
+      return { session, data: await extractCardInvoice(formData) }
     },
-    onSuccess: (data) => {
+    onSuccess: ({ session, data }) => {
+      if (session !== sessionRef.current) return
       setResult(data)
       setRows(
         data.entries.map((entry) => ({
@@ -135,7 +148,7 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
     },
     onError: (error) => {
       console.error(error)
-      toast.error('Não foi possível analisar a fatura')
+      toast.error(error.message || 'Não foi possível analisar a fatura')
     },
   })
 
@@ -202,7 +215,8 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
 
     toast.loading('Criando despesas...', { id: 'import-invoice' })
     importMutation.mutate({
-      accountId,
+      // a conta da análise, não a selecionada depois
+      accountId: result.accountId,
       issuer: result.issuer,
       dueDate: result.dueDate,
       totalAmount: result.totalAmount,
@@ -266,11 +280,10 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
                 e.target.value = ''
               }}
             />
-            <Card
-              role="button"
-              tabIndex={0}
+            <button
+              type="button"
               onClick={() => inputRef.current?.click()}
-              className="flex cursor-pointer flex-col items-center justify-center gap-2 border-dashed p-8 text-center text-sm hover:bg-accent/50"
+              className="flex w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed bg-card p-8 text-center text-sm hover:bg-accent/50"
             >
               <FileUp className="h-8 w-8 text-muted-foreground" />
               {files.length === 0 ? (
@@ -292,7 +305,7 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
                   </span>
                 </>
               )}
-            </Card>
+            </button>
 
             {extractMutation.isPending && (
               <div className="flex flex-col items-center gap-3 rounded-xl border bg-muted/50 p-4 animate-in fade-in">

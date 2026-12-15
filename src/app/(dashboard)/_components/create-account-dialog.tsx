@@ -124,34 +124,34 @@ function CreateAccountDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Banco / instituição</FormLabel>
-                  <FormControl>
-                    <Select
-                      value={field.value}
-                      onValueChange={(value) => {
-                        field.onChange(value)
-                        if (!form.getValues('name') && value !== 'Outro') {
-                          form.setValue('name', value)
-                        }
-                      }}
-                    >
+                  <Select
+                    value={field.value}
+                    onValueChange={(value) => {
+                      field.onChange(value)
+                      if (!form.getValues('name') && value !== 'Outro') {
+                        form.setValue('name', value)
+                      }
+                    }}
+                  >
+                    <FormControl>
                       <SelectTrigger>
                         <SelectValue placeholder="Selecione o banco" />
                       </SelectTrigger>
-                      <SelectContent>
-                        {BANK_INSTITUTIONS.map((bank) => (
-                          <SelectItem key={bank.name} value={bank.name}>
-                            <span className="flex items-center gap-2">
-                              <span
-                                className="h-3 w-3 rounded-full"
-                                style={{ backgroundColor: bank.color }}
-                              />
-                              {bank.name}
-                            </span>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </FormControl>
+                    </FormControl>
+                    <SelectContent>
+                      {BANK_INSTITUTIONS.map((bank) => (
+                        <SelectItem key={bank.name} value={bank.name}>
+                          <span className="flex items-center gap-2">
+                            <span
+                              className="h-3 w-3 rounded-full"
+                              style={{ backgroundColor: bank.color }}
+                            />
+                            {bank.name}
+                          </span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </FormItem>
               )}
             />
@@ -179,26 +179,27 @@ function CreateAccountDialog({
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Tipo</FormLabel>
-                  <FormControl>
-                    <Select value={field.value} onValueChange={field.onChange}>
+                  <Select value={field.value} onValueChange={field.onChange}>
+                    <FormControl>
                       <SelectTrigger>
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent>
-                        {BANK_ACCOUNT_TYPES.map((type) => (
-                          <SelectItem key={type} value={type}>
-                            {BankAccountTypeLabel[type]}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </FormControl>
+                    </FormControl>
+                    <SelectContent>
+                      {BANK_ACCOUNT_TYPES.map((type) => (
+                        <SelectItem key={type} value={type}>
+                          {BankAccountTypeLabel[type]}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </FormItem>
               )}
             />
 
             <MoneyInput
               form={form}
+              allowNegative
               name="initialBalance"
               label="Saldo inicial"
               placeholder="R$ 0,00"

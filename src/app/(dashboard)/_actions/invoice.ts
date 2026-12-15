@@ -19,7 +19,7 @@ const openai = new OpenAI({
 })
 
 const MAX_FILES = 6
-const MAX_PDF_PAGES = 8
+const MAX_PDF_PAGES = 20
 
 async function getUserDb() {
   const user = await currentUser()
@@ -64,7 +64,14 @@ async function uploadInvoiceFile(file: File): Promise<string[]> {
 
   if (!isPdf) return [result.secure_url]
 
-  const pages = Math.min(result.pages || 1, MAX_PDF_PAGES)
+  const pages = result.pages || 1
+
+  // melhor recusar do que importar uma fatura pela metade
+  if (pages > MAX_PDF_PAGES) {
+    throw new Error(
+      `O PDF tem ${pages} páginas. Envie no máximo ${MAX_PDF_PAGES} (só as páginas com os lançamentos).`,
+    )
+  }
 
   return Array.from({ length: pages }, (_, index) =>
     cloudinary.url(result.public_id, {
@@ -93,7 +100,16 @@ function parseDate(value?: string | null): Date | null {
   if (!match) return null
   const [, y, m, d] = match.map(Number)
   const date = new Date(Date.UTC(y, m - 1, d, 12))
-  return isNaN(date.getTime()) ? null : date
+  // Date.UTC aceita 31/02 e vira 03/03: rejeita datas que não existem
+  if (
+    isNaN(date.getTime()) ||
+    date.getUTCFullYear() !== y ||
+    date.getUTCMonth() !== m - 1 ||
+    date.getUTCDate() !== d
+  ) {
+    return null
+  }
+  return date
 }
 
 // Data em que a despesa pesa no orçamento: para compras parceladas, a parcela
@@ -109,6 +125,7 @@ function effectiveDate(purchaseDate: Date, installmentCurrent?: number | null) {
 // mesma fatura (ou uma fatura que se sobrepõe) é importada de novo, e muda a
 // cada parcela, então a parcela 4/10 do mês seguinte não é tratada como duplicada.
 function buildFingerprint(entry: {
+  accountId: string | null
   date: string
   description: string
   amount: number
@@ -118,6 +135,8 @@ function buildFingerprint(entry: {
 }) {
   const key = [
     'card-invoice',
+    // o mesmo lançamento em cartões diferentes são compras diferentes
+    entry.accountId || 'no-account',
     entry.date.slice(0, 10),
     normalizeDescription(entry.description),
     entry.amount.toFixed(2),
@@ -146,6 +165,9 @@ export type ExtractedInvoiceEntry = {
 }
 
 export type ExtractInvoiceResult = {
+  // conta usada na extração: a importação precisa usar a mesma, porque ela
+  // faz parte da impressão digital
+  accountId: string | null
   issuer: string | null
   dueDate: string | null
   totalAmount: number | null
@@ -296,7 +318,7 @@ export async function extractCardInvoice(
 
       return {
         ...entry,
-        fingerprint: buildFingerprint({ ...entry, occurrence }),
+        fingerprint: buildFingerprint({ ...entry, accountId, occurrence }),
       }
     })
 
@@ -374,6 +396,7 @@ export async function extractCardInvoice(
   })
 
   return {
+    accountId,
     issuer: typeof parsed.issuer === 'string' ? parsed.issuer : null,
     dueDate: parseDate(parsed.dueDate)?.toISOString().slice(0, 10) || null,
     totalAmount: Number(parsed.totalAmount) || null,

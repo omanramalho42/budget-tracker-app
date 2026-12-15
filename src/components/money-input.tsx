@@ -16,6 +16,8 @@ type TextInputProps = {
   name: string
   label: string
   placeholder: string
+  // permite valores negativos (ex.: saldo inicial de conta no cheque especial)
+  allowNegative?: boolean
 }
 
 const moneyFormatter = Intl.NumberFormat('pt-BR', {
@@ -26,8 +28,10 @@ const moneyFormatter = Intl.NumberFormat('pt-BR', {
 
 export default function MoneyInput(props: TextInputProps) {
   const [value, setValue] = useReducer((_: any, next: string) => {
+    const negative = props.allowNegative && next.trim().startsWith('-')
     const digits = next.replace(/\D/g, '')
-    return moneyFormatter.format(Number(digits) / 100)
+    const formatted = moneyFormatter.format(Number(digits) / 100)
+    return negative ? `-${formatted.replace('-', '')}` : formatted
   }, '')
 
   return (
@@ -56,7 +60,9 @@ export default function MoneyInput(props: TextInputProps) {
                   setValue(formatted)
 
                   const digits = formatted.replace(/\D/g, '')
-                  const realValue = Number(digits) / 100
+                  const negative =
+                    props.allowNegative && formatted.trim().startsWith('-')
+                  const realValue = ((negative ? -1 : 1) * Number(digits)) / 100
 
                   field.onChange(realValue)
                 }}
