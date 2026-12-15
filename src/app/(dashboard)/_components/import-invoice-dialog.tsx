@@ -38,6 +38,7 @@ import CreateCategoryDialog from './create-category-dialog'
 
 import { cn } from '@/lib/utils'
 import { prepareUploads } from '@/lib/compress-image'
+import { readPdf } from '@/lib/pdf-reader'
 import {
   AlertTriangle,
   CheckCircle2,
@@ -125,11 +126,32 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
   const extractMutation = useMutation({
     mutationFn: async () => {
       const session = sessionRef.current
-      const prepared = await prepareUploads(files)
-      if ('error' in prepared) throw new Error(prepared.error)
+
+      // PDFs são lidos aqui no navegador: o texto (poucos KB) vai para a IA
+      // em vez do arquivo, que pode ter dezenas de MB. PDF escaneado vira
+      // uma imagem leve por página.
+      const texts: string[] = []
+      const images: File[] = []
+      for (const file of files) {
+        if (file.type !== 'application/pdf') {
+          images.push(file)
+          continue
+        }
+        const pdf = await readPdf(file)
+        if (pdf.kind === 'text') {
+          texts.push(`Arquivo: ${file.name}\n${pdf.text}`)
+        } else {
+          images.push(...pdf.images)
+        }
+      }
 
       const formData = new FormData()
-      prepared.files.forEach((file) => formData.append('files', file))
+      if (images.length > 0) {
+        const prepared = await prepareUploads(images)
+        if ('error' in prepared) throw new Error(prepared.error)
+        prepared.files.forEach((file) => formData.append('files', file))
+      }
+      texts.forEach((text) => formData.append('texts', text))
       if (accountId) formData.append('accountId', accountId)
       const response = await extractCardInvoice(formData)
       if (!response.ok) throw new Error(response.error)
@@ -303,6 +325,7 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
                   </span>
                   <span className="text-xs text-muted-foreground">
                     Até 6 arquivos: fotos de cada página ou o PDF da fatura
+                    (qualquer tamanho, até 20 páginas)
                   </span>
                 </>
               ) : (

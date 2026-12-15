@@ -38,7 +38,10 @@ async function asResult<T>(fn: () => Promise<T>): Promise<ActionResult<T>> {
   }
 }
 
-const MAX_FILES = 6
+// imagens por envio (um PDF escaneado vira uma imagem por página no navegador)
+const MAX_FILES = 20
+// texto extraído de PDFs no navegador
+const MAX_TEXT_CHARS = 120_000
 const MAX_PDF_PAGES = 20
 
 async function getUserDb() {
@@ -212,7 +215,7 @@ export type ExtractInvoiceResult = {
 
 const INVOICE_PROMPT = (categories: string[]) => `
 Você é um extrator de faturas mensais de cartão de crédito brasileiras.
-Leia TODAS as páginas enviadas e retorne APENAS um JSON válido no formato:
+Leia TODAS as páginas enviadas (imagens e/ou texto extraído do PDF) e retorne APENAS um JSON válido no formato:
 {
   "issuer": string | null,          // banco/emissor do cartão (ex.: "Nubank", "Bradesco")
   "dueDate": "YYYY-MM-DD" | null,   // vencimento da fatura
@@ -257,7 +260,14 @@ async function extractCardInvoiceImpl(
     .filter((f): f is File => f instanceof File && f.size > 0)
     .slice(0, MAX_FILES)
 
-  if (files.length === 0) throw new InvoiceError('Nenhum arquivo enviado')
+  const texts = formData
+    .getAll('texts')
+    .filter((t): t is string => typeof t === 'string' && t.trim().length > 0)
+  const pdfText = texts.join('\n\n').slice(0, MAX_TEXT_CHARS)
+
+  if (files.length === 0 && !pdfText) {
+    throw new InvoiceError('Nenhum arquivo enviado')
+  }
 
   const accountId = (formData.get('accountId') as string) || null
 
@@ -292,6 +302,14 @@ async function extractCardInvoiceImpl(
             type: 'text',
             text: 'Extraia todos os lançamentos desta fatura de cartão:',
           },
+          ...(pdfText
+            ? [
+                {
+                  type: 'text' as const,
+                  text: `Texto extraído do PDF da fatura (cada linha mantém data, descrição e valor juntos):\n\n${pdfText}`,
+                },
+              ]
+            : []),
           ...imageUrls.map((url) => ({
             type: 'image_url' as const,
             image_url: { url },

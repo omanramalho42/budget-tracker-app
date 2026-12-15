@@ -45,7 +45,7 @@ export default function ImportInvoiceButton() {
           <ol className="list-decimal space-y-1 pl-4 text-xs">
             <li>
               Escolha o cartão (conta) e envie a fatura mensal: fotos de cada
-              página ou o PDF.
+              página ou o PDF do banco, de qualquer tamanho.
             </li>
             <li>
               A IA lê cada lançamento e separa compras avulsas, parcelas (ex.:
