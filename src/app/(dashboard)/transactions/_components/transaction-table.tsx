@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 
 import { useQuery } from '@tanstack/react-query'
 
@@ -21,6 +21,7 @@ import {
   getPaginationRowModel,
   getSortedRowModel,
   SortingState,
+  RowSelectionState,
   useReactTable,
 } from '@tanstack/react-table'
 
@@ -37,6 +38,14 @@ import { DataTableColumnHeader } from '@/components/datatable/column-header'
 import { DataTableFacetedFilter } from '@/components/datatable/faceted-filters'
 import { DataTableViewOptions } from '@/components/datatable/column-toggle'
 import { Button } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -70,6 +79,29 @@ const emptyData: [] = []
 type TransactionHistoryRow = GetTransactionHistoryResponseType[0]
 
 export const columns: ColumnDef<TransactionHistoryRow>[] = [
+  {
+    id: 'select',
+    enableHiding: false,
+    header: ({ table }) => (
+      <Checkbox
+        aria-label="Selecionar todas as transações desta página"
+        checked={
+          table.getIsAllPageRowsSelected() ||
+          (table.getIsSomePageRowsSelected() && 'indeterminate')
+        }
+        onCheckedChange={(value) =>
+          table.toggleAllPageRowsSelected(value === true)
+        }
+      />
+    ),
+    cell: ({ row }) => (
+      <Checkbox
+        aria-label={`Selecionar transação: ${row.original.description || row.original.formattedAmount}`}
+        checked={row.getIsSelected()}
+        onCheckedChange={(value) => row.toggleSelected(value === true)}
+      />
+    ),
+  },
   {
     accessorKey: 'category',
     accessorFn: (row) => row.category?.id, // 🔥 MELHOR QUE accessorKey
@@ -189,6 +221,13 @@ export const columns: ColumnDef<TransactionHistoryRow>[] = [
 function TransactionTable({ from, to }: TransactionTableProps) {
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
 
+  const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
+  const [pendingDeletion, setPendingDeletion] = useState<string[]>([])
+  useEffect(() => {
+    setRowSelection({})
+    setPendingDeletion([])
+  }, [from, to])
+
   const [sorting, setSorting] = useState<SortingState>([])
 
   const history = useQuery<GetTransactionHistoryResponseType>({
@@ -209,20 +248,32 @@ function TransactionTable({ from, to }: TransactionTableProps) {
     columns,
     initialState: {
       pagination: {
-        pageSize: 3,
+        pageSize: 10,
       },
     },
     state: {
       sorting,
       columnFilters,
+      rowSelection,
     },
     getCoreRowModel: getCoreRowModel(),
     onSortingChange: setSorting,
-    onColumnFiltersChange: setColumnFilters,
+    getRowId: (row) => row.id,
+    onRowSelectionChange: setRowSelection,
+    onColumnFiltersChange: (update) => {
+      setColumnFilters(update)
+      setRowSelection({})
+    },
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
   })
+
+  const selectedIds = table
+    .getFilteredSelectedRowModel()
+    .rows.map((row) => row.id)
+  const { pageIndex, pageSize } = table.getState().pagination
+  const pageCount = table.getPageCount()
 
   const categoriesOptions = useMemo(() => {
     const categoriesMap = new Map<string, { value: string; label: string }>()
@@ -239,6 +290,14 @@ function TransactionTable({ from, to }: TransactionTableProps) {
 
   return (
     <div className="w-full">
+      <DeleteTransactionDialog
+        open={pendingDeletion.length > 0}
+        setOpen={(open) => {
+          if (!open) setPendingDeletion([])
+        }}
+        transactionIds={pendingDeletion}
+        onDeleted={() => table.resetRowSelection()}
+      />
       <MerchantSummary rows={history.data || emptyData} />
       <div className="flex flex-wrap items-center justify-between gap-2 py-4">
         <div className="flex gap-2">
@@ -285,15 +344,52 @@ function TransactionTable({ from, to }: TransactionTableProps) {
                     ? -original.amount
                     : original.amount,
                 Itens: (original.items || [])
-                  .map((item) => `${item.quantity}x ${item.name} (${item.totalPrice})`)
+                  .map(
+                    (item) =>
+                      `${item.quantity}x ${item.name} (${item.totalPrice})`,
+                  )
                   .join(' | '),
               }))
             }
           />
 
-          <DataTableViewOptions table={table} />
+          <DataTableViewOptions
+            table={table}
+            columnLabels={{
+              category: 'Categoria',
+              description: 'Descrição',
+              account: 'Conta',
+              date: 'Data',
+              type: 'Tipo',
+              amount: 'Total',
+            }}
+          />
         </div>
       </div>
+      {selectedIds.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <span role="status" className="text-sm">
+            {selectedIds.length}{' '}
+            {selectedIds.length === 1
+              ? 'transação selecionada'
+              : 'transações selecionadas'}
+          </span>
+          <Button
+            variant="destructive"
+            size="sm"
+            onClick={() => setPendingDeletion(selectedIds)}
+          >
+            Excluir selecionadas
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => table.resetRowSelection()}
+          >
+            Limpar seleção
+          </Button>
+        </div>
+      )}
       <SkeletonWrapper isLoading={history.isFetching}>
         <div className="rounded-md border">
           <Table>
@@ -335,7 +431,7 @@ function TransactionTable({ from, to }: TransactionTableProps) {
               ) : (
                 <TableRow>
                   <TableCell
-                    colSpan={columns.length}
+                    colSpan={table.getVisibleLeafColumns().length}
                     className="h-24 text-center"
                   >
                     Nenhum resultado.
@@ -345,7 +441,32 @@ function TransactionTable({ from, to }: TransactionTableProps) {
             </TableBody>
           </Table>
         </div>
-        <div className="flex items-center justify-end space-x-2 py-4">
+        <div className="flex flex-wrap items-center justify-end gap-2 py-4">
+          <span className="text-sm">Transações por página</span>
+          <Select
+            value={String(pageSize)}
+            onValueChange={(value) => {
+              table.setPageSize(Number(value))
+              table.setPageIndex(0)
+            }}
+          >
+            <SelectTrigger
+              className="h-8 w-20"
+              aria-label="Transações por página"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {[10, 25, 50, 100].map((size) => (
+                <SelectItem key={size} value={String(size)}>
+                  {size}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <span className="text-sm">
+            Página {pageCount ? pageIndex + 1 : 0} de {pageCount}
+          </span>
           <Button
             variant="outline"
             size="sm"
@@ -378,7 +499,7 @@ function RowActions({ transaction }: { transaction: Transaction }) {
       <DeleteTransactionDialog
         open={showDeleteDialog}
         setOpen={setShowDeleteDialog}
-        transactionId={transaction.id}
+        transactionIds={[transaction.id]}
       />
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -397,7 +518,7 @@ function RowActions({ transaction }: { transaction: Transaction }) {
             className="flex items-center gap-2"
           >
             <TrashIcon className="h-4 w-4 text-muted-foreground" />
-            Deletar
+            Excluir
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

@@ -14,62 +14,74 @@ import {
   AlertDialogTitle,
   AlertDialogCancel,
 } from '@/components/ui/alert-dialog'
-import { DeleteTransaction } from '../_actions/delete-transaction'
+import { DeleteTransactions } from '../_actions/delete-transaction'
 
 interface DeleteTransactionDialogProps {
   open: boolean
   setOpen: (open: boolean) => void
-  transactionId: string
+  transactionIds: string[]
+  onDeleted?: () => void
 }
 
 function DeleteTransactionDialog({
   open,
   setOpen,
-  transactionId,
+  transactionIds,
+  onDeleted,
 }: DeleteTransactionDialogProps) {
   const queryClient = useQueryClient()
 
+  const count = transactionIds.length
+  const label = count === 1 ? '1 transação' : `${count} transações`
   const deleteMutation = useMutation({
-    mutationFn: async (values: string) => {
-      return await DeleteTransaction(values)
+    mutationFn: (ids: string[]) => DeleteTransactions(ids),
+    onSuccess: async (removed) => {
+      await Promise.all(
+        ['transactions', 'accounts', 'overview'].map((key) =>
+          queryClient.invalidateQueries({ queryKey: [key] }),
+        ),
+      )
+      toast.success(
+        removed === 1
+          ? 'Transação excluída.'
+          : `${removed} transações excluídas.`,
+      )
+      onDeleted?.()
+      setOpen(false)
     },
-    onSuccess: async () => {
-      toast.success('Transação deletada com sucesso! 🎉', {
-        id: transactionId,
-      })
-
-      await queryClient.invalidateQueries({
-        queryKey: ['transactions'],
-      })
-      await queryClient.invalidateQueries({ queryKey: ['accounts'] })
-    },
-    onError: () => {
-      toast.error('Aconteceu algo de errado', {
-        id: transactionId,
-      })
+    onError: async () => {
+      await queryClient.invalidateQueries({ queryKey: ['transactions'] })
+      toast.error(
+        'Não foi possível excluir a seleção. Confira o histórico e tente novamente.',
+      )
     },
   })
   return (
-    <AlertDialog open={open} onOpenChange={setOpen}>
+    <AlertDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!deleteMutation.isPending) setOpen(next)
+      }}
+    >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Você têm certeza absoluta?</AlertDialogTitle>
+          <AlertDialogTitle>Excluir {label}?</AlertDialogTitle>
           <AlertDialogDescription>
-            Está ação não poderá ser desfeita. Isso vai exlcuir permanentemente
-            sua transação.
+            A exclusão é permanente.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+          <AlertDialogCancel disabled={deleteMutation.isPending}>
+            Cancelar
+          </AlertDialogCancel>
           <AlertDialogAction
-            onClick={() => {
-              toast.loading('Deletando transação...', {
-                id: transactionId,
-              })
-              deleteMutation.mutate(transactionId)
+            disabled={count === 0 || deleteMutation.isPending}
+            onClick={(event) => {
+              event.preventDefault()
+              deleteMutation.mutate(transactionIds)
             }}
           >
-            Continuar
+            {deleteMutation.isPending ? 'Excluindo…' : 'Excluir'}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
