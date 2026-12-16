@@ -23,7 +23,8 @@ import CreateCategoryDialog from '../_components/create-category-dialog'
 import { TransactionType } from '@/lib/types'
 
 import {
-  Landmark,
+  CreditCard as CreditCardIcon,
+  Pencil,
   PlusSquare,
   Star,
   TrashIcon,
@@ -35,11 +36,11 @@ import { cn } from '@/lib/utils'
 import { translate } from '../_components/create-transaction-dialog'
 import { Category } from '@prisma/client'
 import DeleteCategoryDialog from '../_components/delete-category-dialog'
-import CreateAccountDialog from '../_components/create-account-dialog'
+import CreditCardDialog from '../_components/credit-card-dialog'
+import { CreditCardVisual } from '@/components/credit-card-visual'
 import DeleteAccountDialog from '../_components/delete-account-dialog'
 import { useAccounts } from '../_components/account-picker'
 import { SetDefaultBankAccount } from '../_actions/accounts'
-import { BankAccountTypeLabel } from '@/schema/account'
 import { GetFormatterForCurrency } from '@/lib/helpers'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
@@ -52,7 +53,7 @@ function page() {
           <div>
             <p className="text-2xl font-bold sm:text-3xl">Gerenciar</p>
             <p className="text-sm text-muted-foreground sm:text-base">
-              Gerencie as configurações, contas e categorias
+              Gerencie as configurações, cartões e categorias
             </p>
           </div>
         </div>
@@ -70,7 +71,7 @@ function page() {
             <CurrencyComboBox />
           </CardContent>
         </Card>
-        <AccountList />
+        <CardList />
         <CategoryList type="income" />
         <CategoryList type="expanse" />
       </div>
@@ -153,22 +154,15 @@ function CategoryList({ type }: { type: TransactionType }) {
   )
 }
 
-function AccountList() {
+function CardList() {
   const accountsQuery = useAccounts()
-  const accounts = Array.isArray(accountsQuery.data) ? accountsQuery.data : []
+  const cards = Array.isArray(accountsQuery.data) ? accountsQuery.data : []
   const queryClient = useQueryClient()
-
-  const settingsQuery = useQuery({
-    queryKey: ['userSettings'],
-    queryFn: () => fetch('/api/user-settings').then((res) => res.json()),
-  })
-  // cada conta é mostrada na própria moeda
-  const userCurrency = settingsQuery.data?.currency || 'BRL'
 
   const setDefault = useMutation({
     mutationFn: (values: { id: string }) => SetDefaultBankAccount(values),
     onSuccess: async () => {
-      toast.success('Conta padrão atualizada')
+      toast.success('Cartão padrão atualizado')
       await queryClient.invalidateQueries({ queryKey: ['accounts'] })
     },
     onError: () => toast.error('Aconteceu algo de errado'),
@@ -180,104 +174,91 @@ function AccountList() {
         <CardHeader>
           <CardTitle className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
-              <Landmark className="h-12 w-12 items-center rounded-lg bg-violet-400/10 p-2 text-violet-500" />
+              <CreditCardIcon className="h-12 w-12 items-center rounded-lg bg-orange-400/10 p-2 text-orange-500" />
               <div>
-                Contas
+                Cartões
                 <div className="text-sm text-muted-foreground">
-                  Bancos, cartões e carteiras com saldos separados
+                  Limite, fechamento e vencimento de cada cartão
                 </div>
               </div>
             </div>
 
-            <CreateAccountDialog />
+            <CreditCardDialog />
           </CardTitle>
         </CardHeader>
         <Separator />
-        {accounts.length === 0 && (
-          <div className="flex h-40 w-full flex-col items-center justify-center">
-            <p>Nenhuma conta cadastrada ainda</p>
+        {cards.length === 0 && (
+          <div className="flex h-40 w-full flex-col items-center justify-center text-center">
+            <p>Você ainda não cadastrou nenhum cartão</p>
             <p className="text-sm text-muted-foreground">
-              Crie uma (ex.: Bradesco, Santander) para separar seus saldos
+              Cadastre um para acompanhar o limite e as datas da fatura
             </p>
           </div>
         )}
-        {accounts.length > 0 && (
-          <div className="grid grid-cols-1 gap-3 p-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
-            {accounts.map((account) => {
-              const formatter = GetFormatterForCurrency(account.currency)
+        {cards.length > 0 && (
+          <div className="grid grid-cols-1 gap-6 p-4 sm:grid-cols-2 lg:grid-cols-3">
+            {cards.map((card) => {
+              const formatter = GetFormatterForCurrency(card.currency)
+              const hasLimit =
+                card.creditLimit !== null && card.availableCredit !== null
               return (
-                <div
-                  key={account.id}
-                  className="flex border-separate flex-col justify-between rounded-md border border-l-4 shadow-md shadow-black/[0.1] dark:shadow-white/[0.1]"
-                  style={{ borderLeftColor: account.color }}
-                >
-                  <div className="flex flex-col gap-1 p-4">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate font-medium">
-                        {account.name}
-                      </span>
-                      <div className="flex items-center gap-1">
-                        {account.currency !== userCurrency && (
-                          <Badge variant="outline">{account.currency}</Badge>
-                        )}
-                        {account.isDefault && (
-                          <Badge variant="secondary">Padrão</Badge>
-                        )}
-                      </div>
-                    </div>
-                    <span className="text-xs text-muted-foreground">
-                      {[account.institution, BankAccountTypeLabel[account.type]]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </span>
-                    <span
-                      className={cn(
-                        'text-xl font-semibold',
-                        account.balance < 0 && 'text-rose-500',
-                      )}
-                    >
-                      {formatter.format(account.balance)}
-                    </span>
-                    {account.creditLimit !== null &&
-                      account.availableCredit !== null && (
-                        <div className="space-y-1 pt-1">
-                          <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                            <div
-                              className="h-full rounded-full bg-emerald-500"
-                              style={{
-                                width: `${account.creditLimit > 0 ? Math.min(100, (account.availableCredit / account.creditLimit) * 100) : 0}%`,
-                              }}
-                            />
-                          </div>
-                          <span className="text-xs text-muted-foreground">
-                            Crédito disponível{' '}
-                            {formatter.format(account.availableCredit)} de{' '}
-                            {formatter.format(account.creditLimit)}
-                          </span>
-                        </div>
-                      )}
-                  </div>
-                  <div className="flex">
-                    {!account.isDefault && (
+                <div key={card.id} className="flex flex-col gap-2">
+                  <CreditCardVisual
+                    name={card.name}
+                    color={card.color}
+                    closingDay={card.closingDay}
+                    dueDay={card.dueDay}
+                    amountLabel={hasLimit ? 'Limite disponível' : 'Saldo'}
+                    amount={formatter.format(
+                      hasLimit ? card.availableCredit! : card.balance,
+                    )}
+                    secondaryLabel={hasLimit ? 'Limite total' : undefined}
+                    secondary={
+                      hasLimit ? formatter.format(card.creditLimit!) : undefined
+                    }
+                    usage={
+                      hasLimit && card.creditLimit! > 0
+                        ? 1 - card.availableCredit! / card.creditLimit!
+                        : null
+                    }
+                  />
+                  <div className="flex items-center gap-1">
+                    {card.isDefault ? (
+                      <Badge variant="secondary" className="mr-auto">
+                        Padrão
+                      </Badge>
+                    ) : (
                       <Button
-                        variant={'secondary'}
-                        className="flex flex-1 items-center gap-2 rounded-none rounded-bl-md text-muted-foreground"
+                        variant="ghost"
+                        size="sm"
+                        className="mr-auto gap-1 text-muted-foreground"
                         disabled={setDefault.isPending}
-                        onClick={() => setDefault.mutate({ id: account.id })}
+                        onClick={() => setDefault.mutate({ id: card.id })}
                       >
                         <Star className="h-4 w-4" />
                         Tornar padrão
                       </Button>
                     )}
-                    <DeleteAccountDialog
-                      account={account}
+                    <CreditCardDialog
+                      card={card}
                       trigger={
                         <Button
-                          className={cn(
-                            'flex flex-1 items-center gap-2 rounded-none rounded-br-md text-muted-foreground hover:bg-rose-500/20',
-                            account.isDefault && 'rounded-bl-md',
-                          )}
-                          variant={'secondary'}
+                          variant="ghost"
+                          size="sm"
+                          className="gap-1 text-muted-foreground"
+                        >
+                          <Pencil className="h-4 w-4" />
+                          Editar
+                        </Button>
+                      }
+                    />
+                    <DeleteAccountDialog
+                      account={card}
+                      trigger={
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="gap-1 text-muted-foreground hover:bg-rose-500/20 hover:text-rose-500"
                         >
                           <TrashIcon className="h-4 w-4" />
                           Remover

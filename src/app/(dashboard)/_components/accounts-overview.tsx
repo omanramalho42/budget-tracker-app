@@ -13,9 +13,9 @@ import { cn } from '@/lib/utils'
 import { BankAccountTypeLabel } from '@/schema/account'
 
 import { useAccounts } from './account-picker'
-import CreateAccountDialog from './create-account-dialog'
+import CreditCardDialog from './credit-card-dialog'
 
-import { Landmark, Plus, Wallet } from 'lucide-react'
+import { CreditCard, Landmark, Plus, Wallet } from 'lucide-react'
 
 interface AccountsOverviewProps {
   userSettings: UserSettings
@@ -69,11 +69,11 @@ function AccountsOverview({
           onClick={() => onSelect(null)}
           color="#64748b"
           icon={<Wallet className="h-4 w-4" />}
-          title="Todas as contas"
+          title="Todos os cartões"
           subtitle={
             otherCurrencies > 0
-              ? `${sameCurrency.length} conta(s) em ${userSettings.currency} · ${otherCurrencies} em outra moeda`
-              : `${accounts.length} conta(s)`
+              ? `${sameCurrency.length} cartão(ões) em ${userSettings.currency} · ${otherCurrencies} em outra moeda`
+              : `${accounts.length} cartão(ões)`
           }
           value={formatter.format(total)}
         />
@@ -84,7 +84,13 @@ function AccountsOverview({
             active={selectedAccountId === account.id}
             onClick={() => onSelect(account.id)}
             color={account.color}
-            icon={<Landmark className="h-4 w-4" />}
+            icon={
+              account.type === 'CREDIT_CARD' ? (
+                <CreditCard className="h-4 w-4" />
+              ) : (
+                <Landmark className="h-4 w-4" />
+              )
+            }
             title={account.name}
             subtitle={
               account.institution
@@ -101,14 +107,14 @@ function AccountsOverview({
           />
         ))}
 
-        <CreateAccountDialog
+        <CreditCardDialog
           trigger={
             <Button
               variant="outline"
               className="h-auto min-w-[140px] flex-col gap-1 border-dashed py-4 text-muted-foreground"
             >
               <Plus className="h-5 w-5" />
-              Nova conta
+              Novo cartão
             </Button>
           }
         />

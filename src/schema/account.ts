@@ -65,3 +65,46 @@ export const DeleteBankAccountSchema = z.object({
 export type DeleteBankAccountSchemaType = z.infer<
   typeof DeleteBankAccountSchema
 >
+
+// Cadastro de cartão de crédito: nome, limite e os dias de fechamento e
+// vencimento da fatura. Por baixo é uma BankAccount do tipo CREDIT_CARD.
+const dayOfMonth = (label: string) =>
+  z.coerce
+    .number({ invalid_type_error: `Escolha o dia do ${label}` })
+    .int()
+    .min(1, `Escolha o dia do ${label}`)
+    .max(31, `Escolha um dia entre 1 e 31`)
+
+export const CARD_COLORS = [
+  '#ff5a1f',
+  '#820ad1',
+  '#ec0000',
+  '#005ca9',
+  '#21c25e',
+  '#f8d117',
+  '#0ea5e9',
+  '#64748b',
+] as const
+
+export const CreditCardSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, 'Dê um nome com pelo menos 2 letras')
+    .max(40, 'Use no máximo 40 caracteres'),
+  creditLimit: z.coerce
+    .number({ invalid_type_error: 'Informe o limite' })
+    .positive('Informe um limite maior que zero'),
+  closingDay: dayOfMonth('fechamento'),
+  dueDay: dayOfMonth('vencimento'),
+  color: z.string().max(20).optional(),
+  isDefault: z.boolean().default(false).optional(),
+})
+
+export type CreditCardSchemaType = z.infer<typeof CreditCardSchema>
+
+export const UpdateCreditCardSchema = CreditCardSchema.extend({
+  id: z.string().uuid(),
+})
+
+export type UpdateCreditCardSchemaType = z.infer<typeof UpdateCreditCardSchema>

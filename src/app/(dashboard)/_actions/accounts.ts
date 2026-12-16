@@ -12,6 +12,11 @@ import {
   DeleteBankAccountSchema,
   DeleteBankAccountSchemaType,
   BANK_INSTITUTIONS,
+  CARD_COLORS,
+  CreditCardSchema,
+  CreditCardSchemaType,
+  UpdateCreditCardSchema,
+  UpdateCreditCardSchemaType,
 } from '@/schema/account'
 
 async function getUserDb() {
@@ -129,5 +134,106 @@ export async function DeleteBankAccount(form: DeleteBankAccountSchemaType) {
   // As transações não são apagadas: ficam sem conta (onDelete: SetNull)
   return await prisma.bankAccount.delete({
     where: { id: account.id },
+  })
+}
+
+// ---------------------------------------------------------------------------
+// Cartões de crédito: nome, limite e dias de fechamento/vencimento da fatura.
+// São guardados como BankAccount do tipo CREDIT_CARD, então continuam
+// funcionando como "conta" nas transações, no painel e na importação de fatura.
+// ---------------------------------------------------------------------------
+
+export async function CreateCreditCard(form: CreditCardSchemaType) {
+  const parsedBody = CreditCardSchema.safeParse(form)
+  if (!parsedBody.success) throw new Error(parsedBody.error.message)
+
+  const userDb = await getUserDb()
+  const { name, creditLimit, closingDay, dueDay, color, isDefault } =
+    parsedBody.data
+
+  const existing = await prisma.bankAccount.findUnique({
+    where: { userId_name: { userId: userDb.id, name } },
+  })
+  if (existing) throw new Error('Já existe um cartão com esse nome')
+
+  const [accountsCount, settings] = await Promise.all([
+    prisma.bankAccount.count({ where: { userId: userDb.id } }),
+    prisma.userSettings.findUnique({
+      where: { userId: userDb.id },
+      select: { currency: true },
+    }),
+  ])
+
+  // o primeiro cartão cadastrado vira o padrão automaticamente
+  const shouldBeDefault = isDefault || accountsCount === 0
+
+  return await prisma.$transaction(async (tx) => {
+    if (shouldBeDefault) {
+      await tx.bankAccount.updateMany({
+        where: { userId: userDb.id },
+        data: { isDefault: false },
+      })
+    }
+
+    return tx.bankAccount.create({
+      data: {
+        userId: userDb.id,
+        name,
+        type: 'CREDIT_CARD',
+        initialBalance: 0,
+        creditLimit,
+        closingDay,
+        dueDay,
+        currency: settings?.currency || 'BRL',
+        color: color || CARD_COLORS[0],
+        isDefault: shouldBeDefault,
+      },
+    })
+  })
+}
+
+export async function UpdateCreditCard(form: UpdateCreditCardSchemaType) {
+  const parsedBody = UpdateCreditCardSchema.safeParse(form)
+  if (!parsedBody.success) throw new Error(parsedBody.error.message)
+
+  const userDb = await getUserDb()
+  const { id, name, creditLimit, closingDay, dueDay, color, isDefault } =
+    parsedBody.data
+
+  const card = await prisma.bankAccount.findFirst({
+    where: { id, userId: userDb.id },
+  })
+  if (!card) throw new Error('Cartão não encontrado')
+
+  if (name !== card.name) {
+    const sameName = await prisma.bankAccount.findUnique({
+      where: { userId_name: { userId: userDb.id, name } },
+    })
+    if (sameName) throw new Error('Já existe um cartão com esse nome')
+  }
+
+  return await prisma.$transaction(async (tx) => {
+    if (isDefault && !card.isDefault) {
+      await tx.bankAccount.updateMany({
+        where: { userId: userDb.id },
+        data: { isDefault: false },
+      })
+    }
+
+    return tx.bankAccount.update({
+      where: { id: card.id },
+      data: {
+        name,
+        // uma conta antiga editada aqui passa a ser tratada como cartão
+        type: 'CREDIT_CARD',
+        creditLimit,
+        closingDay,
+        dueDay,
+        color: color || card.color,
+        // desmarcar o padrão não deixa o usuário sem nenhum padrão: para
+        // trocar, ele marca outro cartão
+        isDefault: card.isDefault || !!isDefault,
+      },
+    })
   })
 }
