@@ -169,7 +169,12 @@ function CardList() {
   })
 
   return (
-    <SkeletonWrapper isLoading={accountsQuery.isFetching} fullWidth={false}>
+    // skeleton só no primeiro carregamento: um refetch em segundo plano não
+    // pode desmontar o diálogo de edição aberto
+    <SkeletonWrapper
+      isLoading={accountsQuery.isFetching && !accountsQuery.data}
+      fullWidth={false}
+    >
       <Card>
         <CardHeader>
           <CardTitle className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">

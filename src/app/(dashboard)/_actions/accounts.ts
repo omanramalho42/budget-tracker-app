@@ -213,9 +213,15 @@ export async function UpdateCreditCard(form: UpdateCreditCardSchemaType) {
   }
 
   return await prisma.$transaction(async (tx) => {
-    if (isDefault && !card.isDefault) {
+    // lê o estado de padrão dentro da transação, não o lido antes dela
+    const current = await tx.bankAccount.findUniqueOrThrow({
+      where: { id: card.id },
+      select: { isDefault: true, color: true },
+    })
+
+    if (isDefault) {
       await tx.bankAccount.updateMany({
-        where: { userId: userDb.id },
+        where: { userId: userDb.id, id: { not: card.id } },
         data: { isDefault: false },
       })
     }
@@ -229,10 +235,10 @@ export async function UpdateCreditCard(form: UpdateCreditCardSchemaType) {
         creditLimit,
         closingDay,
         dueDay,
-        color: color || card.color,
+        color: color || current.color,
         // desmarcar o padrão não deixa o usuário sem nenhum padrão: para
         // trocar, ele marca outro cartão
-        isDefault: card.isDefault || !!isDefault,
+        isDefault: isDefault ? true : current.isDefault,
       },
     })
   })
