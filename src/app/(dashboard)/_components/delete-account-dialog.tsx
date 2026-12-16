@@ -29,7 +29,7 @@ function DeleteAccountDialog({ account, trigger }: DeleteAccountDialogProps) {
   const deleteMutation = useMutation({
     mutationFn: (values: { id: string }) => DeleteBankAccount(values),
     onSuccess: async () => {
-      toast.success('Conta removida com sucesso! 🎉', { id: toastId })
+      toast.success('Cartão removido com sucesso', { id: toastId })
 
       await queryClient.invalidateQueries({ queryKey: ['accounts'] })
       await queryClient.invalidateQueries({ queryKey: ['overview'] })
@@ -44,17 +44,17 @@ function DeleteAccountDialog({ account, trigger }: DeleteAccountDialogProps) {
       <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Remover a conta {account.name}?</AlertDialogTitle>
+          <AlertDialogTitle>Remover o cartão {account.name}?</AlertDialogTitle>
           <AlertDialogDescription>
-            As transações dessa conta não serão apagadas: elas ficam sem conta
-            vinculada. Essa ação não poderá ser desfeita.
+            As transações desse cartão não serão apagadas: elas ficam sem cartão
+            vinculado. Essa ação não poderá ser desfeita.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel>Cancelar</AlertDialogCancel>
           <AlertDialogAction
             onClick={() => {
-              toast.loading('Removendo conta...', { id: toastId })
+              toast.loading('Removendo cartão...', { id: toastId })
               deleteMutation.mutate({ id: account.id })
             }}
           >

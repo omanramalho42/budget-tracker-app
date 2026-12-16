@@ -41,8 +41,8 @@ async function page() {
         <CardHeader>
           <CardTitle>Moeda</CardTitle>
           <CardDescription>
-            Defina sua moeda padrão. Ela é usada nas transações e nas novas
-            contas bancárias.
+            Defina sua moeda padrão. Ela é usada nas transações e nos novos
+            cartões.
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -52,15 +52,14 @@ async function page() {
       <Card className="w-full">
         <CardHeader>
           <CardTitle>
-            Conta bancária{' '}
+            Cartões{' '}
             <span className="text-sm font-normal text-muted-foreground">
               (opcional)
             </span>
           </CardTitle>
           <CardDescription>
-            Cadastre suas contas (ex.: Bradesco, Santander) para separar os
-            saldos. Elas usam a moeda escolhida acima, e você pode criar outras
-            depois em Gerenciar.
+            Cadastre seus cartões com limite, dia do fechamento e dia do
+            vencimento. Você pode adicionar outros depois em Gerenciar.
           </CardDescription>
         </CardHeader>
         <CardContent>

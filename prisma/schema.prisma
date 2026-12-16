@@ -189,6 +189,10 @@ model BankAccount {
   initialBalance Float           @default(0)
   // limite de crédito (cartão) ou cheque especial (conta); null = sem limite
   creditLimit    Float?
+  // cartão de crédito: dia do mês em que a fatura fecha e em que vence
+  // (1 a 31; em meses mais curtos vira o último dia do mês)
+  closingDay     Int?
+  dueDay         Int?
   // moeda da conta (código ISO, ex.: BRL); vem da moeda escolhida no /wizard
   currency       String          @default("BRL")
   color          String          @default("#8b5cf6")
