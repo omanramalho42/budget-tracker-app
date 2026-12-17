@@ -42,6 +42,8 @@ async function lockGoalBalance(tx: Tx, goalId: string) {
   return _sum.amount ?? 0
 }
 
+const toCents = (value: number) => Math.round(value * 100)
+
 async function getOwnedGoal(userId: string, id: string) {
   const goal = await prisma.savingsGoal.findFirst({ where: { id, userId } })
   if (!goal) throw new Error('Objetivo não encontrado')
@@ -145,7 +147,7 @@ export async function AddSavingsMovement(form: SavingsMovementSchemaType) {
     const saved = await lockGoalBalance(tx, data.goalId)
     if (data.kind === 'withdraw') {
       // confere o saldo com a linha travada para não deixar o cofrinho negativo
-      if (data.amount > saved + 0.001) {
+      if (toCents(data.amount) > toCents(saved)) {
         throw new Error('O valor é maior do que o guardado no cofrinho')
       }
     }
@@ -172,7 +174,7 @@ export async function DeleteSavingsMovement(form: { id: string }) {
   return prisma.$transaction(async (tx) => {
     const saved = await lockGoalBalance(tx, movement.goalId)
     // desfazer um depósito não pode deixar o saldo negativo
-    if (saved - movement.amount < -0.001) {
+    if (toCents(saved) - toCents(movement.amount) < 0) {
       throw new Error(
         'Não dá para desfazer: o valor já foi retirado do cofrinho',
       )

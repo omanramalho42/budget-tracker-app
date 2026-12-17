@@ -59,7 +59,9 @@ export default function MovementDialog({
   const form = useForm<SavingsMovementSchemaType>({
     resolver: zodResolver(
       SavingsMovementSchema.refine(
-        (v) => v.kind === 'deposit' || v.amount <= goal.saved + 0.001,
+        (v) =>
+          v.kind === 'deposit' ||
+          Math.round(v.amount * 100) <= Math.round(goal.saved * 100),
         {
           path: ['amount'],
           message: `Você só tem ${formatter.format(goal.saved)} guardado`,

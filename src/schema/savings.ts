@@ -37,10 +37,12 @@ export const SavingsMovementSchema = z.object({
   goalId: z.string().uuid(),
   // guardar ou retirar; o valor é sempre informado positivo
   kind: z.enum(['deposit', 'withdraw']),
+  // centavos inteiros: evita saldos fracionados como 0,0005
   amount: z.coerce
     .number()
-    .positive('Informe um valor maior que zero')
-    .max(1_000_000_000),
+    .max(1_000_000_000)
+    .transform((v) => Math.round(v * 100) / 100)
+    .refine((v) => v >= 0.01, 'Informe um valor maior que zero'),
   note: z.string().trim().max(120).optional(),
 })
 export type SavingsMovementSchemaType = z.infer<typeof SavingsMovementSchema>
