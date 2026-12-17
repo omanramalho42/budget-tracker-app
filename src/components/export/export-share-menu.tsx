@@ -316,6 +316,17 @@ function EmailDialog({ open, onOpenChange, rows, options }: ExportDialogProps) {
         })
       }
 
+      // a Vercel recusa corpos acima de 4,5 MB antes de chegar na API
+      const totalSize = attachments.reduce(
+        (acc, file) => acc + file.contentBase64.length,
+        0,
+      )
+      if (totalSize > 4 * 1024 * 1024) {
+        throw new Error(
+          'Os anexos passam do limite de 3 MB. Exporte menos itens ou envie só o CSV.',
+        )
+      }
+
       const response = await fetch('/api/export/email', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -327,7 +338,14 @@ function EmailDialog({ open, onOpenChange, rows, options }: ExportDialogProps) {
         }),
       })
       const body = await response.json().catch(() => ({}))
-      if (!response.ok) throw new Error(body.error || 'Falha ao enviar')
+      if (!response.ok) {
+        throw new Error(
+          body.error ||
+            (response.status === 413
+              ? 'Os anexos ficaram grandes demais. Exporte menos itens.'
+              : 'Falha ao enviar o e-mail'),
+        )
+      }
 
       toast.success(`E-mail enviado para ${recipients.join(', ')}`, {
         id: toastId,

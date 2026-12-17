@@ -16,19 +16,28 @@ import { cn } from '@/lib/utils'
 import { Sheet, SheetContent, SheetTrigger } from './ui/sheet'
 import { Menu } from 'lucide-react'
 
+type NavbarLabel =
+  | 'Painel'
+  | 'Transações'
+  | 'Assistente'
+  | 'Cofrinho'
+  | 'Gerenciar'
+
 interface ItemsProps {
-  label: 'Painel' | 'Transações' | 'Gerenciar'
+  label: NavbarLabel
   link: string
 }
 
 const items: ItemsProps[] = [
   { label: 'Painel', link: '/' },
   { label: 'Transações', link: '/transactions' },
+  { label: 'Assistente', link: '/assistente' },
+  { label: 'Cofrinho', link: '/cofrinho' },
   { label: 'Gerenciar', link: '/manage' },
 ]
 
 interface NavbarItemProps {
-  label: 'Painel' | 'Transações' | 'Gerenciar'
+  label: NavbarLabel
   link: string
   onClickCallback?: () => void
 }

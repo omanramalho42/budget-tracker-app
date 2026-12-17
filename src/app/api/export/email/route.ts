@@ -1,10 +1,20 @@
 import { currentUser } from '@clerk/nextjs/server'
 import { z } from 'zod'
 
-import { transporter } from '@/lib/nodemailer'
+import {
+  describeMailError,
+  isMailConfigured,
+  mailSender,
+  transporter,
+} from '@/lib/nodemailer'
 
-// Limite do que aceitamos para anexar (base64 ocupa ~4/3 do arquivo)
-const MAX_TOTAL_BASE64 = 10 * 1024 * 1024
+// nodemailer precisa do runtime Node; o envio SMTP com anexos pode demorar
+export const runtime = 'nodejs'
+export const maxDuration = 60
+
+// Limite do que aceitamos para anexar (base64 ocupa ~4/3 do arquivo).
+// A Vercel corta o corpo da requisição em 4,5 MB, então ficamos abaixo disso.
+const MAX_TOTAL_BASE64 = 4 * 1024 * 1024
 
 const AttachmentSchema = z.object({
   filename: z
@@ -49,6 +59,19 @@ export async function POST(request: Request) {
     )
   }
 
+  if (!isMailConfigured) {
+    console.error(
+      '[export/email] NODEMAILER_EMAIL ou NODEMAILER_PASSWORD não configurados',
+    )
+    return Response.json(
+      {
+        error:
+          'O envio de e-mail não está configurado no servidor (NODEMAILER_EMAIL e NODEMAILER_PASSWORD).',
+      },
+      { status: 503 },
+    )
+  }
+
   const { to, subject, message, attachments } = parsed.data
 
   const totalSize = attachments.reduce(
@@ -57,7 +80,10 @@ export async function POST(request: Request) {
   )
   if (totalSize > MAX_TOTAL_BASE64) {
     return Response.json(
-      { error: 'Os anexos passam do limite de 7 MB. Exporte menos itens.' },
+      {
+        error:
+          'Os anexos passam do limite de 3 MB. Exporte menos itens ou envie só o CSV.',
+      },
       { status: 413 },
     )
   }
@@ -74,7 +100,7 @@ export async function POST(request: Request) {
 
   try {
     await transporter.sendMail({
-      from: `"Budget Tracker" <${process.env.NODEMAILER_EMAIL}>`,
+      from: { name: 'Budget Tracker', address: mailSender },
       to,
       replyTo,
       subject,
@@ -93,10 +119,7 @@ export async function POST(request: Request) {
     })
   } catch (error) {
     console.error('[export/email] falha ao enviar', error)
-    return Response.json(
-      { error: 'Não foi possível enviar o e-mail agora' },
-      { status: 502 },
-    )
+    return Response.json({ error: describeMailError(error) }, { status: 502 })
   }
 
   return Response.json({ ok: true })
