@@ -42,6 +42,7 @@ model User {
   accountLinkConfirmations AccountLinkConfirmation[]
   bankAccounts         BankAccount[]
   invoiceImports       InvoiceImport[]
+  savingsGoals         SavingsGoal[]
 }
 
 model OAuthClient {
@@ -222,6 +223,40 @@ model InvoiceImport {
   transactions   Transaction[]
 
   @@index([userId])
+}
+
+// Cofrinho: um objetivo para juntar dinheiro (viagem, reserva, carro...)
+model SavingsGoal {
+  id           String           @id @default(uuid())
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  name         String
+  icon         String           @default("🐷")
+  color        String           @default("#ec4899")
+  targetAmount Float
+  // data limite opcional, usada para calcular quanto guardar por mês
+  targetDate   DateTime?
+  currency     String           @default("BRL")
+  // objetivo concluído ou deixado de lado; sai da lista principal
+  archived     Boolean          @default(false)
+  userId       String
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deposits     SavingsDeposit[]
+
+  @@index([userId, archived])
+}
+
+// Movimentação do cofrinho: valor positivo guarda, negativo retira
+model SavingsDeposit {
+  id        String      @id @default(uuid())
+  createdAt DateTime    @default(now())
+  amount    Float
+  note      String?
+  date      DateTime    @default(now())
+  goalId    String
+  goal      SavingsGoal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+
+  @@index([goalId, date])
 }
 
 model MonthHistory {
