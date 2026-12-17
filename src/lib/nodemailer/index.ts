@@ -1,20 +1,31 @@
-import nodemailer from "nodemailer"
-import { WELCOME_EMAIL_TEMPLATE, NEWS_SUMMARY_EMAIL_TEMPLATE } from "@/lib/nodemailer/templates"
+import nodemailer from 'nodemailer'
+import {
+  WELCOME_EMAIL_TEMPLATE,
+  NEWS_SUMMARY_EMAIL_TEMPLATE,
+} from '@/lib/nodemailer/templates'
 
 // Remetente usado no "from": precisa ser a mesma conta autenticada no Gmail
 export const mailSender = (process.env.NODEMAILER_EMAIL || '').trim()
 
+const smtpHost = process.env.SMTP_HOST || 'smtp.gmail.com'
+const smtpPort = Number(process.env.SMTP_PORT) || 465
+const rawPassword = process.env.NODEMAILER_PASSWORD || ''
+
 // O Google mostra a senha de app em blocos ("abcd efgh ijkl mnop");
-// colada assim na Vercel, os espaços fazem o login SMTP falhar.
-const mailPassword = (process.env.NODEMAILER_PASSWORD || '').replace(/\s+/g, '')
+// colada assim na Vercel, os espaços fazem o login SMTP falhar. Só tira os
+// espaços no Gmail: em outros provedores a senha pode ter espaços de verdade.
+const mailPassword =
+  smtpHost === 'smtp.gmail.com' ? rawPassword.replace(/\s+/g, '') : rawPassword
 
 export const isMailConfigured = Boolean(mailSender && mailPassword)
 
 export const transporter = nodemailer.createTransport({
   // SMTP do Gmail por padrão; SMTP_HOST/SMTP_PORT permitem outro provedor
-  host: process.env.SMTP_HOST || 'smtp.gmail.com',
-  port: Number(process.env.SMTP_PORT) || 465,
-  secure: (Number(process.env.SMTP_PORT) || 465) === 465,
+  host: smtpHost,
+  port: smtpPort,
+  secure: smtpPort === 465,
+  // fora da porta 465 exige STARTTLS: nunca manda a senha sem criptografia
+  requireTLS: smtpPort !== 465,
   auth: {
     user: mailSender,
     pass: mailPassword,
@@ -31,49 +42,66 @@ export function describeMailError(error: unknown) {
   if (err?.code === 'EAUTH' || err?.responseCode === 535) {
     return 'O servidor de e-mail recusou o login. Confira NODEMAILER_EMAIL e NODEMAILER_PASSWORD (no Gmail, use uma senha de app).'
   }
-  if (err?.code === 'EENVELOPE' || err?.responseCode === 550 || err?.responseCode === 553) {
+  if (
+    err?.code === 'EENVELOPE' ||
+    err?.responseCode === 550 ||
+    err?.responseCode === 553
+  ) {
     return 'O servidor de e-mail recusou um dos destinatários. Confira os endereços.'
   }
   if (err?.responseCode === 552) {
     return 'Os anexos ficaram grandes demais para o servidor de e-mail. Exporte menos itens.'
   }
-  if (['ETIMEDOUT', 'ECONNECTION', 'ESOCKET', 'EDNS'].includes(err?.code || '')) {
+  if (
+    ['ETIMEDOUT', 'ECONNECTION', 'ESOCKET', 'EDNS'].includes(err?.code || '')
+  ) {
     return 'Não foi possível conectar ao servidor de e-mail. Tente novamente em instantes.'
   }
   return 'Não foi possível enviar o e-mail agora'
 }
 
-export const sendWelcomeEmail = async ({ email, name, intro }: WelcomeEmailData) => {
-  const htmlTemplate = 
-    WELCOME_EMAIL_TEMPLATE
-      .replace("{{name}}", name)
-      .replace("{{intro}}", intro);
+export const sendWelcomeEmail = async ({
+  email,
+  name,
+  intro,
+}: WelcomeEmailData) => {
+  const htmlTemplate = WELCOME_EMAIL_TEMPLATE.replace('{{name}}', name).replace(
+    '{{intro}}',
+    intro,
+  )
 
   const mailOptions = {
     from: "'Budget Tracker <budgetTracker@example.com>'",
     to: email,
     subject: `Welcome to budget tracker - your finance toolkit is ready!`,
     text: 'Thanks for joining budget tracker',
-    html: htmlTemplate
+    html: htmlTemplate,
   }
 
-  await transporter.sendMail(mailOptions);
+  await transporter.sendMail(mailOptions)
 }
 
-export const sendNewsSummaryEmail = async (
-    { email, date, newsContent }: { email: string; date: string; newsContent: string }
-): Promise<void> => {
-    const htmlTemplate = NEWS_SUMMARY_EMAIL_TEMPLATE
-        .replace('{{date}}', date)
-        .replace('{{newsContent}}', newsContent);
+export const sendNewsSummaryEmail = async ({
+  email,
+  date,
+  newsContent,
+}: {
+  email: string
+  date: string
+  newsContent: string
+}): Promise<void> => {
+  const htmlTemplate = NEWS_SUMMARY_EMAIL_TEMPLATE.replace(
+    '{{date}}',
+    date,
+  ).replace('{{newsContent}}', newsContent)
 
-    const mailOptions = {
-        from: `"Budget Tracker News" <budgetTracker@example.com>`,
-        to: email,
-        subject: `📈 Finance News Summary Today - ${date}`,
-        text: `Today's finance news summary from budgetTracker`,
-        html: htmlTemplate,
-    };
+  const mailOptions = {
+    from: `"Budget Tracker News" <budgetTracker@example.com>`,
+    to: email,
+    subject: `📈 Finance News Summary Today - ${date}`,
+    text: `Today's finance news summary from budgetTracker`,
+    html: htmlTemplate,
+  }
 
-    await transporter.sendMail(mailOptions);
-};
+  await transporter.sendMail(mailOptions)
+}

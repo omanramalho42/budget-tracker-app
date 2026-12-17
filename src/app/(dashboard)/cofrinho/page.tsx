@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useMemo, useState } from 'react'
+import React, { useState } from 'react'
 
 import Link from 'next/link'
 
@@ -73,16 +73,26 @@ export default function SavingsPage() {
   })
 
   const currency = settingsQuery.data?.currency || 'BRL'
-  const formatter = useMemo(() => GetFormatterForCurrency(currency), [currency])
 
   const goals = goalsQuery.data ?? []
   const active = goals.filter((g) => !g.archived)
   const archived = goals.filter((g) => g.archived)
   const [showArchived, setShowArchived] = useState(false)
 
-  const totalSaved = active.reduce((s, g) => s + g.saved, 0)
-  const totalTarget = active.reduce((s, g) => s + g.targetAmount, 0)
-  const monthlyNeeded = active.reduce((s, g) => s + (g.monthlyNeeded ?? 0), 0)
+  // objetivos guardam a moeda de quando foram criados: somamos por moeda
+  const totals = sumByCurrency(active, currency)
+  const totalSaved = totals.format((g) => g.saved)
+  const totalTarget = totals.format((g) => g.targetAmount)
+  const monthlyNeeded = totals.format((g) => g.monthlyNeeded ?? 0)
+  const sameCurrency = active.every((g) => g.currency === currency)
+  const savedRatio =
+    sameCurrency && active.length
+      ? active.reduce((s, g) => s + g.saved, 0) /
+        Math.max(
+          1,
+          active.reduce((s, g) => s + g.targetAmount, 0),
+        )
+      : null
 
   return (
     <>
@@ -113,11 +123,13 @@ export default function SavingsPage() {
         <div className="grid gap-3 sm:grid-cols-3">
           <SummaryCard
             title="Total guardado"
-            value={formatter.format(totalSaved)}
+            value={totalSaved}
             hint={
-              totalTarget > 0
-                ? `${Math.round((totalSaved / totalTarget) * 100)}% de ${formatter.format(totalTarget)}`
-                : 'Crie seu primeiro objetivo'
+              !active.length
+                ? 'Crie seu primeiro objetivo'
+                : savedRatio !== null
+                  ? `${Math.round(savedRatio * 100)}% de ${totalTarget}`
+                  : `Meta total: ${totalTarget}`
             }
             icon={
               <PiggyBank className="h-10 w-10 rounded-lg bg-pink-400/10 p-2 text-pink-500" />
@@ -133,7 +145,7 @@ export default function SavingsPage() {
           />
           <SummaryCard
             title="Guardar por mês"
-            value={formatter.format(monthlyNeeded)}
+            value={monthlyNeeded}
             hint="Para cumprir todos os prazos"
             icon={
               <Plus className="h-10 w-10 rounded-lg bg-emerald-400/10 p-2 text-emerald-500" />
@@ -200,6 +212,21 @@ export default function SavingsPage() {
       </div>
     </>
   )
+}
+
+function sumByCurrency(goals: SavingsGoalWithSummary[], fallback: string) {
+  return {
+    format(pick: (goal: SavingsGoalWithSummary) => number) {
+      const sums = new Map<string, number>()
+      for (const goal of goals) {
+        sums.set(goal.currency, (sums.get(goal.currency) ?? 0) + pick(goal))
+      }
+      if (!sums.size) return GetFormatterForCurrency(fallback).format(0)
+      return Array.from(sums.entries())
+        .map(([code, value]) => GetFormatterForCurrency(code).format(value))
+        .join(' + ')
+    },
+  }
 }
 
 function SummaryCard({

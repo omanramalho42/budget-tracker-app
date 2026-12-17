@@ -29,6 +29,19 @@ async function getUserDb() {
   return userDb
 }
 
+type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0]
+
+// Trava a linha do objetivo até o fim da transação: duas retiradas ao mesmo
+// tempo não conseguem passar pela mesma conferência de saldo.
+async function lockGoalBalance(tx: Tx, goalId: string) {
+  await tx.$queryRaw`SELECT "id" FROM "SavingsGoal" WHERE "id" = ${goalId} FOR UPDATE`
+  const { _sum } = await tx.savingsDeposit.aggregate({
+    where: { goalId },
+    _sum: { amount: true },
+  })
+  return _sum.amount ?? 0
+}
+
 async function getOwnedGoal(userId: string, id: string) {
   const goal = await prisma.savingsGoal.findFirst({ where: { id, userId } })
   if (!goal) throw new Error('Objetivo não encontrado')
@@ -129,13 +142,9 @@ export async function AddSavingsMovement(form: SavingsMovementSchemaType) {
   await getOwnedGoal(userDb.id, data.goalId)
 
   return prisma.$transaction(async (tx) => {
+    const saved = await lockGoalBalance(tx, data.goalId)
     if (data.kind === 'withdraw') {
-      // confere o saldo dentro da transação para não deixar o cofrinho negativo
-      const { _sum } = await tx.savingsDeposit.aggregate({
-        where: { goalId: data.goalId },
-        _sum: { amount: true },
-      })
-      const saved = _sum.amount ?? 0
+      // confere o saldo com a linha travada para não deixar o cofrinho negativo
       if (data.amount > saved + 0.001) {
         throw new Error('O valor é maior do que o guardado no cofrinho')
       }
@@ -160,5 +169,14 @@ export async function DeleteSavingsMovement(form: { id: string }) {
   })
   if (!movement) throw new Error('Movimentação não encontrada')
 
-  return prisma.savingsDeposit.delete({ where: { id } })
+  return prisma.$transaction(async (tx) => {
+    const saved = await lockGoalBalance(tx, movement.goalId)
+    // desfazer um depósito não pode deixar o saldo negativo
+    if (saved - movement.amount < -0.001) {
+      throw new Error(
+        'Não dá para desfazer: o valor já foi retirado do cofrinho',
+      )
+    }
+    return tx.savingsDeposit.delete({ where: { id } })
+  })
 }

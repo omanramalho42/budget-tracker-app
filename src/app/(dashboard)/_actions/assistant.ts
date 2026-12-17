@@ -29,12 +29,24 @@ async function getUserDb() {
 
 async function buildAnalysis(userId: string) {
   const now = new Date()
+  // lançamentos futuros (agendados) não entram no mês "até hoje"
+  const endOfToday = new Date(
+    Date.UTC(
+      now.getUTCFullYear(),
+      now.getUTCMonth(),
+      now.getUTCDate(),
+      23,
+      59,
+      59,
+      999,
+    ),
+  )
   const [transactions, goals, settings] = await Promise.all([
     prisma.transaction.findMany({
       where: {
         userId,
         isActive: true,
-        date: { gte: analysisStart(now) },
+        date: { gte: analysisStart(now), lte: endOfToday },
       },
       select: {
         amount: true,
@@ -42,6 +54,7 @@ async function buildAnalysis(userId: string) {
         date: true,
         description: true,
         isRecurring: true,
+        recurrenceInterval: true,
         category: { select: { name: true, icon: true } },
       },
     }),
@@ -124,10 +137,17 @@ export async function AskSavingsAssistant(input: z.infer<typeof askSchema>) {
       participacaoPct: Math.round(c.share),
       variacaoPct: c.change === null ? null : Math.round(c.change),
     })),
-    gastosRecorrentes: analysis.recurring.map((r) => ({
-      descricao: r.description,
-      valorMensal: r.monthlyAmount,
+    // gastos fixos somados por categoria, sem descrições das transações
+    gastosFixosPorCategoria: Object.entries(
+      analysis.recurring.reduce<Record<string, number>>((acc, r) => {
+        acc[r.category] = (acc[r.category] ?? 0) + r.monthlyAmount
+        return acc
+      }, {}),
+    ).map(([categoria, valorMensal]) => ({
+      categoria,
+      valorMensal: Math.round(valorMensal * 100) / 100,
     })),
+    totalGastosFixos: analysis.recurringTotal,
     comprasPequenas: analysis.smallPurchases,
     cofrinho: goals.map((g) => ({
       objetivo: g.name,

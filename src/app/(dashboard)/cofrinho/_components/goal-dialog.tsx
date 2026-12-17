@@ -233,7 +233,10 @@ export default function GoalDialog({
                   <FormControl>
                     <Input
                       type="date"
-                      min={format(new Date(), 'yyyy-MM-dd')}
+                      // na edição, um prazo já vencido continua válido
+                      min={
+                        isEdit ? undefined : format(new Date(), 'yyyy-MM-dd')
+                      }
                       value={
                         field.value ? format(field.value, 'yyyy-MM-dd') : ''
                       }

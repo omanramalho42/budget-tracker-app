@@ -7,6 +7,7 @@ export type AnalysisTransaction = {
   date: Date
   description: string
   isRecurring: boolean
+  recurrenceInterval?: 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY' | null
   category: { name: string; icon: string }
 }
 
@@ -43,6 +44,7 @@ export type CategorySummary = {
 export type RecurringExpense = {
   description: string
   icon: string
+  category: string
   monthlyAmount: number
   occurrences: number
 }
@@ -108,13 +110,10 @@ export function analyzeSpending(
   >()
   const expenses = transactions.filter((t) => t.type === 'expanse')
 
-  const { recurring, recurringKeys } = detectRecurring(
+  const { recurring, recurringKeys, recurringTotal } = detectRecurring(
     expenses,
     closedMonths,
     currentMonth,
-  )
-  const recurringTotal = round(
-    recurring.reduce((s, r) => s + r.monthlyAmount, 0),
   )
   const isFixed = (t: AnalysisTransaction) =>
     t.isRecurring || recurringKeys.has(normalize(t.description))
@@ -197,6 +196,14 @@ export function analyzeSpending(
       !isFixed(t) &&
       monthsWithData.includes(monthKey(t.date)),
   )
+  // por categoria, para não somar a mesma economia em duas dicas
+  const smallByCategory = new Map<string, { total: number; count: number }>()
+  for (const t of small) {
+    const entry = smallByCategory.get(t.category.name) ?? { total: 0, count: 0 }
+    entry.total += t.amount
+    entry.count += 1
+    smallByCategory.set(t.category.name, entry)
+  }
   const smallMonthly = round(small.reduce((s, t) => s + t.amount, 0) / divisor)
   const smallCount = Math.round(small.length / divisor)
 
@@ -213,8 +220,8 @@ export function analyzeSpending(
     categories: categorySummaries,
     recurring,
     recurringTotal,
-    smallMonthly,
-    smallCount,
+    smallByCategory,
+    divisor,
     smallLimit,
     goals,
     goalsMonthlyNeeded,
@@ -222,6 +229,7 @@ export function analyzeSpending(
     currentFixed,
     now,
     hasData: monthsWithData.length > 0,
+    hasCurrentData: current.income > 0 || current.expense > 0,
     fmt: (value: number) => formatter.format(value),
   })
 
@@ -262,10 +270,19 @@ function detectRecurring(
   expenses: AnalysisTransaction[],
   closedMonths: MonthKey[],
   currentMonth: MonthKey,
-): { recurring: RecurringExpense[]; recurringKeys: Set<string> } {
+): {
+  recurring: RecurringExpense[]
+  recurringKeys: Set<string>
+  recurringTotal: number
+} {
   const groups = new Map<
     string,
-    { description: string; icon: string; items: AnalysisTransaction[] }
+    {
+      description: string
+      icon: string
+      category: string
+      items: AnalysisTransaction[]
+    }
   >()
   for (const t of expenses) {
     const key = normalize(t.description)
@@ -273,6 +290,7 @@ function detectRecurring(
     const group = groups.get(key) ?? {
       description: t.description.trim(),
       icon: t.category.icon,
+      category: t.category.name,
       items: [],
     }
     group.items.push(t)
@@ -282,7 +300,7 @@ function detectRecurring(
   const valid = new Set([...closedMonths, currentMonth])
   const result: RecurringExpense[] = []
   const recurringKeys = new Set<string>()
-  for (const [key, { description, icon, items }] of Array.from(
+  for (const [key, { description, icon, category, items }] of Array.from(
     groups.entries(),
   )) {
     const inWindow = items.filter((t) => valid.has(monthKey(t.date)))
@@ -296,10 +314,18 @@ function detectRecurring(
     const perMonth = inWindow.length / distinctMonths.size
     if (flagged || (distinctMonths.size >= 2 && stable && perMonth <= 1.5)) {
       recurringKeys.add(key)
+      // com a frequência informada, converte para o valor equivalente por mês
+      const interval = inWindow.find(
+        (t) => t.recurrenceInterval,
+      )?.recurrenceInterval
+      const monthlyAmount = interval
+        ? avg * MONTHLY_FACTOR[interval]
+        : (avg * inWindow.length) / distinctMonths.size
       result.push({
         description,
         icon,
-        monthlyAmount: round((avg * inWindow.length) / distinctMonths.size),
+        category,
+        monthlyAmount: round(monthlyAmount),
         occurrences: inWindow.length,
       })
     }
@@ -309,8 +335,17 @@ function detectRecurring(
       .sort((a, b) => b.monthlyAmount - a.monthlyAmount)
       .slice(0, 15),
     recurringKeys,
+    // o total considera todos, não só os 15 exibidos
+    recurringTotal: round(result.reduce((s, r) => s + r.monthlyAmount, 0)),
   }
 }
+
+const MONTHLY_FACTOR = {
+  DAILY: 30,
+  WEEKLY: 52 / 12,
+  MONTHLY: 1,
+  YEARLY: 1 / 12,
+} as const
 
 function buildTips(data: {
   avgIncome: number
@@ -320,8 +355,8 @@ function buildTips(data: {
   categories: CategorySummary[]
   recurring: RecurringExpense[]
   recurringTotal: number
-  smallMonthly: number
-  smallCount: number
+  smallByCategory: Map<string, { total: number; count: number }>
+  divisor: number
   smallLimit: number
   goals: AnalysisGoal[]
   goalsMonthlyNeeded: number
@@ -329,11 +364,25 @@ function buildTips(data: {
   currentFixed: number
   now: Date
   hasData: boolean
+  hasCurrentData: boolean
   fmt: (value: number) => string
 }): SpendingTip[] {
   const { fmt } = data
   const tips: SpendingTip[] = []
   const pct = (n: number) => `${Math.round(n)}%`
+
+  if (!data.hasData && data.hasCurrentData) {
+    tips.push({
+      id: 'short-history',
+      icon: '🌱',
+      title: 'Ainda falta histórico para comparar',
+      description:
+        'Você já registrou transações neste mês. As médias e dicas aparecem quando houver pelo menos um mês completo; até lá, continue lançando seus gastos.',
+      monthlySaving: null,
+      severity: 'low',
+    })
+    return tips
+  }
 
   if (!data.hasData) {
     tips.push({
@@ -442,13 +491,32 @@ function buildTips(data: {
     })
   }
 
-  if (data.smallCount >= 8 && data.smallMonthly >= 100) {
-    const cut = data.smallMonthly * 0.5
+  // ignora categorias que já têm uma dica com economia estimada
+  const covered = new Set(
+    data.categories
+      .filter((c) =>
+        tips.some(
+          (t) => t.id === `growth-${c.name}` || t.id === `top-${c.name}`,
+        ),
+      )
+      .map((c) => c.name),
+  )
+  let smallTotal = 0
+  let smallTotalCount = 0
+  for (const [name, entry] of Array.from(data.smallByCategory.entries())) {
+    if (covered.has(name)) continue
+    smallTotal += entry.total
+    smallTotalCount += entry.count
+  }
+  const smallMonthly = smallTotal / data.divisor
+  const smallCount = Math.round(smallTotalCount / data.divisor)
+  if (smallCount >= 8 && smallMonthly >= 100) {
+    const cut = smallMonthly * 0.5
     tips.push({
       id: 'small',
       icon: '☕',
       title: 'Pequenas compras somam bastante',
-      description: `São cerca de ${data.smallCount} compras de até ${fmt(data.smallLimit)} por mês, que juntas dão ${fmt(data.smallMonthly)}. Cortar metade delas guarda ${fmt(cut)} por mês.`,
+      description: `São cerca de ${smallCount} compras de até ${fmt(data.smallLimit)} por mês, que juntas dão ${fmt(smallMonthly)}. Cortar metade delas guarda ${fmt(cut)} por mês.`,
       monthlySaving: round(cut),
       severity: 'medium',
     })
