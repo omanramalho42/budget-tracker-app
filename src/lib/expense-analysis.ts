@@ -314,13 +314,21 @@ function detectRecurring(
     const perMonth = inWindow.length / distinctMonths.size
     if (flagged || (distinctMonths.size >= 2 && stable && perMonth <= 1.5)) {
       recurringKeys.add(key)
-      // com a frequência informada, converte para o valor equivalente por mês
-      const interval = inWindow.find(
-        (t) => t.recurrenceInterval,
-      )?.recurrenceInterval
-      const monthlyAmount = interval
-        ? avg * MONTHLY_FACTOR[interval]
-        : (avg * inWindow.length) / distinctMonths.size
+      // separa por frequência informada e converte cada série para o valor
+      // equivalente por mês; sem frequência, usa a média por mês observada
+      const series = new Map<string, number[]>()
+      for (const t of inWindow) {
+        const k = t.recurrenceInterval ?? 'NONE'
+        series.set(k, [...(series.get(k) ?? []), t.amount])
+      }
+      let monthlyAmount = 0
+      for (const [k, values] of Array.from(series.entries())) {
+        const seriesAvg = values.reduce((sum, v) => sum + v, 0) / values.length
+        monthlyAmount +=
+          k === 'NONE'
+            ? (seriesAvg * values.length) / distinctMonths.size
+            : seriesAvg * MONTHLY_FACTOR[k as keyof typeof MONTHLY_FACTOR]
+      }
       result.push({
         description,
         icon,

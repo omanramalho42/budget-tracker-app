@@ -77,7 +77,11 @@ async function buildAnalysis(userId: string) {
     ...summarizeGoal(goal, goal.deposits),
   }))
 
-  const analysis = analyzeSpending(transactions, goalSummaries, {
+  // só os objetivos na moeda atual entram na conta de quanto sobra por mês
+  const sameCurrencyGoals = goalSummaries.filter(
+    (_, index) => goals[index].currency === currency,
+  )
+  const analysis = analyzeSpending(transactions, sameCurrencyGoals, {
     now,
     formatter: GetFormatterForCurrency(currency),
   })
