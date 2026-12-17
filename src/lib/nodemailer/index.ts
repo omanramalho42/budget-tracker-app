@@ -1,13 +1,47 @@
 import nodemailer from "nodemailer"
 import { WELCOME_EMAIL_TEMPLATE, NEWS_SUMMARY_EMAIL_TEMPLATE } from "@/lib/nodemailer/templates"
 
+// Remetente usado no "from": precisa ser a mesma conta autenticada no Gmail
+export const mailSender = (process.env.NODEMAILER_EMAIL || '').trim()
+
+// O Google mostra a senha de app em blocos ("abcd efgh ijkl mnop");
+// colada assim na Vercel, os espaços fazem o login SMTP falhar.
+const mailPassword = (process.env.NODEMAILER_PASSWORD || '').replace(/\s+/g, '')
+
+export const isMailConfigured = Boolean(mailSender && mailPassword)
+
 export const transporter = nodemailer.createTransport({
-  service: 'gmail',
+  // SMTP do Gmail por padrão; SMTP_HOST/SMTP_PORT permitem outro provedor
+  host: process.env.SMTP_HOST || 'smtp.gmail.com',
+  port: Number(process.env.SMTP_PORT) || 465,
+  secure: (Number(process.env.SMTP_PORT) || 465) === 465,
   auth: {
-    user: process.env.NODEMAILER_EMAIL!,
-    pass: process.env.NODEMAILER_PASSWORD!,
-  }
+    user: mailSender,
+    pass: mailPassword,
+  },
+  // falha rápido em vez de estourar o tempo limite da função na Vercel
+  connectionTimeout: 15_000,
+  greetingTimeout: 10_000,
+  socketTimeout: 30_000,
 })
+
+// Traduz os erros do nodemailer para algo que o usuário consiga resolver
+export function describeMailError(error: unknown) {
+  const err = error as { code?: string; responseCode?: number }
+  if (err?.code === 'EAUTH' || err?.responseCode === 535) {
+    return 'O servidor de e-mail recusou o login. Confira NODEMAILER_EMAIL e NODEMAILER_PASSWORD (no Gmail, use uma senha de app).'
+  }
+  if (err?.code === 'EENVELOPE' || err?.responseCode === 550 || err?.responseCode === 553) {
+    return 'O servidor de e-mail recusou um dos destinatários. Confira os endereços.'
+  }
+  if (err?.responseCode === 552) {
+    return 'Os anexos ficaram grandes demais para o servidor de e-mail. Exporte menos itens.'
+  }
+  if (['ETIMEDOUT', 'ECONNECTION', 'ESOCKET', 'EDNS'].includes(err?.code || '')) {
+    return 'Não foi possível conectar ao servidor de e-mail. Tente novamente em instantes.'
+  }
+  return 'Não foi possível enviar o e-mail agora'
+}
 
 export const sendWelcomeEmail = async ({ email, name, intro }: WelcomeEmailData) => {
   const htmlTemplate = 
