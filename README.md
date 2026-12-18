@@ -39,9 +39,28 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 A integração cadastra uma despesa em reais a partir de uma foto em JPG, PNG ou WEBP de até 10 MB. Envie uma foto por mensagem. A leitura usa o mesmo serviço OpenAI do app. A imagem original permanece sujeita à retenção do Twilio e não é anexada à despesa. O lançamento fica em **Sem categoria**, sem conta bancária associada, com os itens, o estabelecimento e o CNPJ quando identificados. Revise o lançamento no histórico.
 
-1. Configure as variáveis `TWILIO_*` de [.env.example](.env.example) e a chave `OPENAI_API_KEY` no servidor. Em `TWILIO_WHATSAPP_RECEIPT_USERS`, associe cada remetente autorizado ao `User.id` interno da conta. Use números verificados pelo administrador e remova o vínculo se o titular perder o acesso ao número.
-2. Conecte o deploy ao Inngest e sincronize o endpoint HTTPS `/api/inngest`. Configure `INNGEST_EVENT_KEY` e `INNGEST_SIGNING_KEY` no deploy.
-3. No remetente WhatsApp do Twilio ou no Sandbox, configure a URL de mensagens recebidas com método POST. Ela deve coincidir exatamente com `TWILIO_WHATSAPP_WEBHOOK_URL`.
-4. Envie uma foto de teste a partir de um número autorizado, aguarde a confirmação pelo WhatsApp e confira a despesa no histórico. A mesma entrega do Twilio é deduplicada pelo identificador da mensagem. Para investigar falhas, consulte os logs do Twilio e a execução `register-whatsapp-receipt` no Inngest.
+### Preparar uma conta Twilio dedicada
 
-Consulte a [configuração de mensagens recebidas do WhatsApp no Twilio](https://help.twilio.com/articles/55716185417627).
+Cadastre um remetente do WhatsApp para o Budget Tracker na própria conta Twilio e conclua as verificações exigidas pela Twilio e pela Meta. Antes de ativar a integração, confirme que o remetente aparece como **Online**. [Cadastro de remetente WhatsApp](https://www.twilio.com/docs/whatsapp/self-sign-up)
+
+Configure as seguintes variáveis no escopo do ambiente que receberá o teste. Use [.env.example](.env.example) como referência e cadastre os valores no painel do deploy.
+
+| Variável | Valor |
+| --- | --- |
+| `TWILIO_ACCOUNT_SID` | SID da conta Twilio dedicada ao Budget Tracker. |
+| `TWILIO_AUTH_TOKEN` | Auth Token dessa mesma conta, armazenado como segredo. |
+| `TWILIO_WHATSAPP_FROM` | Número do remetente aprovado, no formato `whatsapp:+15551234567`. |
+| `TWILIO_WHATSAPP_WEBHOOK_URL` | URL HTTPS pública do Budget Tracker terminada em `/api/twilio/whatsapp`. Use a mesma URL no painel da Twilio, incluindo parâmetros de consulta quando houver. |
+| `TWILIO_WHATSAPP_RECEIPT_USERS` | Objeto JSON que associa cada telefone autorizado, no formato `whatsapp:+5585999999999`, ao `User.id` interno da conta no banco daquele ambiente. Cadastre apenas números verificados e mantenha a lista como segredo. |
+| `INNGEST_EVENT_KEY` e `INNGEST_SIGNING_KEY` | Chaves do ambiente Inngest correspondente ao deploy. |
+| `OPENAI_API_KEY` | Chave usada pelo app para ler as fotos. |
+
+### Ativar e validar
+
+1. Para testar antes do merge, use o preview da branch `codex/whatsapp-twilio-receipts`. Se o preview ainda tiver valores do Sandbox, substitua o SID, o número e o vínculo do usuário pelos valores do ambiente que você vai testar.
+2. Faça um novo deploy após configurar as variáveis e sincronize `/api/inngest` no ambiente correspondente. Confirme que a função `register-whatsapp-receipt` aparece no painel do Inngest. [Configuração do Inngest na Vercel](https://www.inngest.com/docs/durable-execution/deploying-functions/platforms/vercel)
+3. Na conta Twilio dedicada, configure a entrada de mensagens como **POST** no remetente aprovado ou no Messaging Service que recebe as mensagens dele. Use o valor exato de `TWILIO_WHATSAPP_WEBHOOK_URL`. O endpoint precisa estar acessível à Twilio e deve rejeitar um POST sem assinatura com HTTP `403`. [Configuração de mensagens recebidas no Twilio](https://help.twilio.com/articles/55716185417627)
+4. Envie uma foto de teste com data e total legíveis a partir do telefone autorizado. Confirme na conversa que a resposta chegou pelo número dedicado e no histórico que uma única despesa foi registrada com a data e o valor esperados. Se reprocessar a mesma entrega, confirme que não houve um segundo lançamento. Em caso de falha, confira o identificador da mensagem nos logs da Twilio e procure a execução da função no Inngest.
+5. Após a validação e o merge, aplique as variáveis no ambiente de produção, sincronize o Inngest desse ambiente e direcione o webhook do remetente dedicado para o domínio de produção. Repita o teste com uma foto. Para suspender a importação, remova o destino de entrada do remetente dedicado na Twilio.
+
+A confirmação é uma resposta à foto enviada pelo usuário. Dentro da janela de atendimento de 24 horas, ela pode ser enviada como texto livre. [Regras de sessão do WhatsApp](https://www.twilio.com/docs/content/session-definitions)
