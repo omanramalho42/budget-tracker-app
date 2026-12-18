@@ -66,6 +66,9 @@ const unreadable =
 const processingFailed =
   'Não consegui processar o documento agora. Tente enviar a foto de novo em alguns minutos.'
 
+const savedWithoutReply =
+  'Sua despesa foi registrada. Confira os dados no histórico do app.'
+
 const notBrl =
   'A importação pelo WhatsApp só registra valores em reais (BRL), mas a moeda da sua conta é outra. Lance esta despesa pelo app.'
 
@@ -77,11 +80,26 @@ export const registerWhatsAppReceipt = inngest.createFunction(
     // falha definitiva (ex.: OpenAI fora do ar após as novas tentativas):
     // avisa o remetente, se ele ainda estiver vinculado, para não ficar sem resposta
     onFailure: async ({ event, step }) => {
-      const { from, userId } = event.data.event.data
+      const { from, userId, messageSid } = event.data.event.data
       await step.run('reply-failure-on-whatsapp', async () => {
         const config = getWhatsAppConfig()
         if ((await findReceiptUserId(config, from)) !== userId) return
-        await sendWhatsAppMessage(config, from, processingFailed)
+        // se a despesa já foi salva (falhou só a confirmação), não pede
+        // reenvio: uma nova mensagem teria outro MessageSid e duplicaria
+        const saved = await prisma.transaction.findUnique({
+          where: {
+            userId_fingerprint: {
+              userId,
+              fingerprint: `whatsapp:${messageSid}`,
+            },
+          },
+          select: { id: true },
+        })
+        await sendWhatsAppMessage(
+          config,
+          from,
+          saved ? savedWithoutReply : processingFailed,
+        )
       })
     },
   },
