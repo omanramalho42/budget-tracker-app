@@ -67,7 +67,7 @@ ${options.requireExplicitTotal ? '- Extraia somente cupons e notas fiscais em re
     .toUpperCase()
     .replace(/[.\s/-]/g, '')
   const items: ScannedReceiptItem[] = parsed.items
-    .map((item: any) => {
+    .map((item: Partial<Record<keyof ScannedReceiptItem, unknown>> | null) => {
       const quantity = Number(item?.quantity) || 1
       const totalPrice = Number(item?.totalPrice ?? NaN)
       const unitPrice = Number(item?.unitPrice ?? NaN)

@@ -1,12 +1,13 @@
 import 'server-only'
 import { scanReceiptImage } from '@/lib/scan-receipt-image'
-export type { ScannedReceiptItem } from '@/lib/scan-receipt-image'
 import { MAX_UPLOAD_BYTES } from '@/lib/compress-image'
 
 import { cloudinary } from '@/lib/cloudinary.config'
 import { currentUser } from '@clerk/nextjs/server'
 import { redirect } from 'next/navigation'
 import { prisma } from '@/lib/prisma'
+
+export type { ScannedReceiptItem } from '@/lib/scan-receipt-image'
 
 export async function uploadToCloudinary(file: File) {
   const arrayBuffer = await file.arrayBuffer()
