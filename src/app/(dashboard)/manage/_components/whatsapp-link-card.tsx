@@ -86,24 +86,28 @@ export default function WhatsAppLinkCard() {
             </div>
           )}
 
-          {data?.enabled && data.linkedNumber && (
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex flex-wrap items-center gap-2">
-                <Badge variant="secondary">Vinculado</Badge>
-                <span>{formatPhone(data.linkedNumber)}</span>
-                <span className="text-muted-foreground">
-                  · envie as fotos para {formatPhone(data.botNumber!)}
-                </span>
+          {/* um número também fixado pelo servidor aparece só no bloco do
+              administrador: desvincular no app não o revogaria */}
+          {data?.enabled &&
+            data.linkedNumber &&
+            !data.fixedNumbers.includes(data.linkedNumber) && (
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="secondary">Vinculado</Badge>
+                  <span>{formatPhone(data.linkedNumber)}</span>
+                  <span className="text-muted-foreground">
+                    · envie as fotos para {formatPhone(data.botNumber!)}
+                  </span>
+                </div>
+                <Button
+                  variant="outline"
+                  disabled={unlink.isPending}
+                  onClick={() => unlink.mutate()}
+                >
+                  Desvincular
+                </Button>
               </div>
-              <Button
-                variant="outline"
-                disabled={unlink.isPending}
-                onClick={() => unlink.mutate()}
-              >
-                Desvincular
-              </Button>
-            </div>
-          )}
+            )}
 
           {data?.enabled &&
             !data.linkedNumber &&
