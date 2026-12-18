@@ -1,6 +1,9 @@
 import { inngest } from '@/lib/inngest/client'
 import {
+  findReceiptUserId,
   getWhatsAppConfig,
+  linkCommand,
+  linkSenderWithCode,
   messageSidPattern,
   receiptImageTypes,
   verifyWhatsAppSignature,
@@ -9,6 +12,18 @@ import {
 } from '@/lib/twilio-whatsapp'
 
 export const runtime = 'nodejs'
+
+const notLinked =
+  'Este número ainda não está vinculado a uma conta. No app, abra Gerenciar > WhatsApp, gere um código e envie "VINCULAR <código>" para cá.'
+
+const linkReplies = {
+  linked:
+    'Número vinculado! Agora é só enviar a foto do cupom ou da nota fiscal que eu registro a despesa.',
+  invalid:
+    'Código inválido ou expirado. Gere um novo em Gerenciar > WhatsApp no app.',
+  taken:
+    'Este número já está vinculado a outra conta. Desvincule-o por lá antes de usar este código.',
+}
 
 export async function POST(request: Request) {
   const signature = request.headers.get('x-twilio-signature')
@@ -37,8 +52,16 @@ export async function POST(request: Request) {
       MediaUrl0: mediaUrl,
       MediaContentType0: mediaType,
     } = params
-    if (!whatsappAddress.test(from) || !Object.hasOwn(config.users, from))
-      return whatsappReply()
+    if (!whatsappAddress.test(from)) return whatsappReply()
+
+    const command = params.NumMedia === '0' && linkCommand.exec(params.Body)
+    if (command) {
+      const result = await linkSenderWithCode(from, command[1])
+      return whatsappReply(linkReplies[result])
+    }
+
+    const userId = await findReceiptUserId(config, from)
+    if (!userId) return whatsappReply(notLinked)
     if (!messageSidPattern.test(messageSid))
       return new Response(null, { status: 400 })
 
@@ -60,7 +83,7 @@ export async function POST(request: Request) {
       name: 'app/whatsapp.receipt.received',
       data: {
         from,
-        userId: config.users[from],
+        userId,
         messageSid,
         mediaSid,
         mediaType,

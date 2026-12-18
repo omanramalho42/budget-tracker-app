@@ -3,6 +3,7 @@ import { MAX_UPLOAD_BYTES } from '@/lib/compress-image'
 import { inngest } from '@/lib/inngest/client'
 import { prisma } from '@/lib/prisma'
 import {
+  findReceiptUserId,
   getWhatsAppConfig,
   messageSidPattern,
   receiptImageTypes,
@@ -71,10 +72,12 @@ export const registerWhatsAppReceipt = inngest.createFunction(
   async ({ event, step }) => {
     const { from, userId, messageSid, mediaSid, mediaType } = event.data
     const config = getWhatsAppConfig()
+    const linkedUserId = await step.run('check-sender', () =>
+      findReceiptUserId(config, from),
+    )
     if (
       !whatsappAddress.test(from) ||
-      !Object.hasOwn(config.users, from) ||
-      config.users[from] !== userId ||
+      linkedUserId !== userId ||
       !messageSidPattern.test(messageSid) ||
       !/^ME[a-fA-F0-9]{32}$/.test(mediaSid) ||
       !receiptImageTypes.has(mediaType)

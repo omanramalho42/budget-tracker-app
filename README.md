@@ -39,9 +39,11 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 A integração cadastra uma despesa em reais a partir de uma foto em JPG, PNG ou WEBP de até 10 MB. Envie uma foto por mensagem. A leitura usa o mesmo serviço OpenAI do app. A imagem original permanece sujeita à retenção do Twilio e não é anexada à despesa. O lançamento fica em **Sem categoria**, sem conta bancária associada, com os itens, o estabelecimento e o CNPJ quando identificados. Revise o lançamento no histórico.
 
-1. Configure as variáveis `TWILIO_*` de [.env.example](.env.example) e a chave `OPENAI_API_KEY` no servidor. Em `TWILIO_WHATSAPP_RECEIPT_USERS`, associe cada remetente autorizado ao `User.id` interno da conta. Use números verificados pelo administrador e remova o vínculo se o titular perder o acesso ao número.
-2. Conecte o deploy ao Inngest e sincronize o endpoint HTTPS `/api/inngest`. Configure `INNGEST_EVENT_KEY` e `INNGEST_SIGNING_KEY` no deploy.
-3. No remetente WhatsApp do Twilio ou no Sandbox, configure a URL de mensagens recebidas com método POST. Ela deve coincidir exatamente com `TWILIO_WHATSAPP_WEBHOOK_URL`.
-4. Envie uma foto de teste a partir de um número autorizado, aguarde a confirmação pelo WhatsApp e confira a despesa no histórico. A mesma entrega do Twilio é deduplicada pelo identificador da mensagem. Para investigar falhas, consulte os logs do Twilio e a execução `register-whatsapp-receipt` no Inngest.
+1. Configure as variáveis `TWILIO_*` de [.env.example](.env.example) e a chave `OPENAI_API_KEY` no servidor. `TWILIO_WHATSAPP_RECEIPT_USERS` é opcional: use só para vínculos fixos de administrador (remetente → `User.id`).
+2. Rode as migrations (`prisma migrate deploy`) para criar as colunas de vínculo do WhatsApp no usuário.
+3. Conecte o deploy ao Inngest e sincronize o endpoint HTTPS `/api/inngest`. Configure `INNGEST_EVENT_KEY` e `INNGEST_SIGNING_KEY` no deploy.
+4. No Twilio (projeto **budget-tracker**), em Messaging > Try it out > Send a WhatsApp message > Sandbox settings, ou no remetente WhatsApp aprovado, configure **When a message comes in** com a URL do webhook e método POST. Ela deve coincidir exatamente com `TWILIO_WHATSAPP_WEBHOOK_URL`. No Sandbox, `TWILIO_WHATSAPP_FROM` é `whatsapp:+14155238886` e cada celular precisa antes enviar a mensagem `join <palavra>` mostrada no console.
+5. Cada usuário vincula o próprio número em **Gerenciar > WhatsApp**: o app gera um código válido por 15 minutos e o usuário envia `VINCULAR <código>` do celular para o número do Twilio. Isso comprova que ele controla o número. O vínculo pode ser desfeito no mesmo lugar.
+6. Envie uma foto de teste, aguarde a confirmação pelo WhatsApp e confira a despesa no histórico. A mesma entrega do Twilio é deduplicada pelo identificador da mensagem. Para investigar falhas, consulte os logs do Twilio e a execução `register-whatsapp-receipt` no Inngest.
 
 Consulte a [configuração de mensagens recebidas do WhatsApp no Twilio](https://help.twilio.com/articles/55716185417627).

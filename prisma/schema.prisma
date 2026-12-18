@@ -31,6 +31,10 @@ model User {
   habits_clerk_user_id String?        @unique
   habits_linked_at     DateTime?
   habits_user_id       String?        @unique
+  whatsappNumber            String?   @unique
+  whatsappLinkedAt          DateTime?
+  whatsappLinkCode          String?   @unique
+  whatsappLinkCodeExpiresAt DateTime?
   categories           Category[]
   monthHistory         MonthHistory[]
   transactions         Transaction[]
