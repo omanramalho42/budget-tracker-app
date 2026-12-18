@@ -1,0 +1,168 @@
+'use client'
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { MessageCircle } from 'lucide-react'
+import { toast } from 'sonner'
+
+import {
+  GetWhatsAppLink,
+  StartWhatsAppLink,
+  UnlinkWhatsApp,
+  WhatsAppLinkState,
+} from '../../_actions/whatsapp'
+
+import SkeletonWrapper from '@/components/skeleton-wrapper'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card'
+
+function formatPhone(digits: string) {
+  return `+${digits}`
+}
+
+export default function WhatsAppLinkCard() {
+  const queryClient = useQueryClient()
+  const query = useQuery({
+    queryKey: ['whatsapp-link'],
+    queryFn: () => GetWhatsAppLink(),
+  })
+
+  const onSuccess = (data: WhatsAppLinkState) =>
+    queryClient.setQueryData(['whatsapp-link'], data)
+
+  const start = useMutation({
+    mutationFn: () => StartWhatsAppLink(),
+    onSuccess,
+    onError: () => toast.error('Não foi possível gerar o código'),
+  })
+  const unlink = useMutation({
+    mutationFn: () => UnlinkWhatsApp(),
+    onSuccess: (data) => {
+      onSuccess(data)
+      toast.success('WhatsApp desvinculado')
+    },
+    onError: () => toast.error('Aconteceu algo de errado'),
+  })
+
+  const data = query.data
+
+  return (
+    <SkeletonWrapper isLoading={query.isLoading} fullWidth={false}>
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <MessageCircle className="h-12 w-12 rounded-lg bg-emerald-400/10 p-2 text-emerald-500" />
+            <div>
+              WhatsApp
+              <div className="text-sm font-normal text-muted-foreground">
+                Envie a foto de um cupom ou nota fiscal e a despesa é registrada
+                automaticamente
+              </div>
+            </div>
+          </CardTitle>
+          <CardDescription />
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3 text-sm">
+          {data && !data.enabled && (
+            <p className="text-muted-foreground">
+              A integração com o WhatsApp ainda não foi configurada neste
+              servidor.
+            </p>
+          )}
+
+          {data?.enabled && data.fixedNumbers.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="secondary">Vinculado pelo administrador</Badge>
+              <span>{data.fixedNumbers.map(formatPhone).join(', ')}</span>
+              <span className="text-muted-foreground">
+                · para remover, peça ao administrador do servidor
+              </span>
+            </div>
+          )}
+
+          {/* um número também fixado pelo servidor aparece só no bloco do
+              administrador: desvincular no app não o revogaria */}
+          {data?.enabled &&
+            data.linkedNumber &&
+            !data.fixedNumbers.includes(data.linkedNumber) && (
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge variant="secondary">Vinculado</Badge>
+                  <span>{formatPhone(data.linkedNumber)}</span>
+                  <span className="text-muted-foreground">
+                    · envie as fotos para {formatPhone(data.botNumber!)}
+                  </span>
+                </div>
+                <Button
+                  variant="outline"
+                  disabled={unlink.isPending}
+                  onClick={() => unlink.mutate()}
+                >
+                  Desvincular
+                </Button>
+              </div>
+            )}
+
+          {data?.enabled &&
+            !data.linkedNumber &&
+            data.fixedNumbers.length === 0 &&
+            !data.code && (
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-muted-foreground">
+                  Vincule seu número para enviar cupons pelo WhatsApp.
+                </p>
+                <Button
+                  disabled={start.isPending}
+                  onClick={() => start.mutate()}
+                >
+                  Vincular número
+                </Button>
+              </div>
+            )}
+
+          {data?.enabled && !data.linkedNumber && data.code && (
+            <div className="flex flex-col gap-3">
+              <p>
+                Do seu WhatsApp, envie a mensagem abaixo para{' '}
+                <strong>{formatPhone(data.botNumber!)}</strong>. O código vale
+                até{' '}
+                {new Date(data.codeExpiresAt!).toLocaleTimeString('pt-BR', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
+                .
+              </p>
+              <code className="w-fit rounded-md bg-muted px-3 py-2 text-base font-semibold tracking-widest">
+                VINCULAR {data.code}
+              </code>
+              <div className="flex flex-wrap gap-2">
+                <Button asChild>
+                  <a
+                    href={`https://wa.me/${data.botNumber}?text=${encodeURIComponent(`VINCULAR ${data.code}`)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Abrir no WhatsApp
+                  </a>
+                </Button>
+                <Button
+                  variant="outline"
+                  disabled={query.isFetching}
+                  onClick={() => query.refetch()}
+                >
+                  Já enviei
+                </Button>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </SkeletonWrapper>
+  )
+}

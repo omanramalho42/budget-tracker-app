@@ -44,6 +44,7 @@ import { SetDefaultBankAccount } from '../_actions/accounts'
 import { GetFormatterForCurrency } from '@/lib/helpers'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
+import WhatsAppLinkCard from './_components/whatsapp-link-card'
 
 function page() {
   return (
@@ -71,6 +72,7 @@ function page() {
             <CurrencyComboBox />
           </CardContent>
         </Card>
+        <WhatsAppLinkCard />
         <CardList />
         <CategoryList type="income" />
         <CategoryList type="expanse" />
