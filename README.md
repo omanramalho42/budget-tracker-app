@@ -34,3 +34,14 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Importar cupons e notas fiscais pelo WhatsApp
+
+A integração cadastra uma despesa em reais a partir de uma foto em JPG, PNG ou WEBP de até 10 MB. Envie uma foto por mensagem. A leitura usa o mesmo serviço OpenAI do app. A imagem original permanece sujeita à retenção do Twilio e não é anexada à despesa. O lançamento fica em **Sem categoria**, sem conta bancária associada, com os itens, o estabelecimento e o CNPJ quando identificados. Revise o lançamento no histórico.
+
+1. Configure as variáveis `TWILIO_*` de [.env.example](.env.example) e a chave `OPENAI_API_KEY` no servidor. Em `TWILIO_WHATSAPP_RECEIPT_USERS`, associe cada remetente autorizado ao `User.id` interno da conta. Use números verificados pelo administrador e remova o vínculo se o titular perder o acesso ao número.
+2. Conecte o deploy ao Inngest e sincronize o endpoint HTTPS `/api/inngest`. Configure `INNGEST_EVENT_KEY` e `INNGEST_SIGNING_KEY` no deploy.
+3. No remetente WhatsApp do Twilio ou no Sandbox, configure a URL de mensagens recebidas com método POST. Ela deve coincidir exatamente com `TWILIO_WHATSAPP_WEBHOOK_URL`.
+4. Envie uma foto de teste a partir de um número autorizado, aguarde a confirmação pelo WhatsApp e confira a despesa no histórico. A mesma entrega do Twilio é deduplicada pelo identificador da mensagem. Para investigar falhas, consulte os logs do Twilio e a execução `register-whatsapp-receipt` no Inngest.
+
+Consulte a [configuração de mensagens recebidas do WhatsApp no Twilio](https://help.twilio.com/articles/55716185417627).

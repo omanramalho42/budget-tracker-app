@@ -12,6 +12,8 @@ const isPublicRoute = createRouteMatcher([
 // Também cobre os links de e-mail de confirmação de vínculo, que são
 // clicados fora de qualquer sessão logada.
 const isServerToServerRoute = createRouteMatcher([
+  '/api/twilio/whatsapp',    // assinatura do Twilio
+  '/api/inngest',             // assinatura do Inngest
   '/api/internal(.*)',        // legado, se ainda usado
   '/api/oauth/token',         // troca code por token — chamada do backend do Habits
   '/api/oauth/register(.*)',  // dynamic client registration
