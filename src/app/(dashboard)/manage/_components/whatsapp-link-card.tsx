@@ -76,6 +76,16 @@ export default function WhatsAppLinkCard() {
             </p>
           )}
 
+          {data?.enabled && data.fixedNumbers.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge variant="secondary">Vinculado pelo administrador</Badge>
+              <span>{data.fixedNumbers.map(formatPhone).join(', ')}</span>
+              <span className="text-muted-foreground">
+                · para remover, peça ao administrador do servidor
+              </span>
+            </div>
+          )}
+
           {data?.enabled && data.linkedNumber && (
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-wrap items-center gap-2">
@@ -95,16 +105,22 @@ export default function WhatsAppLinkCard() {
             </div>
           )}
 
-          {data?.enabled && !data.linkedNumber && !data.code && (
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-muted-foreground">
-                Vincule seu número para enviar cupons pelo WhatsApp.
-              </p>
-              <Button disabled={start.isPending} onClick={() => start.mutate()}>
-                Vincular número
-              </Button>
-            </div>
-          )}
+          {data?.enabled &&
+            !data.linkedNumber &&
+            data.fixedNumbers.length === 0 &&
+            !data.code && (
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <p className="text-muted-foreground">
+                  Vincule seu número para enviar cupons pelo WhatsApp.
+                </p>
+                <Button
+                  disabled={start.isPending}
+                  onClick={() => start.mutate()}
+                >
+                  Vincular número
+                </Button>
+              </div>
+            )}
 
           {data?.enabled && !data.linkedNumber && data.code && (
             <div className="flex flex-col gap-3">

@@ -56,7 +56,7 @@ export async function POST(request: Request) {
 
     const command = params.NumMedia === '0' && linkCommand.exec(params.Body)
     if (command) {
-      const result = await linkSenderWithCode(from, command[1])
+      const result = await linkSenderWithCode(config, from, command[1])
       return whatsappReply(linkReplies[result])
     }
 

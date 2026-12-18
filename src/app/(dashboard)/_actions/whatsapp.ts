@@ -7,6 +7,7 @@ import { currentUser } from '@clerk/nextjs/server'
 import { prisma } from '@/lib/prisma'
 import {
   LINK_CODE_TTL_MS,
+  fixedSendersFor,
   generateLinkCode,
   whatsappAddress,
   whatsappDigits,
@@ -32,6 +33,8 @@ export type WhatsAppLinkState = {
   enabled: boolean
   botNumber: string | null
   linkedNumber: string | null
+  /** vínculos fixos do servidor; não podem ser desfeitos pelo app */
+  fixedNumbers: string[]
   linkedAt: string | null
   code: string | null
   codeExpiresAt: string | null
@@ -51,6 +54,7 @@ export async function GetWhatsAppLink(): Promise<WhatsAppLinkState> {
     linkedNumber: user.whatsappNumber
       ? whatsappDigits(user.whatsappNumber)
       : null,
+    fixedNumbers: fixedSendersFor(user.id).map(whatsappDigits),
     linkedAt: user.whatsappLinkedAt?.toISOString() ?? null,
     code: codeValid ? user.whatsappLinkCode : null,
     codeExpiresAt: codeValid

@@ -105,18 +105,21 @@ export function generateLinkCode() {
  * Vincula o remetente à conta dona do código. O usuário prova que controla o
  * número ao enviar o código gerado no app a partir dele.
  */
-export async function linkSenderWithCode(from: string, rawCode: string) {
+export async function linkSenderWithCode(
+  config: WhatsAppConfig,
+  from: string,
+  rawCode: string,
+) {
   const code = rawCode.toUpperCase()
   const owner = await prisma.user.findUnique({
     where: { whatsappLinkCode: code },
-    select: { id: true, whatsappLinkCodeExpiresAt: true },
+    select: { id: true },
   })
-  if (
-    !owner ||
-    !owner.whatsappLinkCodeExpiresAt ||
-    owner.whatsappLinkCodeExpiresAt.getTime() < Date.now()
-  )
-    return 'invalid' as const
+  if (!owner) return 'invalid' as const
+
+  // um vínculo fixo do servidor para outra conta prevalece sobre o código
+  if (Object.hasOwn(config.users, from) && config.users[from] !== owner.id)
+    return 'taken' as const
 
   const current = await prisma.user.findUnique({
     where: { whatsappNumber: from },
@@ -125,8 +128,14 @@ export async function linkSenderWithCode(from: string, rawCode: string) {
   if (current && current.id !== owner.id) return 'taken' as const
 
   try {
-    await prisma.user.update({
-      where: { id: owner.id },
+    // consome o código de forma atômica: só um envio pode usá-lo, e só se
+    // ainda for válido (não expirou nem foi trocado/desvinculado no meio tempo)
+    const { count } = await prisma.user.updateMany({
+      where: {
+        id: owner.id,
+        whatsappLinkCode: code,
+        whatsappLinkCodeExpiresAt: { gt: new Date() },
+      },
       data: {
         whatsappNumber: from,
         whatsappLinkedAt: new Date(),
@@ -134,12 +143,24 @@ export async function linkSenderWithCode(from: string, rawCode: string) {
         whatsappLinkCodeExpiresAt: null,
       },
     })
+    if (count === 0) return 'invalid' as const
   } catch (error) {
     // outro usuário vinculou o mesmo número no meio tempo
     if ((error as { code?: string })?.code === 'P2002') return 'taken' as const
     throw error
   }
   return 'linked' as const
+}
+
+/** Números vinculados a este usuário por TWILIO_WHATSAPP_RECEIPT_USERS. */
+export function fixedSendersFor(userId: string) {
+  const usersJson = process.env.TWILIO_WHATSAPP_RECEIPT_USERS
+  if (!usersJson) return []
+  const users = allowedSenders.safeParse(JSON.parse(usersJson))
+  if (!users.success) return []
+  return Object.entries(users.data)
+    .filter(([, id]) => id === userId)
+    .map(([from]) => from)
 }
 
 /** "whatsapp:+14155238886" → "14155238886", para links wa.me */

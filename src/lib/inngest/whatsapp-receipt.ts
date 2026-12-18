@@ -63,11 +63,27 @@ async function downloadImage(
 const unreadable =
   'Não consegui ler a data e o valor total do documento. Envie uma foto mais nítida, em JPG, PNG ou WEBP, de até 10 MB.'
 
+const processingFailed =
+  'Não consegui processar o documento agora. Tente enviar a foto de novo em alguns minutos.'
+
+const notBrl =
+  'A importação pelo WhatsApp só registra valores em reais (BRL), mas a moeda da sua conta é outra. Lance esta despesa pelo app.'
+
 export const registerWhatsAppReceipt = inngest.createFunction(
   {
     id: 'register-whatsapp-receipt',
     triggers: { event: 'app/whatsapp.receipt.received' },
     concurrency: { limit: 1, key: 'event.data.messageSid' },
+    // falha definitiva (ex.: OpenAI fora do ar após as novas tentativas):
+    // avisa o remetente, se ele ainda estiver vinculado, para não ficar sem resposta
+    onFailure: async ({ event, step }) => {
+      const { from, userId } = event.data.event.data
+      await step.run('reply-failure-on-whatsapp', async () => {
+        const config = getWhatsAppConfig()
+        if ((await findReceiptUserId(config, from)) !== userId) return
+        await sendWhatsAppMessage(config, from, processingFailed)
+      })
+    },
   },
   async ({ event, step }) => {
     const { from, userId, messageSid, mediaSid, mediaType } = event.data
@@ -94,6 +110,21 @@ export const registerWhatsAppReceipt = inngest.createFunction(
       }),
     )
     if (registered) return
+
+    // o extrator lê cupons em reais: não grava valores em BRL numa conta em outra moeda
+    const currency = await step.run('find-currency', async () => {
+      const settings = await prisma.userSettings.findUnique({
+        where: { userId },
+        select: { currency: true },
+      })
+      return settings?.currency ?? 'BRL'
+    })
+    if (currency !== 'BRL') {
+      await step.run('reply-currency-on-whatsapp', async () => {
+        await sendWhatsAppMessage(config, from, notBrl)
+      })
+      return
+    }
 
     const receipt = await step.run('read-receipt', async () => {
       const image = await downloadImage(config, messageSid, mediaSid, mediaType)
