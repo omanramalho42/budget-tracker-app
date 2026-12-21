@@ -87,11 +87,23 @@ export async function POST(request: Request) {
         ? templateFor(pending.kind, pending.direction)
         : null
       const action = parseReply(template, params.ButtonPayload, params.Body)
-      if (!action) return whatsappReply(pending ? stillPending : howTo)
+      if (!pending) return whatsappReply(howTo)
+      const choosingAccount = Boolean(
+        (pending.data as { accountChoices?: unknown }).accountChoices,
+      )
+      if (!action && !choosingAccount) return whatsappReply(stillPending)
 
-      const outcome = await applyDraftAction(userId, action)
+      const outcome = await applyDraftAction(
+        userId,
+        pending,
+        action,
+        params.ButtonPayload ? undefined : params.Body,
+        messageSid,
+      )
       if (outcome.status === 'none') return whatsappReply(howTo)
       if (outcome.status === 'cancelled') return whatsappReply(cancelled)
+      if (outcome.status === 'choose_account')
+        return whatsappReply(outcome.reply)
       if (outcome.status === 'confirmed') return whatsappReply(outcome.reply)
       // inverteu gasto/entrada: reenvia o resumo com os botões do outro tipo
       await sendConfirmation(

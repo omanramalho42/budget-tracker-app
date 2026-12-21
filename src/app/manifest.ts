@@ -2,24 +2,19 @@ import type { MetadataRoute } from 'next'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Budget Tracker - Laboratório de finanças',
+    id: '/',
+    name: 'Budget Tracker',
     short_name: 'Budget Tracker',
-    description: 'Gerencie suas finanças e despesas de forma dinâmica',
+    description: 'Acompanhe transações, orçamentos e alertas de gastos.',
+    lang: 'pt-BR',
     start_url: '/',
     scope: '/',
     display: 'standalone',
-    background_color: '#0a052b',
-    theme_color: '#0a052b',
-    lang: 'pt-BR',
+    background_color: '#0c0d10',
+    theme_color: '#0c0d10',
     icons: [
-      { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-      { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
-      {
-        src: '/icons/maskable-512.png',
-        sizes: '512x512',
-        type: 'image/png',
-        purpose: 'maskable',
-      },
+      { src: '/pwa-192.png', sizes: '192x192', type: 'image/png' },
+      { src: '/pwa-512.png', sizes: '512x512', type: 'image/png' },
     ],
   }
 }

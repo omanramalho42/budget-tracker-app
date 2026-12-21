@@ -5,8 +5,6 @@ import React, { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
-import { UserButton } from '@clerk/nextjs'
-
 import { Button, buttonVariants } from './ui/button'
 
 import { Logo, LogoMobile } from './logo'
@@ -14,15 +12,14 @@ import { ThemeSwitch } from './theme-switch'
 
 import { cn } from '@/lib/utils'
 import { Sheet, SheetContent, SheetTrigger } from './ui/sheet'
-import { Bell, Menu } from 'lucide-react'
-import { useUnreadNotifications } from '@/hooks/use-unread-notifications'
+import { Menu, Settings } from 'lucide-react'
+import { NotificationDialog } from './notification-dialog'
 
 type NavbarLabel =
   | 'Painel'
   | 'Transações'
   | 'Assistente'
   | 'Cofrinho'
-  | 'Notificações'
   | 'Gerenciar'
 
 interface ItemsProps {
@@ -35,7 +32,6 @@ const items: ItemsProps[] = [
   { label: 'Transações', link: '/transactions' },
   { label: 'Assistente', link: '/assistente' },
   { label: 'Cofrinho', link: '/cofrinho' },
-  { label: 'Notificações', link: '/notificacoes' },
   { label: 'Gerenciar', link: '/manage' },
 ]
 
@@ -54,26 +50,16 @@ export const Navbar = () => {
   )
 }
 
-function NotificationBell() {
-  const { data: unread = 0 } = useUnreadNotifications()
+function AccountControls() {
   return (
-    <Link
-      href="/notificacoes"
-      className={cn(
-        buttonVariants({ variant: 'ghost', size: 'icon' }),
-        'relative',
-      )}
-      aria-label={
-        unread > 0 ? `Notificações (${unread} não lidas)` : 'Notificações'
-      }
-    >
-      <Bell className="h-5 w-5" />
-      {unread > 0 && (
-        <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-semibold leading-none text-white">
-          {unread > 99 ? '99+' : unread}
-        </span>
-      )}
-    </Link>
+    <>
+      <NotificationDialog />
+      <Button variant="ghost" size="icon" asChild>
+        <Link href="/configuracoes" aria-label="Configurações">
+          <Settings className="h-5 w-5" />
+        </Link>
+      </Button>
+    </>
   )
 }
 
@@ -126,9 +112,8 @@ function DesktopNavbar() {
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <NotificationBell />
           <ThemeSwitch />
-          <UserButton afterSignOutUrl="/sign-in" />
+          <AccountControls />
         </div>
       </nav>
     </div>
@@ -167,9 +152,8 @@ function MobileNavbar() {
           <LogoMobile />
         </div>
         <div className="flex items-center gap-2">
-          <NotificationBell />
           <ThemeSwitch />
-          <UserButton fallback="/sign-in" />
+          <AccountControls />
         </div>
       </nav>
     </div>

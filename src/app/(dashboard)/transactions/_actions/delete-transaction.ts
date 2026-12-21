@@ -6,7 +6,7 @@ import { z } from 'zod'
 
 import { updateTransactionHistory } from '@/lib/update-transaction-history'
 import { prisma } from '@/lib/prisma'
-import { checkBudgetsAfterWrite } from '@/lib/budgets'
+import { notifyBudgetAfterExpense } from '@/lib/budget-after-write'
 
 const transactionIds = z.array(z.string().uuid()).min(1)
 
@@ -46,7 +46,7 @@ export async function SetTransactionStatus(id: string, active: boolean) {
   const where = { id: z.string().uuid().parse(id), userId }
   const isActive = z.boolean().parse(active)
 
-  const row = await prisma.$transaction(
+  const changed = await prisma.$transaction(
     async (tx) => {
       const row = await tx.transaction.findFirst({ where })
       if (!row) throw new Error('Transação indisponível')
@@ -58,11 +58,7 @@ export async function SetTransactionStatus(id: string, active: boolean) {
     },
     { isolationLevel: 'Serializable' },
   )
-
-  // reativar um gasto pode levar a categoria ao teto
-  if (row && isActive && row.type === 'expanse') {
-    await checkBudgetsAfterWrite(userId, [row.categoryId])
-  }
+  if (changed?.type === 'expanse' && isActive) await notifyBudgetAfterExpense(userId)
 }
 
 async function getTransactionUserId() {

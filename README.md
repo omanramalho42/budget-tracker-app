@@ -48,28 +48,19 @@ A integração cadastra uma despesa em reais (só para contas com moeda BRL) a p
 
 Consulte a [configuração de mensagens recebidas do WhatsApp no Twilio](https://help.twilio.com/articles/55716185417627).
 
-## Tetos de gasto e notificações
+## Notificações de orçamento e PWA
 
-Em **Gerenciar > Tetos de gasto**, defina quanto quer gastar no máximo por mês em uma categoria de despesa (por exemplo, R$ 1.300 em gasolina) e em qual percentual quer ser avisado (80% por padrão). Os avisos são automáticos:
+1. Aplique as migrações do Prisma com `pnpm exec prisma migrate deploy` no banco do ambiente.
+2. Gere um par estável com `pnpm exec web-push generate-vapid-keys --json`. Configure `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` e `VAPID_SUBJECT` no servidor. Use como assunto um endereço de contato no formato `mailto:` ou uma URL HTTPS pública.
+3. Sincronize `/api/inngest` no Inngest com `INNGEST_EVENT_KEY` e `INNGEST_SIGNING_KEY`. As funções `scan-budget-notifications` e `deliver-budget-push` rodam a cada cinco minutos. No ambiente de desenvolvimento, o servidor local do Inngest pode sincronizar `http://localhost:3000/api/inngest` com `INNGEST_DEV=1` no app.
+4. Abra **Configurações → Notificações push** no navegador ou PWA e ative naquele dispositivo. Use HTTPS fora do localhost. Em iPhone e iPad compatíveis, adicione o app à Tela de Início e abra por esse ícone para conceder a permissão.
 
-- **Teto ativado**: ao criar, reativar ou mudar o valor de um teto.
-- **Perto do teto**: quando os gastos do mês chegam ao percentual escolhido.
-- **Teto atingido**: quando os gastos do mês chegam a 100%.
+O painel mostra o alerta atual do assistente. Ao salvar uma despesa manual, o app registra imediatamente um aviso de aproximação ou de limite atingido, cada um no máximo uma vez por assistente e mês. O Inngest recebe um evento para entregar o aviso e verifica pendências a cada cinco minutos. Em desenvolvimento, sem Inngest configurado, o lançamento manual tenta enviar diretamente pelos canais habilitados.
 
-O mês é o mês civil, como no resto do app. Os gastos contam venham de onde vierem: lançamento no app, WhatsApp, importação de fatura ou integração. Cada aviso tem uma chave única por teto, valor e mês, então nunca é criado duas vezes, mesmo com vários aparelhos ou lançamentos simultâneos. Apagar um aviso não faz ele voltar.
+Em **Configurações**, cada pessoa pode ativar e-mail e SMS separadamente. O e-mail usa as variáveis SMTP existentes e o endereço principal verificado. O SMS exige `TWILIO_SMS_FROM` ou `TWILIO_MESSAGING_SERVICE_SID` e um telefone verificado no Clerk ou vinculado em **Gerenciar → WhatsApp**. Os avisos externos são genéricos. Os valores ficam no app autenticado.
 
-Todos os avisos aparecem na aba **Notificações** (sino na barra), onde dá para marcar como lido e apagar. Na mesma aba o usuário escolhe os canais extras:
+Pelo WhatsApp, depois dos botões de confirmação do gasto ou da entrada, a conversa oferece as contas em reais cadastradas no app. Para faturas, lista cartões de crédito. A instituição identificada pode aparecer como sugestão. A resposta do usuário determina a conta registrada e a opção `0` salva sem vínculo.
 
-- **Web push**: o app pede a permissão por um botão (o navegador exige um clique). Funciona no computador e no Android, e no iPhone/iPad (iOS 16.4+) com o app adicionado à Tela de Início. Cada aparelho mostra cada aviso uma única vez.
-- **E-mail**: para o e-mail da conta, pelo mesmo SMTP do app.
-- **SMS** e **WhatsApp**: para o número vinculado em Gerenciar > WhatsApp (o único número que o usuário comprovou controlar).
+Para receber alertas pelo WhatsApp, habilite o canal em **Configurações**, vincule o número em **Gerenciar → WhatsApp** e configure `TWILIO_CONTENT_SID_BUDGET_ALERT` com um template aprovado. O template recebe título e texto nas variáveis `{{1}}` e `{{2}}`. O número do WhatsApp e o remetente de SMS são configurações independentes.
 
-Configuração:
-
-1. Rode as migrations (`prisma migrate deploy`).
-2. Gere as chaves do web push com `npx web-push generate-vapid-keys` e preencha `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` e `VAPID_SUBJECT`. O site precisa estar em HTTPS.
-3. Para SMS, preencha `TWILIO_SMS_FROM` com um número do Twilio habilitado para SMS.
-4. O WhatsApp só aceita mensagem livre até 24h depois da última mensagem do usuário. Para avisar fora dessa janela, crie e aprove um modelo com as variáveis `{{1}}` (título) e `{{2}}` (texto) e coloque o SID em `TWILIO_CONTENT_SID_BUDGET_ALERT`.
-5. A entrega roda no Inngest (`deliver-notification`), um passo por canal, sem reenviar o que já foi entregue. Sem Inngest, a entrega acontece na hora.
-
-Canais sem configuração aparecem como "ainda não configurado neste servidor" e ficam desligados.
+**Gerenciar → Orçamentos por categoria** abre o cadastro de assistentes. O sino abre a mesma caixa sem sair da página. Ocultar um aviso preserva sua chave de deduplicação.

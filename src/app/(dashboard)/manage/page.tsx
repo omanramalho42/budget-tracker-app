@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import Link from 'next/link'
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 
@@ -45,7 +46,6 @@ import { GetFormatterForCurrency } from '@/lib/helpers'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import WhatsAppLinkCard from './_components/whatsapp-link-card'
-import BudgetsCard from './_components/budgets-card'
 
 function page() {
   return (
@@ -74,8 +74,18 @@ function page() {
           </CardContent>
         </Card>
         <WhatsAppLinkCard />
+        <Card>
+          <CardHeader>
+            <CardTitle>Orçamentos por categoria</CardTitle>
+            <CardDescription>Configure limites mensais e o percentual que dispara o aviso.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button asChild variant="outline">
+              <Link href="/assistente#meus-assistentes">Gerenciar orçamentos</Link>
+            </Button>
+          </CardContent>
+        </Card>
         <CardList />
-        <BudgetsCard />
         <CategoryList type="income" />
         <CategoryList type="expanse" />
       </div>
