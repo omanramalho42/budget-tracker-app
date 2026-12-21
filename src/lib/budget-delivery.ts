@@ -105,6 +105,11 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
     const devices = await prisma.webPushSubscription.findMany({
       where: { userId: notice.userId, createdAt: { lte: notice.createdAt } },
     })
+    // Um aparelho com falha não pode fazer a etapa ser repetida para todos:
+    // quem já recebeu receberia o aviso de novo. Só repetimos se nenhum
+    // aparelho recebeu.
+    let delivered = 0
+    let failure: string | null = null
     await Promise.all(
       devices.map(async (device) => {
         if (!isPushEndpoint(device.endpoint)) return
@@ -117,18 +122,21 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
             JSON.stringify({ id }),
             { vapidDetails, TTL: 3600, timeout: 8000 },
           )
+          delivered++
         } catch (error) {
           const status = (error as { statusCode?: number }).statusCode
-          if (status !== 404 && status !== 410)
-            throw new Error(
-              `Falha no provedor de Web Push (HTTP ${status ?? 'indisponível'})`,
-            )
+          if (status !== 404 && status !== 410) {
+            failure = `Falha no provedor de Web Push (HTTP ${status ?? 'indisponível'})`
+            console.error(failure, device.id)
+            return
+          }
           await prisma.webPushSubscription.deleteMany({
             where: { id: device.id, userId: notice.userId },
           })
         }
       }),
     )
+    if (failure && delivered === 0) throw new Error(failure)
   } else {
     const preferences = await storedChannelPreferences(notice.userId)
     const enabledAt = channel === 'email'
