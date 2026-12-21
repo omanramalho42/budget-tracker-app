@@ -16,6 +16,7 @@ import {
 import { calculateNextOcurrence } from '@/lib/helpers'
 import { PAYMENTMETHOD } from '@prisma/client'
 import { cloudinary } from '@/lib/cloudinary.config'
+import { checkBudgetsAfterWrite } from '@/lib/budgets'
 
 const mapPaymentMethod = (method?: string | null): PAYMENTMETHOD | null => {
   if (!method) return null
@@ -278,6 +279,10 @@ export async function CreateTransaction(form: CreateTransactionSchemaType) {
         },
       }),
     ])
+
+    if (type === 'expanse') {
+      await checkBudgetsAfterWrite(userDb.id, [categoryRow.id])
+    }
 
     return result
   } catch (error) {

@@ -1,4 +1,4 @@
-import type { Metadata } from 'next'
+import type { Metadata, Viewport } from 'next'
 
 import localFont from 'next/font/local'
 
@@ -12,6 +12,7 @@ import QueryClientProvider from '@/components/providers/query-client-provider'
 
 import { Toaster } from 'sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { ServiceWorkerRegister } from '@/components/service-worker-register'
 
 const geistSans = localFont({
   src: './fonts/GeistVF.woff',
@@ -29,8 +30,18 @@ export const metadata: Metadata = {
   description: "Gerêncie suas finanças e despesas de forma dinâmica",
   icons: {
     icon: "/logo3.png",
-    apple: "/logo3.png",
+    apple: "/icons/apple-touch-icon.png",
   },
+  // no iPhone, o web push só funciona com o app adicionado à Tela de Início
+  appleWebApp: {
+    capable: true,
+    title: "Budget Tracker",
+    statusBarStyle: "black-translucent",
+  },
+}
+
+export const viewport: Viewport = {
+  themeColor: "#0a052b",
 }
 
 export default async function RootLayout({
@@ -50,6 +61,7 @@ export default async function RootLayout({
           className={`antialiased ${geistSans.variable} ${geistMono.variable} antialiased`}
         >
           <Toaster theme='dark' richColors position="bottom-right" />
+          <ServiceWorkerRegister />
           <QueryClientProvider>
             <ThemeProvider
               attribute="class"

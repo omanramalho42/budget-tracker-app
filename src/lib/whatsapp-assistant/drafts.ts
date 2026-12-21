@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { updateTransactionHistory } from '@/lib/update-transaction-history'
 import type { DocumentAnalysis } from './analyze'
 import type { ButtonAction } from './templates'
+import { checkBudgetsAfterWrite } from '@/lib/budgets'
 
 export const DRAFT_TTL_MS = 24 * 60 * 60 * 1000
 
@@ -298,6 +299,10 @@ export async function applyDraftAction(
       data: { status: 'pending' },
     })
     throw error
+  }
+
+  if (created > 0 && draft.direction !== 'income') {
+    await checkBudgetsAfterWrite(userId)
   }
 
   const { analysis } = context

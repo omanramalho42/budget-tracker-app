@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
 import { requireInternalAuth } from '@/lib/internal-auth'
 import { PAYMENTMETHOD } from '@prisma/client'
+import { checkBudgetsAfterWrite } from '@/lib/budgets'
 
 const CreateInternalTransactionSchema = z.object({
   budgetTrackerUserId: z.string(),
@@ -80,6 +81,10 @@ export async function POST(request: Request) {
 
     return created
   })
+
+  if (data.type === 'expanse') {
+    await checkBudgetsAfterWrite(auth.userDb.id, [category.id])
+  }
 
   return Response.json(transaction, { status: 201 })
 }
