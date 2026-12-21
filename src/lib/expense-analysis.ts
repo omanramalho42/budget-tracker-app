@@ -109,6 +109,9 @@ export function analyzeSpending(
     { icon: string; byMonth: Map<MonthKey, number>; fixed: number; all: number }
   >()
   const expenses = transactions.filter((t) => t.type === 'expanse')
+  const closedExpenses = expenses.filter((item) => closedMonths.includes(monthKey(item.date)))
+  const expenseMonths = new Set(closedExpenses.map((item) => monthKey(item.date))).size
+  const hasSavingsHistory = closedExpenses.length >= 5 && expenseMonths >= 2
 
   const { recurring, recurringKeys, recurringTotal } = detectRecurring(
     expenses,
@@ -255,9 +258,12 @@ export function analyzeSpending(
       limit: round(smallLimit),
     },
     goalsMonthlyNeeded,
-    tips,
+    tips: hasSavingsHistory ? tips : [],
+    hasSavingsHistory,
+    closedExpenseCount: closedExpenses.length,
+    closedExpenseMonths: expenseMonths,
     potentialMonthlySaving: round(
-      tips.reduce((s, t) => s + (t.monthlySaving ?? 0), 0),
+      hasSavingsHistory ? tips.reduce((s, t) => s + (t.monthlySaving ?? 0), 0) : 0,
     ),
   }
 }

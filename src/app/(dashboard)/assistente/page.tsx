@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 
 import Link from 'next/link'
 
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
   Card,
@@ -36,8 +36,12 @@ import {
   TrendingUp,
   Wallet,
 } from 'lucide-react'
+import { PageContainer, PageHeader } from '@/components/page-layout'
+import CustomAssistants from './custom-assistants'
+import { ASSISTANT_PRESETS, HISTORY_REQUIREMENT, type AssistantInput } from '@/lib/financial-assistant-rules'
 
 type ChatMessage = { role: 'user' | 'assistant'; content: string }
+type ChatAssistant = { id: string; name: string; kind: AssistantInput['kind'] }
 
 const SUGGESTIONS = [
   'Onde posso economizar este mês?',
@@ -76,6 +80,9 @@ function monthLabel(key: string) {
 }
 
 export default function AssistantPage() {
+  const [chat, setChat] = useState<ChatAssistant>()
+  const chatRef = useRef<HTMLDivElement>(null)
+  const queryClient = useQueryClient()
   const analysisQuery = useQuery({
     queryKey: ['assistant', 'analysis'],
     queryFn: () => GetSpendingAnalysis(),
@@ -88,22 +95,16 @@ export default function AssistantPage() {
   )
 
   return (
-    <>
-      <div className="border-b bg-card">
-        <div className="mx-4 flex flex-col gap-4 py-6 sm:mx-6 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="flex items-center gap-2 text-2xl font-bold sm:text-3xl">
-              <Bot className="h-7 w-7 text-violet-500" />
-              Assistente de economia
-            </p>
-            <p className="text-sm text-muted-foreground sm:text-base">
-              Analisa suas despesas dos últimos meses e sugere onde economizar
-            </p>
-          </div>
+    <PageContainer>
+      <PageHeader
+        icon={<Bot className="h-7 w-7 text-violet-500" />}
+        title="Assistentes financeiros"
+        description="Acompanhe orçamentos, revise seus gastos e converse sobre suas finanças"
+        actions={
           <Button
             variant="outline"
             className="gap-2"
-            onClick={() => analysisQuery.refetch()}
+            onClick={() => queryClient.invalidateQueries({ queryKey: ['assistant'] })}
             disabled={analysisQuery.isFetching}
           >
             <RefreshCw
@@ -114,10 +115,17 @@ export default function AssistantPage() {
             />
             Analisar de novo
           </Button>
-        </div>
-      </div>
+        }
+      />
 
-      <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-4 p-4 sm:px-8">
+      <div className="flex flex-col gap-4">
+        <CustomAssistants
+          activeChat={chat?.id}
+          onChat={(assistant) => {
+            setChat(assistant)
+            if (assistant) chatRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+          }}
+        />
         {analysisQuery.isError && (
           <Card className="border-rose-500/50">
             <CardContent className="p-4 text-sm">
@@ -167,8 +175,8 @@ export default function AssistantPage() {
           <SkeletonWrapper isLoading={analysisQuery.isLoading}>
             <SummaryCard
               title="Economia possível"
-              value={formatter.format(analysis?.potentialMonthlySaving ?? 0)}
-              hint="Por mês, seguindo as dicas abaixo"
+              value={analysis?.hasSavingsHistory ? formatter.format(analysis.potentialMonthlySaving) : '—'}
+              hint={analysis?.hasSavingsHistory ? 'Por mês, seguindo as dicas abaixo' : 'Aguardando histórico de despesas'}
               valueClassName="text-emerald-500"
               icon={
                 <PiggyBank className="h-10 w-10 rounded-lg bg-pink-400/10 p-2 text-pink-500" />
@@ -194,13 +202,25 @@ export default function AssistantPage() {
                   <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
                 </div>
               )}
+              {analysis && !analysis.hasSavingsHistory && (
+                <div className="space-y-2 rounded-lg border bg-muted/40 p-4 text-sm">
+                  <p className="font-semibold">Seu histórico ainda é curto</p>
+                  <p className="text-muted-foreground">{HISTORY_REQUIREMENT}</p>
+                  <p>Você tem {analysis.closedExpenseCount} despesa(s) em {analysis.closedExpenseMonths} mês(es) encerrado(s).</p>
+                  <Button variant="outline" size="sm" asChild>
+                    <Link href="/transactions">Abrir transações</Link>
+                  </Button>
+                </div>
+              )}
               {analysis?.tips.map((tip) => (
                 <TipCard key={tip.id} tip={tip} formatter={formatter} />
               ))}
             </CardContent>
           </Card>
 
-          <AssistantChat className="lg:col-span-2" />
+          <div ref={chatRef} className="flex scroll-mt-20 flex-col lg:col-span-2">
+            <AssistantChat key={chat?.id || 'general'} profile={chat} onGeneral={() => setChat(undefined)} className="flex-1" />
+          </div>
         </div>
 
         <div className="grid gap-4 lg:grid-cols-2">
@@ -338,7 +358,7 @@ export default function AssistantPage() {
           </div>
         </div>
       </div>
-    </>
+    </PageContainer>
   )
 }
 
@@ -440,14 +460,18 @@ function TipCard({
   )
 }
 
-function AssistantChat({ className }: { className?: string }) {
+function AssistantChat({ className, profile, onGeneral }: {
+  className?: string
+  profile?: ChatAssistant
+  onGeneral: () => void
+}) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [question, setQuestion] = useState('')
   const endRef = useRef<HTMLDivElement>(null)
 
   const ask = useMutation({
     mutationFn: (text: string) =>
-      AskSavingsAssistant({ question: text, history: messages.slice(-10) }),
+      AskSavingsAssistant({ question: text, history: messages.slice(-10), assistantId: profile?.id }),
     onSuccess: ({ answer }) => {
       setMessages((prev) => [...prev, { role: 'assistant', content: answer }])
     },
@@ -464,7 +488,7 @@ function AssistantChat({ className }: { className?: string }) {
   })
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    if (messages.length) endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
   }, [messages, ask.isPending])
 
   const send = (text: string) => {
@@ -480,23 +504,26 @@ function AssistantChat({ className }: { className?: string }) {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Bot className="h-5 w-5 text-violet-500" />
-          Converse com o assistente
+          {profile ? `Converse com ${profile.name}` : 'Converse com o assistente'}
         </CardTitle>
         <CardDescription>
-          Pergunte sobre seus gastos. A IA recebe só o resumo por categoria e
-          mês, não suas transações uma a uma.
+          {profile ? ASSISTANT_PRESETS[profile.kind].label : 'Pergunte sobre seus gastos e metas. A IA usa resumos financeiros e a conversa.'}
         </CardDescription>
+        {profile && (
+          <Button type="button" variant="ghost" size="sm" className="self-start" onClick={onGeneral}>
+            Voltar à conversa geral
+          </Button>
+        )}
       </CardHeader>
       <CardContent className="flex flex-1 flex-col gap-3">
         <div className="max-h-[420px] min-h-[200px] flex-1 space-y-3 overflow-y-auto rounded-lg border bg-muted/30 p-3 text-sm">
           {messages.length === 0 && (
             <div className="space-y-2">
               <p className="text-muted-foreground">
-                Olá! Eu analiso suas despesas e ajudo a montar um plano para
-                economizar. Comece por uma destas perguntas:
+                {profile ? 'Converse sobre o que você escolheu acompanhar.' : 'Pergunte por onde começar a organizar seu orçamento.'}
               </p>
               <div className="flex flex-wrap gap-2">
-                {SUGGESTIONS.map((s) => (
+                {(profile ? [ASSISTANT_PRESETS[profile.kind].question] : SUGGESTIONS).map((s) => (
                   <Button
                     key={s}
                     size="sm"

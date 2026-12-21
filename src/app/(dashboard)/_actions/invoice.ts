@@ -12,6 +12,7 @@ import { addDays, addMonths, subDays } from 'date-fns'
 import { currentUser } from '@clerk/nextjs/server'
 
 import { prisma } from '@/lib/prisma'
+import { notifyBudgetAfterExpense } from '@/lib/budget-after-write'
 import { cloudinary } from '@/lib/cloudinary.config'
 
 import { MAX_UPLOAD_BYTES, formatBytes } from '@/lib/compress-image'
@@ -714,6 +715,8 @@ async function importCardInvoiceImpl(form: ImportInvoiceSchemaType) {
     },
     { timeout: 60_000 },
   )
+
+  await notifyBudgetAfterExpense(userDb.id)
 
   return {
     invoiceId: result.id,

@@ -5,8 +5,6 @@ import React, { useState } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
-import { UserButton } from '@clerk/nextjs'
-
 import { Button, buttonVariants } from './ui/button'
 
 import { Logo, LogoMobile } from './logo'
@@ -14,7 +12,8 @@ import { ThemeSwitch } from './theme-switch'
 
 import { cn } from '@/lib/utils'
 import { Sheet, SheetContent, SheetTrigger } from './ui/sheet'
-import { Menu } from 'lucide-react'
+import { Menu, Settings } from 'lucide-react'
+import { NotificationDialog } from './notification-dialog'
 
 type NavbarLabel =
   | 'Painel'
@@ -47,6 +46,19 @@ export const Navbar = () => {
     <>
       <DesktopNavbar />
       <MobileNavbar />
+    </>
+  )
+}
+
+function AccountControls() {
+  return (
+    <>
+      <NotificationDialog />
+      <Button variant="ghost" size="icon" asChild>
+        <Link href="/configuracoes" aria-label="Configurações">
+          <Settings className="h-5 w-5" />
+        </Link>
+      </Button>
     </>
   )
 }
@@ -101,7 +113,7 @@ function DesktopNavbar() {
         </div>
         <div className="flex items-center gap-2">
           <ThemeSwitch />
-          <UserButton afterSignOutUrl="/sign-in" />
+          <AccountControls />
         </div>
       </nav>
     </div>
@@ -141,7 +153,7 @@ function MobileNavbar() {
         </div>
         <div className="flex items-center gap-2">
           <ThemeSwitch />
-          <UserButton fallback="/sign-in" />
+          <AccountControls />
         </div>
       </nav>
     </div>

@@ -84,7 +84,7 @@ Retorne APENAS um JSON válido:
 "cnpj": string | null,            // somente CNPJ do emitente, 14 posições sem pontuação; nunca CPF
 "category": string | null,        // uma das categorias do usuário que melhor se encaixa, ou null
 "items": [ { "name": string, "quantity": number, "unitPrice": number, "totalPrice": number } ],
-"issuer": string | null,          // banco ou bandeira, só para fatura de cartão
+"issuer": string | null,          // instituição do cartão na fatura, ou instituição da conta do titular no Pix/transferência, se explícita
 "dueDate": "YYYY-MM-DD" | null,   // vencimento, só para fatura de cartão
 "entries": [ { "date": "YYYY-MM-DD", "description": string, "amount": number, "installmentCurrent": number | null, "installmentTotal": number | null } ]
 }
@@ -102,6 +102,7 @@ Regras:
 - "items": em cupons e notas, liste TODOS os produtos e serviços com quantidade, preço unitário e total líquidos. Em outros tipos, [].
 - "entries": só em "card_statement", um por lançamento de compra da fatura (ignore pagamentos, estornos, juros de pagamento anterior e o total). Em outros tipos, [].
 - Em "card_statement", "amount" é o total da fatura e "date" o vencimento.
+- Em "transfer", use "issuer" apenas quando a instituição do próprio titular estiver identificada. Ignore o banco da contraparte. Se não estiver claro, use null.
 - "category": escolha exatamente um nome da lista correspondente à direction, ou null.
   Gastos: ${categories.expanse.join(', ') || '(nenhuma)'}
   Entradas: ${categories.income.join(', ') || '(nenhuma)'}

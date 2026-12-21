@@ -1,9 +1,10 @@
 import 'server-only'
-import type { Prisma } from '@prisma/client'
+import type { Prisma, WhatsAppDraft } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { updateTransactionHistory } from '@/lib/update-transaction-history'
 import type { DocumentAnalysis } from './analyze'
 import type { ButtonAction } from './templates'
+import { notifyBudgetAfterExpense } from '@/lib/budget-after-write'
 
 export const DRAFT_TTL_MS = 24 * 60 * 60 * 1000
 
@@ -24,6 +25,38 @@ type DraftContext = {
   analysis: DocumentAnalysis
   accountId: string | null
   accountName: string | null
+  accountChoices?: { id: string; name: string }[]
+  accountPage?: number
+  accountPromptSid?: string
+  accountNavigationSid?: string
+}
+
+const accountPageSize = 10
+const accountNameKey = (name: string) =>
+  name
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+
+function accountPrompt(context: DraftContext) {
+  const choices = context.accountChoices ?? []
+  const page = context.accountPage ?? 0
+  const start = page * accountPageSize
+  const list = choices.slice(start, start + accountPageSize)
+  return [
+    'Em qual conta devo registrar o lançamento? Responda com o número ou o nome da conta.',
+    ...list.map(
+      (account, index) =>
+        `${start + index + 1}. ${account.name.slice(0, 65)}${account.id === context.accountId ? ' (sugerida)' : ''}`,
+    ),
+    '0. Salvar sem vincular a uma conta',
+    ...(start > 0 ? ['Responda “voltar” para ver as contas anteriores.'] : []),
+    ...(start + list.length < choices.length
+      ? ['Responda “mais” para ver outras contas.']
+      : []),
+    'Para descartar, responda “cancelar”.',
+  ].join('\n')
 }
 
 /** Texto curto que vai no corpo da mensagem com os botões. */
@@ -34,7 +67,7 @@ export function draftSummary({ analysis, accountName }: DraftContext) {
       `${analysis.issuer || 'Cartão'}${analysis.dueDate ? ` • vence ${brDate(analysis.dueDate)}` : ''}`,
       `${analysis.entries.length} lançamentos • total ${brl(analysis.amount)}`,
     )
-    if (accountName) lines.push(`Conta: ${accountName}`)
+    if (accountName) lines.push(`Conta sugerida: ${accountName}`)
     lines.push('', 'Importo todos os lançamentos como gastos?')
     return lines.join('\n')
   }
@@ -48,6 +81,7 @@ export function draftSummary({ analysis, accountName }: DraftContext) {
     )
   details.push(`Categoria: ${analysis.category || 'Sem categoria'}`)
   lines.push(details.join(' • '))
+  if (accountName) lines.push(`Conta sugerida: ${accountName}`)
   lines.push(
     '',
     analysis.direction === 'income'
@@ -57,25 +91,36 @@ export function draftSummary({ analysis, accountName }: DraftContext) {
   return lines.join('\n')
 }
 
-/** Escolhe a conta do cartão pelo emissor da fatura, ou a padrão. */
-export async function matchAccount(userId: string, analysis: DocumentAnalysis) {
-  if (analysis.kind !== 'card_statement') return null
-  const cards = await prisma.bankAccount.findMany({
-    where: { userId, type: 'CREDIT_CARD' },
+function listReceiptAccounts(userId: string, kind: string) {
+  return prisma.bankAccount.findMany({
+    where: {
+      userId,
+      currency: 'BRL',
+      ...(kind === 'card_statement' ? { type: 'CREDIT_CARD' as const } : {}),
+    },
     select: { id: true, name: true, institution: true, isDefault: true },
+    orderBy: [{ isDefault: 'desc' }, { name: 'asc' }],
   })
-  const issuer = (analysis.issuer ?? '').toLowerCase()
-  const byIssuer =
-    issuer &&
-    cards.find((card) =>
-      [card.name, card.institution ?? '']
-        .map((value) => value.toLowerCase())
-        .some(
-          (value) =>
-            value && (value.includes(issuer) || issuer.includes(value)),
-        ),
-    )
-  return byIssuer || cards.find((card) => card.isDefault) || cards[0] || null
+}
+
+/** A sugestão ajuda a escolher. O lançamento sempre usa a resposta do usuário. */
+export async function matchAccount(userId: string, analysis: DocumentAnalysis) {
+  const accounts = await listReceiptAccounts(userId, analysis.kind)
+  const issuer = accountNameKey(analysis.issuer ?? '')
+  const matches = !issuer
+    ? []
+    : accounts.filter((account) =>
+        [account.name, account.institution ?? ''].some((value) => {
+          const name = accountNameKey(value)
+          return (
+            name &&
+            (name === issuer || name.includes(issuer) || issuer.includes(name))
+          )
+        }),
+      )
+  return matches.length === 1
+    ? matches[0]
+    : (accounts.find((account) => account.isDefault) ?? null)
 }
 
 export async function createDraft(input: {
@@ -229,6 +274,7 @@ async function persist(
           categoryId: category.id,
           categoryIcon: category.icon,
           paymentMethod: analysis.kind === 'transfer' ? 'BANK_TRANSFER' : null,
+          accountId,
           sourceApp: 'whatsapp',
           sourceRefId: analysis.cnpj,
           sourceRefLabel: analysis.counterparty,
@@ -246,47 +292,138 @@ export type DraftOutcome =
   | { status: 'none' }
   | { status: 'cancelled' }
   | { status: 'flipped'; summary: string; kind: string; direction: string }
+  | { status: 'choose_account'; reply: string }
   | { status: 'confirmed'; created: number; reply: string }
 
 /** Aplica a resposta do usuário ao rascunho pendente mais recente. */
 export async function applyDraftAction(
   userId: string,
-  action: ButtonAction,
+  draft: WhatsAppDraft,
+  action: ButtonAction | null,
+  accountReply: string | undefined,
+  inboundSid: string,
 ): Promise<DraftOutcome> {
-  const draft = await findPendingDraft(userId)
-  if (!draft) return { status: 'none' }
-  const context = draft.data as unknown as DraftContext
-
-  if (action === 'cancel') {
-    await prisma.whatsAppDraft.update({
-      where: { id: draft.id },
-      data: { status: 'cancelled' },
-    })
-    return { status: 'cancelled' }
+  let context = draft.data as unknown as DraftContext
+  const pendingVersion = {
+    id: draft.id,
+    status: 'pending',
+    updatedAt: draft.updatedAt,
   }
 
-  if (action === 'flip' && draft.kind !== 'card_statement') {
+  if (action === 'cancel') {
+    const result = await prisma.whatsAppDraft.updateMany({
+      where: pendingVersion,
+      data: { status: 'cancelled' },
+    })
+    return result.count ? { status: 'cancelled' } : { status: 'none' }
+  }
+
+  if (context.accountChoices) {
+    if (context.accountPromptSid === inboundSid || context.accountNavigationSid === inboundSid) {
+      return { status: 'choose_account', reply: accountPrompt(context) }
+    }
+    const reply = accountNameKey(accountReply ?? '')
+    if (reply === 'mais' || reply === 'voltar') {
+      const lastPage = Math.max(
+        0,
+        Math.ceil(context.accountChoices.length / accountPageSize) - 1,
+      )
+      const page = Math.max(
+        0,
+        Math.min(
+          lastPage,
+          (context.accountPage ?? 0) + (reply === 'mais' ? 1 : -1),
+        ),
+      )
+      const next = { ...context, accountPage: page, accountNavigationSid: inboundSid }
+      const result = await prisma.whatsAppDraft.updateMany({
+        where: pendingVersion,
+        data: { data: next as unknown as Prisma.InputJsonValue },
+      })
+      return result.count
+        ? { status: 'choose_account', reply: accountPrompt(next) }
+        : { status: 'none' }
+    }
+    const choices = context.accountChoices
+    const named = choices.filter(
+      (account) => accountNameKey(account.name) === reply,
+    )
+    const picked = /^\d+$/.test(reply)
+      ? choices[Number(reply) - 1]
+      : named.length === 1
+        ? named[0]
+        : undefined
+    if (reply === '0' || reply === 'sem conta') {
+      context = { ...context, accountId: null, accountName: null }
+    } else {
+      if (!picked)
+        return { status: 'choose_account', reply: accountPrompt(context) }
+      const owned = await prisma.bankAccount.findFirst({
+        where: {
+          id: picked.id,
+          userId,
+          currency: 'BRL',
+          ...(draft.kind === 'card_statement'
+            ? { type: 'CREDIT_CARD' as const }
+            : {}),
+        },
+        select: { id: true, name: true },
+      })
+      if (!owned)
+        return {
+          status: 'choose_account',
+          reply:
+            'Essa conta está indisponível. Escolha outra opção.\n\n' +
+            accountPrompt(context),
+        }
+      context = { ...context, accountId: owned.id, accountName: owned.name }
+    }
+  } else if (action === 'flip' && draft.kind !== 'card_statement') {
     const direction = draft.direction === 'income' ? 'expanse' : 'income'
     const next: DraftContext = {
       ...context,
       analysis: { ...context.analysis, direction, category: null },
     }
-    await prisma.whatsAppDraft.update({
-      where: { id: draft.id },
+    const result = await prisma.whatsAppDraft.updateMany({
+      where: pendingVersion,
       data: { direction, data: next as unknown as Prisma.InputJsonValue },
     })
+    if (!result.count) return { status: 'none' }
     return {
       status: 'flipped',
       summary: draftSummary(next),
       kind: draft.kind,
       direction,
     }
+  } else if (action === 'confirm') {
+    const accounts = await listReceiptAccounts(userId, draft.kind)
+    if (accounts.length) {
+      const next: DraftContext = {
+        ...context,
+        accountChoices: accounts.map(({ id, name }) => ({ id, name })),
+        accountPage: 0,
+        accountPromptSid: inboundSid,
+      }
+      const result = await prisma.whatsAppDraft.updateMany({
+        where: pendingVersion,
+        data: { data: next as unknown as Prisma.InputJsonValue },
+      })
+      return result.count
+        ? { status: 'choose_account', reply: accountPrompt(next) }
+        : { status: 'none' }
+    }
+    context = { ...context, accountId: null, accountName: null }
+  } else {
+    return { status: 'none' }
   }
 
   // só um clique confirma: o rascunho sai de "pending" antes de gravar
   const { count } = await prisma.whatsAppDraft.updateMany({
-    where: { id: draft.id, status: 'pending' },
-    data: { status: 'confirmed' },
+    where: pendingVersion,
+    data: {
+      status: 'confirmed',
+      data: context as unknown as Prisma.InputJsonValue,
+    },
   })
   if (count === 0) return { status: 'none' }
   let created: number
@@ -295,7 +432,7 @@ export async function applyDraftAction(
   } catch (error) {
     await prisma.whatsAppDraft.update({
       where: { id: draft.id },
-      data: { status: 'pending' },
+      data: { status: 'pending', data: draft.data as Prisma.InputJsonValue },
     })
     throw error
   }
@@ -305,5 +442,15 @@ export async function applyDraftAction(
     analysis.kind === 'card_statement'
       ? `✅ Importei ${created} lançamentos da fatura (${brl(analysis.amount)}). Já aparecem no app.`
       : `✅ ${draft.direction === 'income' ? 'Entrada' : 'Gasto'} de ${brl(analysis.amount)} registrado em ${brDate(analysis.date)}. Já aparece no app.`
-  return { status: 'confirmed', created, reply }
+  if (
+    created &&
+    (draft.direction === 'expanse' || analysis.kind === 'card_statement')
+  ) {
+    await notifyBudgetAfterExpense(userId, { enqueueOnly: true })
+  }
+  return {
+    status: 'confirmed',
+    created,
+    reply: `${reply}\nConta: ${context.accountName || 'sem vínculo'}.`,
+  }
 }

@@ -155,6 +155,8 @@ function CreateTransactionDialog({
       })
       await queryClient.invalidateQueries({ queryKey: ['accounts'] })
       await queryClient.invalidateQueries({ queryKey: ['transactions'] })
+      await queryClient.invalidateQueries({ queryKey: ['assistant'] })
+      await queryClient.invalidateQueries({ queryKey: ['budget-notifications'] })
 
       setOpen((prev) => !prev)
     },

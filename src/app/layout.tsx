@@ -29,7 +29,7 @@ export const metadata: Metadata = {
   description: "Gerêncie suas finanças e despesas de forma dinâmica",
   icons: {
     icon: "/logo3.png",
-    apple: "/logo3.png",
+    apple: "/pwa-192.png",
   },
 }
 

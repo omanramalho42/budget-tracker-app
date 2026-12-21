@@ -47,3 +47,20 @@ A integração cadastra uma despesa em reais (só para contas com moeda BRL) a p
 6. Envie uma foto de teste, aguarde a confirmação pelo WhatsApp e confira a despesa no histórico. A mesma entrega do Twilio é deduplicada pelo identificador da mensagem. Para investigar falhas, consulte os logs do Twilio e a execução `register-whatsapp-receipt` no Inngest.
 
 Consulte a [configuração de mensagens recebidas do WhatsApp no Twilio](https://help.twilio.com/articles/55716185417627).
+
+## Notificações de orçamento e PWA
+
+1. Aplique as migrações do Prisma com `pnpm exec prisma migrate deploy` no banco do ambiente.
+2. Gere um par estável com `pnpm exec web-push generate-vapid-keys --json`. Configure `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` e `VAPID_SUBJECT` no servidor. Use como assunto um endereço de contato no formato `mailto:` ou uma URL HTTPS pública.
+3. Sincronize `/api/inngest` no Inngest com `INNGEST_EVENT_KEY` e `INNGEST_SIGNING_KEY`. As funções `scan-budget-notifications` e `deliver-budget-push` rodam a cada cinco minutos. No ambiente de desenvolvimento, o servidor local do Inngest pode sincronizar `http://localhost:3000/api/inngest` com `INNGEST_DEV=1` no app.
+4. Abra **Configurações → Notificações push** no navegador ou PWA e ative naquele dispositivo. Use HTTPS fora do localhost. Em iPhone e iPad compatíveis, adicione o app à Tela de Início e abra por esse ícone para conceder a permissão.
+
+O painel mostra o alerta atual do assistente. Ao salvar uma despesa manual, o app registra imediatamente um aviso de aproximação ou de limite atingido, cada um no máximo uma vez por assistente e mês. O Inngest recebe um evento para entregar o aviso e verifica pendências a cada cinco minutos. Em desenvolvimento, sem Inngest configurado, o lançamento manual tenta enviar diretamente pelos canais habilitados.
+
+Em **Configurações**, cada pessoa pode ativar e-mail e SMS separadamente. O e-mail usa as variáveis SMTP existentes e o endereço principal verificado. O SMS exige `TWILIO_SMS_FROM` ou `TWILIO_MESSAGING_SERVICE_SID` e um telefone verificado no Clerk ou vinculado em **Gerenciar → WhatsApp**. Os avisos externos são genéricos. Os valores ficam no app autenticado.
+
+Pelo WhatsApp, depois dos botões de confirmação do gasto ou da entrada, a conversa oferece as contas em reais cadastradas no app. Para faturas, lista cartões de crédito. A instituição identificada pode aparecer como sugestão. A resposta do usuário determina a conta registrada e a opção `0` salva sem vínculo.
+
+Para receber alertas pelo WhatsApp, habilite o canal em **Configurações**, vincule o número em **Gerenciar → WhatsApp** e configure `TWILIO_CONTENT_SID_BUDGET_ALERT` com um template aprovado. O template recebe título e texto nas variáveis `{{1}}` e `{{2}}`. O número do WhatsApp e o remetente de SMS são configurações independentes.
+
+**Gerenciar → Orçamentos por categoria** abre o cadastro de assistentes. O sino abre a mesma caixa sem sair da página. Ocultar um aviso preserva sua chave de deduplicação.

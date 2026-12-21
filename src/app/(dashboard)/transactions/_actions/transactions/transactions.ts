@@ -7,6 +7,7 @@ import { redirect } from 'next/navigation'
 import { currentUser } from '@clerk/nextjs/server'
 
 import { prisma } from '@/lib/prisma'
+import { notifyBudgetAfterExpense } from '@/lib/budget-after-write'
 
 import {
   CreateTransactionSchemaType,
@@ -279,6 +280,7 @@ export async function CreateTransaction(form: CreateTransactionSchemaType) {
       }),
     ])
 
+    if (type === 'expanse') await notifyBudgetAfterExpense(userDb.id)
     return result
   } catch (error) {
     throw error

@@ -1,0 +1,32 @@
+/* global self, clients */
+self.addEventListener('push', (event) => {
+  let payload
+  try {
+    payload = event.data?.json()
+  } catch {
+    payload = null
+  }
+  event.waitUntil(
+    self.registration.showNotification('Budget Tracker', {
+      body: 'Você tem uma nova notificação.',
+      icon: '/pwa-192.png',
+      tag: typeof payload?.id === 'string' ? payload.id : 'budget-tracker',
+    }),
+  )
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  event.waitUntil(
+    (async () => {
+      const destination = new URL('/notificacoes', self.location.origin)
+      const windows = await clients.matchAll({
+        type: 'window',
+        includeUncontrolled: true,
+      })
+      const existing = windows.find((client) => client.url === destination.href)
+      if (existing) return existing.focus()
+      return clients.openWindow(destination.href)
+    })(),
+  )
+})
