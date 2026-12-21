@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "node scripts/copy-pdf-worker.mjs && next dev",
     "build": "node scripts/copy-pdf-worker.mjs && next build",
+    "vercel-build": "node scripts/migrate-on-deploy.mjs && pnpm build",
     "start": "next start",
     "lint": "next lint",
     "postinstall": "prisma generate && node scripts/copy-pdf-worker.mjs"
