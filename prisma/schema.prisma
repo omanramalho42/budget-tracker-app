@@ -47,6 +47,7 @@ model User {
   bankAccounts         BankAccount[]
   invoiceImports       InvoiceImport[]
   savingsGoals         SavingsGoal[]
+  whatsappDrafts       WhatsAppDraft[]
 }
 
 model OAuthClient {
@@ -261,6 +262,29 @@ model SavingsDeposit {
   goal      SavingsGoal @relation(fields: [goalId], references: [id], onDelete: Cascade)
 
   @@index([goalId, date])
+}
+
+// Leitura de um documento enviado pelo WhatsApp, aguardando a confirmação
+// do usuário pelos botões da conversa antes de virar lançamento
+model WhatsAppDraft {
+  id         String   @id @default(uuid())
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  // remetente (whatsapp:+55...) e mensagem de origem
+  from       String
+  messageSid String   @unique
+  // receipt | invoice | card_statement | transfer
+  kind       String
+  // expanse | income
+  direction  String
+  // pending | confirmed | cancelled
+  status     String   @default("pending")
+  data       Json
+  expiresAt  DateTime
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, status, createdAt])
 }
 
 model MonthHistory {

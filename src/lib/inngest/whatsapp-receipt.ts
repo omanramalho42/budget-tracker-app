@@ -1,4 +1,3 @@
-import { scanReceiptImage } from '@/lib/scan-receipt-image'
 import { MAX_UPLOAD_BYTES } from '@/lib/compress-image'
 import { inngest } from '@/lib/inngest/client'
 import { prisma } from '@/lib/prisma'
@@ -10,9 +9,12 @@ import {
   sendWhatsAppMessage,
   whatsappAddress,
 } from '@/lib/twilio-whatsapp'
-import { uncategorized } from '@/lib/uncategorized'
-import { updateTransactionHistory } from '@/lib/update-transaction-history'
-import { CreateTransactionSchema } from '@/schema/transaction'
+import { analyzeFinancialDocument } from '@/lib/whatsapp-assistant/analyze'
+import { createDraft, draftSummary } from '@/lib/whatsapp-assistant/drafts'
+import {
+  sendConfirmation,
+  templateFor,
+} from '@/lib/whatsapp-assistant/templates'
 import { NonRetriableError } from 'inngest'
 
 async function downloadImage(
@@ -61,7 +63,7 @@ async function downloadImage(
 }
 
 const unreadable =
-  'Não consegui ler a data e o valor total do documento. Envie uma foto mais nítida, em JPG, PNG ou WEBP, de até 10 MB.'
+  'Não consegui identificar um cupom, nota fiscal, fatura de cartão ou comprovante com valor e data nesta imagem. Envie uma foto mais nítida, em JPG, PNG ou WEBP, de até 10 MB.'
 
 const processingFailed =
   'Não consegui processar o documento agora. Tente enviar a foto de novo em alguns minutos.'
@@ -144,71 +146,58 @@ export const registerWhatsAppReceipt = inngest.createFunction(
       return
     }
 
-    const receipt = await step.run('read-receipt', async () => {
+    // lê a imagem e entende o tipo (cupom, nota, fatura, Pix) e a direção
+    const analysis = await step.run('analyze-document', async () => {
       const image = await downloadImage(config, messageSid, mediaSid, mediaType)
       if (!image) return null
-      return scanReceiptImage(image, () => {}, { requireExplicitTotal: true })
+      const [user, categories] = await Promise.all([
+        prisma.user.findUnique({
+          where: { id: userId },
+          select: { firstName: true, lastName: true },
+        }),
+        prisma.category.findMany({
+          where: { userId },
+          select: { name: true, type: true },
+        }),
+      ])
+      return analyzeFinancialDocument(image, {
+        holder: [user?.firstName, user?.lastName].filter(Boolean).join(' '),
+        categories: {
+          expanse: categories
+            .filter((c) => c.type === 'expanse')
+            .map((c) => c.name),
+          income: categories
+            .filter((c) => c.type === 'income')
+            .map((c) => c.name),
+        },
+      })
     })
 
-    const date = new Date(`${receipt?.date}T00:00:00Z`)
-    const parsed =
-      receipt &&
-      CreateTransactionSchema.safeParse({
-        ...receipt,
-        date,
-        type: 'expanse',
+    if (!analysis) {
+      await step.run('reply-unreadable', async () => {
+        await sendWhatsAppMessage(config, from, unreadable)
       })
-
-    let reply = unreadable
-    if (
-      receipt &&
-      parsed &&
-      parsed.success &&
-      /^\d{4}-\d{2}-\d{2}$/.test(receipt.date) &&
-      date.toISOString().slice(0, 10) === receipt.date
-    ) {
-      const { amount, description, merchant, cnpj, items } = parsed.data
-      await step.run('save-expense', async () => {
-        const category = await uncategorized(userId, 'expanse')
-        await prisma.$transaction(async (tx) => {
-          if (
-            await tx.transaction.findUnique({
-              where: { userId_fingerprint: { userId, fingerprint } },
-              select: { id: true },
-            })
-          )
-            return
-
-          const expense = await tx.transaction.create({
-            data: {
-              userId,
-              fingerprint,
-              amount,
-              date,
-              description: description || merchant || 'Cupom fiscal',
-              type: 'expanse',
-              categoryId: category.id,
-              categoryIcon: category.icon,
-              sourceApp: 'receipt',
-              sourceRefId: cnpj || null,
-              sourceRefLabel: merchant || null,
-              items: { create: items ?? [] },
-            },
-          })
-          await updateTransactionHistory(tx, userId, [expense], 1)
-        })
-      })
-
-      const amountLabel = new Intl.NumberFormat('pt-BR', {
-        style: 'currency',
-        currency: 'BRL',
-      }).format(amount)
-      const dateLabel = receipt.date.split('-').reverse().join('/')
-      reply = `Despesa registrada: ${amountLabel} em ${dateLabel}. Confira os dados no histórico do app.`
+      return
     }
 
-    await step.run('reply-on-whatsapp', async () => {
-      await sendWhatsAppMessage(config, from, reply)
+    // guarda a leitura e pergunta pelos botões antes de gravar
+    const summary = await step.run('create-draft', async () => {
+      const { context } = await createDraft({
+        userId,
+        from,
+        messageSid,
+        analysis,
+      })
+      return draftSummary(context)
+    })
+
+    await step.run('ask-confirmation', async () => {
+      await sendConfirmation(
+        config,
+        from,
+        templateFor(analysis.kind, analysis.direction),
+        summary,
+      )
     })
   },
 )

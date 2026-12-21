@@ -10,8 +10,25 @@ import {
   whatsappAddress,
   whatsappReply,
 } from '@/lib/twilio-whatsapp'
+import {
+  applyDraftAction,
+  findPendingDraft,
+} from '@/lib/whatsapp-assistant/drafts'
+import {
+  parseReply,
+  sendConfirmation,
+  templateFor,
+} from '@/lib/whatsapp-assistant/templates'
 
 export const runtime = 'nodejs'
+
+const howTo =
+  'Envie a foto de um cupom, nota fiscal, fatura do cartão ou comprovante de Pix que eu leio e registro no app.'
+
+const stillPending =
+  'Ainda aguardo sua resposta sobre o último documento. Toque em um dos botões, ou responda "sim" para confirmar ou "cancelar" para descartar.'
+
+const cancelled = 'Tudo bem, descartei esse documento. Nada foi registrado.'
 
 const notLinked =
   'Este número ainda não está vinculado a uma conta. No app, abra Gerenciar > WhatsApp, gere um código e envie "VINCULAR <código>" para cá.'
@@ -62,6 +79,29 @@ export async function POST(request: Request) {
 
     const userId = await findReceiptUserId(config, from)
     if (!userId) return whatsappReply(notLinked)
+
+    // resposta aos botões (ou o mesmo texto digitado) de um documento lido
+    if (params.NumMedia === '0') {
+      const pending = await findPendingDraft(userId)
+      const template = pending
+        ? templateFor(pending.kind, pending.direction)
+        : null
+      const action = parseReply(template, params.ButtonPayload, params.Body)
+      if (!action) return whatsappReply(pending ? stillPending : howTo)
+
+      const outcome = await applyDraftAction(userId, action)
+      if (outcome.status === 'none') return whatsappReply(howTo)
+      if (outcome.status === 'cancelled') return whatsappReply(cancelled)
+      if (outcome.status === 'confirmed') return whatsappReply(outcome.reply)
+      // inverteu gasto/entrada: reenvia o resumo com os botões do outro tipo
+      await sendConfirmation(
+        config,
+        from,
+        templateFor(outcome.kind, outcome.direction),
+        outcome.summary,
+      )
+      return whatsappReply()
+    }
     if (!messageSidPattern.test(messageSid))
       return new Response(null, { status: 400 })
 
@@ -75,7 +115,7 @@ export async function POST(request: Request) {
       !/^ME[a-fA-F0-9]{32}$/.test(mediaSid)
     )
       return whatsappReply(
-        'Envie uma foto legível do cupom ou da nota fiscal em JPG, PNG ou WEBP.',
+        'Envie uma foto legível do documento (cupom, nota fiscal, fatura ou comprovante) em JPG, PNG ou WEBP.',
       )
 
     await inngest.send({
