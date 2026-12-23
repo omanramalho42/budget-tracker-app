@@ -2,9 +2,16 @@
 
 import { currentUser } from '@clerk/nextjs/server'
 
-import { isValidCnpj, normalizeCnpj } from '@/lib/cnpj'
+import {
+  isValidCnpj,
+  normalizeCnpj,
+  suggestCategory,
+  type SuggestedCategory,
+} from '@/lib/cnpj'
+import { recordCompanySearch } from '@/lib/company-search'
 import { prisma } from '@/lib/prisma'
 import * as catalog from '@/services/microservice/companies'
+import { getPriceConsent } from '@/services/microservice/prices'
 import { microserviceEnabled } from '@/services/microservice/request'
 
 async function getUserId() {
@@ -22,6 +29,61 @@ export async function ListCompanies() {
   const userId = await getUserId()
   if (!microserviceEnabled()) return { enabled: false, companies: [] }
   return { enabled: true, companies: await catalog.listCompanies(userId) }
+}
+
+/** Se a pessoa autorizou compartilhar preços. Só consulta, não envia nada. */
+export async function GetPriceSharing() {
+  const userId = await getUserId()
+  if (!microserviceEnabled()) return false
+  return (await getPriceConsent(userId)).enabled
+}
+
+export type LookupCompanyResult =
+  | { result: 'disabled' | 'invalid' | 'not_found' | 'unavailable' }
+  | {
+      result: 'found'
+      company: catalog.CompanyData
+      /** Se já está no catálogo do usuário. */
+      saved: boolean
+      suggestion: SuggestedCategory | null
+    }
+
+/** Confere o CNPJ na Receita e sugere a categoria pelo ramo da empresa. */
+export async function LookupCompany(
+  input: string,
+  type: 'income' | 'expanse',
+): Promise<LookupCompanyResult> {
+  const userId = await getUserId()
+  if (!microserviceEnabled()) return { result: 'disabled' }
+  const cnpj = normalizeCnpj(String(input))
+  if (!isValidCnpj(cnpj)) return { result: 'invalid' }
+  try {
+    const [company, entry, categories] = await Promise.all([
+      catalog.getCompany(cnpj),
+      catalog.findCompany(userId, cnpj),
+      type === 'expanse'
+        ? prisma.category.findMany({
+            where: { userId, type },
+            select: { name: true, icon: true },
+            orderBy: { createdAt: 'asc' },
+          })
+        : null,
+    ])
+    const suggestion =
+      company && categories ? suggestCategory(company.cnae, categories) : null
+    await recordCompanySearch({
+      userId,
+      cnpj,
+      outcome: company ? 'found' : 'not_found',
+      suggestedCategory: suggestion?.name,
+    })
+    if (!company) return { result: 'not_found' }
+    return { result: 'found', company, saved: Boolean(entry), suggestion }
+  } catch {
+    console.error('Falha ao consultar o serviço de empresas')
+    await recordCompanySearch({ userId, cnpj, outcome: 'unavailable' })
+    return { result: 'unavailable' }
+  }
 }
 
 export type AddCompanyResult =

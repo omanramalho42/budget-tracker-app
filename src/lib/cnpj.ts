@@ -29,6 +29,18 @@ export function formatCnpj(cnpj: string) {
   return cnpj.replace(/^(.{2})(.{3})(.{3})(.{4})(.{2})$/, '$1.$2.$3/$4-$5')
 }
 
+/** Situação da Receita em texto. Null se for desconhecida. */
+export function describeStatus(status: string | null | undefined) {
+  if (!status) return null
+  const active = status.toUpperCase() === 'ATIVA'
+  return {
+    active,
+    label: active
+      ? 'Ativa na Receita'
+      : `${status.charAt(0).toUpperCase()}${status.slice(1).toLowerCase()} na Receita`,
+  }
+}
+
 type Niche = {
   name: string
   icon: string

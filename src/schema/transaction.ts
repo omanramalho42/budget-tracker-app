@@ -1,6 +1,8 @@
 import { z } from 'zod'
 import { itemDetailSchema, itemKindSchema } from '@/lib/item-kinds'
 
+import { isValidCnpj, normalizeCnpj } from '@/lib/cnpj'
+
 // Item opcional que compõe uma nota/cupom fiscal (ex.: itens do supermercado)
 export const TransactionItemSchema = z.object({
   name: z.string().min(1),
@@ -18,14 +20,16 @@ export const CreateTransactionSchema = z.object({
   description: z.string().optional(),
   date: z.coerce.date(),
 
-  category: z.string().trim().optional(),
+  category: z.string().trim().max(60).optional(),
+  /** Ícone da categoria sugerida, para criá-la ao salvar se ainda não existir. */
+  newCategoryIcon: z.string().trim().min(1).max(20).optional(),
   merchant: z.string().trim().max(180).optional(),
   cnpj: z
     .string()
-    .transform((value) => value.replace(/[.\s/-]/g, '').toUpperCase())
+    .transform(normalizeCnpj)
     .refine(
-      (value) => !value || /^[A-Z0-9]{12}\d{2}$/.test(value),
-      'Confira o CNPJ do estabelecimento',
+      (value) => !value || isValidCnpj(value),
+      'CNPJ inválido. Confira os números ou deixe em branco.',
     )
     .optional(),
   type: z.union([z.literal('income'), z.literal('expanse')]),

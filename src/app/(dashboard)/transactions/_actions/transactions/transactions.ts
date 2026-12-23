@@ -15,6 +15,7 @@ import {
   CreateTransactionSchema,
 } from '@/schema/transaction'
 
+import { recordCategoryChoice } from '@/lib/company-search'
 import { calculateNextOcurrence } from '@/lib/helpers'
 import { PAYMENTMETHOD } from '@prisma/client'
 import { cloudinary } from '@/lib/cloudinary.config'
@@ -102,6 +103,7 @@ export async function CreateTransaction(form: CreateTransactionSchemaType) {
   const {
     amount,
     category,
+    newCategoryIcon,
     merchant,
     cnpj,
     date,
@@ -119,15 +121,17 @@ export async function CreateTransaction(form: CreateTransactionSchemaType) {
   // =============================
   // 📂 CATEGORY
   // =============================
+  const categoryKey = { name: category ?? '', userId: userDb.id, type }
   const categoryRow = !category
     ? await uncategorized(userDb.id, type)
-    : await prisma.category.findFirst({
-        where: {
-          userId: userDb.id,
-          name: category,
-          type,
-        },
-      })
+    : newCategoryIcon
+      ? // sugerida pelo CNPJ: só passa a existir quando a transação é salva
+        await prisma.category.upsert({
+          where: { name_userId_type: categoryKey },
+          create: { ...categoryKey, icon: newCategoryIcon },
+          update: {},
+        })
+      : await prisma.category.findFirst({ where: categoryKey })
 
   if (!categoryRow) {
     throw new Error('Category not found')
@@ -284,6 +288,8 @@ export async function CreateTransaction(form: CreateTransactionSchemaType) {
     ])
 
     if (type === 'expanse') {
+      if (cnpj)
+        await recordCategoryChoice(userDb.id, cnpj, categoryRow.name)
       await notifyBudgetAfterExpense(userDb.id)
       await requestPriceSync(userDb.id)
     }

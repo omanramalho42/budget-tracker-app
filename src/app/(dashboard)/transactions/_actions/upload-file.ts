@@ -59,7 +59,7 @@ export async function uploadAndScanReceipt(
 
     const uploaded = await uploadToCloudinary(file)
     return {
-      ...(await scanReceiptImage(uploaded.url, report)),
+      ...(await scanReceiptImage(uploaded.url, report, userDb.id)),
       url: uploaded.url,
     }
   } catch (error) {

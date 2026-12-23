@@ -5,6 +5,7 @@ import type OpenAI from 'openai'
 export async function readScanStream(
   stream: AsyncIterable<OpenAI.Chat.Completions.ChatCompletionChunk>,
   progress: (done: number, active: number) => void,
+  onUsage?: (usage: OpenAI.CompletionUsage) => void,
 ) {
   let json = ''
   let quoted = false
@@ -13,6 +14,8 @@ export async function readScanStream(
   let done = 0
   let finished = false
   for await (const chunk of stream) {
+    // vem sozinho, no último chunk
+    if (chunk.usage) onUsage?.(chunk.usage)
     const choice = chunk.choices[0]
     if (!choice) continue
     const text = choice.delta.content || ''

@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 
 import { currentUser } from '@clerk/nextjs/server'
 import OpenAI from 'openai'
+import { recordAiUsage } from '@/lib/ai-usage'
 import { z } from 'zod'
 
 import { prisma } from '@/lib/prisma'
@@ -259,6 +260,12 @@ export async function AskSavingsAssistant(input: z.infer<typeof askSchema>) {
       ],
     })
 
+    await recordAiUsage(
+      userDb.id,
+      'assistant',
+      'gpt-4o-mini',
+      response.usage,
+    )
     const answer = response.choices[0]?.message?.content?.trim()
     if (!answer) throw new Error('empty')
     return { answer }

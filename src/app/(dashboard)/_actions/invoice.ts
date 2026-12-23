@@ -6,6 +6,7 @@ import { uncategorized } from '@/lib/uncategorized'
 import { createHash } from 'crypto'
 
 import OpenAI from 'openai'
+import { recordAiUsage } from '@/lib/ai-usage'
 import { redirect } from 'next/navigation'
 import { addDays, addMonths, subDays } from 'date-fns'
 
@@ -344,6 +345,7 @@ async function extractCardInvoiceImpl(
     const response = await openai.chat.completions.create({
       model: 'gpt-4o-mini',
       stream: true,
+      stream_options: { include_usage: true },
       temperature: 0,
       messages: [
         { role: 'system', content: INVOICE_PROMPT(categoryNames) },
@@ -363,8 +365,15 @@ async function extractCardInvoiceImpl(
       response_format: { type: 'json_object' },
     })
 
+    let usage: OpenAI.CompletionUsage | undefined
     try {
-      const data = await readScanStream(response, progress)
+      const data = await readScanStream(
+        response,
+        progress,
+        (value) => (usage = value),
+      ).finally(() =>
+        recordAiUsage(userDb.id, 'invoice', 'gpt-4o-mini', usage),
+      )
       if (!Array.isArray(data.entries)) {
         throw new Error()
       }
