@@ -33,6 +33,22 @@ export async function saveDisplayName(input: {
   revalidatePath('/')
 }
 
+export async function syncVerifiedPrimaryEmail() {
+  const { userId } = await auth()
+  if (!userId) throw new Error('Faça login novamente.')
+  const clerk = await clerkClient()
+  const user = await clerk.users.getUser(userId)
+  const primary = user.emailAddresses.find(
+    (address) => address.id === user.primaryEmailAddressId && address.verification?.status === 'verified',
+  )
+  if (!primary) throw new Error('Confirme o e-mail principal.')
+  await prisma.user.update({
+    where: { clerkUserId: userId },
+    data: { email: primary.emailAddress },
+  })
+  revalidatePath('/configuracoes')
+}
+
 export async function readBudgetNotifications() {
   const userId = await getNotificationUserId()
   if (!userId) throw new Error('Faça login novamente.')
