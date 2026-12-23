@@ -41,8 +41,8 @@ function NavigationLinks({ onSelect }: { onSelect?: () => void }) {
         aria-current={active ? "page" : undefined}
         onClick={onSelect}
         className={cn(
-          "flex min-h-11 items-center whitespace-nowrap rounded-xl px-3 text-sm font-semibold text-muted-foreground transition-colors hover:bg-violet-500/10 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500",
-          active && "bg-violet-500/15 text-violet-800 dark:text-violet-200",
+          "flex min-h-11 items-center whitespace-nowrap rounded-xl px-3 text-sm font-semibold text-muted-foreground transition-colors hover:bg-primary/10 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring",
+          active && "bg-primary/15 text-primary",
         )}
       >
         {label}
@@ -64,7 +64,7 @@ function AccountMenu({ isAdmin }: { isAdmin: boolean }) {
           variant="outline"
           size="icon"
           aria-label="Menu da conta"
-          className="size-11 rounded-full border-violet-400/40 bg-violet-500/10 font-bold text-violet-800 dark:text-violet-200"
+          className="size-11 rounded-full border-primary/40 bg-primary/10 font-bold text-primary"
         >
           <Avatar className="size-10">
             {user?.hasImage && <AvatarImage src={user.imageUrl} alt="" />}
@@ -76,7 +76,7 @@ function AccountMenu({ isAdmin }: { isAdmin: boolean }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="min-w-56 rounded-xl border-violet-500/25"
+        className="min-w-56 rounded-xl border-primary/25"
       >
         <DropdownMenuItem asChild>
           <Link href="/configuracoes">
@@ -100,7 +100,7 @@ function AccountMenu({ isAdmin }: { isAdmin: boolean }) {
 export function Navbar({ isAdmin }: { isAdmin: boolean }) {
   const [menuOpen, setMenuOpen] = useState(false);
   return (
-    <header className="sticky top-0 z-40 border-b border-violet-500/20 bg-gradient-to-r from-violet-50/95 via-background to-blue-50/95 backdrop-blur-xl dark:from-[#13102a]/95 dark:to-[#0d1a32]/95">
+    <header className="sticky top-0 z-40 border-b border-primary/20 bg-background/95 backdrop-blur-xl">
       <nav
         aria-label="Navegação principal"
         className="mx-auto flex min-h-16 w-full max-w-screen-2xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6"
@@ -119,7 +119,7 @@ export function Navbar({ isAdmin }: { isAdmin: boolean }) {
             </SheetTrigger>
             <SheetContent
               side="left"
-              className="w-[min(85vw,380px)] border-violet-500/25"
+              className="w-[min(85vw,380px)] border-primary/25"
             >
               <SheetTitle className="mb-5">Navegação</SheetTitle>
               <div className="grid gap-1">
@@ -132,7 +132,7 @@ export function Navbar({ isAdmin }: { isAdmin: boolean }) {
           </Sheet>
           <Logo compact />
         </div>
-        <div className="hidden items-center gap-1 rounded-2xl border border-violet-500/15 bg-background/60 p-1 xl:flex">
+        <div className="hidden items-center gap-1 rounded-2xl border border-primary/15 bg-background/60 p-1 xl:flex">
           <NavigationLinks />
         </div>
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">

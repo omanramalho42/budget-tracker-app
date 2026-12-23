@@ -109,7 +109,7 @@ export default function SavingsFinder() {
   return (
     <main className="mx-auto flex w-full max-w-screen-lg flex-col gap-4 px-4 py-6 sm:px-6">
       <div>
-        <h1 className="text-3xl font-bold">Economizar</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Economizar</h1>
         <p className="text-muted-foreground">
           Compare preços reais de compras e serviços perto de você
         </p>

@@ -416,7 +416,21 @@ function TransactionTable({ from, to }: TransactionTableProps) {
         </div>
       )}
       <SkeletonWrapper isLoading={history.isFetching}>
-        <div className="rounded-md border">
+        <div className="space-y-2 md:hidden">
+          {table.getRowModel().rows.length ? table.getRowModel().rows.map((row) => (
+            <article key={row.id} className="rounded-2xl border bg-card p-4" data-state={row.getIsSelected() && 'selected'}>
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2">
+                {row.getVisibleCells().map((cell) => (
+                  <div key={cell.id} className={cn('min-w-0 text-sm', cell.column.id === 'description' && 'col-span-2 font-semibold', cell.column.id === 'amount' && 'text-right font-semibold tabular-nums')}>
+                    <span className="sr-only">{({ select: 'Selecionar', category: 'Categoria', description: 'Descrição', account: 'Conta', date: 'Data', type: 'Tipo', amount: 'Total', status: 'Status' } as Record<string, string>)[cell.column.id] ?? cell.column.id}: </span>
+                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                  </div>
+                ))}
+              </div>
+            </article>
+          )) : <p className="rounded-2xl border bg-card p-6 text-center text-muted-foreground">Nenhum resultado.</p>}
+        </div>
+        <div className="hidden overflow-x-auto rounded-2xl border md:block">
           <Table>
             <TableHeader>
               {table.getHeaderGroups().map((headerGroup) => (

@@ -6,19 +6,19 @@ export function Logo({ compact = false }: { compact?: boolean }) {
     <Link
       href="/"
       aria-label="Budget Tracker, painel"
-      className="flex shrink-0 items-center gap-2 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500"
+      className="flex shrink-0 items-center gap-2 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
     >
       <Image
         src="/budget-tracker-brand.png"
         alt=""
         width={44}
         height={44}
-        className="size-10 rounded-xl ring-1 ring-violet-400/40"
+        className="size-10 rounded-xl ring-1 ring-primary/40"
       />
       <span
         className={
           (compact ? "hidden min-[380px]:inline " : "") +
-          "whitespace-nowrap bg-gradient-to-r from-violet-700 to-blue-700 bg-clip-text text-lg font-extrabold tracking-tight text-transparent dark:from-violet-300 dark:to-sky-300"
+          "whitespace-nowrap text-lg font-extrabold tracking-tight text-foreground"
         }
       >
         Budget Tracker

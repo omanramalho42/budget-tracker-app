@@ -96,9 +96,14 @@ function Overview({ userSettings }: OverviewProps) {
   }
 
   return (
-    <section className="min-w-0">
+    <section aria-labelledby="overview-title" className="min-w-0">
       <div className="flex flex-col gap-4 pb-4 sm:flex-row sm:items-end sm:justify-between">
-        <h2 className="text-2xl font-bold sm:text-3xl">Visão geral</h2>
+        <h2
+          id="overview-title"
+          className="text-2xl font-bold tracking-tight sm:text-3xl"
+        >
+          Visão geral
+        </h2>
 
         <div className="flex w-full items-center gap-2 sm:w-auto">
           <TooltipProvider>
@@ -110,12 +115,18 @@ function Overview({ userSettings }: OverviewProps) {
                   aria-label="Lembrar período e conta neste navegador"
                   variant="outline"
                   size="icon"
-                  className="shrink-0"
+                  className={cn(
+                    'size-11 shrink-0 rounded-xl',
+                    record &&
+                      'border-violet-600 bg-violet-500/10 dark:border-violet-300',
+                  )}
                 >
                   <SaveIcon
                     className={cn(
                       'h-4 w-4 transition-colors',
-                      record ? 'text-emerald-500' : 'text-muted-foreground',
+                      record
+                        ? 'text-violet-700 dark:text-violet-300'
+                        : 'text-muted-foreground',
                     )}
                   />
                 </Button>
@@ -128,12 +139,13 @@ function Overview({ userSettings }: OverviewProps) {
             </Tooltip>
           </TooltipProvider>
 
-          <div className="min-w-0 flex-1 sm:flex-none [&>button]:w-full">
+          <div className="min-w-0 flex-1 sm:flex-none [&>button]:min-h-11 [&>button]:w-full [&>button]:rounded-xl">
             <DateRangePicker
               key={`${dateRange.from.toISOString()}-${dateRange.to.toISOString()}`}
               initialDateFrom={dateRange.from}
               initialDateTo={dateRange.to}
               showCompare={false}
+              locale="pt-BR"
               align="center"
               onUpdate={handleUpdate}
             />
@@ -141,7 +153,7 @@ function Overview({ userSettings }: OverviewProps) {
         </div>
       </div>
 
-      <div className="flex min-w-0 flex-col gap-4">
+      <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
         <AccountsOverview
           userSettings={userSettings}
           selectedAccountId={accountId}

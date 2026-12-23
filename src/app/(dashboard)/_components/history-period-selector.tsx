@@ -40,9 +40,16 @@ function HistoryPeriodSelector({
           value={timeframe}
           onValueChange={(value) => setTimeframe(value as Timeframe)}
         >
-          <TabsList>
-            <TabsTrigger value="year">Ano</TabsTrigger>
-            <TabsTrigger value="month">Mês</TabsTrigger>
+          <TabsList
+            aria-label="Agrupar histórico por"
+            className="h-auto rounded-xl"
+          >
+            <TabsTrigger value="year" className="min-h-11 rounded-lg">
+              Ano
+            </TabsTrigger>
+            <TabsTrigger value="month" className="min-h-11 rounded-lg">
+              Mês
+            </TabsTrigger>
           </TabsList>
         </Tabs>
       </SkeletonWrapper>
@@ -91,7 +98,10 @@ function YearSelector({
         })
       }}
     >
-      <SelectTrigger className="w-28 sm:w-36">
+      <SelectTrigger
+        aria-label="Ano do histórico"
+        className="h-11 w-24 rounded-xl sm:w-28"
+      >
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -122,13 +132,16 @@ function MonthSelector({
         })
       }}
     >
-      <SelectTrigger className="w-[180px]">
+      <SelectTrigger
+        aria-label="Mês do histórico"
+        className="h-11 w-36 rounded-xl"
+      >
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
         {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((month) => {
           const monthStr = new Date(period.year, month, 1).toLocaleString(
-            'default',
+            'pt-BR',
             { month: 'long' },
           )
 

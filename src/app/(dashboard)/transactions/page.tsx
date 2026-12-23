@@ -26,18 +26,19 @@ function TransactionHistory({ storageKey }: { storageKey: string }) {
 
   return (
     <>
-      <div className="border-b bg-card">
-        <div className="mx-6 flex flex-wrap items-center justify-between gap-6 py-8">
+      <div className="border-b bg-card/60">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-6 sm:px-6 sm:py-8">
           <div>
-            <p className="text-3xl font-bold">Histórico de transações</p>
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Histórico de transações</h1>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3 [&_button]:rounded-xl">
             <SaveFilterButton
               isSaved={isSaved}
               onToggle={toggleSaved}
               disabled={!isLoaded}
             />
             <DateRangePicker
+              locale="pt-BR"
               key={dateRange.from.getTime() + '-' + dateRange.to.getTime()}
               initialDateFrom={dateRange.from}
               initialDateTo={dateRange.to}
@@ -57,7 +58,7 @@ function TransactionHistory({ storageKey }: { storageKey: string }) {
           </div>
         </div>
       </div>
-      <div className="mx-8">
+      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
         {isLoaded && (
           <TransactionTable from={dateRange.from} to={dateRange.to} />
         )}

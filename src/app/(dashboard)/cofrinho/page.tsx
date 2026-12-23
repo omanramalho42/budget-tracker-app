@@ -96,11 +96,11 @@ export default function SavingsPage() {
 
   return (
     <>
-      <div className="border-b bg-card">
+      <div className="border-b bg-card/60">
         <div className="mx-4 flex flex-col gap-4 py-6 sm:mx-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="flex items-center gap-2 text-2xl font-bold sm:text-3xl">
-              <PiggyBank className="h-7 w-7 text-pink-500" />
+          <PiggyBank className="h-7 w-7 text-violet-400" />
               Cofrinho
             </p>
             <p className="text-sm text-muted-foreground sm:text-base">

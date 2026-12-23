@@ -5,6 +5,7 @@ import localFont from 'next/font/local'
 import { ClerkProvider } from '@clerk/nextjs'
 
 import { ThemeProvider } from '@/components/providers/theme-provider'
+import { AccentHydrator } from '@/components/accent-hydrator'
 import { syncCurrentUser } from "@/lib/sync-user"
 
 import './globals.css'
@@ -47,16 +48,17 @@ export default async function RootLayout({
       <head />
       <ClerkProvider>
         <body
-          className={`antialiased ${geistSans.variable} ${geistMono.variable} antialiased`}
+          className={`font-sans antialiased ${geistSans.variable} ${geistMono.variable}`}
         >
           <Toaster theme='dark' richColors position="bottom-right" />
           <QueryClientProvider>
             <ThemeProvider
               attribute="class"
-              defaultTheme="system"
+              defaultTheme="dark"
               enableSystem
               disableTransitionOnChange
             >
+              <AccentHydrator />
               <TooltipProvider>
                 <main>{children}</main>
               </TooltipProvider>

@@ -4,14 +4,14 @@ import React from 'react'
 
 import { Button } from '@/components/ui/button'
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/components/ui/tooltip'
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover'
 
 import ImportInvoiceDialog from './import-invoice-dialog'
 
-import { InfoIcon } from 'lucide-react'
+import { FileUp, InfoIcon } from 'lucide-react'
 
 // Botão "Importar fatura" do painel, com um tooltip que explica a ferramenta
 export default function ImportInvoiceButton() {
@@ -21,25 +21,28 @@ export default function ImportInvoiceButton() {
         trigger={
           <Button
             variant={'outline'}
-            className="flex-1 border-violet-500 bg-violet-950 text-white hover:bg-violet-900 hover:text-white sm:flex-none"
+            className="min-h-11 flex-1 gap-2 rounded-xl px-3 sm:flex-none"
           >
-            Importar fatura 💳
+            <FileUp aria-hidden="true" className="size-4" />
+            Importar fatura
           </Button>
         }
       />
-      <Tooltip delayDuration={100}>
-        <TooltipTrigger asChild>
-          <button
-            type="button"
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
             aria-label="Como funciona a importação de fatura"
-            className="rounded-full p-1 text-muted-foreground hover:text-foreground"
+            className="size-11 shrink-0 rounded-xl text-muted-foreground hover:text-foreground"
           >
-            <InfoIcon className="h-4 w-4" />
-          </button>
-        </TooltipTrigger>
-        <TooltipContent
+            <InfoIcon aria-hidden="true" className="size-5" />
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
           side="bottom"
-          className="max-w-80 space-y-2 p-3 text-left"
+          aria-label="Como funciona a importação de fatura"
+          className="w-80 max-w-[calc(100vw-2rem)] space-y-2 p-4 text-left"
         >
           <p className="font-semibold">Como funciona</p>
           <ol className="list-decimal space-y-1 pl-4 text-xs">
@@ -63,8 +66,8 @@ export default function ImportInvoiceButton() {
             Pode enviar a mesma fatura de novo ou faturas que se sobrepõem: o
             que já foi importado é reconhecido e não é duplicado.
           </p>
-        </TooltipContent>
-      </Tooltip>
+        </PopoverContent>
+      </Popover>
     </div>
   )
 }

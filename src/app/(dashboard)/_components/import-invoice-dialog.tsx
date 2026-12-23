@@ -406,7 +406,7 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent className="max-h-[90vh] w-[95vw] max-w-lg overflow-y-auto sm:max-w-4xl">
         <DialogHeader>
-          <DialogTitle>Importar fatura do cartão 💳</DialogTitle>
+          <DialogTitle>Importar fatura do cartão</DialogTitle>
           <DialogDescription>
             Envie a fatura mensal (fotos ou PDF). A IA lista cada lançamento e
             você revisa antes de criar as despesas.

@@ -91,19 +91,21 @@ export function AssistantAlerts() {
     data?.assistants.filter(({ status }) => status.level !== 'normal') ?? []
   if (!alerts.length) return null
   return (
-    <Card className="border-amber-500/40">
-      <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4">
+    <Card className="rounded-2xl border-amber-500/40 bg-amber-50 dark:bg-amber-950/25">
+      <CardContent className="flex flex-wrap items-center justify-between gap-3 p-4 sm:px-5">
         <div className="flex items-start gap-3">
-          <Bell className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-300">
+            <Bell aria-hidden="true" className="size-5" />
+          </span>
           <div>
-            <p className="font-medium">Alertas dos seus assistentes</p>
+            <h2 className="font-semibold">Alertas dos seus assistentes</h2>
             <p className="text-sm text-muted-foreground">
               {alerts.find((assistant) => assistant.status.level === 'high')
                 ?.status.message ?? alerts[0].status.message}
             </p>
           </div>
         </div>
-        <Button asChild variant="outline" size="sm">
+        <Button asChild variant="outline" className="min-h-11 rounded-xl">
           <Link href="/assistente#meus-assistentes">
             Ver alertas ({alerts.length})
           </Link>

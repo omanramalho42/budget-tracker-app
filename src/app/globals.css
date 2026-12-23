@@ -3,7 +3,7 @@
 @tailwind utilities;
 
 body {
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
 }
 
 @layer utilities {
@@ -61,25 +61,25 @@ body {
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
   .dark {
-    --background: 240 10% 3.9%;
+    --background: 268 42% 5%;
     --foreground: 0 0% 98%;
-    --card: 240 10% 3.9%;
+    --card: 269 36% 9%;
     --card-foreground: 0 0% 98%;
-    --popover: 240 10% 3.9%;
+    --popover: 269 36% 11%;
     --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 240 5.9% 10%;
-    --secondary: 240 3.7% 15.9%;
+    --primary: 270 82% 61%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 270 30% 17%;
     --secondary-foreground: 0 0% 98%;
-    --muted: 240 3.7% 15.9%;
-    --muted-foreground: 240 5% 64.9%;
-    --accent: 240 3.7% 15.9%;
+    --muted: 270 23% 18%;
+    --muted-foreground: 265 13% 72%;
+    --accent: 269 34% 21%;
     --accent-foreground: 0 0% 98%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
-    --border: 240 3.7% 15.9%;
-    --input: 240 3.7% 15.9%;
-    --ring: 240 4.9% 83.9%;
+    --border: 271 29% 27%;
+    --input: 271 29% 30%;
+    --ring: 270 82% 66%;
     --chart-1: 220 70% 50%;
     --chart-2: 160 60% 45%;
     --chart-3: 30 80% 55%;
@@ -94,6 +94,15 @@ body {
     --sidebar-border: 240 3.7% 15.9%;
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
+
+  :root[data-accent='red'] { --primary: 0 72% 45%; --ring: 0 72% 50%; }
+  :root[data-accent='green'] { --primary: 158 70% 32%; --ring: 158 70% 38%; }
+  :root[data-accent='blue'] { --primary: 221 77% 48%; --ring: 221 77% 55%; }
+  :root[data-accent='orange'] { --primary: 24 90% 44%; --ring: 24 90% 50%; }
+  :root.dark[data-accent='red'] { --primary: 0 78% 58%; --ring: 0 78% 65%; }
+  :root.dark[data-accent='green'] { --primary: 158 70% 44%; --ring: 158 70% 55%; }
+  :root.dark[data-accent='blue'] { --primary: 221 87% 65%; --ring: 221 87% 70%; }
+  :root.dark[data-accent='orange'] { --primary: 24 94% 59%; --ring: 24 94% 65%; }
 }
 
 @layer base {

@@ -5,7 +5,6 @@ import React, { useEffect, useMemo } from 'react'
 import { UserSettings } from '@prisma/client'
 
 import SkeletonWrapper from '@/components/skeleton-wrapper'
-import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 
 import { GetFormatterForCurrency } from '@/lib/helpers'
@@ -15,7 +14,7 @@ import { BankAccountTypeLabel } from '@/schema/account'
 import { useAccounts } from './account-picker'
 import CreditCardDialog from './credit-card-dialog'
 
-import { CreditCard, Landmark, Plus, Wallet } from 'lucide-react'
+import { Check, CreditCard, Landmark, Plus, Wallet } from 'lucide-react'
 
 interface AccountsOverviewProps {
   userSettings: UserSettings
@@ -63,7 +62,11 @@ function AccountsOverview({
     <SkeletonWrapper
       isLoading={accountsQuery.isFetching && !accountsQuery.data}
     >
-      <div className="flex w-full min-w-0 gap-2 overflow-x-auto pb-2 sm:flex-wrap">
+      <div
+        role="group"
+        aria-label="Filtrar por cartão ou conta"
+        className="grid w-full min-w-0 gap-2 min-[360px]:grid-cols-2 lg:grid-cols-4"
+      >
         <AccountCard
           active={!selectedAccountId}
           onClick={() => onSelect(null)}
@@ -111,7 +114,7 @@ function AccountsOverview({
           trigger={
             <Button
               variant="outline"
-              className="h-auto min-w-[140px] flex-col gap-1 border-dashed py-4 text-muted-foreground"
+              className="h-auto min-h-11 gap-2 rounded-2xl border-dashed py-3 text-muted-foreground"
             >
               <Plus className="h-5 w-5" />
               Novo cartão
@@ -147,31 +150,40 @@ function AccountCard({
   footer?: string
 }) {
   return (
-    <Card
-      role="button"
-      tabIndex={0}
+    <button
+      type="button"
+      aria-pressed={active}
       onClick={onClick}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault()
-          onClick()
-        }
-      }}
       className={cn(
-        'flex min-w-[200px] cursor-pointer flex-col gap-1 border-l-4 p-4 transition-colors hover:bg-accent/50',
-        active && 'bg-accent ring-1 ring-primary/40',
+        'flex min-w-0 flex-col gap-1 rounded-2xl border bg-card p-3 text-left transition-colors hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 dark:focus-visible:outline-violet-300 sm:p-4',
+        active &&
+          'border-violet-600 bg-violet-50 hover:bg-violet-100 dark:border-violet-300 dark:bg-violet-400/10 dark:hover:bg-violet-400/15',
       )}
-      style={{ borderLeftColor: color }}
     >
-      <div className="flex items-center gap-2 text-sm font-medium">
-        <span style={{ color }}>{icon}</span>
-        <span className="truncate">{title}</span>
+      <div className="flex w-full items-center gap-2 text-sm font-semibold">
+        <span
+          aria-hidden="true"
+          className="grid size-7 shrink-0 place-items-center rounded-lg bg-muted"
+        >
+          {icon}
+        </span>
+        <span className="min-w-0 break-words">{title}</span>
+        <span aria-hidden="true" className="ml-auto shrink-0">
+          {active ? (
+            <Check className="size-4 text-violet-700 dark:text-violet-200" />
+          ) : (
+            <span
+              className="block size-2.5 rounded-full"
+              style={{ backgroundColor: color }}
+            />
+          )}
+        </span>
       </div>
-      <span className="truncate text-xs text-muted-foreground">{subtitle}</span>
+      <span className="text-xs text-muted-foreground">{subtitle}</span>
       <span
         className={cn(
-          'text-lg font-semibold',
-          negative ? 'text-rose-500' : 'text-foreground',
+          'max-w-full break-words text-lg font-bold tabular-nums tracking-tight',
+          negative ? 'text-rose-700 dark:text-rose-300' : 'text-foreground',
         )}
       >
         {value}
@@ -179,6 +191,6 @@ function AccountCard({
       {footer && (
         <span className="text-xs text-muted-foreground">{footer}</span>
       )}
-    </Card>
+    </button>
   )
 }

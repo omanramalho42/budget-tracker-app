@@ -47,7 +47,7 @@ export function NotificationDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative" aria-label={unread ? `Notificações (${unread} não lidas)` : 'Notificações'}>
+        <Button variant="ghost" size="icon" className="relative rounded-full" aria-label={unread ? `Notificações (${unread} não lidas)` : 'Notificações'}>
           <Bell className="h-5 w-5" />
           {unread > 0 && <span aria-hidden className="absolute right-0.5 top-0.5 rounded-full bg-primary px-1 text-[10px] text-primary-foreground">{unread}</span>}
         </Button>

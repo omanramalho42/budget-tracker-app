@@ -1,16 +1,15 @@
-import React, { useCallback, useMemo } from 'react'
+import React, { useMemo } from 'react'
 
 import { UserSettings } from '@prisma/client'
 import { useQuery } from '@tanstack/react-query'
 
 import { GetBalanceStatsResponseType } from '@/app/api/stats/balance/route'
 
-import CountUp from 'react-countup'
-
 import SkeletonWrapper from '@/components/skeleton-wrapper'
 import { Card } from '@/components/ui/card'
 
 import { DateToUTCDate, GetFormatterForCurrency } from '@/lib/helpers'
+import { cn } from '@/lib/utils'
 
 import { TrendingDown, TrendingUp, Wallet } from 'lucide-react'
 
@@ -40,14 +39,33 @@ function StatsCards({ from, to, userSettings, accountId }: StatsCardsProps) {
   const balance = income - expense
 
   return (
-    <div className="grid w-full gap-3 sm:grid-cols-3">
+    <div className="grid w-full gap-2 min-[360px]:grid-cols-2 sm:grid-cols-3 sm:gap-3">
+      <div className="min-w-0 min-[360px]:col-span-2 sm:col-span-1">
+        <SkeletonWrapper isLoading={statsQuery.isFetching}>
+          <StatCard
+            formatter={formatter}
+            value={balance}
+            title="Carteira"
+            featured
+            icon={
+              <Wallet
+                aria-hidden="true"
+                className="size-9 shrink-0 rounded-lg bg-violet-500/15 p-2 text-violet-800 dark:text-violet-200"
+              />
+            }
+          />
+        </SkeletonWrapper>
+      </div>
       <SkeletonWrapper isLoading={statsQuery.isFetching}>
         <StatCard
           formatter={formatter}
           value={income}
-          title="Depósito"
+          title="Depósitos"
           icon={
-            <TrendingUp className="h-12 w-12 items-center rounded-lg bg-emerald-400/10 p-2 text-emerald-500" />
+            <TrendingUp
+              aria-hidden="true"
+              className="size-9 shrink-0 rounded-lg bg-emerald-500/15 p-2 text-emerald-800 dark:text-emerald-300"
+            />
           }
         />
       </SkeletonWrapper>
@@ -56,20 +74,12 @@ function StatsCards({ from, to, userSettings, accountId }: StatsCardsProps) {
         <StatCard
           formatter={formatter}
           value={expense}
-          title="Retirada"
+          title="Retiradas"
           icon={
-            <TrendingDown className="h-12 w-12 items-center rounded-lg bg-rose-400/10 p-2 text-rose-500" />
-          }
-        />
-      </SkeletonWrapper>
-
-      <SkeletonWrapper isLoading={statsQuery.isFetching}>
-        <StatCard
-          formatter={formatter}
-          value={balance}
-          title="Carteira"
-          icon={
-            <Wallet className="h-12 w-12 items-center rounded-lg bg-violet-400/10 p-2 text-violet-500" />
+            <TrendingDown
+              aria-hidden="true"
+              className="size-9 shrink-0 rounded-lg bg-rose-500/15 p-2 text-rose-800 dark:text-rose-300"
+            />
           }
         />
       </SkeletonWrapper>
@@ -84,33 +94,29 @@ function StatCard({
   value,
   title,
   icon,
+  featured,
 }: {
   formatter: Intl.NumberFormat
   icon: React.ReactNode
   title: string
   value: number
+  featured?: boolean
 }) {
-  const formatFn = useCallback(
-    (value: number) => {
-      return formatter.format(value)
-    },
-    [formatter],
-  )
-
   return (
-    <Card className="flex min-h-24 w-full min-w-0 items-center gap-2 p-3 lg:p-4">
-      {icon}
-      <div className="flex min-w-0 flex-col items-start">
-        <p className="text-muted-foreground">{title}</p>
-        <CountUp
-          preserveValue
-          redraw={false}
-          end={value}
-          decimals={2}
-          formattingFn={formatFn}
-          className="text-2xl"
-        />
+    <Card
+      className={cn(
+        'flex h-full min-h-28 w-full min-w-0 flex-col justify-between gap-2 rounded-2xl p-3 sm:p-4',
+        featured &&
+          'border-violet-300 bg-violet-100 dark:border-violet-400/35 dark:bg-[#221b3b]',
+      )}
+    >
+      <div className="flex items-center gap-2">
+        {icon}
+        <p className="text-sm font-medium text-muted-foreground">{title}</p>
       </div>
+      <p className="break-words text-xl font-bold tabular-nums tracking-tight sm:text-2xl">
+        {formatter.format(value)}
+      </p>
     </Card>
   )
 }

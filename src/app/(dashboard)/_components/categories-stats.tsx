@@ -8,9 +8,9 @@ import { useQuery } from '@tanstack/react-query'
 import { GetCategoriesStatsResponseType } from '@/app/api/stats/categories/route'
 
 import SkeletonWrapper from '@/components/skeleton-wrapper'
-import { Card, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
-import { ScrollArea } from '@/components/ui/scroll-area'
+import { ArrowDownLeft, ArrowUpRight } from 'lucide-react'
 
 import { DateToUTCDate, GetFormatterForCurrency } from '@/lib/helpers'
 import { TransactionType } from '@/lib/types'
@@ -76,61 +76,64 @@ function CategoriesCard({
     (acc, total) => acc + (total._sum?.amount || 0),
     0,
   )
+  const isIncome = type === 'income'
+  const Icon = isIncome ? ArrowDownLeft : ArrowUpRight
 
   return (
-    <Card className="h-80 w-full min-w-0">
-      <CardHeader>
-        <CardTitle className="grid grid-flow-row justify-between gap-2 text-muted-foreground md:grid-flow-col">
-          {type === 'income' ? 'Depósitos' : 'Retiradas'}
-        </CardTitle>
+    <Card className="h-full w-full min-w-0 rounded-2xl">
+      <CardHeader className="p-4 sm:px-5">
+        <h3 className="flex items-center gap-2 font-semibold">
+          <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
+          {isIncome ? 'Depósitos por categoria' : 'Retiradas por categoria'}
+        </h3>
       </CardHeader>
 
-      <div className="flex items-center justify-between gap-2 p-4">
-        {filteredData.length === 0 && (
-          <div className="flex h-60 w-full flex-col items-center justify-center text-center">
-            Nenhuma informação para o período selecionado.
-            <p className="text-sm text-muted-foreground">
-              Tente selecionar um diferente periodo ou adicone uma nova{' '}
-              {type === 'income' ? 'depositos' : 'retiradas'}
-            </p>
-          </div>
-        )}
-      </div>
-
-      {filteredData.length > 0 && (
-        <ScrollArea className="h-52 w-full px-4">
-          <div className="flex w-full flex-col gap-4 p-4">
+      <CardContent className="px-4 pb-4 sm:px-5 sm:pb-5">
+        {filteredData.length === 0 ? (
+          <p className="rounded-xl bg-muted/50 px-4 py-5 text-sm text-muted-foreground">
+            {isIncome
+              ? 'Nenhum depósito no período.'
+              : 'Nenhuma retirada no período.'}
+          </p>
+        ) : (
+          <ul className="space-y-4">
             {filteredData.map((item) => {
               const amount = item._sum.amount || 0
-              const percentage = (amount * 100) / (total || amount)
+              const percentage = total ? (amount * 100) / total : 0
+              const name = item.category?.name ?? 'Sem categoria'
 
               return (
-                <div key={item.category?.id} className="flex flex-col">
-                  <div className="flex items-center justify-between">
-                    <span className="flex items-center text-gray-400">
-                      {item.category?.icon} {item.category?.name}
-                      <span className="ml-2 text-xs text-muted-foreground">
-                        ({percentage.toFixed(0)} %)
-                      </span>
+                <li
+                  key={item.category?.id ?? 'uncategorized'}
+                  className="space-y-2"
+                >
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
+                    <span className="min-w-0 break-words font-medium">
+                      <span aria-hidden="true">{item.category?.icon} </span>
+                      {name}
                     </span>
-
-                    <span className="text-sm text-gray-400">
+                    <span className="font-semibold tabular-nums">
                       {formatter.format(amount)}
+                      <span className="ml-2 font-normal text-muted-foreground">
+                        ({percentage.toFixed(0)}%)
+                      </span>
                     </span>
                   </div>
 
                   <Progress
+                    aria-hidden="true"
+                    className="h-2"
                     value={percentage}
                     indicator={
                       type === 'income' ? 'bg-emerald-500' : 'bg-rose-500'
                     }
                   />
-                </div>
+                </li>
               )
             })}
-          </div>
-        </ScrollArea>
-      )}
+          </ul>
+        )}
+      </CardContent>
     </Card>
   )
 }

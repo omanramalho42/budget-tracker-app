@@ -51,10 +51,10 @@ import CompaniesCard from './_components/companies-card'
 function page() {
   return (
     <>
-      <div className="border-b bg-card">
-        <div className="mx-4 flex flex-col gap-2 py-6 sm:mx-6 sm:flex-row sm:items-center sm:justify-between">
+      <div className="border-b bg-card/60">
+        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 sm:px-6">
           <div>
-            <p className="text-2xl font-bold sm:text-3xl">Gerenciar</p>
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Gerenciar</h1>
             <p className="text-sm text-muted-foreground sm:text-base">
               Gerencie as configurações, cartões e categorias
             </p>
@@ -62,7 +62,7 @@ function page() {
         </div>
       </div>
 
-      <div className="mx-4 flex flex-col gap-4 p-4 sm:mx-8">
+      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 sm:px-6">
         <Card>
           <CardHeader>
             <CardTitle>Moeda</CardTitle>
