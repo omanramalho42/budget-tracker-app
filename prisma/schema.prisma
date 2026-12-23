@@ -33,6 +33,8 @@ model User {
   habits_user_id       String?        @unique
   whatsappNumber            String?   @unique
   whatsappLinkedAt          DateTime?
+  // quando o vídeo de boas-vindas foi enviado ao número vinculado
+  whatsappWelcomedAt        DateTime?
   whatsappLinkCode          String?   @unique
   whatsappLinkCodeExpiresAt DateTime?
   // idioma dos avisos, em src/lib/alert-languages.ts. Nulo: segue o do app

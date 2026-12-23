@@ -41,9 +41,17 @@ export function getWhatsAppConfig() {
   return { accountSid, authToken, from, webhookUrl, users }
 }
 
-export function whatsappReply(body?: string) {
+export function whatsappReply(
+  body?: string,
+  video?: { url: string; caption: string } | null,
+) {
   const response = new twilio.twiml.MessagingResponse()
   if (body) response.message(body)
+  if (video) {
+    const message = response.message('')
+    message.body(video.caption)
+    message.media(video.url)
+  }
   return new Response(response.toString(), {
     headers: {
       'Content-Type': 'text/xml; charset=utf-8',
@@ -140,6 +148,7 @@ export async function linkSenderWithCode(
       data: {
         whatsappNumber: from,
         whatsappLinkedAt: new Date(),
+        whatsappWelcomedAt: null,
         whatsappLinkCode: null,
         whatsappLinkCodeExpiresAt: null,
       },

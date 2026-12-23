@@ -45,6 +45,7 @@ import {
   templateFor,
 } from '@/lib/whatsapp-assistant/templates'
 import { TEXTS } from '@/lib/whatsapp-assistant/texts'
+import { claimWelcome } from '@/lib/whatsapp-assistant/welcome'
 
 export const runtime = 'nodejs'
 
@@ -96,12 +97,18 @@ export async function POST(request: Request) {
           result === 'taken' ? contact.t.linkTaken : contact.t.linkInvalid,
         )
       if (contact.chosen)
-        return whatsappReply(`${contact.t.linked}\n\n${contact.t.howTo}`)
+        return whatsappReply(
+          `${contact.t.linked}\n\n${contact.t.howTo}`,
+          await claimWelcome(config, userId, contact.t),
+        )
       // o idioma escolhido antes de vincular passa a valer para a conta
       if (contact.saved) {
         await saveLanguage(from, userId, contact.saved)
         const t = TEXTS[chatLanguageOf(contact.saved)]
-        return whatsappReply(`${t.linked}\n\n${t.howTo}`)
+        return whatsappReply(
+          `${t.linked}\n\n${t.howTo}`,
+          await claimWelcome(config, userId, t),
+        )
       }
       await askLanguage(contact.t.linked)
       return whatsappReply()
@@ -128,6 +135,7 @@ export async function POST(request: Request) {
             speaks(language) ? chosen.languageSaved : onlyAlerts,
             userId ? chosen.howTo : chosen.notLinked,
           ].join('\n\n'),
+          await claimWelcome(config, userId, chosen),
         )
       }
       if (asksForLanguage(params.Body)) {

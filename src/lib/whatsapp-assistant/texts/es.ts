@@ -5,6 +5,14 @@ export const es: Texts = {
 
   languageSaved:
     '¡Listo! Te hablaré en español. Para cambiarlo, envía “idioma”.',
+  news: (free: number, link: string) =>
+    [
+      '¡Novedades en Budget Tracker!',
+      'Conoce a *Monny*, tu asistente de finanzas. Conversa con él en la app por texto o por voz: te muestra dónde ahorrar, ayuda con metas e inversiones y recuerda lo que le contaste.',
+      'La app también importa el extracto de tu tarjeta, reúne varias cuentas y exporta tus movimientos.',
+      `En el plan gratuito, Monny responde ${free} veces al mes. Suscríbete a Starter o Premium para tener más respuestas y hablar con él por voz.`,
+      `Habla con Monny: ${link}`,
+    ].join('\n\n'),
   howTo:
     'Cuéntame por texto o audio lo que gastaste o recibiste, por ejemplo “almorcé y gasté 25 reales”, o envía la foto de un recibo, una factura, el estado de cuenta de la tarjeta o un comprobante de Pix. Yo lo leo y lo registro en la app.\n\nTambién respondo preguntas, como “¿cuánto gasté ayer?”, “¿en qué gasté más este mes?” o “¿cuál es el saldo de mis cuentas?”.',
   notLinked:
