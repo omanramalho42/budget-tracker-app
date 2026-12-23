@@ -2,7 +2,11 @@ import 'server-only'
 import type { Prisma, WhatsAppDraft } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { updateTransactionHistory } from '@/lib/update-transaction-history'
-import type { DocumentAnalysis } from './analyze'
+import {
+  installmentCount,
+  splitInstallments,
+  type DocumentAnalysis,
+} from './document'
 import type { ButtonAction } from './templates'
 import { notifyBudgetAfterExpense } from '@/lib/budget-after-write'
 
@@ -19,6 +23,19 @@ const brl = (value: number) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
     value,
   )
+/** " em 2x de R$ 84,95", ou vazio se for à vista. */
+function installmentsText(analysis: DocumentAnalysis, direction: string) {
+  const count = installmentCount(analysis, direction)
+  if (count === 1) return ''
+  const [first, second] = splitInstallments(
+    analysis.amount,
+    analysis.date,
+    count,
+  )
+  return first.amount === second.amount
+    ? ` em ${count}x de ${brl(first.amount)}`
+    : ` em ${count}x (1ª de ${brl(first.amount)}, demais de ${brl(second.amount)})`
+}
 const brDate = (iso: string) => iso.split('-').reverse().join('/')
 
 type DraftContext = {
@@ -74,6 +91,8 @@ export function draftSummary({ analysis, accountName }: DraftContext) {
 
   if (analysis.counterparty) lines.push(analysis.counterparty)
   lines.push(`${brl(analysis.amount)} em ${brDate(analysis.date)}`)
+  const installments = installmentsText(analysis, analysis.direction)
+  if (installments) lines.push(`Parcelado${installments}`)
   const details = []
   if (analysis.items.length)
     details.push(
@@ -82,6 +101,12 @@ export function draftSummary({ analysis, accountName }: DraftContext) {
   details.push(`Categoria: ${analysis.category || 'Sem categoria'}`)
   lines.push(details.join(' • '))
   if (accountName) lines.push(`Conta sugerida: ${accountName}`)
+  if (analysis.amountFromItems)
+    lines.push(
+      '⚠️ O total não estava legível: somei os itens. Confira o valor.',
+    )
+  if (analysis.unusualDate)
+    lines.push('⚠️ Essa data parece incomum. Se estiver errada, cancele.')
   lines.push(
     '',
     analysis.direction === 'income'
@@ -260,29 +285,52 @@ async function persist(
         // a categoria sugerida era do outro tipo se o usuário inverteu
         type === analysis.direction ? analysis.category : null,
       )
-      const transaction = await tx.transaction.create({
-        data: {
-          userId,
-          fingerprint: base,
-          amount: analysis.amount,
-          date: new Date(`${analysis.date}T00:00:00Z`),
-          description:
-            analysis.description ||
-            analysis.counterparty ||
-            kindLabels[analysis.kind].slice(3),
-          type,
-          categoryId: category.id,
-          categoryIcon: category.icon,
-          paymentMethod: analysis.kind === 'transfer' ? 'BANK_TRANSFER' : null,
-          accountId,
-          sourceApp: 'whatsapp',
-          sourceRefId: analysis.cnpj,
-          sourceRefLabel: analysis.counterparty,
-          items: { create: analysis.items },
-        },
-      })
-      await updateTransactionHistory(tx, userId, [transaction], 1)
-      return 1
+      const description =
+        analysis.description ||
+        analysis.counterparty ||
+        kindLabels[analysis.kind].slice(3)
+      const count = installmentCount(analysis, type)
+      const created = []
+      // compra parcelada: um lançamento por mês, como no cadastro pelo app
+      for (const parcel of splitInstallments(
+        analysis.amount,
+        analysis.date,
+        count,
+      )) {
+        const isFirst = parcel.number === 1
+        created.push(
+          await tx.transaction.create({
+            data: {
+              userId,
+              // a primeira mantém a impressão da mensagem, que evita duplicar
+              fingerprint: isFirst ? base : `${base}:parcela-${parcel.number}`,
+              amount: parcel.amount,
+              date: parcel.date,
+              description:
+                count > 1
+                  ? `${description} (${parcel.number}/${count})`
+                  : description,
+              type,
+              categoryId: category.id,
+              categoryIcon: category.icon,
+              paymentMethod:
+                analysis.kind === 'transfer'
+                  ? 'BANK_TRANSFER'
+                  : analysis.paidByCard || count > 1
+                    ? 'CARD'
+                    : null,
+              accountId,
+              sourceApp: 'whatsapp',
+              sourceRefId: analysis.cnpj,
+              sourceRefLabel: analysis.counterparty,
+              // os itens ficam na primeira parcela (compra original)
+              ...(isFirst && { items: { create: analysis.items } }),
+            },
+          }),
+        )
+      }
+      await updateTransactionHistory(tx, userId, created, 1)
+      return created.length
     },
     { timeout: 30_000 },
   )
@@ -441,7 +489,7 @@ export async function applyDraftAction(
   const reply =
     analysis.kind === 'card_statement'
       ? `✅ Importei ${created} lançamentos da fatura (${brl(analysis.amount)}). Já aparecem no app.`
-      : `✅ ${draft.direction === 'income' ? 'Entrada' : 'Gasto'} de ${brl(analysis.amount)} registrado em ${brDate(analysis.date)}. Já aparece no app.`
+      : `✅ ${draft.direction === 'income' ? 'Entrada' : 'Gasto'} de ${brl(analysis.amount)}${installmentsText(analysis, draft.direction)} registrado em ${brDate(analysis.date)}. Já aparece no app.`
   if (
     created &&
     (draft.direction === 'expanse' || analysis.kind === 'card_statement')

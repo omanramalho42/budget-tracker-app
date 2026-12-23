@@ -291,6 +291,8 @@ function detectRecurring(
     }
   >()
   for (const t of expenses) {
+    // compra parcelada "(1/2)" tem fim: repetir não a torna um gasto fixo
+    if (!t.isRecurring && /\(\d+\/\d+\)\s*$/.test(t.description)) continue
     const key = normalize(t.description)
     if (key.length < 3) continue
     const group = groups.get(key) ?? {

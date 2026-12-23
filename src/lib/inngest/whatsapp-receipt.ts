@@ -10,6 +10,10 @@ import {
   whatsappAddress,
 } from '@/lib/twilio-whatsapp'
 import { analyzeFinancialDocument } from '@/lib/whatsapp-assistant/analyze'
+import type {
+  DocumentReading,
+  UnreadableReason,
+} from '@/lib/whatsapp-assistant/document'
 import { createDraft, draftSummary } from '@/lib/whatsapp-assistant/drafts'
 import {
   sendConfirmation,
@@ -21,7 +25,6 @@ async function downloadImage(
   config: ReturnType<typeof getWhatsAppConfig>,
   messageSid: string,
   mediaSid: string,
-  mediaType: string,
 ) {
   const url = `https://api.twilio.com/2010-04-01/Accounts/${config.accountSid}/Messages/${messageSid}/Media/${mediaSid}`
   const response = await fetch(url, {
@@ -34,7 +37,7 @@ async function downloadImage(
   if (!response.ok) throw new Error('Falha no download da mídia do Twilio')
 
   const contentType = response.headers.get('content-type')?.split(';')[0]
-  if (!response.body || contentType !== mediaType) {
+  if (!response.body || !contentType || !receiptImageTypes.has(contentType)) {
     await response.body?.cancel()
     return null
   }
@@ -58,12 +61,19 @@ async function downloadImage(
   }
 
   return size
-    ? `data:${mediaType};base64,${Buffer.concat(chunks).toString('base64')}`
+    ? `data:${contentType};base64,${Buffer.concat(chunks).toString('base64')}`
     : null
 }
 
-const unreadable =
-  'Não consegui identificar um cupom, nota fiscal, fatura de cartão ou comprovante com valor e data nesta imagem. Envie uma foto mais nítida, em JPG, PNG ou WEBP, de até 10 MB.'
+const unreadable: Record<UnreadableReason, string> = {
+  image:
+    'Não consegui abrir essa imagem. Envie a foto em JPG, PNG ou WEBP, de até 10 MB.',
+  document:
+    'Não consegui identificar um cupom, nota fiscal, fatura de cartão ou comprovante nesta imagem. Envie uma foto mais nítida, com o documento inteiro.',
+  amount:
+    'Reconheci o documento, mas não consegui ler o valor total. Envie outra foto com o total visível, sem cortar as bordas.',
+  date: 'Reconheci o documento, mas não consegui ler a data. Envie outra foto em que a data apareça inteira.',
+}
 
 const processingFailed =
   'Não consegui processar o documento agora. Tente enviar a foto de novo em alguns minutos.'
@@ -147,9 +157,11 @@ export const registerWhatsAppReceipt = inngest.createFunction(
     }
 
     // lê a imagem e entende o tipo (cupom, nota, fatura, Pix) e a direção
-    const analysis = await step.run('analyze-document', async () => {
-      const image = await downloadImage(config, messageSid, mediaSid, mediaType)
-      if (!image) return null
+    const readDocument = async (
+      effort: 'low' | 'medium',
+    ): Promise<DocumentReading> => {
+      const image = await downloadImage(config, messageSid, mediaSid)
+      if (!image) return { ok: false, reason: 'image' }
       const [user, categories] = await Promise.all([
         prisma.user.findUnique({
           where: { id: userId },
@@ -160,25 +172,49 @@ export const registerWhatsAppReceipt = inngest.createFunction(
           select: { name: true, type: true },
         }),
       ])
-      return analyzeFinancialDocument(image, {
-        holder: [user?.firstName, user?.lastName].filter(Boolean).join(' '),
-        categories: {
-          expanse: categories
-            .filter((c) => c.type === 'expanse')
-            .map((c) => c.name),
-          income: categories
-            .filter((c) => c.type === 'income')
-            .map((c) => c.name),
+      return analyzeFinancialDocument(
+        image,
+        {
+          holder: [user?.firstName, user?.lastName].filter(Boolean).join(' '),
+          categories: {
+            expanse: categories
+              .filter((c) => c.type === 'expanse')
+              .map((c) => c.name),
+            income: categories
+              .filter((c) => c.type === 'income')
+              .map((c) => c.name),
+          },
         },
-      })
-    })
-
-    if (!analysis) {
-      await step.run('reply-unreadable', async () => {
-        await sendWhatsAppMessage(config, from, unreadable)
-      })
-      return
+        effort,
+      )
     }
+
+    const first = (await step.run('read-document', () =>
+      readDocument('low'),
+    )) as DocumentReading
+    let reading = first
+    // não leu, ou a data parece errada: tenta de novo com mais atenção antes
+    // de pedir outra foto
+    if (first.ok ? first.analysis.unusualDate : first.reason !== 'image') {
+      try {
+        reading = (await step.run('reread-document', () =>
+          readDocument('medium'),
+        )) as DocumentReading
+      } catch (error) {
+        if (!first.ok) throw error
+      }
+      if (!reading.ok && first.ok) reading = first
+    }
+
+    if (!reading.ok) {
+      const { reason } = reading
+      await step.run('reply-unreadable', async () => {
+        await sendWhatsAppMessage(config, from, unreadable[reason])
+      })
+      // aparece na execução do Inngest, para investigar recusas
+      return { unreadable: reason }
+    }
+    const { analysis } = reading
 
     // guarda a leitura e pergunta pelos botões antes de gravar
     const summary = await step.run('create-draft', async () => {
