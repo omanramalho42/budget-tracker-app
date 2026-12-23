@@ -63,7 +63,7 @@ Pelo WhatsApp, depois dos botões de confirmação do gasto ou da entrada, a con
 
 ### Empresa e categoria pelo CNPJ
 
-Os dados de empresas ficam em um microsserviço com banco próprio, em [`services/microservice-budget-tracker`](services/microservice-budget-tracker/README.md). Os clientes dele ficam em `src/services/microservice`. O Budget o consulta com `MICROSERVICE_API_URL` e `MICROSERVICE_API_KEY`. Sem essas variáveis, ou com o serviço fora do ar, os gastos continuam sendo registrados, só sem as sugestões.
+Os dados de empresas ficam em um microsserviço com banco próprio, o [`microservice-budget-tracker`](https://github.com/omanramalho42/microservice-budget-tracker). Os clientes dele ficam em `src/services/microservice`. O Budget o consulta com `MICROSERVICE_API_URL` e `MICROSERVICE_API_KEY`. Sem essas variáveis, ou com o serviço fora do ar, os gastos continuam sendo registrados, só sem as sugestões.
 
 ## Painel de admin
 
