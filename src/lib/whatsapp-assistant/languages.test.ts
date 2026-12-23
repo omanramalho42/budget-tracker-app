@@ -98,3 +98,12 @@ test('as palavras citadas nas mensagens são aceitas como resposta', () => {
       assert.ok(!words.no.map(normalizeReply).includes(normalizeReply(yes)))
   }
 })
+
+test('a legenda do vídeo de boas-vindas cabe no WhatsApp', () => {
+  const link = 'https://exemplo.vercel.app/assistente/conversa'
+  for (const [language, { news }] of Object.entries(TEXTS)) {
+    const caption = news(5, link)
+    assert.ok(caption.length <= 1024, `${language}: ${caption.length}`)
+    assert.ok(caption.includes(link) && caption.includes('5'), language)
+  }
+})

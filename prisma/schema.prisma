@@ -33,6 +33,8 @@ model User {
   habits_user_id       String?        @unique
   whatsappNumber            String?   @unique
   whatsappLinkedAt          DateTime?
+  // quando o vídeo de boas-vindas foi enviado ao número vinculado
+  whatsappWelcomedAt        DateTime?
   whatsappLinkCode          String?   @unique
   whatsappLinkCodeExpiresAt DateTime?
   // idioma dos avisos, em src/lib/alert-languages.ts. Nulo: segue o do app
@@ -56,6 +58,69 @@ model User {
   webPushSubscriptions WebPushSubscription[]
   aiUsages             AiUsage[]
   companySearches      CompanySearch[]
+  assistantConversations AssistantConversation[]
+  assistantMemories    AssistantMemory[]
+  voiceCalls           VoiceCall[]
+}
+
+// Conversas com o Monny, por texto ou por voz
+model AssistantConversation {
+  id          String   @id @default(uuid())
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now())
+  title       String
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // assistente personalizado escolhido em /assistente, se houver
+  assistantId String?
+  assistant   FinancialAssistant? @relation(fields: [assistantId], references: [id], onDelete: SetNull)
+  messages    AssistantMessage[]
+  voiceCalls  VoiceCall[]
+
+  @@index([userId, updatedAt])
+}
+
+model AssistantMessage {
+  id             String   @id @default(uuid())
+  // ordem da conversa: várias falas podem ser gravadas no mesmo instante
+  position       Int      @default(autoincrement())
+  createdAt      DateTime @default(now())
+  // user | assistant
+  role           String
+  content        String
+  voice          Boolean  @default(false)
+  conversationId String
+  conversation   AssistantConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId, position])
+}
+
+// O que o Monny lembra da pessoa em todas as conversas
+model AssistantMemory {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  content   String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+// Chamadas de voz. O áudio não é guardado
+model VoiceCall {
+  id             String    @id @default(uuid())
+  // identificador da sessão na OpenAI
+  sessionId      String    @unique
+  startedAt      DateTime  @default(now())
+  // último sinal do navegador; sem ele, a chamada é encerrada
+  lastSeenAt     DateTime  @default(now())
+  endedAt        DateTime?
+  userId         String
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversationId String
+  conversation   AssistantConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([userId, endedAt])
 }
 
 // Uma linha por chamada de IA feita a pedido do usuário. Só números: o
@@ -213,6 +278,7 @@ model FinancialAssistant {
   updatedAt    DateTime               @updatedAt
   user         User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
   category     Category?              @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  conversations AssistantConversation[]
 
   @@index([userId, createdAt])
   @@index([categoryId])

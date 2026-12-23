@@ -5,6 +5,14 @@ export const en: Texts = {
 
   languageSaved:
     'Done! I’ll talk to you in English. To change it, send “language”.',
+  news: (free: number, link: string) =>
+    [
+      'What’s new in Budget Tracker!',
+      'Meet *Monny*, your finance assistant. Talk to him in the app by text or voice: he shows you where to save, helps with goals and investments, and remembers what you told him.',
+      'The app also imports your card statement, brings several accounts together and exports your transactions.',
+      `On the free plan, Monny answers ${free} times a month. Subscribe to Starter or Premium to get more answers and talk to him by voice.`,
+      `Talk to Monny: ${link}`,
+    ].join('\n\n'),
   howTo:
     'Tell me by text or voice what you spent or received, for example “I had lunch and spent 25 reais”, or send a photo of a receipt, invoice, card statement or Pix transfer. I read it and save it in the app.\n\nI also answer questions, like “how much did I spend yesterday?”, “where did I spend the most this month?” or “what are my account balances?”.',
   notLinked:

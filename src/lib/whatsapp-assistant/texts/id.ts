@@ -5,6 +5,14 @@ export const id: Texts = {
 
   languageSaved:
     'Siap! Saya akan berbicara dalam bahasa Indonesia. Untuk mengganti, kirim “bahasa”.',
+  news: (free: number, link: string) =>
+    [
+      'Yang baru di Budget Tracker!',
+      'Kenalkan *Monny*, asisten keuangan Anda. Mengobrollah dengannya di aplikasi lewat teks atau suara: ia menunjukkan di mana Anda bisa berhemat, membantu soal target dan investasi, serta mengingat yang Anda ceritakan.',
+      'Aplikasi ini juga mengimpor tagihan kartu, menyatukan beberapa rekening, dan mengekspor transaksi Anda.',
+      `Di paket gratis, Monny menjawab ${free} kali per bulan. Berlangganan Starter atau Premium untuk mendapat lebih banyak jawaban dan berbicara dengannya lewat suara.`,
+      `Bicara dengan Monny: ${link}`,
+    ].join('\n\n'),
   howTo:
     'Ceritakan lewat teks atau pesan suara apa yang Anda belanjakan atau terima, misalnya “makan siang habis 25 real”, atau kirim foto struk, faktur, tagihan kartu, atau bukti transfer Pix. Saya baca dan catat di aplikasi.\n\nSaya juga menjawab pertanyaan, seperti “berapa pengeluaran saya kemarin?”, “pengeluaran terbesar bulan ini di mana?”, atau “berapa saldo rekening saya?”.',
   notLinked:

@@ -5,6 +5,8 @@ const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts')
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   experimental: {
+    // o ws usa módulos nativos opcionais, que o empacotador quebra
+    serverComponentsExternalPackages: ['ws'],
     serverActions: {
       bodySizeLimit: '20mb',
     },

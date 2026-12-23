@@ -9,6 +9,7 @@ import { useState } from "react";
 
 import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
+import { MonnyFace } from "./monny";
 import { NotificationDialog } from "./notification-dialog";
 import { ThemeSwitch } from "./theme-switch";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
@@ -143,6 +144,14 @@ export function Navbar({ isAdmin }: { isAdmin: boolean }) {
           <div className="hidden md:block">
             <ThemeSwitch />
           </div>
+          <Link
+            href="/assistente/conversa"
+            aria-label={t("talkToMonny")}
+            title={t("talkToMonny")}
+            className="rounded-full p-0.5 transition-transform hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500"
+          >
+            <MonnyFace className="size-10" />
+          </Link>
           <NotificationDialog />
           <AccountMenu isAdmin={isAdmin} />
         </div>

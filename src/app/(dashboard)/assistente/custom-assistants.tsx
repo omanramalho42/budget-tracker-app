@@ -68,9 +68,7 @@ function useCustomAssistants() {
         if (response.redirected) throw new Error(t('pleaseSignInAgain'))
         if (!response.ok) {
           const body = await response.json().catch(() => null)
-          throw new Error(
-            body?.error || t('couldntLoadTheAssistants'),
-          )
+          throw new Error(body?.error || t('couldntLoadTheAssistants'))
         }
         return await response.json()
       } catch (error) {
@@ -119,13 +117,7 @@ export function AssistantAlerts() {
   )
 }
 
-export default function CustomAssistants({
-  activeChat,
-  onChat,
-}: {
-  activeChat?: string
-  onChat: (assistant?: Pick<Assistant, 'id' | 'name' | 'kind'>) => void
-}) {
+export default function CustomAssistants() {
   const t = useTranslations('CustomAssistants')
   const tPresets = useTranslations('AssistantPresets')
   const { data, isLoading, isError, error, isFetching, refetch } =
@@ -141,9 +133,8 @@ export default function CustomAssistants({
   })
   const remove = useMutation({
     mutationFn: (id: string) => DeleteCustomAssistant(id),
-    onSuccess: async (_, id) => {
+    onSuccess: async () => {
       setRemoval(null)
-      if (id === activeChat) onChat()
       await client.invalidateQueries({ queryKey })
       toast.success(t('assistantDeleted'))
     },
@@ -234,12 +225,12 @@ export default function CustomAssistants({
                 />
               )}
               <div className="mt-auto flex flex-wrap gap-1">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() => onChat(assistant)}
-                >
-                  <Bot className="mr-1 h-4 w-4" /> {t('chat')}
+                <Button size="sm" variant="outline" asChild>
+                  <Link
+                    href={`/assistente/conversa?assistente=${assistant.id}`}
+                  >
+                    <Bot className="mr-1 h-4 w-4" /> {t('chat')}
+                  </Link>
                 </Button>
                 <Button
                   size="sm"
@@ -283,7 +274,9 @@ export default function CustomAssistants({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{t('deleteTitle', { name: removal?.name ?? '' })}</AlertDialogTitle>
+            <AlertDialogTitle>
+              {t('deleteTitle', { name: removal?.name ?? '' })}
+            </AlertDialogTitle>
             <AlertDialogDescription>
               {t('thisAlertSetupWillBeRemoved')}
             </AlertDialogDescription>
@@ -344,10 +337,7 @@ function AssistantEditor({
       toast.success(t('assistantSaved'))
       onClose()
     },
-    onError: () =>
-      setError(
-        t('couldntSaveCheckTheSettingsAnd'),
-      ),
+    onError: () => setError(t('couldntSaveCheckTheSettingsAnd')),
   })
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -395,7 +385,7 @@ function AssistantEditor({
           <label className="block space-y-1 text-sm">
             <span>{t('whatToTrack')}</span>
             <select
-              className="h-10 w-full rounded-md border bg-background px-3"
+              className="h-10 w-full rounded-md border bg-background px-3 text-base md:text-sm"
               value={kind}
               onChange={(event) => {
                 const next = event.target.value as AssistantInput['kind']
@@ -426,7 +416,7 @@ function AssistantEditor({
               <span>{t('expenseCategory')}</span>
               <select
                 required
-                className="h-10 w-full rounded-md border bg-background px-3"
+                className="h-10 w-full rounded-md border bg-background px-3 text-base md:text-sm"
                 value={categoryId}
                 onChange={(event) => setCategoryId(event.target.value)}
               >
