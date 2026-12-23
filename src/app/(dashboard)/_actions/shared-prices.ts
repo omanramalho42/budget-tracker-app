@@ -1,27 +1,27 @@
-"use server";
+'use server'
 
-import { currentUser } from "@clerk/nextjs/server";
-import { z } from "zod";
+import { currentUser } from '@clerk/nextjs/server'
+import { z } from 'zod'
 
-import { recordPriceSearch } from "@/lib/company-search";
-import { prisma } from "@/lib/prisma";
+import { recordPriceSearch } from '@/lib/company-search'
+import { prisma } from '@/lib/prisma'
 import {
   locateStores,
   requestPriceSync,
   syncSharedPrices,
-} from "@/lib/shared-prices";
-import * as prices from "@/services/microservice/prices";
-import { microserviceEnabled } from "@/services/microservice/request";
+} from '@/lib/shared-prices'
+import * as prices from '@/services/microservice/prices'
+import { microserviceEnabled } from '@/services/microservice/request'
 
 async function getUserId() {
-  const user = await currentUser();
-  if (!user) throw new Error("Faça login");
+  const user = await currentUser()
+  if (!user) throw new Error('Faça login')
   const userDb = await prisma.user.findUnique({
     where: { clerkUserId: user.id },
     select: { id: true },
-  });
-  if (!userDb) throw new Error("User not found");
-  return userDb.id;
+  })
+  if (!userDb) throw new Error('User not found')
+  return userDb.id
 }
 
 const origin = z
@@ -29,13 +29,13 @@ const origin = z
     lat: z.number().min(-90).max(90),
     lng: z.number().min(-180).max(180),
   })
-  .nullable();
-const radiusKm = z.number().positive().max(200);
+  .nullable()
+const radiusKm = z.number().positive().max(200)
 const searchSchema = z.object({
   query: z.string().trim().min(2).max(120),
   origin,
   radiusKm,
-});
+})
 const basketSchema = z.object({
   items: z
     .array(
@@ -49,53 +49,53 @@ const basketSchema = z.object({
   origin,
   radiusKm,
   kmPerLiter: z.number().min(2).max(60),
-  fuel: z.enum(["gasolina", "etanol", "diesel"]),
+  fuel: z.enum(['gasolina', 'etanol', 'diesel']),
   fuelPriceCents: z.number().int().min(100).max(2000).nullable(),
-});
+})
 
-export type SharedPricesStatus = "unavailable" | "off" | "on";
+export type SharedPricesStatus = 'unavailable' | 'off' | 'on'
 
 async function refresh(userId: string) {
-  await syncSharedPrices(userId);
-  await requestPriceSync(userId);
+  await syncSharedPrices(userId)
+  await requestPriceSync(userId)
   // sem o Inngest local, localiza as lojas em segundo plano
   if (
-    process.env.NODE_ENV === "development" &&
+    process.env.NODE_ENV === 'development' &&
     !process.env.INNGEST_EVENT_KEY &&
     !process.env.INNGEST_DEV
   )
-    locateStores().catch(() => console.error("Falha ao localizar lojas"));
+    locateStores().catch(() => console.error('Falha ao localizar lojas'))
 }
 
 /** Ao abrir a tela, também envia as compras mais recentes. */
 export async function OpenSharedPrices(): Promise<SharedPricesStatus> {
-  const userId = await getUserId();
-  if (!microserviceEnabled()) return "unavailable";
-  const { enabled } = await prices.getPriceConsent(userId);
-  if (!enabled) return "off";
+  const userId = await getUserId()
+  if (!microserviceEnabled()) return 'unavailable'
+  const { enabled } = await prices.getPriceConsent(userId)
+  if (!enabled) return 'off'
   try {
-    await refresh(userId);
+    await refresh(userId)
   } catch {
     // os preços já enviados continuam valendo
-    console.error("Falha ao enviar os preços compartilhados");
+    console.error('Falha ao enviar os preços compartilhados')
   }
-  return "on";
+  return 'on'
 }
 
 export async function SetSharedPrices(
   enabled: boolean,
 ): Promise<SharedPricesStatus> {
-  const userId = await getUserId();
-  const allowed = z.boolean().parse(enabled);
-  await prices.setPriceConsent(userId, allowed);
-  if (!allowed) return "off";
-  return OpenSharedPrices();
+  const userId = await getUserId()
+  const allowed = z.boolean().parse(enabled)
+  await prices.setPriceConsent(userId, allowed)
+  if (!allowed) return 'off'
+  return OpenSharedPrices()
 }
 
 export async function SearchSharedPrices(input: z.infer<typeof searchSchema>) {
   const userId = await getUserId()
   const search = searchSchema.parse(input)
-  const record = { userId, kind: "search" as const, asked: 1 }
+  const record = { userId, kind: 'search' as const, asked: 1 }
   try {
     const result = await prices.searchSharedPrices(userId, search)
     const [best] = result.results
@@ -117,7 +117,7 @@ export async function PlanPurchase(input: z.infer<typeof basketSchema>) {
   const basket = basketSchema.parse(input)
   const record = {
     userId,
-    kind: "basket" as const,
+    kind: 'basket' as const,
     asked: basket.items.length,
   }
   try {

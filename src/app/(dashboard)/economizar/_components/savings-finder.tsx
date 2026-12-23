@@ -1,98 +1,95 @@
-"use client";
+'use client'
 
-import { useEffect, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { LocateFixed, MapPinOff } from "lucide-react";
-import { toast } from "sonner";
+import { useEffect, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { LocateFixed, MapPinOff } from 'lucide-react'
+import { toast } from 'sonner'
 
-import {
-  OpenSharedPrices,
-  SetSharedPrices,
-} from "../../_actions/shared-prices";
+import { OpenSharedPrices, SetSharedPrices } from '../../_actions/shared-prices'
 
-import SkeletonWrapper from "@/components/skeleton-wrapper";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import SkeletonWrapper from '@/components/skeleton-wrapper'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@/components/ui/select";
-import type { Point } from "@/services/microservice/prices";
+} from '@/components/ui/select'
+import type { Point } from '@/services/microservice/prices'
 
-import BasketCard, { type BasketItem } from "./basket-card";
-import SearchCard from "./search-card";
+import BasketCard, { type BasketItem } from './basket-card'
+import SearchCard from './search-card'
 
-const BASKET_KEY = "economizar:lista";
+const BASKET_KEY = 'economizar:lista'
 
 export default function SavingsFinder() {
-  const queryClient = useQueryClient();
-  const [origin, setOrigin] = useState<Point | null>(null);
-  const [locating, setLocating] = useState(false);
-  const [radiusKm, setRadiusKm] = useState(15);
-  const [items, setItems] = useState<BasketItem[]>([]);
+  const queryClient = useQueryClient()
+  const [origin, setOrigin] = useState<Point | null>(null)
+  const [locating, setLocating] = useState(false)
+  const [radiusKm, setRadiusKm] = useState(15)
+  const [items, setItems] = useState<BasketItem[]>([])
 
   useEffect(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem(BASKET_KEY) ?? "[]");
-      if (Array.isArray(saved)) setItems(saved);
+      const saved = JSON.parse(localStorage.getItem(BASKET_KEY) ?? '[]')
+      if (Array.isArray(saved)) setItems(saved)
     } catch {
       // lista ilegível: começa vazia
     }
-  }, []);
+  }, [])
   const changeItems = (next: BasketItem[]) => {
-    setItems(next);
-    localStorage.setItem(BASKET_KEY, JSON.stringify(next));
-  };
+    setItems(next)
+    localStorage.setItem(BASKET_KEY, JSON.stringify(next))
+  }
 
   const status = useQuery({
-    queryKey: ["shared-prices"],
+    queryKey: ['shared-prices'],
     queryFn: () => OpenSharedPrices(),
     staleTime: 5 * 60 * 1000,
     refetchOnWindowFocus: false,
-  });
+  })
   const consent = useMutation({
     mutationFn: (enabled: boolean) => SetSharedPrices(enabled),
     onSuccess: (result) => {
-      queryClient.setQueryData(["shared-prices"], result);
+      queryClient.setQueryData(['shared-prices'], result)
       toast.success(
-        result === "on"
-          ? "Compartilhamento ativado"
-          : "Compartilhamento desativado. Seus preços foram apagados.",
-      );
+        result === 'on'
+          ? 'Compartilhamento ativado'
+          : 'Compartilhamento desativado. Seus preços foram apagados.',
+      )
     },
-    onError: () => toast.error("Não foi possível mudar a autorização"),
-  });
+    onError: () => toast.error('Não foi possível mudar a autorização'),
+  })
 
   const locate = () => {
     if (!navigator.geolocation) {
-      toast.error("Este navegador não informa a localização");
-      return;
+      toast.error('Este navegador não informa a localização')
+      return
     }
-    setLocating(true);
+    setLocating(true)
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
         // três casas decimais: cerca de 100 m, sem indicar a porta de casa
-        const round = (value: number) => Math.round(value * 1000) / 1000;
+        const round = (value: number) => Math.round(value * 1000) / 1000
         setOrigin({
           lat: round(coords.latitude),
           lng: round(coords.longitude),
-        });
-        setLocating(false);
+        })
+        setLocating(false)
       },
       () => {
-        setLocating(false);
-        toast.error("Não consegui sua localização. Confira a permissão.");
+        setLocating(false)
+        toast.error('Não consegui sua localização. Confira a permissão.')
       },
       { timeout: 15_000, maximumAge: 5 * 60 * 1000 },
-    );
-  };
+    )
+  }
 
-  const enabled = status.data === "on";
+  const enabled = status.data === 'on'
   return (
     <main className="mx-auto flex w-full max-w-screen-lg flex-col gap-4 px-4 py-6 sm:px-6">
       <div>
@@ -112,7 +109,7 @@ export default function SavingsFinder() {
               </Button>
             </CardContent>
           </Card>
-        ) : status.data === "unavailable" ? (
+        ) : status.data === 'unavailable' ? (
           <Card>
             <CardContent className="pt-6">
               A comparação de preços ainda não foi ativada neste servidor.
@@ -155,10 +152,10 @@ export default function SavingsFinder() {
             <Button variant="outline" onClick={locate} disabled={locating}>
               <LocateFixed className="mr-2 h-4 w-4" />
               {locating
-                ? "Localizando…"
+                ? 'Localizando…'
                 : origin
-                  ? "Atualizar localização"
-                  : "Usar minha localização"}
+                  ? 'Atualizar localização'
+                  : 'Usar minha localização'}
             </Button>
             {origin ? (
               <>
@@ -194,15 +191,15 @@ export default function SavingsFinder() {
             radiusKm={radiusKm}
             onAdd={(name) => {
               if (items.some((item) => item.name === name)) {
-                toast.info("Esse produto já está na lista");
-                return;
+                toast.info('Esse produto já está na lista')
+                return
               }
               if (items.length >= 30) {
-                toast.error("A lista aceita até 30 produtos");
-                return;
+                toast.error('A lista aceita até 30 produtos')
+                return
               }
-              changeItems([...items, { name, quantity: 1 }]);
-              toast.success("Adicionado à lista");
+              changeItems([...items, { name, quantity: 1 }])
+              toast.success('Adicionado à lista')
             }}
           />
           <BasketCard
@@ -213,7 +210,7 @@ export default function SavingsFinder() {
           />
           <p className="text-xs text-muted-foreground">
             Preços de compras passadas podem ter mudado. Distâncias são
-            estimadas. Localização das lojas: ©{" "}
+            estimadas. Localização das lojas: ©{' '}
             <a
               href="https://www.openstreetmap.org/copyright"
               target="_blank"
@@ -227,5 +224,5 @@ export default function SavingsFinder() {
         </>
       )}
     </main>
-  );
+  )
 }

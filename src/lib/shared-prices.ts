@@ -1,34 +1,34 @@
-import "server-only";
-import { isValidCnpj } from "@/lib/cnpj";
-import { inngest } from "@/lib/inngest/client";
-import { prisma } from "@/lib/prisma";
+import 'server-only'
+import { isValidCnpj } from '@/lib/cnpj'
+import { inngest } from '@/lib/inngest/client'
+import { prisma } from '@/lib/prisma'
 import {
   getPriceConsent,
   locateStores,
   replaceSharedPrices,
-} from "@/services/microservice/prices";
-import { microserviceEnabled } from "@/services/microservice/request";
+} from '@/services/microservice/prices'
+import { microserviceEnabled } from '@/services/microservice/request'
 
-const MAX_ITEMS = 5000;
-const MONTHS = 24;
+const MAX_ITEMS = 5000
+const MONTHS = 24
 
 /**
  * Envia os preços dos cupons de quem autorizou. Sem autorização, nada sai do
  * Budget. Só vão loja, produto, preço e data da compra.
  */
 export async function syncSharedPrices(userId: string) {
-  const { enabled } = await getPriceConsent(userId);
-  if (!enabled) return false;
-  const since = new Date();
-  since.setMonth(since.getMonth() - MONTHS);
+  const { enabled } = await getPriceConsent(userId)
+  if (!enabled) return false
+  const since = new Date()
+  since.setMonth(since.getMonth() - MONTHS)
   const items = await prisma.transactionItem.findMany({
     where: {
       unitPrice: { gt: 0 },
       transaction: {
         userId,
-        type: "expanse",
+        type: 'expanse',
         isActive: true,
-        sourceApp: { in: ["receipt", "whatsapp"] },
+        sourceApp: { in: ['receipt', 'whatsapp'] },
         sourceRefId: { not: null },
         date: { gte: since, lte: new Date() },
       },
@@ -41,16 +41,16 @@ export async function syncSharedPrices(userId: string) {
         select: { date: true, sourceRefId: true, sourceRefLabel: true },
       },
     },
-    orderBy: { transaction: { date: "desc" } },
+    orderBy: { transaction: { date: 'desc' } },
     take: MAX_ITEMS,
-  });
+  })
   await replaceSharedPrices(
     userId,
     items.flatMap(({ id, name, unitPrice, transaction }) => {
-      const cnpj = transaction.sourceRefId!;
-      const product = name.trim().slice(0, 250);
-      const priceCents = Math.round(unitPrice * 100);
-      if (!isValidCnpj(cnpj) || !product || priceCents < 1) return [];
+      const cnpj = transaction.sourceRefId!
+      const product = name.trim().slice(0, 250)
+      const priceCents = Math.round(unitPrice * 100)
+      if (!isValidCnpj(cnpj) || !product || priceCents < 1) return []
       return [
         {
           id,
@@ -60,21 +60,21 @@ export async function syncSharedPrices(userId: string) {
           priceCents,
           date: transaction.date.toISOString().slice(0, 10),
         },
-      ];
+      ]
     }),
-  );
-  return true;
+  )
+  return true
 }
 
 /** Agenda o envio depois de uma mudança nos gastos. Nunca lança erro. */
 export async function requestPriceSync(userId: string) {
-  if (!microserviceEnabled()) return;
-  if (!process.env.INNGEST_EVENT_KEY && !process.env.INNGEST_DEV) return;
+  if (!microserviceEnabled()) return
+  if (!process.env.INNGEST_EVENT_KEY && !process.env.INNGEST_DEV) return
   try {
-    await inngest.send({ name: "app/shared-prices.sync", data: { userId } });
+    await inngest.send({ name: 'app/shared-prices.sync', data: { userId } })
   } catch {
-    console.error("Não foi possível agendar o envio de preços compartilhados");
+    console.error('Não foi possível agendar o envio de preços compartilhados')
   }
 }
 
-export { locateStores };
+export { locateStores }
