@@ -11,7 +11,8 @@ export const documentKinds = [
   'transfer', // comprovante de Pix, TED, DOC ou boleto pago
 ] as const
 
-export type DocumentKind = (typeof documentKinds)[number]
+// 'message' é o pedido em texto ou áudio, sem documento (ver request.ts)
+export type DocumentKind = (typeof documentKinds)[number] | 'message'
 export type Direction = 'expanse' | 'income'
 
 // acima disso não lança mês a mês: o resumo avisa que vai registrar à vista
@@ -109,11 +110,11 @@ export type DocumentReading =
   | { ok: true; analysis: DocumentAnalysis }
   | { ok: false; reason: UnreadableReason }
 
-const nullable = (type: string, description?: string) => ({
+export const nullable = (type: string, description?: string) => ({
   type: [type, 'null'],
   ...(description && { description }),
 })
-const object = (properties: Record<string, unknown>) => ({
+export const object = (properties: Record<string, unknown>) => ({
   type: 'object',
   properties,
   required: Object.keys(properties),
@@ -173,7 +174,7 @@ const round = (value: number) => Math.round(value * 100) / 100
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
-function isUnusualDate(date: string, today: string) {
+export function isUnusualDate(date: string, today: string) {
   const days = (Date.parse(today) - Date.parse(date)) / DAY_MS
   return days < 0 || days > 366
 }

@@ -61,8 +61,8 @@ export default function WhatsAppLinkCard() {
             <div>
               WhatsApp
               <div className="text-sm font-normal text-muted-foreground">
-                Envie a foto de um cupom ou nota fiscal e a despesa é registrada
-                automaticamente
+                Escreva “almocei e gastei 25 reais” ou envie a foto de um cupom
+                ou nota fiscal, e confirme o lançamento na conversa
               </div>
             </div>
           </CardTitle>
