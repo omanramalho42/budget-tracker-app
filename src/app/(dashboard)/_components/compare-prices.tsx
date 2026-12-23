@@ -74,43 +74,85 @@ export default function ComparePrices({
           className="max-h-64 space-y-2 overflow-auto rounded-lg border p-3 text-xs"
           aria-live="polite"
         >
-          <p>Preço por unidade · até 500 itens anteriores deste CNPJ</p>
+          <p>
+            Preço por unidade · até 500 itens anteriores deste CNPJ e das outras
+            empresas do seu catálogo
+          </p>
           {data.aiFailed && (
             <p>IA indisponível. Comparação limitada a nomes iguais.</p>
           )}
-          {!data.matches.some(Boolean) && (
+          {!data.matches.some(Boolean) && !data.others.some(Boolean) && (
             <p>Nenhum produto equivalente encontrado.</p>
           )}
-          {data.matches.map((previous, index) => {
-            if (!previous) return null
-            const item = items[index]
-            const percent =
-              (Number(item.unitPrice) / previous.unitPrice - 1) * 100
+          {items.map((item, index) => {
+            const previous = data.matches[index]
+            const other = data.others[index]
+            if (!previous && !other) return null
             return (
               <div className="border-t pt-2" key={index}>
                 <strong>{item.name}</strong>
-                <p>
-                  {previous.name} em{' '}
-                  {new Date(previous.transaction.date).toLocaleDateString(
-                    'pt-BR',
-                  )}
-                </p>
-                <p>
-                  {money.format(previous.unitPrice)} →{' '}
-                  {money.format(item.unitPrice)} ·{' '}
-                  {percent === 0
-                    ? 'Sem alteração'
-                    : (percent > 0 ? 'Alta de ' : 'Queda de ') +
-                      Math.abs(percent).toLocaleString('pt-BR', {
-                        maximumFractionDigits: 2,
-                      }) +
-                      '%'}
-                </p>
+                {previous && (
+                  <PriceChange
+                    label="Neste estabelecimento"
+                    purchase={previous}
+                    price={Number(item.unitPrice)}
+                  />
+                )}
+                {other && (
+                  <PriceChange
+                    label={other.store}
+                    purchase={other}
+                    price={Number(item.unitPrice)}
+                    otherStore
+                  />
+                )}
               </div>
             )
           })}
         </div>
       )}
     </div>
+  )
+}
+
+function PriceChange({
+  label,
+  purchase,
+  price,
+  otherStore = false,
+}: {
+  label: string
+  purchase: {
+    name: string
+    unitPrice: number
+    transaction: { date: Date }
+  }
+  price: number
+  otherStore?: boolean
+}) {
+  const percent = (price / purchase.unitPrice - 1) * 100
+  const size = `${Math.abs(percent).toLocaleString('pt-BR', {
+    maximumFractionDigits: 2,
+  })}%`
+  const change = otherStore
+    ? percent === 0
+      ? 'Mesmo preço'
+      : `Aqui está ${size} mais ${percent > 0 ? 'caro' : 'barato'}`
+    : percent === 0
+      ? 'Sem alteração'
+      : `${percent > 0 ? 'Alta' : 'Queda'} de ${size}`
+  return (
+    <>
+      <p>
+        {label}: {purchase.name} em{' '}
+        {new Date(purchase.transaction.date).toLocaleDateString('pt-BR')}
+      </p>
+      <p>
+        {money.format(purchase.unitPrice)}
+        {otherStore ? ' lá, ' : ' → '}
+        {money.format(price)}
+        {otherStore ? ' aqui' : ''} · {change}
+      </p>
+    </>
   )
 }

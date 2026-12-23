@@ -10,6 +10,10 @@ import {
   whatsappAddress,
 } from '@/lib/twilio-whatsapp'
 import { analyzeFinancialDocument } from '@/lib/whatsapp-assistant/analyze'
+import {
+  companyContextFor,
+  type CompanyContext,
+} from '@/lib/whatsapp-assistant/company'
 import type {
   DocumentReading,
   UnreadableReason,
@@ -218,6 +222,16 @@ export const registerWhatsAppReceipt = inngest.createFunction(
     }
     const { analysis } = reading
 
+    // empresa e ramo pelo CNPJ. Só enriquece: se falhar, segue sem a sugestão
+    const company = (await step.run('identify-company', async () => {
+      try {
+        return await companyContextFor(userId, analysis)
+      } catch {
+        console.error('Falha ao identificar a empresa do comprovante')
+        return {}
+      }
+    })) as CompanyContext
+
     // guarda a leitura e pergunta pelos botões antes de gravar
     const summary = await step.run('create-draft', async () => {
       const { context } = await createDraft({
@@ -225,6 +239,7 @@ export const registerWhatsAppReceipt = inngest.createFunction(
         from,
         messageSid,
         analysis,
+        company,
       })
       return draftSummary(context)
     })

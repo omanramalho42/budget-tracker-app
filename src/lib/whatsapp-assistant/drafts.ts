@@ -8,6 +8,7 @@ import {
   type DocumentAnalysis,
 } from './document'
 import type { ButtonAction } from './templates'
+import { offerCompany, type CompanyContext } from './company'
 import { notifyBudgetAfterExpense } from '@/lib/budget-after-write'
 
 export const DRAFT_TTL_MS = 24 * 60 * 60 * 1000
@@ -38,7 +39,7 @@ function installmentsText(analysis: DocumentAnalysis, direction: string) {
 }
 const brDate = (iso: string) => iso.split('-').reverse().join('/')
 
-type DraftContext = {
+type DraftContext = CompanyContext & {
   analysis: DocumentAnalysis
   accountId: string | null
   accountName: string | null
@@ -77,7 +78,11 @@ function accountPrompt(context: DraftContext) {
 }
 
 /** Texto curto que vai no corpo da mensagem com os botões. */
-export function draftSummary({ analysis, accountName }: DraftContext) {
+export function draftSummary({
+  analysis,
+  accountName,
+  suggestedCategory,
+}: DraftContext) {
   const lines = [kindLabels[analysis.kind]]
   if (analysis.kind === 'card_statement') {
     lines.push(
@@ -100,8 +105,21 @@ export function draftSummary({ analysis, accountName }: DraftContext) {
     details.push(
       `${analysis.items.length} ${analysis.items.length === 1 ? 'item' : 'itens'}`,
     )
-  details.push(`Categoria: ${analysis.category || 'Sem categoria'}`)
+  // o ramo da empresa só diz algo sobre gastos
+  const suggested =
+    !analysis.category && analysis.direction === 'expanse'
+      ? suggestedCategory
+      : null
+  details.push(
+    `Categoria: ${analysis.category || suggested?.name || 'Sem categoria'}`,
+  )
   lines.push(details.join(' • '))
+  if (suggested)
+    lines.push(
+      suggested.isNew
+        ? '💡 Categoria nova, sugerida pelo ramo da empresa. Ela é criada se você confirmar.'
+        : '💡 Categoria sugerida pelo ramo da empresa.',
+    )
   if (accountName) lines.push(`Conta sugerida: ${accountName}`)
   if (analysis.unsupportedInstallments && analysis.direction === 'expanse')
     lines.push(
@@ -159,9 +177,11 @@ export async function createDraft(input: {
   from: string
   messageSid: string
   analysis: DocumentAnalysis
+  company?: CompanyContext
 }) {
   const account = await matchAccount(input.userId, input.analysis)
   const context: DraftContext = {
+    ...input.company,
     analysis: input.analysis,
     accountId: account?.id ?? null,
     accountName: account?.name ?? null,
@@ -222,7 +242,7 @@ async function categoryFor(
 async function persist(
   userId: string,
   draft: { messageSid: string; direction: string },
-  { analysis, accountId }: DraftContext,
+  { analysis, accountId, suggestedCategory }: DraftContext,
 ) {
   return prisma.$transaction(
     async (tx) => {
@@ -284,12 +304,22 @@ async function persist(
       })
       if (exists) return 0
       const type = draft.direction === 'income' ? 'income' : 'expanse'
+      // a categoria lida era do outro tipo se o usuário inverteu
+      const read = type === analysis.direction ? analysis.category : null
+      const suggested = !read && type === 'expanse' ? suggestedCategory : null
+      if (suggested?.isNew) {
+        const key = { userId, type, name: suggested.name }
+        await tx.category.upsert({
+          where: { name_userId_type: key },
+          create: { ...key, icon: suggested.icon },
+          update: {},
+        })
+      }
       const category = await categoryFor(
         tx,
         userId,
         type,
-        // a categoria sugerida era do outro tipo se o usuário inverteu
-        type === analysis.direction ? analysis.category : null,
+        read ?? suggested?.name ?? null,
       )
       const description =
         analysis.description ||
@@ -347,7 +377,13 @@ export type DraftOutcome =
   | { status: 'cancelled' }
   | { status: 'flipped'; summary: string; kind: string; direction: string }
   | { status: 'choose_account'; reply: string }
-  | { status: 'confirmed'; created: number; reply: string }
+  | {
+      status: 'confirmed'
+      created: number
+      reply: string
+      /** Pergunta sobre cadastrar a empresa no catálogo, se couber. */
+      companyOffer: string | null
+    }
 
 /** Aplica a resposta do usuário ao rascunho pendente mais recente. */
 export async function applyDraftAction(
@@ -502,8 +538,18 @@ export async function applyDraftAction(
   ) {
     await notifyBudgetAfterExpense(userId, { enqueueOnly: true })
   }
+  let companyOffer: string | null = null
+  if (created && draft.direction === 'expanse') {
+    try {
+      companyOffer = await offerCompany(userId, draft.id, context)
+    } catch {
+      // o gasto já foi salvo: a oferta não pode transformar isso em erro
+      console.error('Falha ao oferecer o cadastro da empresa')
+    }
+  }
   return {
     status: 'confirmed',
+    companyOffer,
     created,
     reply: `${reply}\nConta: ${context.accountName || 'sem vínculo'}.`,
   }

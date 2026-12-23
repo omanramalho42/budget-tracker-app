@@ -1,6 +1,7 @@
 'use server'
 
 import { currentUser } from '@clerk/nextjs/server'
+import type { Prisma } from '@prisma/client'
 import OpenAI from 'openai'
 import { z } from 'zod'
 import { prisma } from '@/lib/prisma'
@@ -12,49 +13,16 @@ const inputSchema = z.object({
   transactionId: z.string().optional(),
 })
 
-export async function comparePrices(input: z.infer<typeof inputSchema>) {
-  const user = await currentUser()
-  if (!user) throw new Error('Faça login')
-  const { cnpj, date, names, transactionId } = inputSchema.parse(input)
-  const store = {
-    user: { clerkUserId: user.id },
-    type: 'expanse',
-    sourceApp: 'receipt',
-    sourceRefId: cnpj,
-  }
-  const current = transactionId
-    ? await prisma.transaction.findFirst({
-        where: { ...store, id: transactionId },
-        select: { date: true, createdAt: true },
-      })
-    : null
-  if (transactionId && !current) throw new Error('Compra não encontrada')
-  const rows = await prisma.transactionItem.findMany({
-    where: {
-      unitPrice: { gt: 0 },
-      transaction: {
-        ...store,
-        isActive: true,
-        ...(current
-          ? {
-              OR: [
-                { date: { lt: current.date } },
-                { date: current.date, createdAt: { lt: current.createdAt } },
-              ],
-            }
-          : { date: { lte: date } }),
-      },
-    },
-    select: {
-      name: true,
-      unitPrice: true,
-      transaction: { select: { date: true } },
-    },
-    orderBy: [{ transaction: { date: 'desc' } }, { createdAt: 'desc' }],
-    take: 500,
-  })
-  const normalize = (name: string) =>
-    name.trim().toLowerCase().replace(/\s+/g, ' ')
+type PurchasedItem = { name: string; unitPrice: number }
+
+const normalize = (name: string) =>
+  name.trim().toLowerCase().replace(/\s+/g, ' ')
+
+/** Para cada nome, a compra equivalente mais recente do histórico. */
+async function matchPurchases<T extends PurchasedItem>(
+  names: string[],
+  rows: T[],
+) {
   const matches = names.map((name) =>
     rows.findIndex((row) => normalize(row.name) === normalize(name)),
   )
@@ -99,8 +67,80 @@ export async function comparePrices(input: z.infer<typeof inputSchema>) {
       aiFailed = true
     }
   }
+  return { aiFailed, matches: matches.map((i) => rows[i] ?? null) }
+}
+
+export async function comparePrices(input: z.infer<typeof inputSchema>) {
+  const user = await currentUser()
+  if (!user) throw new Error('Faça login')
+  const { cnpj, date, names, transactionId } = inputSchema.parse(input)
+  const receipts = {
+    user: { clerkUserId: user.id },
+    type: 'expanse',
+    // cupons lidos no app e pelo WhatsApp
+    sourceApp: { in: ['receipt', 'whatsapp'] },
+  }
+  const store = { ...receipts, sourceRefId: cnpj }
+  const current = transactionId
+    ? await prisma.transaction.findFirst({
+        where: { ...store, id: transactionId },
+        select: { date: true, createdAt: true },
+      })
+    : null
+  if (transactionId && !current) throw new Error('Compra não encontrada')
+
+  const companies = await prisma.company.findMany({
+    where: { user: { clerkUserId: user.id }, cnpj: { not: cnpj } },
+    select: { cnpj: true, name: true },
+  })
+  const listItems = (where: Prisma.TransactionWhereInput) =>
+    prisma.transactionItem.findMany({
+      where: {
+        unitPrice: { gt: 0 },
+        transaction: { ...where, isActive: true },
+      },
+      select: {
+        name: true,
+        unitPrice: true,
+        transaction: { select: { date: true, sourceRefId: true } },
+      },
+      orderBy: [{ transaction: { date: 'desc' } }, { createdAt: 'desc' }],
+      take: 500,
+    })
+  const [sameStore, otherStores] = await Promise.all([
+    listItems({
+      ...store,
+      ...(current
+        ? {
+            OR: [
+              { date: { lt: current.date } },
+              { date: current.date, createdAt: { lt: current.createdAt } },
+            ],
+          }
+        : { date: { lte: date } }),
+    }),
+    companies.length
+      ? listItems({
+          ...receipts,
+          sourceRefId: { in: companies.map((company) => company.cnpj) },
+        })
+      : [],
+  ])
+  const nameOf = new Map(companies.map(({ cnpj, name }) => [cnpj, name]))
+  const [previous, others] = await Promise.all([
+    matchPurchases(names, sameStore),
+    matchPurchases(
+      names,
+      otherStores.map((row) => ({
+        ...row,
+        store: nameOf.get(row.transaction.sourceRefId ?? '') ?? '',
+      })),
+    ),
+  ])
   return {
-    aiFailed,
-    matches: matches.map((i) => rows[i] ?? null),
+    aiFailed: previous.aiFailed || others.aiFailed,
+    matches: previous.matches,
+    /** Mesmo produto em outra empresa do catálogo do usuário. */
+    others: others.matches,
   }
 }

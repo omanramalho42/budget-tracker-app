@@ -46,6 +46,7 @@ import { GetFormatterForCurrency } from '@/lib/helpers'
 import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import WhatsAppLinkCard from './_components/whatsapp-link-card'
+import CompaniesCard from './_components/companies-card'
 
 function page() {
   return (
@@ -74,6 +75,7 @@ function page() {
           </CardContent>
         </Card>
         <WhatsAppLinkCard />
+        <CompaniesCard />
         <Card>
           <CardHeader>
             <CardTitle>Orçamentos por categoria</CardTitle>

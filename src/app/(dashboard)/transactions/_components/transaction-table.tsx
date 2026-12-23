@@ -606,7 +606,7 @@ function TransactionItemsHover({ row }: { row: TransactionHistoryRow }) {
       </PopoverTrigger>
       <PopoverContent className="max-h-[75vh] w-80 space-y-2 overflow-y-auto">
         <p className="mb-2 text-sm font-semibold">Itens da nota</p>
-        {row.sourceApp === 'receipt' && (
+        {(row.sourceApp === 'receipt' || row.sourceApp === 'whatsapp') && (
           <>
             <p className="text-xs">
               {row.sourceRefLabel}{' '}
