@@ -389,6 +389,18 @@ model SavingsDeposit {
   @@index([goalId, date])
 }
 
+// Número que já conversou pelo WhatsApp, com ou sem conta vinculada
+model WhatsAppContact {
+  // remetente (whatsapp:+55...)
+  from      String    @id
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  // idioma escolhido, um dos códigos de src/lib/alert-languages.ts
+  language  String?
+  // preenchido enquanto a pergunta sobre o idioma espera resposta
+  askedAt   DateTime?
+}
+
 // Leitura de um documento enviado pelo WhatsApp, aguardando a confirmação
 // do usuário pelos botões da conversa antes de virar lançamento
 model WhatsAppDraft {

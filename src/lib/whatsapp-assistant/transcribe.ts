@@ -1,6 +1,7 @@
 import 'server-only'
 import OpenAI, { toFile } from 'openai'
 import { recordTranscriptionUsage } from '@/lib/ai-usage'
+import type { ChatLanguage } from './languages'
 import { audioFileName, cleanTranscript } from './audio'
 
 const MODEL = 'gpt-transcribe'
@@ -16,6 +17,7 @@ type TranscribeParams =
 export async function transcribeAudio(
   audio: { type: string; bytes: Buffer },
   userId: string,
+  language: ChatLanguage,
 ) {
   // sem novas tentativas aqui: quem repete é o Inngest, em outra execução
   const openai = new OpenAI({ timeout: 40_000, maxRetries: 0 })
@@ -25,7 +27,7 @@ export async function transcribeAudio(
       type: audio.type,
     }),
     response_format: 'json',
-    languages: ['pt'],
+    languages: [language],
     keywords: ['Budge', 'Pix'],
   }
   const result = await openai.audio.transcriptions.create(params)

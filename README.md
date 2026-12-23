@@ -52,6 +52,8 @@ Também dá para criar o lançamento por texto, sem foto: “almocei hoje e gast
 
 Perguntas do dia a dia também são respondidas, por texto ou áudio: “quanto gastei ontem?”, “onde gastei mais este mês?”, “quanto gastei no uber na semana passada?”, “quais foram meus últimos gastos?” ou “qual o saldo do Bradesco?”. A IA só interpreta a pergunta. Os valores vêm do banco, sempre da conta vinculada ao remetente, e nada é gravado. Sem período dito, os totais são do mês atual até hoje. Perguntar não descarta um lançamento que aguarda confirmação.
 
+A primeira resposta a qualquer número, vinculado ou não, é a pergunta sobre o idioma. Ela usa uma lista do WhatsApp com 10 opções, o máximo permitido, que o app cria sozinho na conta Twilio (`budget_tracker_choose_language_v1`) e que não precisa de aprovação da Meta, porque só responde a uma mensagem da pessoa. Se a primeira mensagem já trouxer um gasto ou uma pergunta, ele também é atendido. As respostas, os botões e a transcrição de áudio seguem a escolha, e “idioma” ou “language” mostra a lista de novo. A escolha fica em `User.messageLanguage`, a mesma dos avisos, e em `WhatsAppContact` para números ainda sem conta. Quem digitar outro idioma aceito nos avisos, como “Deutsch”, recebe os avisos nele e a conversa em inglês. Os textos ficam em `src/lib/whatsapp-assistant/texts`. As variáveis `TWILIO_CONTENT_SID_CONFIRM_*` e `TWILIO_CONTENT_SID_SAVE_COMPANY` valem só para os botões em português.
+
 Consulte a [configuração de mensagens recebidas do WhatsApp no Twilio](https://help.twilio.com/articles/55716185417627).
 
 ## Notificações de orçamento e PWA

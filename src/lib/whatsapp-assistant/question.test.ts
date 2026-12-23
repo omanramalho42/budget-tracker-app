@@ -9,6 +9,7 @@ import {
   summaryReply,
 } from './question'
 import { interpretRequest } from './request'
+import { pt } from './texts/pt'
 
 const today = '2026-12-23'
 const raw = {
@@ -70,7 +71,7 @@ test('resume os gastos com o detalhe por categoria', () => {
     { type: 'expanse', name: 'Mercado', amount: 40, count: 2 },
   ]
   assert.equal(
-    summaryReply(ask(), today, rows, money),
+    summaryReply(pt, ask(), today, rows, money),
     [
       '📊 Ontem (22/12/2026)',
       'Você gastou *BRL 58.90* (3 lançamentos)',
@@ -80,11 +81,12 @@ test('resume os gastos com o detalhe por categoria', () => {
       '• Transporte: BRL 18.90',
     ].join('\n'),
   )
-  assert.match(summaryReply(ask(), today, [], money), /Não encontrei gastos/)
+  assert.match(summaryReply(pt, ask(), today, [], money), /Não encontrei gastos/)
 })
 
 test('mostra a diferença entre entradas e gastos', () => {
   const reply = summaryReply(
+    pt,
     ask({ questionDirection: 'both' }),
     today,
     [
@@ -106,6 +108,7 @@ test('lista os lançamentos dentro do limite de uma mensagem', () => {
     date: today,
   }
   const reply = listReply(
+    pt,
     ask({ question: 'list' }),
     today,
     Array(10).fill(row),
@@ -119,6 +122,7 @@ test('lista os lançamentos dentro do limite de uma mensagem', () => {
 
 test('mostra o saldo de cada conta na própria moeda', () => {
   const reply = balanceReply(
+    pt,
     [
       { name: 'Bradesco', balance: 95, currency: 'BRL', isCard: false },
       { name: 'Nubank', balance: -20, currency: 'USD', isCard: true },
