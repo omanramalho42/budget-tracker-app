@@ -8,6 +8,7 @@ import { prisma } from "@/lib/prisma";
 import AccountSettings from "./account-settings";
 import { SubscriptionSettings } from "./subscription-settings";
 import { plans, refundDeadline } from "@/lib/plan-catalog";
+import { usedRefund } from "@/lib/stripe-billing";
 import { NotificationChannels } from "./notification-channels";
 import { alertLanguageOptions } from "@/lib/alert-languages";
 import {
@@ -46,7 +47,9 @@ export default async function SettingsPage() {
     timeZone: "America/Fortaleza",
   });
   const refundLimit =
-    billing?.paidStartedAt && refundDeadline(billing.paidStartedAt);
+    billing?.paidStartedAt &&
+    !(await usedRefund(id, billing.stripeSubscriptionId)) &&
+    refundDeadline(billing.paidStartedAt);
   const subscription = billing?.subscriptionStatus === "active" &&
     billing.plan &&
     billing.paidThrough &&

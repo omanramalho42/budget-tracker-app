@@ -1,5 +1,6 @@
 import 'server-only'
 import Stripe from 'stripe'
+import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { loadBillingAccount } from '@/lib/billing-access'
 import { plans, planPrice, refundDeadline, type BillingInterval, type PaidPlan } from '@/lib/plan-catalog'
@@ -101,10 +102,13 @@ export async function openBillingPortal(userId: string) {
   return portal.url
 }
 
+/** Devolve tudo o que foi pago e responde quanto, em centavos. */
 async function refundSubscription(stripe: Stripe, subscription: string) {
   const invoices = await stripe.invoices.list({ subscription, status: 'paid', limit: 100 })
+  let total = 0
   for (const invoice of invoices.data) {
     if (!invoice.amount_paid) continue
+    total += invoice.amount_paid
     const payments = await stripe.invoicePayments.list({ invoice: invoice.id, status: 'paid', limit: 100 })
     if (!payments.data.length) throw new Error('Pagamento da fatura não encontrado.')
     for (const { payment } of payments.data) {
@@ -120,40 +124,86 @@ async function refundSubscription(stripe: Stripe, subscription: string) {
       }
     }
   }
+  return total
 }
 
 function idOf(value: string | { id: string }) {
   return typeof value === 'string' ? value : value.id
 }
 
+/** O reembolso vale uma vez por conta: a assinatura atual só o tem se nenhuma outra teve. */
+export async function usedRefund(
+  userId: string,
+  currentSubscription: string | null,
+  db: Prisma.TransactionClient = prisma,
+) {
+  const other = await db.planSubscription.findFirst({
+    where: { userId, refundedAt: { not: null }, NOT: { id: currentSubscription ?? '' } },
+    select: { id: true },
+  })
+  return other !== null
+}
+
 /**
- * Nos primeiros 7 dias devolve tudo e encerra na hora; depois, só deixa de
- * renovar. `refund` é o que a pessoa confirmou na tela: se o prazo virou nesse
- * meio tempo, nada muda e a resposta é false.
+ * Nos primeiros 7 dias da primeira vez, devolve tudo e encerra na hora; fora
+ * disso, só deixa de renovar. `refund` é o que a pessoa confirmou na tela: se
+ * isso não vale mais, nada muda e a resposta é false.
  */
 export async function cancelPlan(userId: string, refund: boolean) {
   const stripe = stripeClient()
-  const customer = await prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "userId" FROM "BillingAccount" WHERE "userId" = ${userId} FOR UPDATE`
     const account = await tx.billingAccount.findUniqueOrThrow({ where: { userId } })
     if (!account.stripeCustomerId || !account.stripeSubscriptionId) throw new Error('Assinatura não encontrada.')
+    const customer = account.stripeCustomerId
     const subscription = await stripe.subscriptions.retrieve(account.stripeSubscriptionId)
     // Já cancelada em outra aba: basta atualizar a conta.
-    if (subscription.status === 'canceled') return account.stripeCustomerId
-    const refundable = new Date() < refundDeadline(new Date(subscription.start_date * 1000))
+    if (subscription.status === 'canceled') return { customer }
+    const refundable = new Date() < refundDeadline(new Date(subscription.start_date * 1000)) &&
+      !(await usedRefund(userId, subscription.id, tx))
     if (refundable !== refund) return null
-    if (refund) {
-      // O reembolso vem antes: se ele falhar, a pessoa ainda tem o plano e pode repetir.
-      await refundSubscription(stripe, subscription.id)
-      await stripe.subscriptions.cancel(subscription.id)
-    } else {
+    if (!refund) {
       await stripe.subscriptions.update(subscription.id, { cancel_at_period_end: true })
+      return { customer }
     }
-    return account.stripeCustomerId
+    // O reembolso vem antes: se ele falhar, a pessoa ainda tem o plano e pode repetir.
+    const refundedCents = await refundSubscription(stripe, subscription.id)
+    await saveSubscription(tx, userId, subscription)
+    await tx.planSubscription.update({
+      where: { id: subscription.id },
+      data: { refundedAt: new Date(), refundedCents },
+    })
+    // Se só o encerramento falhar, o reembolso continua registrado.
+    const failure = await stripe.subscriptions.cancel(subscription.id).then(() => null, (error: unknown) => ({ error }))
+    return { customer, failure }
   }, { timeout: 60_000 })
-  if (!customer) return false
-  await reconcileStripeCustomer(customer)
+  if (!result) return false
+  if (result.failure) throw result.failure.error
+  await reconcileStripeCustomer(result.customer)
   return true
+}
+
+async function saveSubscription(tx: Prisma.TransactionClient, userId: string, subscription: Stripe.Subscription) {
+  const { plan } = subscription.metadata
+  const item = subscription.items.data[0]
+  if (!isPlan(plan) || !item) return
+  const { recurring, unit_amount } = item.price
+  const date = (seconds: number | null | undefined) => seconds ? new Date(seconds * 1000) : null
+  const data = {
+    plan,
+    status: subscription.status,
+    amountCents: (unit_amount ?? 0) * (item.quantity ?? 1),
+    months: (recurring?.interval_count ?? 1) * (recurring?.interval === 'year' ? 12 : 1),
+    startedAt: new Date(subscription.start_date * 1000),
+    canceledAt: date(subscription.canceled_at),
+    endsAt: date(subscription.ended_at ?? subscription.cancel_at ??
+      (subscription.cancel_at_period_end ? item.current_period_end : null)),
+  }
+  await tx.planSubscription.upsert({
+    where: { id: subscription.id },
+    create: { id: subscription.id, userId, ...data },
+    update: data,
+  })
 }
 
 function isPlan(value: string | undefined): value is PaidPlan {
@@ -174,8 +224,9 @@ export async function reconcileStripeCustomer(customer: string) {
     const owned = subscriptions.data.filter((item) =>
       item.metadata.budgetTrackerUserId === account.userId && isPlan(item.metadata.plan),
     )
-    const subscription = owned.find((item) => item.status === 'active') ??
-      owned.find((item) => item.status !== 'incomplete' && item.status !== 'incomplete_expired')
+    const started = owned.filter(({ status }) => status !== 'incomplete' && status !== 'incomplete_expired')
+    for (const item of started) await saveSubscription(tx, account.userId, item)
+    const subscription = started.find((item) => item.status === 'active') ?? started[0]
     if (!subscription || !isPlan(subscription.metadata.plan)) return
     const periodEnd = subscription.items.data[0]?.current_period_end
     await tx.billingAccount.update({

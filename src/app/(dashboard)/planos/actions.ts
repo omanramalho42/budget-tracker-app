@@ -34,7 +34,7 @@ export async function manageSubscription() {
   redirect(destination)
 }
 
-/** Devolve false se o prazo de reembolso acabou enquanto a tela estava aberta. */
+/** Devolve false se o direito ao reembolso mudou enquanto a tela estava aberta. */
 export async function cancelSubscription(refund: boolean) {
   const userId = await getNotificationUserId()
   if (!userId) redirect('/sign-in')

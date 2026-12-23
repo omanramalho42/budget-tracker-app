@@ -566,8 +566,30 @@ model BillingAccount {
   user                 User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   creditWindows        CreditWindow[]
   creditDebits         CreditDebit[]
+  subscriptions        PlanSubscription[]
 
   @@index([subscriptionStatus, paidThrough, userId])
+}
+
+/// Histórico das assinaturas da Stripe, para o painel e o limite de reembolsos.
+model PlanSubscription {
+  id            String         @id
+  userId        String
+  plan          PaidPlan
+  status        String
+  /// Centavos cobrados a cada período de `months` meses.
+  amountCents   Int
+  months        Int
+  startedAt     DateTime
+  canceledAt    DateTime?
+  endsAt        DateTime?
+  refundedAt    DateTime?
+  refundedCents Int            @default(0)
+  billing       BillingAccount @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@index([userId, refundedAt])
+  @@index([startedAt])
+  @@index([canceledAt])
 }
 
 model CreditWindow {

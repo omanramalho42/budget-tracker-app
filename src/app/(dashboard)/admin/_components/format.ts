@@ -14,6 +14,10 @@ export function useFormats() {
       currency: 'USD',
       maximumFractionDigits: 4,
     })
+    const brl = new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency: 'BRL',
+    })
     const date = new Intl.DateTimeFormat(locale, { dateStyle: 'short' })
     const dateTime = new Intl.DateTimeFormat(locale, {
       dateStyle: 'short',
@@ -33,6 +37,7 @@ export function useFormats() {
       /** Uma leitura custa frações de centavo: duas casas mostrariam zero. */
       formatUsd: (value: number) =>
         (value > 0 && value < 1 ? smallUsd : usd).format(value),
+      formatBrl: (cents: number) => brl.format(cents / 100),
       formatDate: (iso: string | null) =>
         iso ? date.format(new Date(iso)) : '—',
       formatDateTime: (iso: string) => dateTime.format(new Date(iso)),

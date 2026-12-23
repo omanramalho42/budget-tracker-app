@@ -331,7 +331,7 @@
     "aiCostEstimated": "AI cost (estimated)",
     "aiCalls": "{uses} AI calls",
     "adminPanel": "Admin panel",
-    "usersAiUsageAndLookupQuality": "Users, AI usage and lookup quality.",
+    "usersAiUsageAndLookupQuality": "Users, subscriptions, AI usage, and lookup quality.",
     "period": "Period",
     "lastDays": "{days} days",
     "couldntLoadTheNumbersReloadThe": "Couldn't load the numbers. Reload the page."
@@ -1653,14 +1653,14 @@
     "sharingPrices": "You are still sharing the prices from your purchases with Save money.",
     "stopSharing": "Stop and delete my prices",
     "endsOn": "Subscription canceled. You have access until {date}, and it won’t renew.",
-    "cancelPolicy": "You can cancel in Settings. In the first {days} days, you get your payment back; after that, the plan runs to the end of the period and doesn’t renew."
+    "cancelPolicy": "You can cancel in Settings. In the first {days} days, you get your payment back, once per account. Otherwise, the plan runs to the end of the period and doesn’t renew."
   },
   "SubscriptionSettings": {
     "title": "Subscription",
     "plan": "{plan} plan",
     "renewsOn": "Renews on {date}.",
     "endsOn": "Canceled. You have access until {date}, and it won’t renew.",
-    "refundInfo": "Until {date}, you can cancel and get back everything you paid.",
+    "refundInfo": "Until {date}, you can cancel and get back everything you paid. This works once per account.",
     "periodInfo": "If you cancel, you keep the plan until {date} and won’t be charged again.",
     "cancelRefund": "Cancel with refund",
     "cancel": "Cancel subscription",
@@ -1672,8 +1672,28 @@
     "canceling": "Canceling…",
     "refunded": "Subscription canceled. The refund was requested and may take a few days to show up.",
     "wontRenew": "Done. Your subscription won’t renew.",
-    "deadlinePassed": "The refund deadline changed while this screen was open. Check the options and try again.",
+    "deadlinePassed": "The cancellation options changed while this screen was open. Check them and try again.",
     "failed": "Couldn’t cancel. Try again.",
     "seePlans": "See plans"
+  },
+  "SubscriptionsCard": {
+    "title": "Subscriptions",
+    "description": "Plans active today; new, canceled, and refunded in the period.",
+    "empty": "No subscriptions recorded yet.",
+    "active": "Active",
+    "ending": "{count, plural, one {# won’t renew} other {# won’t renew}}",
+    "monthlyRevenue": "Monthly revenue",
+    "monthlyRevenueDetail": "Only those that renew, before fees",
+    "canceled": "Canceled",
+    "startedInPeriod": "{count, plural, one {# new in the period} other {# new in the period}}",
+    "refunded": "Refunded",
+    "refunds": "{count, plural, one {# refund} other {# refunds}}",
+    "plan": "Plan",
+    "started": "New",
+    "latest": "Latest cancellations",
+    "user": "User",
+    "startedOn": "Subscribed on",
+    "canceledOn": "Canceled on",
+    "accessUntil": "Access until"
   }
 }

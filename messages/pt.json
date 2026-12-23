@@ -331,7 +331,7 @@
     "aiCostEstimated": "Custo de IA (estimado)",
     "aiCalls": "{uses} chamadas à IA",
     "adminPanel": "Painel de admin",
-    "usersAiUsageAndLookupQuality": "Usuários, consumo de IA e qualidade das consultas.",
+    "usersAiUsageAndLookupQuality": "Usuários, assinaturas, consumo de IA e qualidade das consultas.",
     "period": "Período",
     "lastDays": "{days} dias",
     "couldntLoadTheNumbersReloadThe": "Não foi possível carregar os números. Recarregue a página."
@@ -1653,14 +1653,14 @@
     "sharingPrices": "Você ainda compartilha os preços das suas compras com o Economizar.",
     "stopSharing": "Parar e apagar meus preços",
     "endsOn": "Assinatura cancelada. O acesso vai até {date} e não renova.",
-    "cancelPolicy": "Dá para cancelar nos Ajustes. Nos primeiros {days} dias, o valor pago é devolvido; depois, o plano segue até o fim do período e não renova."
+    "cancelPolicy": "Dá para cancelar nos Ajustes. Nos primeiros {days} dias, o valor pago é devolvido, uma vez por conta. Fora disso, o plano segue até o fim do período e não renova."
   },
   "SubscriptionSettings": {
     "title": "Assinatura",
     "plan": "Plano {plan}",
     "renewsOn": "Renova em {date}.",
     "endsOn": "Cancelada. O acesso vai até {date} e não renova.",
-    "refundInfo": "Até {date}, você pode cancelar e receber de volta tudo o que pagou.",
+    "refundInfo": "Até {date}, você pode cancelar e receber de volta tudo o que pagou. Isso vale uma vez por conta.",
     "periodInfo": "Se cancelar, você usa o plano até {date} e não é cobrado de novo.",
     "cancelRefund": "Cancelar com reembolso",
     "cancel": "Cancelar assinatura",
@@ -1672,8 +1672,28 @@
     "canceling": "Cancelando…",
     "refunded": "Assinatura cancelada. O reembolso foi pedido e pode levar alguns dias para aparecer.",
     "wontRenew": "Pronto, a assinatura não vai renovar.",
-    "deadlinePassed": "O prazo de reembolso mudou enquanto a tela estava aberta. Confira as opções e tente de novo.",
+    "deadlinePassed": "As opções de cancelamento mudaram enquanto a tela estava aberta. Confira e tente de novo.",
     "failed": "Não foi possível cancelar. Tente novamente.",
     "seePlans": "Ver planos"
+  },
+  "SubscriptionsCard": {
+    "title": "Assinaturas",
+    "description": "Planos ativos hoje; novas, canceladas e reembolsos do período.",
+    "empty": "Nenhuma assinatura registrada ainda.",
+    "active": "Ativas",
+    "ending": "{count, plural, one {# não vai renovar} other {# não vão renovar}}",
+    "monthlyRevenue": "Receita mensal",
+    "monthlyRevenueDetail": "Só as que renovam, antes das taxas",
+    "canceled": "Canceladas",
+    "startedInPeriod": "{count, plural, one {# nova no período} other {# novas no período}}",
+    "refunded": "Reembolsado",
+    "refunds": "{count, plural, one {# reembolso} other {# reembolsos}}",
+    "plan": "Plano",
+    "started": "Novas",
+    "latest": "Últimos cancelamentos",
+    "user": "Usuário",
+    "startedOn": "Assinou em",
+    "canceledOn": "Cancelou em",
+    "accessUntil": "Acesso até"
   }
 }

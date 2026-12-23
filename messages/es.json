@@ -331,7 +331,7 @@
     "aiCostEstimated": "Costo de IA (estimado)",
     "aiCalls": "{uses} llamadas a la IA",
     "adminPanel": "Panel de administración",
-    "usersAiUsageAndLookupQuality": "Usuarios, consumo de IA y calidad de las consultas.",
+    "usersAiUsageAndLookupQuality": "Usuarios, suscripciones, uso de IA y calidad de las consultas.",
     "period": "Período",
     "lastDays": "{days} días",
     "couldntLoadTheNumbersReloadThe": "No se pudieron cargar los números. Recarga la página."
@@ -1653,14 +1653,14 @@
     "sharingPrices": "Todavía compartes los precios de tus compras con Ahorrar.",
     "stopSharing": "Dejar de compartir y borrar mis precios",
     "endsOn": "Suscripción cancelada. Tienes acceso hasta el {date} y no se renueva.",
-    "cancelPolicy": "Puedes cancelar en Ajustes. En los primeros {days} días se devuelve el pago; después, el plan sigue hasta el final del período y no se renueva."
+    "cancelPolicy": "Puedes cancelar en Ajustes. En los primeros {days} días se devuelve el pago, una vez por cuenta. Fuera de eso, el plan sigue hasta el final del período y no se renueva."
   },
   "SubscriptionSettings": {
     "title": "Suscripción",
     "plan": "Plan {plan}",
     "renewsOn": "Se renueva el {date}.",
     "endsOn": "Cancelada. Tienes acceso hasta el {date} y no se renueva.",
-    "refundInfo": "Hasta el {date}, puedes cancelar y recibir todo lo que pagaste.",
+    "refundInfo": "Hasta el {date}, puedes cancelar y recibir todo lo que pagaste. Esto vale una vez por cuenta.",
     "periodInfo": "Si cancelas, usas el plan hasta el {date} y no se te vuelve a cobrar.",
     "cancelRefund": "Cancelar con reembolso",
     "cancel": "Cancelar suscripción",
@@ -1672,8 +1672,28 @@
     "canceling": "Cancelando…",
     "refunded": "Suscripción cancelada. El reembolso fue solicitado y puede tardar unos días en aparecer.",
     "wontRenew": "Listo, la suscripción no se renovará.",
-    "deadlinePassed": "El plazo de reembolso cambió mientras la pantalla estaba abierta. Revisa las opciones e inténtalo de nuevo.",
+    "deadlinePassed": "Las opciones de cancelación cambiaron mientras la pantalla estaba abierta. Revísalas e inténtalo de nuevo.",
     "failed": "No se pudo cancelar. Inténtalo de nuevo.",
     "seePlans": "Ver planes"
+  },
+  "SubscriptionsCard": {
+    "title": "Suscripciones",
+    "description": "Planes activos hoy; nuevas, canceladas y reembolsos del período.",
+    "empty": "Aún no hay suscripciones registradas.",
+    "active": "Activas",
+    "ending": "{count, plural, one {# no se renovará} other {# no se renovarán}}",
+    "monthlyRevenue": "Ingreso mensual",
+    "monthlyRevenueDetail": "Solo las que se renuevan, antes de comisiones",
+    "canceled": "Canceladas",
+    "startedInPeriod": "{count, plural, one {# nueva en el período} other {# nuevas en el período}}",
+    "refunded": "Reembolsado",
+    "refunds": "{count, plural, one {# reembolso} other {# reembolsos}}",
+    "plan": "Plan",
+    "started": "Nuevas",
+    "latest": "Últimas cancelaciones",
+    "user": "Usuario",
+    "startedOn": "Se suscribió el",
+    "canceledOn": "Canceló el",
+    "accessUntil": "Acceso hasta"
   }
 }
