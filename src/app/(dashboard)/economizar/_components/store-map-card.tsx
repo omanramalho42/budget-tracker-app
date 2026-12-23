@@ -10,7 +10,7 @@ import {
   ListMapStores,
   StoreRoute,
   StoreTravelTimes,
-} from '../../_actions/shared-prices'
+} from '../../_actions/store-map'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -157,6 +157,9 @@ export default function StoreMapCard({
     queryKey: ['shared-prices', 'travel', origin, cnpjs],
     queryFn: () => StoreTravelTimes({ origin: origin!, cnpjs }),
     enabled: Boolean(origin && cnpjs.length && !map.isPlaceholderData),
+    // do mesmo lugar, o tempo já calculado continua valendo
+    placeholderData: (previous, query) =>
+      query?.queryKey[2] === origin ? previous : undefined,
     staleTime: ROUTE_STALE_MS,
     retry: 1,
   })

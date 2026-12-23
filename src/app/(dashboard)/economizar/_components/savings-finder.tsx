@@ -238,8 +238,9 @@ export default function SavingsFinder() {
             Preços de compras passadas podem ter mudado. Distâncias são
             estimadas, os tempos são de carro, sem contar o trânsito, e a
             marcação de uma loja pode ser só aproximada. Para calcular o
-            trajeto, o serviço de rotas recebe a sua posição aproximada, sem
-            saber quem você é. Mapa, rotas e localização das lojas: ©{' '}
+            trajeto, o serviço de rotas recebe e registra a sua posição
+            aproximada, sem saber quem você é. Mapa, rotas e localização das
+            lojas: ©{' '}
             <a
               href="https://www.openstreetmap.org/copyright"
               target="_blank"
@@ -248,7 +249,15 @@ export default function SavingsFinder() {
             >
               OpenStreetMap
             </a>
-            .
+            .{' '}
+            <a
+              href="https://www.openstreetmap.org/fixthemap"
+              target="_blank"
+              rel="noreferrer"
+              className="underline"
+            >
+              Corrigir o mapa
+            </a>
           </p>
         </>
       )}
