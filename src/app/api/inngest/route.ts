@@ -3,6 +3,7 @@ import { inngest } from '@/lib/inngest/client'
 import { sendDailyNewsSummary, sendSignUpEmail } from '@/lib/inngest/functions'
 
 import { registerWhatsAppReceipt } from '@/lib/inngest/whatsapp-receipt'
+import { registerWhatsAppRequest } from '@/lib/inngest/whatsapp-request'
 import { syncSharedPricesJob } from '@/lib/inngest/shared-prices'
 import { scanBudgets, deliverBudgetPush } from '@/lib/inngest/budget-notifications'
 
@@ -11,5 +12,5 @@ export const maxDuration = 60
 
 export const { GET, POST, PUT } = serve({
   client: inngest,
-  functions: [sendSignUpEmail, sendDailyNewsSummary, registerWhatsAppReceipt, scanBudgets, deliverBudgetPush, syncSharedPricesJob],
+  functions: [sendSignUpEmail, sendDailyNewsSummary, registerWhatsAppReceipt, registerWhatsAppRequest, scanBudgets, deliverBudgetPush, syncSharedPricesJob],
 })

@@ -18,6 +18,8 @@ import {
   answerCompanyOffer,
   openCompanyOffer,
 } from '@/lib/whatsapp-assistant/company'
+import { howTo, stillPending } from '@/lib/whatsapp-assistant/messages'
+import { looksLikeRequest } from '@/lib/whatsapp-assistant/request'
 import {
   parseCompanyReply,
   parseReply,
@@ -27,13 +29,7 @@ import {
 
 export const runtime = 'nodejs'
 
-const howTo =
-  'Envie a foto de um cupom, nota fiscal, fatura do cartão ou comprovante de Pix que eu leio e registro no app.'
-
-const stillPending =
-  'Ainda aguardo sua resposta sobre o último documento. Toque em um dos botões, ou responda "sim" para confirmar ou "cancelar" para descartar.'
-
-const cancelled = 'Tudo bem, descartei esse documento. Nada foi registrado.'
+const cancelled = 'Tudo bem, descartei esse lançamento. Nada foi registrado.'
 
 const offerExpired =
   'Essa oferta de cadastro expirou. Você pode cadastrar a empresa pelo CNPJ em Gerenciar > Empresas no app.'
@@ -43,7 +39,7 @@ const notLinked =
 
 const linkReplies = {
   linked:
-    'Número vinculado! Agora é só enviar a foto do cupom ou da nota fiscal que eu registro a despesa.',
+    'Número vinculado! Agora é só contar o que gastou ou recebeu, como “almocei e gastei 25 reais”, ou enviar a foto do cupom ou da nota fiscal.',
   invalid:
     'Código inválido ou expirado. Gere um novo em Gerenciar > WhatsApp no app.',
   taken:
@@ -88,9 +84,24 @@ export async function POST(request: Request) {
     const userId = await findReceiptUserId(config, from)
     if (!userId) return whatsappReply(notLinked)
 
-    // resposta aos botões (ou o mesmo texto digitado) de um documento lido
+    // resposta aos botões (ou o mesmo texto digitado), ou um pedido em texto
     if (params.NumMedia === '0') {
       const pending = await findPendingDraft(userId)
+      const text = params.Body?.trim()
+      const requestTransaction = async () => {
+        if (!messageSidPattern.test(messageSid))
+          return new Response(null, { status: 400 })
+        await inngest.send({
+          id: `twilio-request-${messageSid}`,
+          name: 'app/whatsapp.request.received',
+          data: { from, userId, messageSid, text, source: 'text' },
+        })
+        return whatsappReply()
+      }
+      // antes das respostas: "paguei 30 no uber" não é "paguei", nem
+      // "pode registrar 20 reais" é um "pode"
+      if (!params.ButtonPayload && looksLikeRequest(text))
+        return await requestTransaction()
       // cadastro da empresa, oferecido depois de um gasto confirmado
       const companyAction = parseCompanyReply(
         params.ButtonPayload,
@@ -110,7 +121,11 @@ export async function POST(request: Request) {
         ? templateFor(pending.kind, pending.direction)
         : null
       const action = parseReply(template, params.ButtonPayload, params.Body)
-      if (!pending) return whatsappReply(howTo)
+      if (!pending) {
+        // botão antigo ou resposta solta ("ok"): não há o que confirmar
+        if (params.ButtonPayload || action || !text) return whatsappReply(howTo)
+        return await requestTransaction()
+      }
       const choosingAccount = Boolean(
         (pending.data as { accountChoices?: unknown }).accountChoices,
       )

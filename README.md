@@ -46,6 +46,8 @@ A integração cadastra uma despesa em reais (só para contas com moeda BRL) a p
 5. Cada usuário vincula o próprio número em **Gerenciar > WhatsApp**: o app gera um código válido por 15 minutos e o usuário envia `VINCULAR <código>` do celular para o número do Twilio. Isso comprova que ele controla o número. O vínculo pode ser desfeito no mesmo lugar. Um remetente listado em `TWILIO_WHATSAPP_RECEIPT_USERS` prevalece sobre o vínculo pelo app e aparece no card como vinculado pelo administrador; para revogá-lo, remova-o da variável.
 6. Envie uma foto de teste, aguarde a confirmação pelo WhatsApp e confira a despesa no histórico. A mesma entrega do Twilio é deduplicada pelo identificador da mensagem. Para investigar falhas, consulte os logs do Twilio e a execução `register-whatsapp-receipt` no Inngest. Quando a foto não é lida, a execução termina com o motivo em `unreadable` (`image`, `document`, `amount` ou `date`).
 
+Também dá para criar o lançamento por texto, sem foto: “almocei hoje e gastei 25 reais” ou “recebi 500 de salário ontem”. O pedido passa pelos mesmos botões e pela escolha da conta antes de ser gravado. Sem o valor, o assistente pergunta e espera a resposta por 15 minutos. Enquanto o lançamento não é confirmado, uma nova mensagem pode corrigi-lo (“na verdade foram 30 reais”). Cada mensagem cria um lançamento. A execução no Inngest é `register-whatsapp-request`, que recebe o evento `app/whatsapp.request.received`.
+
 Consulte a [configuração de mensagens recebidas do WhatsApp no Twilio](https://help.twilio.com/articles/55716185417627).
 
 ## Notificações de orçamento e PWA
