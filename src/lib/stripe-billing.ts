@@ -39,7 +39,7 @@ export async function openCheckout(userId: string, plan: PaidPlan, months: Billi
     }
   }
   await loadBillingAccount(userId)
-  return prisma.$transaction(async (tx) => {
+  const checkoutUrl = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "userId" FROM "BillingAccount" WHERE "userId" = ${userId} FOR UPDATE`
     const account = await tx.billingAccount.findUniqueOrThrow({
       where: { userId }, include: { user: { select: { email: true } } },
@@ -54,15 +54,14 @@ export async function openCheckout(userId: string, plan: PaidPlan, months: Billi
       await tx.billingAccount.update({ where: { userId }, data: { stripeCustomerId: customerId } })
     }
     const customer = customerId
+    // As sessões vêm antes: se uma for paga no meio, a assinatura já aparece abaixo
+    // ou o cancelamento da sessão falha, e nunca se abre uma segunda cobrança.
+    const sessions = await stripe.checkout.sessions.list({ customer, status: 'open', limit: 100 })
     const subscriptions = await stripe.subscriptions.list({ customer, status: 'all', limit: 100 })
     const hasSubscription = subscriptions.data.some(({ status }) =>
       status !== 'canceled' && status !== 'incomplete_expired',
     )
-    if (hasSubscription) {
-      const portal = await stripe.billingPortal.sessions.create({ customer, return_url: returnUrl })
-      return portal.url
-    }
-    const sessions = await stripe.checkout.sessions.list({ customer, status: 'open', limit: 100 })
+    if (hasSubscription) return null
     const matching = sessions.data.find(({ metadata, url }) =>
       url && metadata?.plan === plan && metadata.months === String(months) && metadata.price === String(price) && (metadata.priceId ?? '') === (priceId ?? ''),
     )
@@ -88,11 +87,14 @@ export async function openCheckout(userId: string, plan: PaidPlan, months: Billi
     if (!session.url) throw new Error('Checkout indisponível.')
     return session.url
   }, { timeout: 30_000 })
+  return checkoutUrl ?? openBillingPortal(userId)
 }
 
 export async function openBillingPortal(userId: string) {
   const account = await loadBillingAccount(userId)
   if (!account.stripeCustomerId) return '/planos'
+  // Recupera o plano se algum aviso da Stripe se perdeu.
+  await reconcileStripeCustomer(account.stripeCustomerId)
   const portal = await stripeClient().billingPortal.sessions.create({
     customer: account.stripeCustomerId, return_url: billingAppUrl(),
   })
