@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useCallback, useEffect, useState } from 'react'
+import React, { useCallback, useState } from 'react'
 
 import { useQuery } from '@tanstack/react-query'
 import { Category } from '@prisma/client'
@@ -29,18 +29,26 @@ import { cn } from '@/lib/utils'
 interface CategoryPickerProps {
   type: TransactionType
   onChange: (value: string) => void
+  /** Nome da categoria, quando quem usa também pode trocá-la. */
+  value?: string
 }
 
 export default function CategoryPicker({
   type,
   onChange,
+  value: controlled,
 }: CategoryPickerProps) {
   const [open, setOpen] = useState<boolean>(false)
-  const [value, setValue] = useState('')
+  const [inner, setInner] = useState('')
+  const value = controlled ?? inner
 
-  useEffect(() => {
-    onChange(value)
-  }, [onChange, value])
+  const setValue = useCallback(
+    (next: string) => {
+      setInner(next)
+      onChange(next)
+    },
+    [onChange],
+  )
 
   const categoriesQuery = useQuery({
     queryKey: ['categories', type],

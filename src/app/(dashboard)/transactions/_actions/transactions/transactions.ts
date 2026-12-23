@@ -14,6 +14,7 @@ import {
   CreateTransactionSchema,
 } from '@/schema/transaction'
 
+import { recordCategoryChoice } from '@/lib/company-search'
 import { calculateNextOcurrence } from '@/lib/helpers'
 import { PAYMENTMETHOD } from '@prisma/client'
 import { cloudinary } from '@/lib/cloudinary.config'
@@ -280,6 +281,8 @@ export async function CreateTransaction(form: CreateTransactionSchemaType) {
       }),
     ])
 
+    if (type === 'expanse' && cnpj)
+      await recordCategoryChoice(userDb.id, cnpj, categoryRow.name)
     if (type === 'expanse') await notifyBudgetAfterExpense(userDb.id)
     return result
   } catch (error) {

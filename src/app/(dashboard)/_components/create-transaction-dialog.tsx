@@ -64,6 +64,7 @@ import MoneyInput from '@/components/money-input'
 import type { uploadAndScanReceipt } from '../transactions/_actions/upload-file'
 import { scanDocument } from '@/lib/scan-document'
 import ComparePrices from './compare-prices'
+import CompanyLookup from './company-lookup'
 
 import AccountPicker, { useAccounts } from './account-picker'
 import TransactionItemsField from './transaction-items-field'
@@ -120,6 +121,18 @@ function CreateTransactionDialog({
   const handleCategoryChange = useCallback(
     (value: string) => {
       form.setValue('category', value)
+    },
+    [form],
+  )
+
+  // só troca o nome que veio de outro CNPJ, nunca o digitado ou lido do cupom
+  const suggestedName = React.useRef('')
+  const handleCompanyName = useCallback(
+    (name: string) => {
+      const current = form.getValues('merchant')
+      if (current && current !== suggestedName.current) return
+      form.setValue('merchant', name)
+      suggestedName.current = name
     },
     [form],
   )
@@ -339,6 +352,13 @@ function CreateTransactionDialog({
                 <span className="text-xs text-destructive">{form.formState.errors.cnpj?.message}</span>
               </label>
             </div>
+            <CompanyLookup
+              cnpj={form.watch('cnpj')}
+              type={type}
+              category={form.watch('category')}
+              onCategory={handleCategoryChange}
+              onName={handleCompanyName}
+            />
             <TransactionItemsField form={form} />
             {type === 'expanse' && <ComparePrices cnpj={form.watch('cnpj')} date={form.watch('date')} items={form.watch('items') || []} />}
 
@@ -498,6 +518,7 @@ function CreateTransactionDialog({
                       <CategoryPicker
                         type={type}
                         onChange={handleCategoryChange}
+                        value={form.watch('category') ?? ''}
                       />
                     </FormControl>
                     <FormDescription>

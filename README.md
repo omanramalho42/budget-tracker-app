@@ -65,6 +65,12 @@ Pelo WhatsApp, depois dos botões de confirmação do gasto ou da entrada, a con
 
 Os dados de empresas ficam em um microsserviço com banco próprio, em [`services/empresas`](services/empresas/README.md). O Budget o consulta com `COMPANIES_API_URL` e `COMPANIES_API_KEY`. Sem essas variáveis, ou com o serviço fora do ar, os gastos continuam sendo registrados, só sem as sugestões.
 
+## Painel de admin
+
+`/admin` mostra usuários, consumo de IA, transações criadas e a qualidade das consultas de empresas e preços. Só abre para a conta cujo e-mail principal, verificado no Clerk, é igual a `ADMIN_EMAIL`. Sem essa variável, ninguém tem acesso.
+
+O consumo de IA e as consultas são registrados a partir da migration `add_admin_metrics`. O custo é uma estimativa pelos preços em [`src/lib/ai-pricing.ts`](src/lib/ai-pricing.ts): ao trocar de modelo, atualize a tabela.
+
 Em cupons e notas de gastos com CNPJ legível, o serviço informa o ramo da empresa. Se a IA não achar uma categoria adequada entre as do usuário, o ramo (CNAE) sugere uma existente ou uma nova, que só é criada quando o gasto é confirmado. Depois da confirmação, a conversa oferece cadastrar a empresa no catálogo do usuário, com os botões **Cadastrar empresa** e **Agora não**. O modelo desses botões é criado na conta Twilio no primeiro uso, ou definido em `TWILIO_CONTENT_SID_SAVE_COMPANY`.
 
 O catálogo aparece em **Gerenciar → Empresas**, onde também é possível cadastrar pelo CNPJ e remover. **Comparar preços com IA** usa as compras do mesmo CNPJ e as das outras empresas do catálogo.

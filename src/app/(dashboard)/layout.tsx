@@ -1,10 +1,11 @@
 import React from 'react'
+import { isAdmin } from '@/lib/admin'
 import { Navbar } from '@/components/navbar'
 import { WhatsNewBanner } from '@/components/whats-new-banner'
 import { WhatsAppLiveSync } from '@/components/whatsapp-live-sync'
 import { RegisterServiceWorker } from '@/components/register-service-worker'
 
-export default function DashLayout({
+export default async function DashLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
@@ -12,7 +13,7 @@ export default function DashLayout({
       <RegisterServiceWorker />
       <WhatsAppLiveSync />
       <WhatsNewBanner />
-      <Navbar />
+      <Navbar isAdmin={await isAdmin()} />
       <div className="w-full">{children}</div>
     </div>
   )

@@ -52,6 +52,51 @@ model User {
   budgetNotifications  BudgetNotification[]
   budgetNotificationPreference BudgetNotificationPreference?
   webPushSubscriptions WebPushSubscription[]
+  aiUsages             AiUsage[]
+  companySearches      CompanySearch[]
+}
+
+// Uma linha por chamada de IA feita a pedido do usuário. Só números: o
+// conteúdo enviado ou recebido não é guardado
+model AiUsage {
+  id           String   @id @default(uuid())
+  createdAt    DateTime @default(now())
+  // chaves em src/lib/ai-usage.ts
+  feature      String
+  model        String
+  inputTokens  Int
+  outputTokens Int
+  // estimativa pelo preço do dia; null se o modelo não estiver na tabela
+  costUsd      Float?
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
+}
+
+// Resultado das consultas de empresa e de preço, para medir a qualidade delas
+model CompanySearch {
+  id                String   @id @default(uuid())
+  createdAt         DateTime @default(now())
+  // company | prices
+  kind              String
+  cnpj              String
+  // found | not_found | unavailable
+  outcome           String
+  suggestedCategory String?
+  // null até o usuário lançar um gasto dessa empresa
+  accepted          Boolean?
+  // produtos procurados e encontrados, em consultas de preço
+  asked             Int      @default(0)
+  matched           Int      @default(0)
+  // amostra do que a IA respondeu: [{ asked, matched }]
+  pairs             Json?
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, cnpj, createdAt])
+  @@index([createdAt])
 }
 
 model OAuthClient {

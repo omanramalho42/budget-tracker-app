@@ -15,7 +15,7 @@ import SkeletonWrapper from '@/components/skeleton-wrapper'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { formatCnpj } from '@/lib/cnpj'
+import { describeStatus, formatCnpj } from '@/lib/cnpj'
 
 export default function CompaniesCard() {
   const queryClient = useQueryClient()
@@ -110,6 +110,7 @@ export default function CompaniesCard() {
                     formatCnpj(company.cnpj),
                     company.activity,
                     [company.city, company.state].filter(Boolean).join(' - '),
+                    describeStatus(company.status)?.label,
                   ]
                     .filter(Boolean)
                     .join(' · ')}

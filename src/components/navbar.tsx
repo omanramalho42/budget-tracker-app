@@ -12,7 +12,7 @@ import { ThemeSwitch } from './theme-switch'
 
 import { cn } from '@/lib/utils'
 import { Sheet, SheetContent, SheetTrigger } from './ui/sheet'
-import { Menu, Settings } from 'lucide-react'
+import { Menu, Settings, ShieldCheck } from 'lucide-react'
 import { NotificationDialog } from './notification-dialog'
 
 type NavbarLabel =
@@ -41,18 +41,25 @@ interface NavbarItemProps {
   onClickCallback?: () => void
 }
 
-export const Navbar = () => {
+export const Navbar = ({ isAdmin }: { isAdmin: boolean }) => {
   return (
     <>
-      <DesktopNavbar />
-      <MobileNavbar />
+      <DesktopNavbar isAdmin={isAdmin} />
+      <MobileNavbar isAdmin={isAdmin} />
     </>
   )
 }
 
-function AccountControls() {
+function AccountControls({ isAdmin }: { isAdmin: boolean }) {
   return (
     <>
+      {isAdmin && (
+        <Button variant="ghost" size="icon" asChild>
+          <Link href="/admin" aria-label="Painel de admin">
+            <ShieldCheck className="h-5 w-5" />
+          </Link>
+        </Button>
+      )}
       <NotificationDialog />
       <Button variant="ghost" size="icon" asChild>
         <Link href="/configuracoes" aria-label="Configurações">
@@ -93,7 +100,7 @@ function NavbarItem({ label, link, onClickCallback }: NavbarItemProps) {
   )
 }
 
-function DesktopNavbar() {
+function DesktopNavbar({ isAdmin }: { isAdmin: boolean }) {
   return (
     <div className="hidden border-separate border-b bg-background lg:block">
       <nav className="mx-auto flex w-full max-w-screen-2xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8">
@@ -113,14 +120,14 @@ function DesktopNavbar() {
         </div>
         <div className="flex items-center gap-2">
           <ThemeSwitch />
-          <AccountControls />
+          <AccountControls isAdmin={isAdmin} />
         </div>
       </nav>
     </div>
   )
 }
 
-function MobileNavbar() {
+function MobileNavbar({ isAdmin }: { isAdmin: boolean }) {
   const [isOpen, setIsOpen] = useState<boolean>(false)
 
   return (
@@ -153,7 +160,7 @@ function MobileNavbar() {
         </div>
         <div className="flex items-center gap-2">
           <ThemeSwitch />
-          <AccountControls />
+          <AccountControls isAdmin={isAdmin} />
         </div>
       </nav>
     </div>

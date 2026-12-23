@@ -13,6 +13,10 @@ const companySchema = z.object({
   activity: nullable,
   city: nullable,
   state: nullable,
+  /** Situação na Receita (ATIVA, BAIXADA...). Ausente em versões antigas. */
+  status: nullable.optional(),
+  statusSince: nullable.optional(),
+  checkedAt: nullable.optional(),
 })
 const entrySchema = companySchema.extend({ name: z.string() })
 

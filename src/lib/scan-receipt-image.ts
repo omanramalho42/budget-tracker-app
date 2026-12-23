@@ -1,5 +1,6 @@
 import 'server-only'
 import OpenAI from 'openai'
+import { recordAiUsage } from '@/lib/ai-usage'
 import { readScanStream } from '@/lib/scan-stream'
 
 export type ScannedReceiptItem = {
@@ -12,6 +13,7 @@ export type ScannedReceiptItem = {
 export async function scanReceiptImage(
   imageUrl: string,
   report: (message: string) => void,
+  userId: string,
   options: { requireExplicitTotal?: boolean } = {},
 ) {
   const openai = new OpenAI(
@@ -21,6 +23,7 @@ export async function scanReceiptImage(
   const response = await openai.chat.completions.create({
     model: 'gpt-4o-mini',
     stream: true,
+    stream_options: { include_usage: true },
     temperature: 0,
     messages: [
       {
@@ -59,9 +62,12 @@ ${options.requireExplicitTotal ? '- Extraia somente cupons e notas fiscais em re
     response_format: { type: 'json_object' }, // Garante retorno JSON
   })
 
-  const parsed = await readScanStream(response, (done, active) =>
-    report(`${done} itens lidos · ${active} em leitura`),
-  )
+  let usage: OpenAI.CompletionUsage | undefined
+  const parsed = await readScanStream(
+    response,
+    (done, active) => report(`${done} itens lidos · ${active} em leitura`),
+    (value) => (usage = value),
+  ).finally(() => recordAiUsage(userId, 'receipt', 'gpt-4o-mini', usage))
   if (!Array.isArray(parsed.items)) throw new Error('Leitura incompleta')
   const cnpj = String(parsed.cnpj ?? '')
     .toUpperCase()
