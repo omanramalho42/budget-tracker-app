@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { CompaniesService } from '../companies/companies.service.js'
 import { PrismaService } from '../prisma/prisma.service.js'
-import { GeocoderService } from './geocoder.service.js'
+import { GEOCODER_PAUSE_MS, GeocoderService } from './geocoder.service.js'
 
 const LEASE = 'geocode'
 const LEASE_MS = 25_000
@@ -52,7 +52,7 @@ export class StoresService {
             )
             break
           } finally {
-            await sleep(1_100)
+            await sleep(GEOCODER_PAUSE_MS)
           }
         }
       } finally {

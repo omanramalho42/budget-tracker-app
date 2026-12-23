@@ -19,10 +19,13 @@ let db: PrismaService
 let status = 200
 let calls = 0
 let geocoded: string[] = []
+let streetUnknown = false
 
 vi.stubGlobal('fetch', async (input: string | URL) => {
   if (String(input).startsWith('https://nominatim.')) {
-    geocoded.push(new URL(String(input)).searchParams.get('street') ?? '')
+    const query = new URL(String(input)).searchParams
+    geocoded.push(query.get('street') ?? query.get('postalcode') ?? '')
+    if (streetUnknown && query.has('street')) return Response.json([])
     return Response.json([{ lat: '-3.74', lon: '-38.5' }])
   }
   calls++
@@ -37,6 +40,7 @@ vi.stubGlobal('fetch', async (input: string | URL) => {
         descricao_tipo_de_logradouro: 'RUA',
         logradouro: 'EXEMPLO',
         numero: '10',
+        cep: '60000000',
         municipio: 'FORTALEZA',
         uf: 'CE',
         qsa: [{ nome_socio: 'Pessoa' }],
@@ -74,6 +78,7 @@ beforeEach(async () => {
   status = 200
   calls = 0
   geocoded = []
+  streetUnknown = false
 })
 afterAll(() => app.close())
 
@@ -252,4 +257,12 @@ test('recusa corpo inválido e deixa a saúde aberta', async () => {
     400,
   )
   assert.equal((await call('/health', 'GET', undefined, 'errada')).status, 200)
+})
+
+test('usa o CEP se o mapa não conhece a rua', async () => {
+  streetUnknown = true
+  await share('a', [[cnpj, 'ARROZ 1KG', 700, 2]])
+  await call('/v1/stores/locate', 'POST')
+  assert.deepEqual(geocoded, ['10 RUA EXEMPLO', '60000000'])
+  assert.equal((await db.company.findFirstOrThrow()).lat, -3.74)
 })

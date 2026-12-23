@@ -6,17 +6,17 @@ API em NestJS com banco próprio (Postgres no Neon, com Prisma). Guarda os dados
 
 Todas, menos `/health`, exigem `Authorization: Bearer <API_KEY>`. O CNPJ vai sem pontuação.
 
-| Rota | O que faz |
-| :--- | :--- |
-| `GET /health` | Confere o serviço e o banco |
-| `GET /v1/companies/:cnpj` | Dados públicos, ramo (CNAE) e situação na Receita |
-| `GET /v1/users/:userId/companies` | Catálogo da pessoa |
-| `GET`, `PUT`, `DELETE /v1/users/:userId/companies/:cnpj` | Consulta, cadastra (`{"name": "..."}` opcional) ou remove |
-| `GET`, `PUT`, `DELETE /v1/users/:userId/consent` | Consulta, dá ou retira a autorização de compartilhar preços |
-| `PUT /v1/users/:userId/observations` | Troca todos os preços da pessoa pelos enviados |
-| `POST /v1/users/:userId/prices` | Busca um produto por loja, com distância e histórico |
-| `POST /v1/users/:userId/basket` | Monta a compra mais barata em uma ou duas lojas e indica um posto |
-| `POST /v1/stores/locate` | Localiza algumas lojas novas. Devolve quantas faltam |
+| Rota                                                     | O que faz                                                         |
+| :------------------------------------------------------- | :---------------------------------------------------------------- |
+| `GET /health`                                            | Confere o serviço e o banco                                       |
+| `GET /v1/companies/:cnpj`                                | Dados públicos, ramo (CNAE) e situação na Receita                 |
+| `GET /v1/users/:userId/companies`                        | Catálogo da pessoa                                                |
+| `GET`, `PUT`, `DELETE /v1/users/:userId/companies/:cnpj` | Consulta, cadastra (`{"name": "..."}` opcional) ou remove         |
+| `GET`, `PUT`, `DELETE /v1/users/:userId/consent`         | Consulta, dá ou retira a autorização de compartilhar preços       |
+| `PUT /v1/users/:userId/observations`                     | Troca todos os preços da pessoa pelos enviados                    |
+| `POST /v1/users/:userId/prices`                          | Busca um produto por loja, com distância e histórico              |
+| `POST /v1/users/:userId/basket`                          | Monta a compra mais barata em uma ou duas lojas e indica um posto |
+| `POST /v1/stores/locate`                                 | Localiza algumas lojas novas. Devolve quantas faltam              |
 
 `404` indica que não existe, `403`, que a pessoa não autorizou compartilhar, e `502`, que a BrasilAPI não respondeu.
 
@@ -25,7 +25,7 @@ Todas, menos `/health`, exigem `Authorization: Bearer <API_KEY>`. O CNPJ vai sem
 - **Empresas:** o primeiro acesso a um CNPJ consulta a [BrasilAPI](https://brasilapi.com.br/docs#tag/CNPJ). Depois de 7 dias, a próxima consulta confere de novo se a empresa segue ativa. Se a fonte falhar, vale o dado salvo, e `checkedAt` mostra a idade dele. Sócios e contatos não são guardados.
 - **Privacidade:** só quem compartilha pode consultar. Retirar a autorização apaga os preços da pessoa. As respostas dizem se um preço é dela, mas nunca de quem é. A posição de quem consulta não é guardada.
 - **Produtos:** nomes de cupom são normalizados, com o tamanho separado. "leite integral 1l" acha "LEITE UHT INTEG 1000ML". Só preços do mesmo tamanho se comparam.
-- **Distância:** o endereço público da loja vira coordenada no Nominatim (OpenStreetMap), no máximo uma consulta por segundo. A distância é a linha reta vezes 1,3, uma estimativa do trajeto de carro.
+- **Distância:** o endereço público da loja vira coordenada no Nominatim (OpenStreetMap), ou o CEP, se a rua não for achada, no máximo uma consulta por segundo. A distância é a linha reta vezes 1,3, uma estimativa do trajeto de carro.
 
 ## Rodar localmente
 
