@@ -1,23 +1,28 @@
-import { PiggyBank } from 'lucide-react'
-import React from 'react'
+import Image from "next/image";
+import Link from "next/link";
 
-export const Logo = () => {
+export function Logo({ compact = false }: { compact?: boolean }) {
   return (
-    <a href="/" className="flex items-center gap-2">
-      <PiggyBank className="stroke h-11 w-11 stroke-amber-500 stroke-[1.5]" />
-      <p className="bg-gradient-to-r from-amber-400 to-orange-500 bg-clip-text text-3xl font-bold leading-tight tracking-tighter text-transparent">
+    <Link
+      href="/"
+      aria-label="Budget Tracker, painel"
+      className="flex shrink-0 items-center gap-2 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500"
+    >
+      <Image
+        src="/budget-tracker-brand.png"
+        alt=""
+        width={44}
+        height={44}
+        className="size-10 rounded-xl ring-1 ring-violet-400/40"
+      />
+      <span
+        className={
+          (compact ? "hidden min-[380px]:inline " : "") +
+          "whitespace-nowrap bg-gradient-to-r from-violet-700 to-blue-700 bg-clip-text text-lg font-extrabold tracking-tight text-transparent dark:from-violet-300 dark:to-sky-300"
+        }
+      >
         Budget Tracker
-      </p>
-    </a>
-  )
-}
-
-export const LogoMobile = () => {
-  return (
-    <a href="/" className="flex items-center gap-2">
-      <p className="bg-gradient-to-r from-amber-400 to-orange-500 bg-clip-text text-lg sm:text-2xl font-bold leading-tight tracking-tighter text-transparent">
-        Budget Tracker
-      </p>
-    </a>
-  )
+      </span>
+    </Link>
+  );
 }
