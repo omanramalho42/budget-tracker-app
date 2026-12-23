@@ -1645,6 +1645,7 @@
     "about": "The trial gives you {credits} credits for {days} days, with no automatic charge. Paid plans renew credits every month, even when billed quarterly or yearly.",
     "manage": "Manage subscription",
     "unavailable": "Subscriptions aren't available in this environment yet.",
+    "pricesUnavailable": "Couldn't load the prices right now. Try again in a moment.",
     "perMonth": "{credits} credits per month",
     "voice": "Voice calls with Monny",
     "price": "{price} {months, plural, one {per month} =12 {per year} other {every # months}}",

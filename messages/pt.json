@@ -1645,6 +1645,7 @@
     "about": "O teste oferece {credits} créditos por {days} dias, sem cobrança automática. Os planos pagos renovam os créditos todo mês, mesmo com cobrança trimestral ou anual.",
     "manage": "Gerenciar assinatura",
     "unavailable": "As assinaturas ainda não estão disponíveis neste ambiente.",
+    "pricesUnavailable": "Não foi possível carregar os preços agora. Tente de novo em instantes.",
     "perMonth": "{credits} créditos por mês",
     "voice": "Conversa por voz com o Monny",
     "price": "{price} {months, plural, one {por mês} =12 {por ano} other {a cada # meses}}",

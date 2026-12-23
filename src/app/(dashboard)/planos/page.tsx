@@ -8,12 +8,13 @@ import { billingOverview } from '@/lib/billing-access'
 import {
   featureCredits,
   intervals,
-  planPrice,
   plans,
   refundDays,
   trialCredits,
   trialDays,
+  type PaidPlan,
 } from '@/lib/plan-catalog'
+import { planOffers } from '@/lib/stripe-billing'
 import { getPriceConsent } from '@/services/microservice/prices'
 import { microserviceEnabled } from '@/services/microservice/request'
 import {
@@ -31,6 +32,15 @@ async function sharesPrices(userId: string) {
   }
 }
 
+async function loadOffers(plan: PaidPlan) {
+  try {
+    return await planOffers(plan)
+  } catch (error) {
+    console.error('Preços da Stripe indisponíveis', plan, error)
+    return {}
+  }
+}
+
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('Plans')
   return { title: t('title') }
@@ -43,11 +53,18 @@ export default async function PlansPage({
 }) {
   const userId = await getNotificationUserId()
   if (!userId) redirect('/sign-in')
-  const [t, locale, { account, access, remaining }] = await Promise.all([
-    getTranslations('Plans'),
-    getLocale(),
-    billingOverview(userId),
-  ])
+  const [t, locale, { account, access, remaining }, PREMIUM, DELUXE] =
+    await Promise.all([
+      getTranslations('Plans'),
+      getLocale(),
+      billingOverview(userId),
+      loadOffers('PREMIUM'),
+      loadOffers('DELUXE'),
+    ])
+  const offers = { PREMIUM, DELUXE }
+  const missingPrices = Object.values(offers).some(
+    (offer) => !Object.keys(offer).length,
+  )
   const brl = new Intl.NumberFormat(locale, {
     style: 'currency',
     currency: 'BRL',
@@ -58,13 +75,14 @@ export default async function PlansPage({
   })
   const stripeReady = Boolean(
     process.env.STRIPE_SECRET_KEY &&
-      process.env.STRIPE_BILLING_APP_URL &&
-      process.env.STRIPE_WEBHOOK_SECRET,
+    process.env.STRIPE_BILLING_APP_URL &&
+    process.env.STRIPE_WEBHOOK_SECRET,
   )
   const sharing = !access && (await sharesPrices(userId))
   const plan = access?.plan
   const paid = plan === 'PREMIUM' || plan === 'DELUXE'
-  const lastPeriod = paid && account.cancelAtPeriodEnd ? account.paidThrough : null
+  const lastPeriod =
+    paid && account.cancelAtPeriodEnd ? account.paidThrough : null
   const activeLabel = paid
     ? plans[plan].label
     : plan === 'TRIAL'
@@ -134,6 +152,11 @@ export default async function PlansPage({
       {!stripeReady && (
         <p className="mt-4 text-sm text-muted-foreground">{t('unavailable')}</p>
       )}
+      {missingPrices && (
+        <p role="alert" className="mt-4 text-sm text-muted-foreground">
+          {t('pricesUnavailable')}
+        </p>
+      )}
       <div className="mt-6 grid gap-4 sm:grid-cols-2">
         {(['PREMIUM', 'DELUXE'] as const).map((option) => (
           <section
@@ -143,25 +166,30 @@ export default async function PlansPage({
             <h2 className="text-xl font-semibold">{plans[option].label}</h2>
             <p>{t('perMonth', { credits: plans[option].credits })}</p>
             <p className="text-sm text-muted-foreground">{t('voice')}</p>
-            {intervals.map((months) => (
-              <form
-                key={months}
-                action={startSubscription}
-                className="flex flex-wrap items-center justify-between gap-2 border-t pt-3"
-              >
-                <input type="hidden" name="plan" value={option} />
-                <input type="hidden" name="months" value={months} />
-                <span>
-                  {t('price', {
-                    price: brl.format(planPrice(option, months) / 100),
-                    months,
-                  })}
-                </span>
-                <Button disabled={!stripeReady || paid}>
-                  {t('subscribe')}
-                </Button>
-              </form>
-            ))}
+            {intervals.map((months) => {
+              const offer = offers[option][months]
+              return (
+                offer && (
+                  <form
+                    key={months}
+                    action={startSubscription}
+                    className="flex flex-wrap items-center justify-between gap-2 border-t pt-3"
+                  >
+                    <input type="hidden" name="plan" value={option} />
+                    <input type="hidden" name="months" value={months} />
+                    <span>
+                      {t('price', {
+                        price: brl.format(offer.amount / 100),
+                        months,
+                      })}
+                    </span>
+                    <Button disabled={!stripeReady || paid}>
+                      {t('subscribe')}
+                    </Button>
+                  </form>
+                )
+              )
+            })}
           </section>
         ))}
       </div>

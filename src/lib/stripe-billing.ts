@@ -4,6 +4,7 @@ import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { loadBillingAccount } from '@/lib/billing-access'
 import { plans, planPrice, refundDeadline, type BillingInterval, type PaidPlan } from '@/lib/plan-catalog'
+import { currentOffers, type PlanOffers } from '@/lib/stripe-prices'
 
 export function stripeClient() {
   const key = process.env.STRIPE_SECRET_KEY
@@ -21,24 +22,29 @@ export function billingAppUrl() {
   return new URL('/planos', url).href
 }
 
+/** Preços à venda: os do produto na Stripe ou, sem produto configurado, os do catálogo. */
+export async function planOffers(plan: PaidPlan): Promise<PlanOffers> {
+  const product = process.env['STRIPE_PRODUCT_' + plan]?.trim()
+  if (!product || !process.env.STRIPE_SECRET_KEY) {
+    return {
+      1: { amount: planPrice(plan, 1) },
+      3: { amount: planPrice(plan, 3) },
+      12: { amount: planPrice(plan, 12) },
+    }
+  }
+  const prices = await stripeClient().prices.list({
+    product, active: true, currency: 'brl', type: 'recurring', limit: 100,
+  })
+  return currentOffers(prices.data)
+}
+
 export async function openCheckout(userId: string, plan: PaidPlan, months: BillingInterval) {
   if (!process.env.STRIPE_WEBHOOK_SECRET) throw new Error('Webhook da Stripe não configurado.')
   const stripe = stripeClient()
   const returnUrl = billingAppUrl()
-  const price = planPrice(plan, months)
-  const recurring = {
-    interval: months === 12 ? 'year' as const : 'month' as const,
-    interval_count: months === 3 ? 3 : 1,
-  }
-  const priceId = process.env['STRIPE_PRICE_' + plan + '_' + months]?.trim()
-  if (priceId) {
-    const configured = await stripe.prices.retrieve(priceId)
-    if (!configured.active || configured.currency !== 'brl' || configured.unit_amount !== price ||
-      configured.recurring?.interval !== recurring.interval ||
-      configured.recurring.interval_count !== recurring.interval_count) {
-      throw new Error('O preço da Stripe não corresponde ao catálogo do aplicativo.')
-    }
-  }
+  const offer = (await planOffers(plan))[months]
+  if (!offer) throw new Error('O plano não tem preço para este período.')
+  const { amount: price, priceId } = offer
   await loadBillingAccount(userId)
   const checkoutUrl = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "userId" FROM "BillingAccount" WHERE "userId" = ${userId} FOR UPDATE`
@@ -81,7 +87,10 @@ export async function openCheckout(userId: string, plan: PaidPlan, months: Billi
           currency: 'brl',
           unit_amount: price,
           product_data: { name: 'Budget Tracker ' + plans[plan].label },
-          recurring,
+          recurring: {
+            interval: months === 12 ? 'year' : 'month',
+            interval_count: months === 3 ? 3 : 1,
+          },
         },
       }],
     })
