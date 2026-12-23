@@ -7,6 +7,7 @@ import { z } from 'zod'
 import { updateTransactionHistory } from '@/lib/update-transaction-history'
 import { prisma } from '@/lib/prisma'
 import { notifyBudgetAfterExpense } from '@/lib/budget-after-write'
+import { requestPriceSync } from '@/lib/shared-prices'
 
 const transactionIds = z.array(z.string().uuid()).min(1)
 
@@ -15,7 +16,7 @@ export async function DeleteTransactions(ids: string[]) {
   const userId = await getTransactionUserId()
   const where = { id: { in: selectedIds }, userId }
 
-  return prisma.$transaction(
+  const count = await prisma.$transaction(
     async (tx) => {
       const transactions = await tx.transaction.findMany({ where })
       if (transactions.length !== selectedIds.length) {
@@ -39,6 +40,8 @@ export async function DeleteTransactions(ids: string[]) {
     },
     { timeout: 30_000, isolationLevel: 'Serializable' },
   )
+  await requestPriceSync(userId)
+  return count
 }
 
 export async function SetTransactionStatus(id: string, active: boolean) {
@@ -59,6 +62,7 @@ export async function SetTransactionStatus(id: string, active: boolean) {
     { isolationLevel: 'Serializable' },
   )
   if (changed?.type === 'expanse' && isActive) await notifyBudgetAfterExpense(userId)
+  if (changed?.type === 'expanse') await requestPriceSync(userId)
 }
 
 async function getTransactionUserId() {

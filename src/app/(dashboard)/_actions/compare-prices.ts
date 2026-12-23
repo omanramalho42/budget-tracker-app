@@ -6,8 +6,9 @@ import OpenAI from 'openai'
 import { z } from 'zod'
 import { recordAiUsage } from '@/lib/ai-usage'
 import { recordPriceSearch } from '@/lib/company-search'
-import { companiesEnabled, listCompanies } from '@/lib/companies-client'
 import { prisma } from '@/lib/prisma'
+import { listCompanies } from '@/services/microservice/companies'
+import { microserviceEnabled } from '@/services/microservice/request'
 
 const inputSchema = z.object({
   cnpj: z.string().regex(/^[A-Z0-9]{12}\d{2}$/),
@@ -87,7 +88,7 @@ async function matchPurchases<T extends PurchasedItem>(
 
 /** As outras empresas do catálogo. Se o serviço falhar, compara só a loja. */
 async function otherCompanies(userId: string, cnpj: string) {
-  if (!companiesEnabled()) return []
+  if (!microserviceEnabled()) return []
   try {
     const companies = await listCompanies(userId)
     return companies.filter((company) => company.cnpj !== cnpj)

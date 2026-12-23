@@ -1,0 +1,151 @@
+import 'server-only'
+import { z } from 'zod'
+import { request } from './request'
+
+const text = z.string()
+const nullableText = z.string().nullable()
+const cents = z.number()
+
+const consentSchema = z.object({
+  enabled: z.boolean(),
+  syncedAt: nullableText,
+})
+
+const storeSchema = z.object({
+  name: text,
+  district: nullableText,
+  city: nullableText,
+  state: nullableText,
+  distanceKm: z.number().nullable(),
+})
+const offerSchema = z.object({
+  product: text,
+  priceCents: cents,
+  observedOn: text,
+  mine: z.boolean(),
+})
+
+const searchSchema = z.object({
+  results: z.array(
+    offerSchema.extend({
+      cnpj: text,
+      store: storeSchema,
+      size: nullableText,
+      previous: offerSchema.nullable(),
+    }),
+  ),
+  /** Tamanho usado no histórico e nas cidades. */
+  referenceSize: nullableText,
+  history: z.array(
+    z.object({ month: text, minCents: cents, medianCents: cents }),
+  ),
+  cities: z.array(z.object({ city: text, medianCents: cents })),
+})
+
+const planSchema = z.object({
+  stops: z.array(
+    z.object({
+      cnpj: text,
+      items: z.array(z.object({ index: z.number(), offer: offerSchema })),
+    }),
+  ),
+  missing: z.array(z.number()),
+  productsCents: cents,
+  km: z.number().nullable(),
+  tripCents: cents.nullable(),
+  totalCents: cents,
+})
+const basketSchema = z.object({
+  items: z.array(
+    z.object({ name: text, quantity: z.number(), comparedSize: nullableText }),
+  ),
+  single: z.array(planSchema),
+  split: planSchema.nullable(),
+  usual: planSchema.nullable(),
+  fuel: z
+    .object({
+      station: offerSchema.extend({ cnpj: text, store: storeSchema }),
+      medianCents: cents,
+    })
+    .nullable(),
+  stores: z.record(storeSchema),
+})
+
+export type PriceSearch = z.infer<typeof searchSchema>
+export type PurchasePlan = z.infer<typeof planSchema>
+export type BasketResult = z.infer<typeof basketSchema>
+export type Point = { lat: number; lng: number }
+export type SharedPrice = {
+  id: string
+  cnpj: string
+  store: string
+  product: string
+  priceCents: number
+  date: string
+}
+
+const userPath = (userId: string, action: string) =>
+  `/users/${encodeURIComponent(userId)}/${action}`
+
+async function send<T>(
+  schema: z.ZodType<T>,
+  path: string,
+  init?: Parameters<typeof request>[1],
+) {
+  const result = await request(path, init)
+  if (!result) throw new Error('O microsserviço não conhece essa rota')
+  return schema.parse(result.data)
+}
+
+export const getPriceConsent = (userId: string) =>
+  send(consentSchema, userPath(userId, 'consent'))
+
+/** Desativar apaga todos os preços que a pessoa compartilhou. */
+export const setPriceConsent = (userId: string, enabled: boolean) =>
+  send(consentSchema, userPath(userId, 'consent'), {
+    method: enabled ? 'PUT' : 'DELETE',
+  })
+
+/** Troca todos os preços da pessoa pelos enviados. */
+export const replaceSharedPrices = (
+  userId: string,
+  observations: SharedPrice[],
+) =>
+  send(z.object({ saved: z.number() }), userPath(userId, 'observations'), {
+    method: 'PUT',
+    body: { observations },
+    timeoutMs: 20_000,
+  })
+
+export const searchSharedPrices = (
+  userId: string,
+  input: { query: string; origin: Point | null; radiusKm: number },
+) =>
+  send(searchSchema, userPath(userId, 'prices'), {
+    method: 'POST',
+    body: input,
+  })
+
+export const planPurchase = (
+  userId: string,
+  input: {
+    items: { name: string; quantity: number }[]
+    origin: Point | null
+    radiusKm: number
+    kmPerLiter: number
+    fuel: 'gasolina' | 'etanol' | 'diesel'
+    fuelPriceCents: number | null
+  },
+) =>
+  send(basketSchema, userPath(userId, 'basket'), {
+    method: 'POST',
+    body: input,
+    timeoutMs: 15_000,
+  })
+
+/** Busca o endereço de algumas lojas novas. Devolve quantas faltam. */
+export const locateStores = () =>
+  send(z.object({ remaining: z.number() }), '/stores/locate', {
+    method: 'POST',
+    timeoutMs: 28_000,
+  })

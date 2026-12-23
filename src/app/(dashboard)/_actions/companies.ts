@@ -8,9 +8,10 @@ import {
   suggestCategory,
   type SuggestedCategory,
 } from '@/lib/cnpj'
-import * as catalog from '@/lib/companies-client'
 import { recordCompanySearch } from '@/lib/company-search'
 import { prisma } from '@/lib/prisma'
+import * as catalog from '@/services/microservice/companies'
+import { microserviceEnabled } from '@/services/microservice/request'
 
 async function getUserId() {
   const user = await currentUser()
@@ -25,7 +26,7 @@ async function getUserId() {
 
 export async function ListCompanies() {
   const userId = await getUserId()
-  if (!catalog.companiesEnabled()) return { enabled: false, companies: [] }
+  if (!microserviceEnabled()) return { enabled: false, companies: [] }
   return { enabled: true, companies: await catalog.listCompanies(userId) }
 }
 
@@ -45,7 +46,7 @@ export async function LookupCompany(
   type: 'income' | 'expanse',
 ): Promise<LookupCompanyResult> {
   const userId = await getUserId()
-  if (!catalog.companiesEnabled()) return { result: 'disabled' }
+  if (!microserviceEnabled()) return { result: 'disabled' }
   const cnpj = normalizeCnpj(String(input))
   if (!isValidCnpj(cnpj)) return { result: 'invalid' }
   try {
