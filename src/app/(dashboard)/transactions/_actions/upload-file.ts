@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import 'server-only'
 import { scanReceiptImage } from '@/lib/scan-receipt-image'
 import { MAX_UPLOAD_BYTES } from '@/lib/compress-image'
@@ -38,6 +39,7 @@ export async function uploadAndScanReceipt(
   formData: FormData,
   report: (message: string) => void,
 ) {
+  const t = await getTranslations('UploadFileErrors')
   try {
     // 1. Validação de Usuário
     const user = await currentUser()
@@ -55,7 +57,7 @@ export async function uploadAndScanReceipt(
       !file.type.startsWith('image/') ||
       file.size > MAX_UPLOAD_BYTES
     )
-      throw new Error('Arquivo não encontrado')
+      throw new Error(t('fileNotFound'))
 
     const uploaded = await uploadToCloudinary(file)
     return {
@@ -64,6 +66,6 @@ export async function uploadAndScanReceipt(
     }
   } catch (error) {
     console.error('uploadAndScanReceipt error:', error)
-    throw new Error('Erro ao processar recibo')
+    throw new Error(t('couldntProcessTheReceipt'))
   }
 }

@@ -35,6 +35,8 @@ model User {
   whatsappLinkedAt          DateTime?
   whatsappLinkCode          String?   @unique
   whatsappLinkCodeExpiresAt DateTime?
+  // idioma dos avisos, em src/lib/alert-languages.ts. Nulo: segue o do app
+  messageLanguage           String?
   categories           Category[]
   monthHistory         MonthHistory[]
   transactions         Transaction[]
@@ -166,6 +168,10 @@ model AccountLinkConfirmation {
 
 model UserSettings {
   currency  String
+  // país (ISO 3166) e idioma (pt, en, es) escolhidos no /wizard; null em contas
+  // antigas, que seguem em português do Brasil
+  country   String?
+  language  String?
   userId    String   @id
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

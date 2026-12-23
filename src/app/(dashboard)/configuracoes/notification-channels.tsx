@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -10,7 +11,9 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
+import type { AlertLanguage, AlertLanguageOption } from '@/lib/alert-languages'
 import { saveBudgetChannels } from '../_actions/settings'
+import { AlertLanguageSelect } from './alert-language-select'
 
 type Channel = { enabled: boolean; ready: boolean; detail: string }
 
@@ -18,23 +21,31 @@ export function NotificationChannels({
   email,
   sms,
   whatsapp,
+  language,
+  appLanguage,
+  languages,
 }: {
   email: Channel
   sms: Channel
   whatsapp: Channel
+  language: AlertLanguage | null
+  appLanguage: AlertLanguage
+  languages: AlertLanguageOption[]
 }) {
+  const t = useTranslations('NotificationChannels')
   const [values, setValues] = useState({
     email: email.enabled,
     sms: sms.enabled,
     whatsapp: whatsapp.enabled,
+    language,
   })
   const [saving, setSaving] = useState(false)
   return (
     <Card>
       <CardHeader>
-        <CardTitle>E-mail, SMS e WhatsApp</CardTitle>
+        <CardTitle>{t('emailSmsAndWhatsapp')}</CardTitle>
         <CardDescription>
-          Escolha como receber novos alertas de orçamento além do push.
+          {t('chooseHowToGetNewBudget')}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -45,10 +56,10 @@ export function NotificationChannels({
             setSaving(true)
             try {
               await saveBudgetChannels(values)
-              toast.success('Preferências de notificação salvas.')
+              toast.success(t('notificationPreferencesSaved'))
             } catch {
               toast.error(
-                'Não foi possível salvar. Confira os contatos verificados e a configuração dos canais.',
+                t('couldntSaveCheckYourVerifiedContacts'),
               )
             } finally {
               setSaving(false)
@@ -57,7 +68,7 @@ export function NotificationChannels({
         >
           {(
             [
-              ['email', 'E-mail', email],
+              ['email', t('email'), email],
               ['sms', 'SMS', sms],
               ['whatsapp', 'WhatsApp', whatsapp],
             ] as const
@@ -80,8 +91,15 @@ export function NotificationChannels({
               </span>
             </label>
           ))}
+          <AlertLanguageSelect
+            value={values.language}
+            appLanguage={appLanguage}
+            options={languages}
+            disabled={saving}
+            onChange={(next) => setValues({ ...values, language: next })}
+          />
           <Button type="submit" variant="outline" disabled={saving}>
-            {saving ? 'Salvando…' : 'Salvar preferências'}
+            {saving ? t('saving') : t('savePreferences')}
           </Button>
         </form>
       </CardContent>

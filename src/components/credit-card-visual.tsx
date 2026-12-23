@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import React from 'react'
 
 import { Nfc } from 'lucide-react'
@@ -39,6 +40,7 @@ export function CreditCardVisual({
   stacked,
   className,
 }: CreditCardVisualProps) {
+  const t = useTranslations('CreditCardVisual')
   return (
     <div className={cn('relative w-full', stacked && 'pt-4', className)}>
       {stacked && (
@@ -90,10 +92,10 @@ export function CreditCardVisual({
             </div>
             <div className="min-w-0 text-right text-[10px] uppercase leading-tight tracking-wider text-white/60 sm:text-xs">
               <p className="truncate font-medium text-white/80">
-                {name || 'Nome do cartão'}
+                {name || t('cardName')}
               </p>
               <p>
-                Fecha {padDay(closingDay)} · Vence {padDay(dueDay)}
+                {t('closesAndDue', { closingDay: padDay(closingDay), dueDay: padDay(dueDay) })}
               </p>
             </div>
           </div>

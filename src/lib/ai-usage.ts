@@ -4,13 +4,13 @@ import { estimateAudioCostUsd, estimateCostUsd } from '@/lib/ai-pricing'
 import { prisma } from '@/lib/prisma'
 
 export const aiFeatures = {
-  receipt: 'Leitura de recibo',
-  invoice: 'Leitura de fatura',
-  whatsapp: 'Documento do WhatsApp',
-  whatsapp_audio: 'Áudio do WhatsApp',
-  whatsapp_request: 'Pedido pelo WhatsApp',
-  assistant: 'Assistente de economia',
-  prices: 'Comparação de preços',
+  receipt: 'receiptReading' as const,
+  invoice: 'statementReading' as const,
+  whatsapp: 'whatsappDocument' as const,
+  whatsapp_audio: 'whatsappAudio' as const,
+  whatsapp_request: 'whatsappRequest' as const,
+  assistant: 'savingsAssistant' as const,
+  prices: 'priceComparison' as const,
 } as const
 
 /** Registra o consumo. Nunca falha: o usuário não perde o resultado por isso. */

@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { createTranslator } from 'next-intl'
+import pt from '../../messages/pt.json'
 import { analyzeSpending } from './expense-analysis'
+
+const t = createTranslator({
+  locale: 'pt-BR',
+  messages: pt,
+  namespace: 'SpendingTips',
+})
 
 const expense = (description: string, date: string) => ({
   amount: 84.95,
@@ -17,7 +25,7 @@ const recurring = (descriptions: [string, string]) =>
       expense(descriptions[1], '2027-01-22'),
     ],
     [],
-    { now: new Date('2027-01-23T12:00:00Z') },
+    { t, now: new Date('2027-01-23T12:00:00Z') },
   ).recurring.length
 
 test('parcelas de uma compra não viram gasto recorrente', () => {
@@ -36,7 +44,7 @@ test('parcela não herda o gasto fixo de mesmo nome', () => {
       expense('Loja Exemplo (1/2)', '2027-01-22'),
     ],
     [],
-    { now: new Date('2027-01-23T12:00:00Z') },
+    { t, now: new Date('2027-01-23T12:00:00Z') },
   )
   assert.ok(Math.abs(categories[0].fixedShare - 2 / 3) < 1e-9)
 })

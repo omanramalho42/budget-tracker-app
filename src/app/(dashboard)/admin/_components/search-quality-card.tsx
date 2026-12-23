@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   Table,
@@ -12,52 +13,53 @@ import {
 import type { AdminOverview } from '@/lib/admin-metrics'
 import { formatCnpj } from '@/lib/cnpj'
 
-import { formatDateTime, integer, percent } from './format'
+import { percent, useFormats } from './format'
 
 type Recent = AdminOverview['recent'][number]
 
-const kinds: Record<string, string> = {
-  company: 'Empresa',
-  prices: 'Comparação do cupom',
-  search: 'Busca de produto',
-  basket: 'Lista de compras',
+const kinds = {
+  company: 'company' as const,
+  prices: 'receiptComparison' as const,
+  search: 'productSearch' as const,
+  basket: 'shoppingList' as const,
 }
 
-const outcomes: Record<string, string> = {
-  found: 'Encontrou',
-  not_found: 'Não encontrou',
-  unavailable: 'Falhou',
+const outcomes = {
+  found: 'found' as const,
+  not_found: 'notFound' as const,
+  unavailable: 'failed' as const,
 }
 
 function Result({ row }: { row: Recent }) {
+  const t = useTranslations('SearchQualityCard')
   if (row.kind === 'company') {
-    if (!row.suggestedCategory) return <>Sem categoria sugerida</>
+    if (!row.suggestedCategory) return <>{t('noSuggestedCategory')}</>
     const choice =
       row.accepted === null
-        ? 'sem gasto lançado ainda'
+        ? t('noExpenseRecordedYet')
         : row.accepted
-          ? 'aceita'
-          : 'trocada por outra'
+          ? t('accepted')
+          : t('changedToAnother')
     return (
       <>
-        Sugeriu {row.suggestedCategory} ({choice})
+        {t('suggestedChoice', { suggestedCategory: row.suggestedCategory, choice })}
       </>
     )
   }
   return (
     <>
       <p>
-        {row.matched} de {row.asked} produtos encontrados
+        {t('matchedProducts', { matched: row.matched, asked: row.asked })}
       </p>
       {row.pairs.length > 0 && (
         <details>
           <summary className="cursor-pointer text-muted-foreground">
-            Produtos relacionados
+            {t('matchedProducts2')}
           </summary>
           <ul className="mt-1 space-y-1">
             {row.pairs.map((pair, index) => (
               <li key={index}>
-                {pair.asked}: {pair.matched ?? 'sem equivalente'}
+                {pair.asked}: {pair.matched ?? t('noEquivalent')}
               </li>
             ))}
           </ul>
@@ -68,33 +70,35 @@ function Result({ row }: { row: Recent }) {
 }
 
 export function SearchQualityCard({ data }: { data: AdminOverview }) {
+  const t = useTranslations('SearchQualityCard')
+  const { formatDateTime, integer } = useFormats()
   const { companies, prices, recent } = data
   const metrics = [
     {
-      label: 'Empresas encontradas pelo CNPJ',
+      label: t('companiesFoundByCnpj'),
       value: percent(companies.found, companies.total),
-      detail: `Consultas: ${integer.format(companies.total)}. Falhas: ${integer.format(companies.unavailable)}`,
+      detail: t('lookupTotals', { total: integer.format(companies.total), unavailable: integer.format(companies.unavailable) }),
     },
     {
-      label: 'Categorias sugeridas aceitas',
+      label: t('suggestedCategoriesAccepted'),
       value: percent(
         companies.accepted,
         companies.accepted + companies.rejected,
       ),
-      detail: `Sugestões com gasto lançado: ${integer.format(companies.accepted + companies.rejected)}`,
+      detail: t('acceptedSuggestions', { accepted: integer.format(companies.accepted + companies.rejected) }),
     },
     {
-      label: 'Produtos encontrados nas buscas de preço',
+      label: t('productsFoundInPriceSearches'),
       value: percent(prices.matched, prices.asked),
-      detail: `Buscas: ${integer.format(prices.total)}. Falhas: ${integer.format(prices.unavailable)}`,
+      detail: t('searchTotals', { total: integer.format(prices.total), unavailable: integer.format(prices.unavailable) }),
     },
   ]
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Qualidade das consultas</CardTitle>
+        <CardTitle>{t('lookupQuality')}</CardTitle>
         <p className="text-sm text-muted-foreground">
-          Se as buscas de empresas e preços trazem respostas úteis
+          {t('whetherCompanyAndPriceSearchesBring')}
         </p>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -111,11 +115,11 @@ export function SearchQualityCard({ data }: { data: AdminOverview }) {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Quando</TableHead>
-                <TableHead>Consulta</TableHead>
-                <TableHead>CNPJ</TableHead>
-                <TableHead>Resultado</TableHead>
-                <TableHead>Resposta</TableHead>
+                <TableHead>{t('when')}</TableHead>
+                <TableHead>{t('lookup')}</TableHead>
+                <TableHead>{t('cnpj')}</TableHead>
+                <TableHead>{t('result')}</TableHead>
+                <TableHead>{t('answer')}</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -125,12 +129,18 @@ export function SearchQualityCard({ data }: { data: AdminOverview }) {
                     {formatDateTime(row.createdAt)}
                   </TableCell>
                   <TableCell>
-                    {kinds[row.kind] ?? row.kind}
+                    {row.kind in kinds
+                      ? t(kinds[row.kind as keyof typeof kinds])
+                      : row.kind}
                   </TableCell>
                   <TableCell className="whitespace-nowrap tabular-nums">
                     {row.cnpj ? formatCnpj(row.cnpj) : '—'}
                   </TableCell>
-                  <TableCell>{outcomes[row.outcome] ?? row.outcome}</TableCell>
+                  <TableCell>
+                    {row.outcome in outcomes
+                      ? t(outcomes[row.outcome as keyof typeof outcomes])
+                      : row.outcome}
+                  </TableCell>
                   <TableCell>
                     <Result row={row} />
                   </TableCell>

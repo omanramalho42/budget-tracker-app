@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { DropdownMenuTrigger } from '@radix-ui/react-dropdown-menu'
 import { MixerHorizontalIcon } from '@radix-ui/react-icons'
 import { Table } from '@tanstack/react-table'
@@ -22,16 +23,17 @@ export function DataTableViewOptions<TData>({
   table,
   columnLabels,
 }: DataTableViewOptionsProps<TData>) {
+  const t = useTranslations('ColumnToggle')
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="sm" className="ml-auto h-8">
           <MixerHorizontalIcon className="mr-2 h-4 w-4" />
-          Visualização
+          {t('view')}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-[150px]">
-        <DropdownMenuLabel>Exibir colunas</DropdownMenuLabel>
+        <DropdownMenuLabel>{t('showColumns')}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {table
           .getAllColumns()

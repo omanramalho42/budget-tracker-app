@@ -1,3 +1,4 @@
+import { useLocale, useTranslations } from 'next-intl'
 import React from 'react'
 import { useQuery } from '@tanstack/react-query'
 
@@ -28,6 +29,7 @@ function HistoryPeriodSelector({
   setTimeframe,
   timeframe,
 }: HistoryPeriodSelectorProps) {
+  const t = useTranslations('HistoryPeriodSelector')
   const historyPeriods = useQuery<GetHistoryPeriodsResponseType>({
     queryKey: ['overview', 'history', 'periods'],
     queryFn: () => fetch(`/api/history-periods`).then((res) => res.json()),
@@ -41,8 +43,8 @@ function HistoryPeriodSelector({
           onValueChange={(value) => setTimeframe(value as Timeframe)}
         >
           <TabsList>
-            <TabsTrigger value="year">Ano</TabsTrigger>
-            <TabsTrigger value="month">Mês</TabsTrigger>
+            <TabsTrigger value="year">{t('year')}</TabsTrigger>
+            <TabsTrigger value="month">{t('month')}</TabsTrigger>
           </TabsList>
         </Tabs>
       </SkeletonWrapper>
@@ -112,6 +114,7 @@ function MonthSelector({
   period: Period
   setPeriod: (period: Period) => void
 }) {
+  const locale = useLocale()
   return (
     <Select
       value={period.month.toString()}
@@ -128,7 +131,7 @@ function MonthSelector({
       <SelectContent>
         {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((month) => {
           const monthStr = new Date(period.year, month, 1).toLocaleString(
-            'default',
+            locale,
             { month: 'long' },
           )
 

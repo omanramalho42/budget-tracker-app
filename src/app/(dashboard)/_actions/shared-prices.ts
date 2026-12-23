@@ -1,5 +1,6 @@
 'use server'
 
+import { getTranslations } from 'next-intl/server'
 import { currentUser } from '@clerk/nextjs/server'
 import { z } from 'zod'
 
@@ -15,8 +16,9 @@ import * as prices from '@/services/microservice/prices'
 import { microserviceEnabled } from '@/services/microservice/request'
 
 async function getUserId() {
+  const t = await getTranslations('SharedPricesErrors')
   const user = await currentUser()
-  if (!user) throw new Error('Faça login')
+  if (!user) throw new Error(t('pleaseSignIn'))
   const userDb = await prisma.user.findUnique({
     where: { clerkUserId: user.id },
     select: { id: true },
@@ -121,6 +123,7 @@ export async function SearchSharedPrices(input: z.infer<typeof searchSchema>) {
 
 /** Corrige o tipo de um item já registrado. */
 export async function SetItemKind(input: z.infer<typeof itemKindInput>) {
+  const t = await getTranslations('SharedPricesErrors')
   const { itemId, kind } = itemKindInput.parse(input)
   const userId = await getUserId()
   const { count } = await prisma.transactionItem.updateMany({
@@ -128,7 +131,7 @@ export async function SetItemKind(input: z.infer<typeof itemKindInput>) {
     // o detalhe só faz sentido em serviços
     data: { kind, ...(kind !== 'service' && { detail: null }) },
   })
-  if (!count) throw new Error('Item não encontrado')
+  if (!count) throw new Error(t('itemNotFound'))
   await requestPriceSync(userId)
 }
 

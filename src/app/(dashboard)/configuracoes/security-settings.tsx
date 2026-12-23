@@ -1,6 +1,7 @@
 "use client";
 
 import { useReverification, useUser } from "@clerk/nextjs";
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 
@@ -19,25 +20,27 @@ type Feedback = { kind: "error" | "success"; text: string };
 type Identity = NonNullable<ReturnType<typeof useUser>["user"]>;
 type Email = Identity["emailAddresses"][number];
 
-const messages: Record<string, string> = {
-  form_password_incorrect: "A senha atual está incorreta.",
-  form_password_pwned: "Escolha uma senha que você ainda não tenha usado.",
-  form_password_length_too_short: "A nova senha é muito curta.",
-  form_identifier_exists: "Este e-mail já está em uso.",
-  form_code_incorrect: "Código incorreto. Confira os seis dígitos.",
-  verification_expired: "O código expirou. Solicite um novo.",
-  too_many_requests: "Muitas tentativas. Aguarde antes de tentar novamente.",
-};
+// código de erro do Clerk → chave em SecuritySettings
+const errorKeys = {
+  form_password_incorrect: "passwordIncorrect",
+  form_password_pwned: "passwordPwned",
+  form_password_length_too_short: "passwordTooShort",
+  form_identifier_exists: "emailInUse",
+  form_code_incorrect: "codeIncorrect",
+  verification_expired: "codeExpired",
+  too_many_requests: "tooManyAttempts",
+} as const;
 
-function failureMessage(cause: unknown) {
+function failureKey(cause: unknown) {
   const code = (cause as { errors?: { code?: string }[] } | null)?.errors?.[0]
     ?.code;
-  return (
-    (code && messages[code]) || "Não foi possível concluir. Tente novamente."
-  );
+  return code && code in errorKeys
+    ? errorKeys[code as keyof typeof errorKeys]
+    : "failed";
 }
 
 function useAccountAction() {
+  const t = useTranslations("SecuritySettings");
   const active = useRef(false);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>();
@@ -49,7 +52,7 @@ function useAccountAction() {
     try {
       await action();
     } catch (error) {
-      setFeedback({ kind: "error", text: failureMessage(error) });
+      setFeedback({ kind: "error", text: t(failureKey(error)) });
     } finally {
       active.current = false;
       setBusy(false);
@@ -71,6 +74,7 @@ function Status({ feedback }: { feedback?: Feedback }) {
 }
 
 export function EmailSettings() {
+  const t = useTranslations("SecuritySettings");
   const { user } = useUser();
   const router = useRouter();
   const [candidate, setCandidate] = useState<Email>();
@@ -93,7 +97,7 @@ export function EmailSettings() {
     await address.prepareVerification({ strategy: "email_code" });
     setFeedback({
       kind: "success",
-      text: "Código enviado para o novo e-mail.",
+      text: t("codeSentToNewEmail"),
     });
   }
 
@@ -125,7 +129,7 @@ export function EmailSettings() {
       await user?.reload();
       setCandidate(undefined);
       router.refresh();
-      setFeedback({ kind: "success", text: "E-mail principal atualizado." });
+      setFeedback({ kind: "success", text: t("primaryEmailUpdated") });
     });
   }
 
@@ -133,10 +137,9 @@ export function EmailSettings() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>E-mail principal</CardTitle>
+        <CardTitle>{t("primaryEmail")}</CardTitle>
         <CardDescription className="break-all">
-          {user?.primaryEmailAddress?.emailAddress ??
-            "Carregando o e-mail de acesso…"}
+          {user?.primaryEmailAddress?.emailAddress ?? t("loadingEmail")}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -147,13 +150,13 @@ export function EmailSettings() {
         >
           {!candidate && (
             <label className="grid gap-1 text-sm">
-              Novo e-mail
+              {t("newEmail")}
               <Input name="email" type="email" autoComplete="email" required />
             </label>
           )}
           {needsCode && (
             <label className="grid gap-1 text-sm">
-              Código enviado para {candidate.emailAddress}
+              {t("codeSentTo", { email: candidate.emailAddress })}
               <Input
                 name="code"
                 inputMode="numeric"
@@ -167,12 +170,12 @@ export function EmailSettings() {
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={!user || busy}>
               {busy
-                ? "Aguarde…"
+                ? t("pleaseWait")
                 : !candidate
-                  ? "Enviar código"
+                  ? t("sendCode")
                   : needsCode
-                    ? "Verificar e alterar"
-                    : "Usar como principal"}
+                    ? t("verifyAndChange")
+                    : t("useAsPrimary")}
             </Button>
             {needsCode && (
               <Button
@@ -181,7 +184,7 @@ export function EmailSettings() {
                 disabled={busy}
                 onClick={() => void run(() => send(candidate))}
               >
-                Reenviar
+                {t("resend")}
               </Button>
             )}
             {candidate && (
@@ -194,7 +197,7 @@ export function EmailSettings() {
                   setFeedback(undefined);
                 }}
               >
-                Voltar
+                {t("back")}
               </Button>
             )}
           </div>
@@ -206,6 +209,7 @@ export function EmailSettings() {
 }
 
 export function PasswordSettings() {
+  const t = useTranslations("SecuritySettings");
   const { user } = useUser();
   const { busy, feedback, setFeedback, run } = useAccountAction();
   const change = useReverification(
@@ -227,12 +231,12 @@ export function PasswordSettings() {
     const password = String(data.get("password"));
     void run(async () => {
       if (password !== data.get("confirmation")) {
-        setFeedback({ kind: "error", text: "As senhas precisam ser iguais." });
+        setFeedback({ kind: "error", text: t("passwordsMustMatch") });
         return;
       }
       if (await change(String(data.get("current") ?? ""), password)) {
         form.reset();
-        setFeedback({ kind: "success", text: "Senha atualizada." });
+        setFeedback({ kind: "success", text: t("passwordUpdated") });
       }
     });
   }
@@ -240,12 +244,12 @@ export function PasswordSettings() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Senha e métodos de acesso</CardTitle>
+        <CardTitle>{t("passwordAndSignInMethods")}</CardTitle>
       </CardHeader>
       <CardContent className="grid gap-4">
         {user?.externalAccounts.length || user?.web3Wallets.length ? (
           <ul
-            aria-label="Métodos conectados"
+            aria-label={t("connectedMethods")}
             className="flex flex-wrap gap-2 text-sm"
           >
             {user.externalAccounts.map((account) => (
@@ -255,7 +259,7 @@ export function PasswordSettings() {
             ))}
             {user.web3Wallets.map((wallet) => (
               <li className="rounded-full border px-3 py-1" key={wallet.id}>
-                Carteira · {wallet.web3Wallet.slice(-6)}
+                {t("wallet", { ending: wallet.web3Wallet.slice(-6) })}
               </li>
             ))}
           </ul>
@@ -263,7 +267,7 @@ export function PasswordSettings() {
         <form className="grid gap-3" onSubmit={submit}>
           {user?.passwordEnabled && (
             <label className="grid gap-1 text-sm">
-              Senha atual
+              {t("currentPassword")}
               <Input
                 type="password"
                 name="current"
@@ -273,7 +277,7 @@ export function PasswordSettings() {
             </label>
           )}
           <label className="grid gap-1 text-sm">
-            Nova senha
+            {t("newPassword")}
             <Input
               type="password"
               name="password"
@@ -282,7 +286,7 @@ export function PasswordSettings() {
             />
           </label>
           <label className="grid gap-1 text-sm">
-            Confirme a nova senha
+            {t("confirmNewPassword")}
             <Input
               type="password"
               name="confirmation"
@@ -295,7 +299,7 @@ export function PasswordSettings() {
             type="submit"
             disabled={!user || busy}
           >
-            {user?.passwordEnabled ? "Alterar senha" : "Criar senha"}
+            {user?.passwordEnabled ? t("changePassword") : t("createPassword")}
           </Button>
           <Status feedback={feedback} />
         </form>

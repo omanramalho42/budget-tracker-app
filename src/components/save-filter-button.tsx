@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import React from 'react'
 import { BookmarkCheckIcon, BookmarkIcon } from 'lucide-react'
 import { toast } from 'sonner'
@@ -25,14 +26,15 @@ function SaveFilterButton({
   onToggle,
   disabled,
 }: SaveFilterButtonProps) {
+  const t = useTranslations('SaveFilterButton')
   const handleClick = () => {
     const saved = onToggle()
 
     if (saved === null) return
     if (saved) {
-      toast.success('Filtro salvo! Ele será mantido quando você voltar ao app.')
+      toast.success(t('filterSavedItWillBeKept'))
     } else {
-      toast.info('O filtro não será mais lembrado.')
+      toast.info(t('theFilterWillNoLongerBe'))
     }
   }
 
@@ -54,13 +56,13 @@ function SaveFilterButton({
             )}
           >
             <Icon className="h-4 w-4" />
-            {isSaved ? 'Filtro salvo' : 'Salvar filtro'}
+            {isSaved ? t('filterSaved') : t('saveFilter')}
           </Button>
         </TooltipTrigger>
         <TooltipContent>
           {isSaved
-            ? 'O período selecionado é lembrado ao reabrir o app. Clique para deixar de salvar.'
-            : 'Clique para lembrar o período selecionado ao reabrir o app'}
+            ? t('theSelectedPeriodIsRememberedWhen')
+            : t('clickToRememberTheSelectedPeriod')}
         </TooltipContent>
       </Tooltip>
     </TooltipProvider>

@@ -1,6 +1,7 @@
 import 'server-only'
 import { auth } from '@clerk/nextjs/server'
 import { Prisma } from '@prisma/client'
+import { getUserTranslator } from '@/i18n/region'
 import { prisma } from '@/lib/prisma'
 import { evaluateAssistants } from '@/lib/financial-assistants'
 import { GetFormatterForCurrency } from '@/lib/helpers'
@@ -13,6 +14,7 @@ export async function recordBudgetActivation(userId: string, budget: {
   threshold: number
   currency: string
 }) {
+  const t = await getUserTranslator(userId)
   const { id, categoryId, name, limitCents, threshold, currency } = budget
   const limit = GetFormatterForCurrency(currency).format(limitCents / 100)
   return prisma.budgetNotification.createManyAndReturn({
@@ -20,8 +22,8 @@ export async function recordBudgetActivation(userId: string, budget: {
     data: {
       userId,
       dedupeKey: `${id}:activated:${categoryId}:${currency}:${limitCents}:${threshold}`,
-      title: 'Orçamento ativado',
-      message: `${name} · limite mensal de ${limit}. Aviso a partir de ${threshold}%.`,
+      title: t('BudgetNotices.budgetTurnedOn'),
+      message: t('BudgetNotices.activationDetail', { name, limit, threshold }),
     },
     select: { id: true },
   })
@@ -67,6 +69,7 @@ export async function getNotificationUserId() {
 }
 
 export async function recordBudgetNotifications(userId: string, now: Date) {
+  const t = await getUserTranslator(userId)
   const [assistants, settings] = await Promise.all([
     prisma.financialAssistant.findMany({
       where: {
@@ -100,8 +103,8 @@ export async function recordBudgetNotifications(userId: string, now: Date) {
         dedupeKey: `${assistant.id}:${month}:${level}`,
         title:
           status.level === 'high'
-            ? 'Limite mensal atingido'
-            : 'Orçamento perto do limite',
+            ? t('BudgetNotices.monthlyLimitReached')
+            : t('BudgetNotices.budgetCloseToTheLimit'),
         message: status.message,
       },
     ]

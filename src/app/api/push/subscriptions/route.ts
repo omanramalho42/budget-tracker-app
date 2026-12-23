@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { z } from 'zod'
 import { Prisma } from '@prisma/client'
 import { getNotificationUserId } from '@/lib/notifications'
@@ -25,8 +26,9 @@ async function json(request: Request) {
 }
 
 export async function PUT(request: Request) {
+  const t = await getTranslations('PushApi')
   const userId = await getNotificationUserId()
-  if (!userId) return Response.json({ error: 'Faça login.' }, { status: 401 })
+  if (!userId) return Response.json({ error: t('pleaseSignIn') }, { status: 401 })
   const input = z.object({ endpoint }).safeParse(await json(request))
   if (!input.success) return Response.json({ active: false })
   const active = await prisma.webPushSubscription.findFirst({
@@ -37,17 +39,18 @@ export async function PUT(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const t = await getTranslations('PushApi')
   const userId = await getNotificationUserId()
-  if (!userId) return Response.json({ error: 'Faça login.' }, { status: 401 })
+  if (!userId) return Response.json({ error: t('pleaseSignIn') }, { status: 401 })
   if (!getVapidConfig())
     return Response.json(
-      { error: 'Push ainda não configurado.' },
+      { error: t('pushIsntSetUpYet') },
       { status: 503 },
     )
   const input = subscription.safeParse(await json(request))
   if (!input.success)
     return Response.json(
-      { error: 'Inscrição push inválida ou provedor incompatível.' },
+      { error: t('invalidPushSubscriptionOrIncompatibleProvider') },
       { status: 400 },
     )
   const { endpoint: url, keys } = input.data
@@ -65,7 +68,7 @@ export async function POST(request: Request) {
       return Response.json(
         {
           error:
-            'O navegador concedeu permissão, mas a inscrição aguarda a atualização do banco deste ambiente.',
+            t('theBrowserGrantedPermissionButThe'),
         },
         { status: 503 },
       )
@@ -76,11 +79,12 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
+  const t = await getTranslations('PushApi')
   const userId = await getNotificationUserId()
-  if (!userId) return Response.json({ error: 'Faça login.' }, { status: 401 })
+  if (!userId) return Response.json({ error: t('pleaseSignIn') }, { status: 401 })
   const input = z.object({ endpoint }).safeParse(await json(request))
   if (!input.success)
-    return Response.json({ error: 'Inscrição push inválida.' }, { status: 400 })
+    return Response.json({ error: t('invalidPushSubscription') }, { status: 400 })
   await prisma.webPushSubscription.deleteMany({
     where: { userId, endpoint: input.data.endpoint },
   })

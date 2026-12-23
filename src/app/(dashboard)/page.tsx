@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import React from 'react'
 
 import { redirect } from 'next/navigation'
@@ -14,6 +15,7 @@ import { AssistantAlerts } from './assistente/custom-assistants'
 import { prisma } from '@/lib/prisma'
 
 export default async function page() {
+  const t = await getTranslations('DashboardPage')
   const user = await currentUser()
 
   if (!user) {
@@ -44,7 +46,7 @@ export default async function page() {
     <main className="mx-auto w-full max-w-screen-2xl space-y-8 px-4 py-6 sm:px-6 lg:px-8">
       <header className="flex flex-col gap-4 border-b pb-6 lg:flex-row lg:items-center lg:justify-between">
         <h1 className="break-words text-2xl font-bold sm:text-3xl">
-          Olá, {userDb.firstName}! 👋
+          {t('greeting', { firstName: userDb.firstName ?? '' })}
         </h1>
         <div className="grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 sm:flex sm:flex-wrap sm:items-center">
           <CreateTransactionDialog
@@ -53,7 +55,7 @@ export default async function page() {
                 variant={'outline'}
                 className="w-full border-emerald-500 bg-emerald-950 text-white hover:bg-emerald-900 hover:text-white sm:w-auto"
               >
-                Novo depósito 🤑
+                {t('newDeposit')}
               </Button>
             }
             type="income"
@@ -64,7 +66,7 @@ export default async function page() {
                 variant={'outline'}
                 className="w-full border-rose-500 bg-rose-950 text-white hover:bg-rose-900 hover:text-white sm:w-auto"
               >
-                Nova Retirada 😡
+                {t('newWithdrawal')}
               </Button>
             }
             type="expanse"

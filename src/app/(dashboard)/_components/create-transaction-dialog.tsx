@@ -1,8 +1,7 @@
 'use client'
 
+import { useLocale, useTranslations } from 'next-intl'
 import React, { Fragment, useCallback, useState } from 'react'
-
-import { format } from 'date-fns'
 
 import { zodResolver } from '@hookform/resolvers/zod'
 
@@ -75,8 +74,6 @@ interface CreateTransactionsDialogProps {
   type: TransactionType
 }
 
-export const translate = { income: 'depósito', expanse: 'retirada' }
-
 function LoadingField({
   loading,
   children,
@@ -98,6 +95,12 @@ function CreateTransactionDialog({
   trigger,
   type,
 }: CreateTransactionsDialogProps) {
+  const t = useTranslations('CreateTransactionDialog')
+  const tType = useTranslations('TransactionType')
+  const tValidation = useTranslations('Validation')
+  const tUploads = useTranslations('Uploads')
+  const tScan = useTranslations('ScanDocument')
+  const locale = useLocale()
   const [receiptFile, setReceiptFile] = useState<File | null>(null)
 
   const [loading, setLoading] = useState<boolean>(false)
@@ -163,7 +166,7 @@ function CreateTransactionDialog({
     const next = {
       cnpj: companyCnpj,
       merchant: companyName.slice(0, 180),
-      description: `${type === 'expanse' ? 'Compra em' : 'Recebido de'} ${companyName}`,
+      description: `${type === 'expanse' ? t('purchaseAt') : t('receivedFrom')} ${companyName}`,
       category: suggestion?.name ?? '',
     }
     for (const field of ['merchant', 'description', 'category'] as const) {
@@ -181,7 +184,7 @@ function CreateTransactionDialog({
       return await CreateTransaction(values)
     },
     onSuccess: async (_, values) => {
-      toast.success('Transação criada com sucesso! 🎉', {
+      toast.success(t('transactionCreated'), {
         id: 'create-transaction',
       })
 
@@ -233,7 +236,7 @@ function CreateTransactionDialog({
     },
     onError: (error) => {
       console.log(error ,"error")
-      toast.error('Aconteceu algo de errado', {
+      toast.error(t('somethingWentWrong'), {
         id: 'create-transaction',
       })
     },
@@ -243,7 +246,7 @@ function CreateTransactionDialog({
     (values: CreateTransactionSchemaType) => {
       // o Enter também envia o formulário
       if (filling) return
-      toast.loading('Criando transação...', {
+      toast.loading(t('creatingTransaction'), {
         id: 'create-transaction',
       })
 
@@ -264,14 +267,14 @@ function CreateTransactionDialog({
       <DialogContent className="w-[95vw] max-w-lg sm:max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-5">
           <DialogTitle>
-            Criar uma nova transação de
+            {t('createNewTransaction')}
             <span
               className={cn(
                 'm-1',
                 type === 'income' ? 'text-emerald-500' : 'text-rose-500',
               )}
             >
-              {translate[type]}
+              {tType(type)}
             </span>
           </DialogTitle>
         </DialogHeader>
@@ -287,13 +290,13 @@ function CreateTransactionDialog({
                   type="button"
                   variant="outline"
                 >
-                  📄 Escanear Recibo com IA
+                  {t('scanReceiptWithAi')}
                 </Button>
               </DialogTrigger>
 
               <DialogContent className="max-w-md">
                 <DialogHeader>
-                  <DialogTitle>Escanear recibo</DialogTitle>
+                  <DialogTitle>{t('scanReceipt')}</DialogTitle>
                 </DialogHeader>
                 <Input
                   type="file"
@@ -307,11 +310,11 @@ function CreateTransactionDialog({
                   onClick={async () => {
                     if (!receiptFile) return
                     setLoading(true)
-                    setAiStep('Preparando imagem…')
+                    setAiStep(t('preparingImage'))
 
                     try {
                       // 📉 reduz fotos grandes antes de enviar
-                      const prepared = await prepareUploads([receiptFile])
+                      const prepared = await prepareUploads([receiptFile], tUploads)
                       if ('error' in prepared) {
                         toast.error(prepared.error)
                         setLoading(false)
@@ -323,7 +326,7 @@ function CreateTransactionDialog({
                       const formData = new FormData();
                       formData.append('file', file);
 
-                      const result = await scanDocument<Awaited<ReturnType<typeof uploadAndScanReceipt>>>('receipt', formData, setAiStep)
+                      const result = await scanDocument<Awaited<ReturnType<typeof uploadAndScanReceipt>>>('receipt', formData, setAiStep, tScan)
                       form.setValue('merchant', result.merchant)
                       form.setValue('cnpj', result.cnpj)
 
@@ -348,7 +351,7 @@ function CreateTransactionDialog({
                         )
                       }
 
-                      setAiStep(`${result.items.length} itens processados`)
+                      setAiStep(t('itemsProcessed', { count: result.items.length }))
 
                       setReceiptFile(null)
                       setTimeout(() => {
@@ -356,15 +359,15 @@ function CreateTransactionDialog({
                         setOpenAi(false)
                       }, 500)
 
-                      toast.success('Recibo processado 🚀')
+                      toast.success(t('receiptProcessed'))
                     } catch (err) {
                       console.error(err)
-                      toast.error('Erro ao processar')
+                      toast.error(t('processingFailed'))
                       setLoading(false)
                     }
                   }}
                 >
-                  {loading ? <Loader className="animate-spin" /> : 'Escanear'}
+                  {loading ? <Loader className="animate-spin" /> : t('scan')}
                 </Button>
 
                 {loading && (
@@ -387,7 +390,7 @@ function CreateTransactionDialog({
               name={'description'}
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Descrição</FormLabel>
+                  <FormLabel>{t('description')}</FormLabel>
                   <FormControl>
                     <LoadingField loading={filling && !field.value}>
                       <Input
@@ -398,7 +401,7 @@ function CreateTransactionDialog({
                     </LoadingField>
                   </FormControl>
                   <FormDescription>
-                    Descrição da transação (opcional)
+                    {t('transactionDescriptionOptional')}
                   </FormDescription>
                 </FormItem>
               )}
@@ -406,20 +409,20 @@ function CreateTransactionDialog({
 
             <MoneyInput
               form={form}
-              label="Valor total"
-              placeholder="Valor"
+              label={t('totalAmount')}
+              placeholder={t('amount')}
               name="amount"
             />
 
             <div className="grid gap-3 sm:grid-cols-2">
-              <label className="text-sm font-medium">Estabelecimento
+              <label className="text-sm font-medium">{t('store')}
                 <LoadingField loading={filling && !form.watch('merchant')}>
-                  <Input {...form.register('merchant')} placeholder="Nome da loja" />
+                  <Input {...form.register('merchant')} placeholder={t('storeName')} />
                 </LoadingField>
               </label>
-              <label className="text-sm font-medium">CNPJ do emitente
-                <Input {...form.register('cnpj')} placeholder="Opcional" maxLength={18} />
-                <span className="text-xs text-destructive">{form.formState.errors.cnpj?.message}</span>
+              <label className="text-sm font-medium">{t('issuersCnpj')}
+                <Input {...form.register('cnpj')} placeholder={t('optional')} maxLength={18} />
+                <span className="text-xs text-destructive">{form.formState.errors.cnpj && tValidation('cnpj')}</span>
               </label>
             </div>
             <CompanyLookup
@@ -436,7 +439,7 @@ function CreateTransactionDialog({
               name="accountId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Conta</FormLabel>
+                  <FormLabel>{t('account')}</FormLabel>
                   <FormControl>
                     <AccountPicker
                       value={field.value}
@@ -444,7 +447,7 @@ function CreateTransactionDialog({
                     />
                   </FormControl>
                   <FormDescription>
-                    De qual conta sai (ou entra) esse valor
+                    {t('whichAccountThisAmountComesFrom')}
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -456,26 +459,26 @@ function CreateTransactionDialog({
               name="paymentMethod"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Método de pagamento</FormLabel>
+                  <FormLabel>{t('paymentMethod')}</FormLabel>
                   <FormControl>
                     <Select
                       value={field.value}
                       onValueChange={field.onChange}
                     >
                       <SelectTrigger>
-                        <SelectValue placeholder="Selecione o método" />
+                        <SelectValue placeholder={t('selectAMethod')} />
                       </SelectTrigger>
 
                       <SelectContent>
-                        <SelectItem value="credit">Cartão de crédito</SelectItem>
-                        <SelectItem value="debit">Cartão de débito</SelectItem>
-                        <SelectItem value="pix">PIX</SelectItem>
+                        <SelectItem value="credit">{t('creditCard')}</SelectItem>
+                        <SelectItem value="debit">{t('debitCard')}</SelectItem>
+                        <SelectItem value="pix">{t('pix')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </FormControl>
 
                   <FormDescription>
-                    Como essa transação foi paga
+                    {t('howThisTransactionWasPaid')}
                   </FormDescription>
 
                   <FormMessage />
@@ -498,10 +501,10 @@ function CreateTransactionDialog({
                     </FormControl>
                     <div className="grid gap-1.5 font-normal space-y-0.5">
                       <FormLabel className="text-sm leading-none font-medium">
-                        Pagamento recorrente?
+                        {t('recurringPayment')}
                       </FormLabel>
                       <FormDescription className='text-muted-foreground text-sm'>
-                        Receive notifications via email.
+                        {t('repeatsAutomaticallyAtTheFrequencyBelow')}
                       </FormDescription>
                     </div>
                   </FormItem>
@@ -517,7 +520,7 @@ function CreateTransactionDialog({
                     name="installments"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>N° parcelas</FormLabel>
+                        <FormLabel>{t('noOfInstallments')}</FormLabel>
                         <FormControl>
                           <Input
                             type="number"
@@ -528,7 +531,7 @@ function CreateTransactionDialog({
                           />
                         </FormControl>
                         <FormDescription>
-                          Defina o Número de Parcelas
+                          {t('setTheNumberOfInstallments')}
                         </FormDescription>
                       </FormItem>
                     )}
@@ -539,7 +542,7 @@ function CreateTransactionDialog({
                     name="recurrenceInterval"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Frequência da recorrência</FormLabel>
+                        <FormLabel>{t('recurrenceFrequency')}</FormLabel>
                         <FormControl>
                           <Select
                             // {...field}
@@ -553,18 +556,18 @@ function CreateTransactionDialog({
                             }}
                           >
                             <SelectTrigger>
-                              <SelectValue placeholder="Selecione a frequência" />
+                              <SelectValue placeholder={t('selectAFrequency')} />
                             </SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="MONTHLY">Mensal</SelectItem>
-                              <SelectItem value="YEARLY">Anual</SelectItem>
-                              <SelectItem value="WEEKLY">we</SelectItem>
-                              <SelectItem value="DAILY">Daily</SelectItem>
+                              <SelectItem value="MONTHLY">{t('monthly')}</SelectItem>
+                              <SelectItem value="YEARLY">{t('yearly')}</SelectItem>
+                              <SelectItem value="WEEKLY">{t('weekly')}</SelectItem>
+                              <SelectItem value="DAILY">{t('daily')}</SelectItem>
                             </SelectContent>
                           </Select>
                         </FormControl>
                         <FormDescription>
-                          Defina se o pagamento se repete mensalmente ou anualmente
+                          {t('chooseHowOftenThePaymentRepeats')}
                         </FormDescription>
                         <FormMessage />
                       </FormItem>
@@ -581,7 +584,7 @@ function CreateTransactionDialog({
                 render={() => (
                   <FormItem className="flex flex-col w-full">
                     <FormLabel className="mr-5">
-                      Categoria (opcional)
+                      {t('categoryOptional')}
                     </FormLabel>
                     <FormControl className='w-full'>
                       <CategoryPicker
@@ -593,7 +596,7 @@ function CreateTransactionDialog({
                       />
                     </FormControl>
                     <FormDescription>
-                      Cateroria da transação (requerido)
+                      {t('transactionCategory')}
                     </FormDescription>
                   </FormItem>
                 )}
@@ -604,7 +607,7 @@ function CreateTransactionDialog({
                 name={'date'}
                 render={({ field }) => (
                   <FormItem className="flex w-full flex-col">
-                    <FormLabel>Data da transação</FormLabel>
+                    <FormLabel>{t('transactionDate')}</FormLabel>
 
                     <Popover modal>
                       <PopoverTrigger asChild>
@@ -618,9 +621,9 @@ function CreateTransactionDialog({
                             )}
                           >
                             {field.value && !isNaN(new Date(field.value).getTime()) ? (
-                              format(new Date(field.value), 'PPP')
+                              new Date(field.value).toLocaleDateString(locale, { dateStyle: 'long' })
                             ) : (
-                              <span>Escolha a data</span>
+                              <span>{t('pickADate')}</span>
                             )}
                             <CalendarIcon className="h-4 w-4 opacity-50" />
                           </Button>
@@ -645,7 +648,7 @@ function CreateTransactionDialog({
                     </Popover>
 
                     <FormDescription>
-                      Defina uma data para isso
+                      {t('setADateForThis')}
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
@@ -665,7 +668,7 @@ function CreateTransactionDialog({
                 form.reset()
               }}
             >
-              Cancelar
+              {t('cancel')}
             </Button>
           </DialogClose>
           <Button
@@ -678,10 +681,10 @@ function CreateTransactionDialog({
             ) : filling ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Consultando…
+                {t('checking')}
               </>
             ) : (
-              'Criar'
+              t('create')
             )}
           </Button>
         </DialogFooter>

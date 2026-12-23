@@ -12,6 +12,8 @@ import {
   useFormContext,
 } from 'react-hook-form'
 
+import { useTranslations } from 'next-intl'
+
 import { cn } from '@/lib/utils'
 import { Label } from '@/components/ui/label'
 
@@ -147,7 +149,14 @@ const FormMessage = React.forwardRef<
   React.HTMLAttributes<HTMLParagraphElement>
 >(({ className, children, ...props }, ref) => {
   const { error, formMessageId } = useFormField()
-  const body = error ? String(error?.message) : children
+  const t = useTranslations('Validation')
+  // os schemas guardam a chave do texto; o resto vem do zod, em inglês
+  const key = error?.message as Parameters<typeof t>[0] | undefined
+  const body = error
+    ? key && t.has(key)
+      ? t(key)
+      : t(error.type === 'invalid_type' ? 'required' : 'invalid')
+    : children
 
   if (!body) {
     return null

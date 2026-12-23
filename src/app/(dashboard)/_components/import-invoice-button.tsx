@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import React from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -15,6 +16,7 @@ import { InfoIcon } from 'lucide-react'
 
 // Botão "Importar fatura" do painel, com um tooltip que explica a ferramenta
 export default function ImportInvoiceButton() {
+  const t = useTranslations('ImportInvoiceButton')
   return (
     <div className="col-span-full flex min-w-0 items-center gap-1">
       <ImportInvoiceDialog
@@ -23,7 +25,7 @@ export default function ImportInvoiceButton() {
             variant={'outline'}
             className="flex-1 border-violet-500 bg-violet-950 text-white hover:bg-violet-900 hover:text-white sm:flex-none"
           >
-            Importar fatura 💳
+            {t('importStatement')}
           </Button>
         }
       />
@@ -31,7 +33,7 @@ export default function ImportInvoiceButton() {
         <TooltipTrigger asChild>
           <button
             type="button"
-            aria-label="Como funciona a importação de fatura"
+            aria-label={t('howStatementImportWorks')}
             className="rounded-full p-1 text-muted-foreground hover:text-foreground"
           >
             <InfoIcon className="h-4 w-4" />
@@ -41,27 +43,23 @@ export default function ImportInvoiceButton() {
           side="bottom"
           className="max-w-80 space-y-2 p-3 text-left"
         >
-          <p className="font-semibold">Como funciona</p>
+          <p className="font-semibold">{t('howItWorks')}</p>
           <ol className="list-decimal space-y-1 pl-4 text-xs">
             <li>
-              Escolha o cartão (conta) e envie a fatura mensal: fotos de cada
-              página ou o PDF do banco, de qualquer tamanho.
+              {t('chooseTheCardAccountAndUpload')}
             </li>
             <li>
-              A IA lê cada lançamento e separa compras avulsas, parcelas (ex.:
-              3/10) e assinaturas recorrentes.
+              {t('aiReadsEachEntryAndSeparates')}
             </li>
             <li>
-              Revise a lista, ajuste as categorias e desmarque o que não quiser.
+              {t('reviewTheListAdjustTheCategories')}
             </li>
             <li>
-              Cada lançamento vira uma despesa individual, para você acompanhar
-              uma a uma.
+              {t('eachEntryBecomesItsOwnExpense')}
             </li>
           </ol>
           <p className="text-xs text-muted-foreground">
-            Pode enviar a mesma fatura de novo ou faturas que se sobrepõem: o
-            que já foi importado é reconhecido e não é duplicado.
+            {t('youCanUploadTheSameStatement')}
           </p>
         </TooltipContent>
       </Tooltip>

@@ -1,5 +1,6 @@
 'use client'
 
+import { useLocale, useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { MessageCircle } from 'lucide-react'
 import { toast } from 'sonner'
@@ -27,6 +28,8 @@ function formatPhone(digits: string) {
 }
 
 export default function WhatsAppLinkCard() {
+  const t = useTranslations('WhatsAppLinkCard')
+  const locale = useLocale()
   const queryClient = useQueryClient()
   const query = useQuery({
     queryKey: ['whatsapp-link'],
@@ -39,15 +42,15 @@ export default function WhatsAppLinkCard() {
   const start = useMutation({
     mutationFn: () => StartWhatsAppLink(),
     onSuccess,
-    onError: () => toast.error('Não foi possível gerar o código'),
+    onError: () => toast.error(t('couldntGenerateTheCode')),
   })
   const unlink = useMutation({
     mutationFn: () => UnlinkWhatsApp(),
     onSuccess: (data) => {
       onSuccess(data)
-      toast.success('WhatsApp desvinculado')
+      toast.success(t('whatsappUnlinked'))
     },
-    onError: () => toast.error('Aconteceu algo de errado'),
+    onError: () => toast.error(t('somethingWentWrong')),
   })
 
   const data = query.data
@@ -61,8 +64,7 @@ export default function WhatsAppLinkCard() {
             <div>
               WhatsApp
               <div className="text-sm font-normal text-muted-foreground">
-                Peça por texto ou áudio, como “almocei e gastei 25 reais”, ou
-                envie a foto de um cupom, e confirme o lançamento na conversa
+                {t('askByTextOrAudioIn')}
               </div>
             </div>
           </CardTitle>
@@ -71,17 +73,16 @@ export default function WhatsAppLinkCard() {
         <CardContent className="flex flex-col gap-3 text-sm">
           {data && !data.enabled && (
             <p className="text-muted-foreground">
-              A integração com o WhatsApp ainda não foi configurada neste
-              servidor.
+              {t('theWhatsappIntegrationIsntSetUp')}
             </p>
           )}
 
           {data?.enabled && data.fixedNumbers.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="secondary">Vinculado pelo administrador</Badge>
+              <Badge variant="secondary">{t('linkedByTheAdministrator')}</Badge>
               <span>{data.fixedNumbers.map(formatPhone).join(', ')}</span>
               <span className="text-muted-foreground">
-                · para remover, peça ao administrador do servidor
+                {t('toRemoveItAskTheServer')}
               </span>
             </div>
           )}
@@ -93,10 +94,10 @@ export default function WhatsAppLinkCard() {
             !data.fixedNumbers.includes(data.linkedNumber) && (
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex flex-wrap items-center gap-2">
-                  <Badge variant="secondary">Vinculado</Badge>
+                  <Badge variant="secondary">{t('linked')}</Badge>
                   <span>{formatPhone(data.linkedNumber)}</span>
                   <span className="text-muted-foreground">
-                    · envie áudios e fotos para {formatPhone(data.botNumber!)}
+                    {t('sendTo', { botNumber: formatPhone(data.botNumber!) })}
                   </span>
                 </div>
                 <Button
@@ -104,7 +105,7 @@ export default function WhatsAppLinkCard() {
                   disabled={unlink.isPending}
                   onClick={() => unlink.mutate()}
                 >
-                  Desvincular
+                  {t('unlink')}
                 </Button>
               </div>
             )}
@@ -115,13 +116,13 @@ export default function WhatsAppLinkCard() {
             !data.code && (
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-muted-foreground">
-                  Vincule seu número para enviar áudios e cupons pelo WhatsApp.
+                  {t('linkYourNumberToSendAudio')}
                 </p>
                 <Button
                   disabled={start.isPending}
                   onClick={() => start.mutate()}
                 >
-                  Vincular número
+                  {t('linkNumber')}
                 </Button>
               </div>
             )}
@@ -129,10 +130,9 @@ export default function WhatsAppLinkCard() {
           {data?.enabled && !data.linkedNumber && data.code && (
             <div className="flex flex-col gap-3">
               <p>
-                Do seu WhatsApp, envie a mensagem abaixo para{' '}
-                <strong>{formatPhone(data.botNumber!)}</strong>. O código vale
-                até{' '}
-                {new Date(data.codeExpiresAt!).toLocaleTimeString('pt-BR', {
+                {t('fromYourWhatsappSendTheMessage')}{' '}
+                <strong>{formatPhone(data.botNumber!)}</strong>{t('theCodeIsValidUntil')}{' '}
+                {new Date(data.codeExpiresAt!).toLocaleTimeString(locale, {
                   hour: '2-digit',
                   minute: '2-digit',
                 })}
@@ -148,7 +148,7 @@ export default function WhatsAppLinkCard() {
                     target="_blank"
                     rel="noreferrer"
                   >
-                    Abrir no WhatsApp
+                    {t('openInWhatsapp')}
                   </a>
                 </Button>
                 <Button
@@ -156,7 +156,7 @@ export default function WhatsAppLinkCard() {
                   disabled={query.isFetching}
                   onClick={() => query.refetch()}
                 >
-                  Já enviei
+                  {t('iveSentIt')}
                 </Button>
               </div>
             </div>

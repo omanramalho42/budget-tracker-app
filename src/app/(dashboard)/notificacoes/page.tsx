@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { PageContainer, PageHeader } from '@/components/page-layout'
@@ -12,17 +13,18 @@ import { readBudgetNotifications } from '../_actions/settings'
 import { ReadNotificationsButton } from './read-notifications'
 
 export default async function NotificationsPage() {
+  const t = await getTranslations('NotificationsPage')
   const userId = await getNotificationUserId()
   if (!userId) redirect('/sign-in')
   const notifications = await getBudgetNotifications(userId)
   return (
     <PageContainer>
       <PageHeader
-        title="Notificações"
-        description="Avisos recentes dos seus orçamentos."
+        title={t('notifications')}
+        description={t('recentAlertsFromYourBudgets')}
         actions={
           <Button asChild variant="outline">
-            <Link href="/configuracoes">Configurar push</Link>
+            <Link href="/configuracoes">{t('setUpPush')}</Link>
           </Button>
         }
       />

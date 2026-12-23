@@ -19,5 +19,5 @@ export const OverviewQuerySchema = z
   })
   .refine(
     ({ from, to }) => validDateRange({ from: queryDay(from), to: queryDay(to) }),
-    'Selecione um período de até 1 ano.',
+    'maxYear' as const,
   )

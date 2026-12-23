@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import {
   Select,
   SelectContent,
@@ -7,7 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { itemKindLabels, itemKinds, type ItemKind } from '@/lib/item-kinds'
+import { itemKinds, type ItemKind } from '@/lib/item-kinds'
 
 export default function ItemKindSelect({
   value,
@@ -20,6 +21,8 @@ export default function ItemKindSelect({
   disabled?: boolean
   itemName: string
 }) {
+  const t = useTranslations('ItemKindSelect')
+  const tKind = useTranslations('ItemKinds')
   return (
     <Select
       // o Radix só mostra o placeholder com texto vazio
@@ -29,14 +32,14 @@ export default function ItemKindSelect({
     >
       <SelectTrigger
         className="h-8 text-xs"
-        aria-label={`Tipo de gasto de ${itemName || 'item sem nome'}`}
+        aria-label={t('expenseTypeOf', { itemName: itemName || t('unnamedItem') })}
       >
-        <SelectValue placeholder="Tipo automático" />
+        <SelectValue placeholder={t('automaticType')} />
       </SelectTrigger>
       <SelectContent>
         {itemKinds.map((kind) => (
           <SelectItem key={kind} value={kind}>
-            {itemKindLabels[kind]}
+            {tKind(kind)}
           </SelectItem>
         ))}
       </SelectContent>

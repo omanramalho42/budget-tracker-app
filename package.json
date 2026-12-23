@@ -8,10 +8,12 @@
     "build": "node scripts/copy-pdf-worker.mjs && next build",
     "start": "next start",
     "lint": "next lint",
+    "whatsapp:templates": "tsx scripts/whatsapp-alert-templates.ts",
     "test": "tsx --test \"src/**/*.test.ts\"",
     "postinstall": "prisma generate && node scripts/copy-pdf-worker.mjs"
   },
   "dependencies": {
+    "@clerk/localizations": "^3.37.11",
     "@clerk/nextjs": "^6.36.5",
     "@emoji-mart/data": "^1.2.1",
     "@emoji-mart/react": "^1.1.1",
@@ -73,6 +75,7 @@
     "multer-storage-cloudinary": "^4.0.0",
     "next": "14.2.35",
     "next-cloudinary": "^6.17.5",
+    "next-intl": "^4.17.4",
     "next-themes": "^0.3.0",
     "nodemailer": "^7.0.12",
     "openai": "^6.33.0",

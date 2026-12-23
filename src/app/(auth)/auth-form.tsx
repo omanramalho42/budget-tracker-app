@@ -1,6 +1,7 @@
 "use client";
 
 import { SignIn, useAuth, useClerk, useSignIn, useSignUp } from "@clerk/nextjs";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 
@@ -10,26 +11,26 @@ type Step = "details" | "code" | "password";
 const inputStyle =
   "w-full rounded-xl border border-[#4e4878] bg-[#111126] px-3 py-3 text-sm text-[#f1edff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-400";
 const linkStyle = "text-violet-300 underline underline-offset-4";
-const errors: Record<string, string> = {
-  form_password_incorrect: "Senha incorreta.",
-  form_identifier_not_found: "Não foi possível entrar com os dados informados.",
-  form_identifier_exists: "Já existe uma conta com esse e-mail.",
-  form_code_incorrect: "Código incorreto. Confira os dígitos.",
-  verification_expired: "O código expirou. Solicite um novo.",
-  form_password_length_too_short: "A senha é muito curta.",
-  form_password_pwned: "Escolha uma senha que você ainda não tenha usado.",
-  form_password_validation_failed: "A senha não atende aos requisitos.",
-  too_many_requests: "Muitas tentativas. Aguarde antes de tentar novamente.",
-  captcha_failed: "Não foi possível confirmar a verificação. Tente novamente.",
-};
+// código de erro do Clerk → chave em AuthForm
+const errorKeys = {
+  form_password_incorrect: "passwordIncorrect",
+  form_identifier_not_found: "accountNotFound",
+  form_identifier_exists: "emailExists",
+  form_code_incorrect: "codeIncorrect",
+  verification_expired: "codeExpired",
+  form_password_length_too_short: "passwordTooShort",
+  form_password_pwned: "passwordPwned",
+  form_password_validation_failed: "passwordInvalid",
+  too_many_requests: "tooManyAttempts",
+  captcha_failed: "captchaFailed",
+} as const;
 
-function translatedError(error: unknown) {
+function errorKey(error: unknown) {
   const code = (error as { errors?: { code?: string }[] } | null)?.errors?.[0]
     ?.code;
-  return (
-    (code && errors[code]) ||
-    "Não foi possível concluir esta etapa. Tente novamente."
-  );
+  return code && code in errorKeys
+    ? errorKeys[code as keyof typeof errorKeys]
+    : "failed";
 }
 
 export default function AuthForm({
@@ -41,6 +42,7 @@ export default function AuthForm({
   destination?: string;
   termsUrl?: string;
 }) {
+  const t = useTranslations("AuthForm");
   const { isSignedIn } = useAuth();
   const { signOut } = useClerk();
   const login = useSignIn();
@@ -66,7 +68,7 @@ export default function AuthForm({
     try {
       await action();
     } catch (cause) {
-      setError(translatedError(cause));
+      setError(t(errorKey(cause)));
     } finally {
       busy.current = false;
       setPending(false);
@@ -92,9 +94,7 @@ export default function AuthForm({
       setSecondFactor(true);
       setStep("code");
     } else {
-      setError(
-        "Sua conta exige outro método de acesso. Use as opções adicionais.",
-      );
+      setError(t("anotherMethodRequired"));
     }
   }
 
@@ -121,7 +121,7 @@ export default function AuthForm({
       if (step === "code") {
         const code = value("code");
         if (!/^[0-9]{6}$/.test(code)) {
-          setError("Digite os seis dígitos do código.");
+          setError(t("enterSixDigits"));
           return;
         }
         if (mode === "register") {
@@ -129,7 +129,7 @@ export default function AuthForm({
           if (result.status === "complete" && result.createdSessionId) {
             await complete(result.createdSessionId, true);
           } else {
-            setError("Ainda faltam informações para concluir o cadastro.");
+            setError(t("missingInformation"));
           }
         } else if (mode === "reset" && !secondFactor) {
           const result = await signIn.attemptFirstFactor({
@@ -137,7 +137,7 @@ export default function AuthForm({
             code,
           });
           if (result.status === "needs_new_password") setStep("password");
-          else setError("Não foi possível validar a recuperação de senha.");
+          else setError(t("couldntValidateRecovery"));
         } else {
           const result = await signIn.attemptSecondFactor({
             strategy: "email_code",
@@ -145,7 +145,7 @@ export default function AuthForm({
           });
           if (result.status === "complete" && result.createdSessionId)
             await complete(result.createdSessionId);
-          else setError("Não foi possível confirmar o acesso.");
+          else setError(t("couldntConfirmAccess"));
         }
         return;
       }
@@ -153,13 +153,13 @@ export default function AuthForm({
       const password = value("password");
       if (step === "password") {
         if (password !== value("confirmation")) {
-          setError("As senhas precisam ser iguais.");
+          setError(t("passwordsMustMatch"));
           return;
         }
         await handleSignIn(await signIn.resetPassword({ password }));
       } else if (mode === "register") {
         if (!termsUrl || data.get("terms") !== "on") {
-          setError("Leia e aceite os Termos de Serviço para criar sua conta.");
+          setError(t("acceptTerms"));
           return;
         }
         const details = { emailAddress: email, password, legalAccepted: true };
@@ -205,11 +205,10 @@ export default function AuthForm({
   if (mode === "reset" && step === "details" && isSignedIn)
     return (
       <section className="w-full space-y-4 rounded-3xl border border-[#413664] bg-[#16132b] p-6 shadow-2xl sm:p-8">
-        <h1 className="text-3xl font-bold tracking-tight">Recuperar senha</h1>
-        <p className="text-sm text-[#c4badb]">
-          Você já está conectado. Saia da sua conta para solicitar um código de
-          recuperação.
-        </p>
+        <h1 className="text-3xl font-bold tracking-tight">
+          {t("recoverPassword")}
+        </h1>
+        <p className="text-sm text-[#c4badb]">{t("alreadySignedIn")}</p>
         <button
           type="button"
           disabled={!loaded || pending}
@@ -226,7 +225,7 @@ export default function AuthForm({
             })
           }
         >
-          Sair e recuperar senha
+          {t("signOutAndRecover")}
         </button>
         {error && (
           <p role="alert" className="text-sm text-rose-300">
@@ -241,20 +240,20 @@ export default function AuthForm({
       <div className="space-y-4">
         <SignIn routing="virtual" fallbackRedirectUrl={destination} />
         <button className={linkStyle} onClick={() => setAlternative(false)}>
-          Voltar ao login por e-mail
+          {t("backToEmailSignIn")}
         </button>
       </div>
     );
 
   const title =
     step === "code"
-      ? "Verifique seu e-mail"
+      ? t("checkYourEmail")
       : step === "password"
-        ? "Crie uma nova senha"
+        ? t("createNewPassword")
         : {
-            login: "Entre na sua conta",
-            register: "Crie sua conta",
-            reset: "Esqueceu sua senha?",
+            login: t("signInTitle"),
+            register: t("signUpTitle"),
+            reset: t("forgotTitle"),
           }[mode];
   const next =
     destination === "/"
@@ -265,10 +264,9 @@ export default function AuthForm({
       <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
       {step === "code" && (
         <p className="mt-2 break-words text-sm text-[#c4badb]">
-          {mode === "reset"
-            ? "Se existir uma conta, o código será enviado para "
-            : "Digite o código enviado para "}
-          {email}.
+          {t(mode === "reset" ? "recoveryCodeSentTo" : "enterCodeSentTo", {
+            email,
+          })}
         </p>
       )}
       <form key={step} className="mt-6 grid gap-4" onSubmit={submit}>
@@ -276,7 +274,7 @@ export default function AuthForm({
           <>
             {mode === "register" && (
               <label className="grid gap-2 text-sm">
-                Nome
+                {t("firstName")}
                 <input
                   className={inputStyle}
                   name="firstName"
@@ -286,7 +284,7 @@ export default function AuthForm({
               </label>
             )}
             <label className="grid gap-2 text-sm">
-              E-mail
+              {t("email")}
               <input
                 className={inputStyle}
                 type="email"
@@ -300,7 +298,7 @@ export default function AuthForm({
         )}
         {(step === "password" || (step === "details" && mode !== "reset")) && (
           <label className="grid gap-2 text-sm">
-            {step === "password" ? "Nova senha" : "Senha"}
+            {step === "password" ? t("newPassword") : t("password")}
             <input
               className={inputStyle}
               name="password"
@@ -314,7 +312,7 @@ export default function AuthForm({
         )}
         {step === "password" && (
           <label className="grid gap-2 text-sm">
-            Confirme a nova senha
+            {t("confirmNewPassword")}
             <input
               className={inputStyle}
               name="confirmation"
@@ -326,7 +324,7 @@ export default function AuthForm({
         )}
         {step === "code" && (
           <label className="grid gap-2 text-sm">
-            Código de verificação
+            {t("verificationCode")}
             <input
               className={
                 inputStyle + " text-center font-mono text-2xl tracking-[.25em]"
@@ -348,22 +346,22 @@ export default function AuthForm({
             <div className="flex items-center gap-2 text-sm">
               <input id="terms" type="checkbox" name="terms" required />
               <label htmlFor="terms">
-                Li e aceito os{" "}
-                <a
-                  className={linkStyle}
-                  href={termsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Termos de Serviço
-                </a>
-                .
+                {t.rich("agreeToTerms", {
+                  terms: (chunks) => (
+                    <a
+                      className={linkStyle}
+                      href={termsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {chunks}
+                    </a>
+                  ),
+                })}
               </label>
             </div>
           ) : (
-            <p className="text-sm text-violet-200">
-              Cadastro indisponível até a publicação dos Termos de Serviço.
-            </p>
+            <p className="text-sm text-violet-200">{t("signUpUnavailable")}</p>
           ))}
         {mode === "register" && <div id="clerk-captcha" />}
         <button
@@ -371,15 +369,15 @@ export default function AuthForm({
           className="min-h-12 rounded-xl bg-gradient-to-r from-violet-300 to-sky-400 px-3 font-bold text-slate-950 disabled:opacity-50"
         >
           {pending
-            ? "Aguarde…"
+            ? t("pleaseWait")
             : step === "code"
-              ? "Verificar código"
+              ? t("verifyCode")
               : step === "password"
-                ? "Redefinir senha"
+                ? t("resetPassword")
                 : {
-                    login: "Entrar",
-                    register: "Criar conta",
-                    reset: "Enviar código",
+                    login: t("signIn"),
+                    register: t("createAccount"),
+                    reset: t("sendCode"),
                   }[mode]}
         </button>
       </form>
@@ -402,30 +400,28 @@ export default function AuthForm({
             onClick={() =>
               void run(async () => {
                 await sendCode();
-                setMessage(
-                  "Se o envio estiver disponível, você receberá um novo código.",
-                );
+                setMessage(t("codeResent"));
               })
             }
           >
-            Reenviar código
+            {t("resendCode")}
           </button>
         )}
         {mode === "login" ? (
           <>
             <Link className={linkStyle} href={"/forgot-password" + next}>
-              Esqueci minha senha
+              {t("forgotPassword")}
             </Link>
             <Link className={linkStyle} href={"/sign-up" + next}>
-              Criar conta
+              {t("createAccount")}
             </Link>
             <button className={linkStyle} onClick={() => setAlternative(true)}>
-              Outros métodos de acesso
+              {t("otherMethods")}
             </button>
           </>
         ) : (
           <Link className={linkStyle} href={"/sign-in" + next}>
-            Voltar ao login
+            {t("backToSignIn")}
           </Link>
         )}
       </div>

@@ -1,3 +1,5 @@
+import type { Translate } from '@/i18n/types'
+
 // Análise das despesas usada pelo assistente de economia.
 // Tudo aqui é cálculo puro sobre as transações: a IA só recebe o resumo.
 
@@ -86,7 +88,11 @@ export function analysisStart(now: Date, months = ANALYSIS_MONTHS) {
 export function analyzeSpending(
   transactions: AnalysisTransaction[],
   goals: AnalysisGoal[],
-  options: { now?: Date; formatter?: Intl.NumberFormat } = {},
+  options: {
+    t: Translate<'SpendingTips'>
+    now?: Date
+    formatter?: Intl.NumberFormat
+  },
 ) {
   const now = options.now ?? new Date()
   const formatter =
@@ -240,6 +246,7 @@ export function analyzeSpending(
     hasData: monthsWithData.length > 0,
     hasCurrentData: current.income > 0 || current.expense > 0,
     fmt: (value: number) => formatter.format(value),
+    t: options.t,
   })
 
   return {
@@ -387,8 +394,9 @@ function buildTips(data: {
   hasData: boolean
   hasCurrentData: boolean
   fmt: (value: number) => string
+  t: Translate<'SpendingTips'>
 }): SpendingTip[] {
-  const { fmt } = data
+  const { fmt, t } = data
   const tips: SpendingTip[] = []
   const pct = (n: number) => `${Math.round(n)}%`
 
@@ -396,9 +404,9 @@ function buildTips(data: {
     tips.push({
       id: 'short-history',
       icon: '🌱',
-      title: 'Ainda falta histórico para comparar',
+      title: t('thereIsntEnoughHistoryToCompare'),
       description:
-        'Você já registrou transações neste mês. As médias e dicas aparecem quando houver pelo menos um mês completo; até lá, continue lançando seus gastos.',
+        t('youveAlreadyRecordedTransactionsThisMonth'),
       monthlySaving: null,
       severity: 'low',
     })
@@ -409,9 +417,9 @@ function buildTips(data: {
     tips.push({
       id: 'no-data',
       icon: '📝',
-      title: 'Registre seus gastos para receber dicas',
+      title: t('recordYourSpendingToGetTips'),
       description:
-        'Ainda não há transações nos últimos meses. Cadastre depósitos e retiradas (ou importe uma fatura) e o assistente passa a encontrar onde dá para economizar.',
+        t('thereAreNoTransactionsInRecent'),
       monthlySaving: null,
       severity: 'low',
     })
@@ -422,9 +430,9 @@ function buildTips(data: {
     tips.push({
       id: 'no-income',
       icon: '💼',
-      title: 'Cadastre suas receitas',
+      title: t('addYourIncome'),
       description:
-        'Sem os depósitos registrados não dá para saber quanto sobra no mês. Lance o salário e outras entradas para o assistente calcular sua taxa de poupança.',
+        t('withoutRecordedDepositsTheresNoWay'),
       monthlySaving: null,
       severity: 'medium',
     })
@@ -432,8 +440,8 @@ function buildTips(data: {
     tips.push({
       id: 'negative',
       icon: '🚨',
-      title: 'Você está gastando mais do que ganha',
-      description: `Em média as retiradas superam os depósitos em ${fmt(-data.avgSurplus)} por mês. Comece pelos cortes abaixo até o saldo voltar a ficar positivo.`,
+      title: t('youreSpendingMoreThanYouEarn'),
+      description: t('spendingMoreDetail', { value: fmt(-data.avgSurplus) }),
       monthlySaving: null,
       severity: 'high',
     })
@@ -442,8 +450,8 @@ function buildTips(data: {
     tips.push({
       id: 'savings-rate',
       icon: '🎯',
-      title: `Você guarda ${pct(data.savingsRate)} da renda`,
-      description: `A regra 50/30/20 sugere guardar 20%. Para isso faltam ${fmt(target - data.avgSurplus)} por mês. Separe esse valor no cofrinho logo que o salário cair, antes de gastar.`,
+      title: t('savingsRateTitle', { savingsRate: pct(data.savingsRate) }),
+      description: t('savingsRateDetail', { target: fmt(target - data.avgSurplus) }),
       monthlySaving: null,
       severity: data.savingsRate < 10 ? 'high' : 'medium',
     })
@@ -451,8 +459,8 @@ function buildTips(data: {
     tips.push({
       id: 'savings-good',
       icon: '🏆',
-      title: `Ótimo: você guarda ${pct(data.savingsRate)} da renda`,
-      description: `Sobram em média ${fmt(data.avgSurplus)} por mês. Coloque esse valor para render em um objetivo do cofrinho para ele não se perder em gastos pequenos.`,
+      title: t('savingsGoodTitle', { savingsRate: pct(data.savingsRate) }),
+      description: t('savingsGoodDetail', { avgSurplus: fmt(data.avgSurplus) }),
       monthlySaving: null,
       severity: 'low',
     })
@@ -467,8 +475,8 @@ function buildTips(data: {
     tips.push({
       id: `growth-${c.name}`,
       icon: c.icon || '📈',
-      title: `${c.name} subiu ${pct(c.change)} no último mês`,
-      description: `Foram ${fmt(c.lastMonth)} contra uma média de ${fmt(previousAvg)} nos meses anteriores. Voltar ao patamar de antes economiza cerca de ${fmt(extra)} por mês.`,
+      title: t('growthTitle', { name: c.name, change: pct(c.change) }),
+      description: t('growthDetail', { lastMonth: fmt(c.lastMonth), previousAvg: fmt(previousAvg), extra: fmt(extra) }),
       monthlySaving: round(extra),
       severity: c.change >= 50 ? 'high' : 'medium',
     })
@@ -487,8 +495,8 @@ function buildTips(data: {
     tips.push({
       id: `top-${top.name}`,
       icon: top.icon || '🥇',
-      title: `${top.name} é ${pct(top.share)} dos seus gastos`,
-      description: `Você gasta em média ${fmt(top.monthlyAverage)} por mês aqui. Um corte de 10% (defina um teto semanal, compare preços e evite compras por impulso) libera ${fmt(cut)} por mês.`,
+      title: t('topTitle', { name: top.name, share: pct(top.share) }),
+      description: t('topDetail', { monthlyAverage: fmt(top.monthlyAverage), cut: fmt(cut) }),
       monthlySaving: round(cut),
       severity: 'medium',
     })
@@ -502,8 +510,8 @@ function buildTips(data: {
     tips.push({
       id: 'recurring',
       icon: '🔁',
-      title: `${fmt(data.recurringTotal)} por mês em gastos fixos`,
-      description: `Encontrei ${data.recurring.length} gasto(s) que se repetem: ${list}. Revise assinaturas que você pouco usa e renegocie planos de celular, internet e seguro.`,
+      title: t('recurringTitle', { recurringTotal: fmt(data.recurringTotal) }),
+      description: t('recurringDetail', { count: data.recurring.length, list }),
       monthlySaving: null,
       severity:
         data.avgIncome > 0 && data.recurringTotal > data.avgIncome * 0.4
@@ -536,8 +544,8 @@ function buildTips(data: {
     tips.push({
       id: 'small',
       icon: '☕',
-      title: 'Pequenas compras somam bastante',
-      description: `São cerca de ${smallCount} compras de até ${fmt(data.smallLimit)} por mês, que juntas dão ${fmt(smallMonthly)}. Cortar metade delas guarda ${fmt(cut)} por mês.`,
+      title: t('smallPurchasesAddUp'),
+      description: t('smallDetail', { smallCount, smallLimit: fmt(data.smallLimit), smallMonthly: fmt(smallMonthly), cut: fmt(cut) }),
       monthlySaving: round(cut),
       severity: 'medium',
     })
@@ -556,8 +564,8 @@ function buildTips(data: {
       tips.push({
         id: 'pace',
         icon: '⏱️',
-        title: 'Este mês está acima do normal',
-        description: `No ritmo atual você deve fechar o mês com ${fmt(projected)} em retiradas, ${pct((projected / data.avgExpense - 1) * 100)} acima da média. Segure os gastos não essenciais até o fim do mês.`,
+        title: t('thisMonthIsAboveNormal'),
+        description: t('paceDetail', { projected: fmt(projected), projected2: pct((projected / data.avgExpense - 1) * 100) }),
         monthlySaving: null,
         severity: 'medium',
       })
@@ -572,8 +580,8 @@ function buildTips(data: {
       tips.push({
         id: 'goals-gap',
         icon: '🐷',
-        title: 'Seus objetivos pedem mais do que sobra',
-        description: `Para cumprir os prazos do cofrinho é preciso guardar ${fmt(data.goalsMonthlyNeeded)} por mês, mas hoje sobram ${fmt(Math.max(0, data.avgSurplus))}. Aplique as economias acima nos objetivos ou estenda os prazos.`,
+        title: t('yourGoalsNeedMoreThanWhats'),
+        description: t('goalsGapDetail', { goalsMonthlyNeeded: fmt(data.goalsMonthlyNeeded), value: fmt(Math.max(0, data.avgSurplus)) }),
         monthlySaving: null,
         severity: 'high',
       })
@@ -581,8 +589,8 @@ function buildTips(data: {
       tips.push({
         id: 'goals-ok',
         icon: '🐷',
-        title: 'Dá para cumprir seus objetivos',
-        description: `Guardando ${fmt(data.goalsMonthlyNeeded)} por mês no cofrinho você chega em todas as metas no prazo. Faça o depósito no dia do pagamento.`,
+        title: t('youCanMeetYourGoals'),
+        description: t('goalsOkDetail', { goalsMonthlyNeeded: fmt(data.goalsMonthlyNeeded) }),
         monthlySaving: null,
         severity: 'low',
       })
@@ -591,9 +599,9 @@ function buildTips(data: {
     tips.push({
       id: 'goals-none',
       icon: '🐷',
-      title: 'Crie um objetivo no cofrinho',
+      title: t('createASavingsGoal'),
       description:
-        'Ter um objetivo (reserva de emergência, viagem, um bem) ajuda a guardar dinheiro com constância. Comece pela reserva de emergência: de 3 a 6 meses dos seus gastos.',
+        t('havingAGoalEmergencyFundA'),
       monthlySaving: null,
       severity: 'low',
     })

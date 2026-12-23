@@ -1,5 +1,7 @@
+import { useTranslations } from 'next-intl'
 import React from 'react'
 
 export default function notFound() {
-  return <div>Página não encontrada</div>
+  const t = useTranslations('AuthNotFound')
+  return <div>{t('pageNotFound')}</div>
 }

@@ -3,19 +3,78 @@ import { clerkClient } from '@clerk/nextjs/server'
 import { Prisma } from '@prisma/client'
 import twilio from 'twilio'
 import { sendNotification } from 'web-push'
+import { savedRegion } from '@/i18n/region'
+import {
+  alertLanguageFor,
+  alertText,
+  isAlertLanguage,
+  type AlertLanguage,
+} from '@/lib/alert-languages'
+import {
+  chooseAlertTemplate,
+  listAlertTemplates,
+  type AlertTemplate,
+} from '@/lib/alert-templates'
 import { prisma } from '@/lib/prisma'
 import { getVapidConfig, isPushEndpoint } from '@/lib/push-config'
 import { isMailConfigured, mailSender, transporter } from '@/lib/nodemailer'
 import { getWhatsAppConfig } from '@/lib/twilio-whatsapp'
 
-export function whatsappSender() {
-  const contentSid = process.env.TWILIO_CONTENT_SID_BUDGET_ALERT
-  if (!contentSid || !/^HX[a-f0-9]{32}$/i.test(contentSid)) return null
+// A aprovação da Meta demora horas, então basta reler de tempos em tempos
+const TEMPLATES_TTL = 10 * 60_000
+let templatesCache:
+  | { at: number; templates: Map<AlertLanguage, AlertTemplate> }
+  | undefined
+
+async function approvedTemplates(
+  config: Parameters<typeof listAlertTemplates>[0],
+) {
+  if (templatesCache && Date.now() - templatesCache.at < TEMPLATES_TTL)
+    return templatesCache.templates
   try {
-    return { ...getWhatsAppConfig(), contentSid }
+    const templates = await listAlertTemplates(config)
+    templatesCache = { at: Date.now(), templates }
+    return templates
+  } catch (error) {
+    // sem resposta da Twilio, vale a última lista ou o template geral
+    console.error('Falha ao listar os templates de aviso', error)
+    return templatesCache?.templates ?? new Map<AlertLanguage, AlertTemplate>()
+  }
+}
+
+/** Remetente e template do WhatsApp no idioma, ou nulo se não houver nenhum. */
+export async function whatsappSender(language: AlertLanguage) {
+  const generalSid = process.env.TWILIO_CONTENT_SID_BUDGET_ALERT
+  let config
+  try {
+    config = getWhatsAppConfig()
   } catch {
     return null
   }
+  const template = chooseAlertTemplate(
+    await approvedTemplates(config),
+    language,
+    generalSid && /^HX[a-f0-9]{32}$/i.test(generalSid) ? generalSid : undefined,
+  )
+  return template && { ...config, template }
+}
+
+/** Idioma dos avisos de uma pessoa: o escolhido ou o do app. */
+export async function userAlertLanguage(userId: string) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: {
+      messageLanguage: true,
+      settings: { select: { language: true, country: true } },
+    },
+  })
+  const appLanguage = alertLanguageFor(
+    savedRegion(user?.settings ?? { language: null, country: null }),
+  )
+  const chosen = isAlertLanguage(user?.messageLanguage)
+    ? user.messageLanguage
+    : null
+  return { chosen, appLanguage, language: chosen ?? appLanguage }
 }
 
 export function smsSender() {
@@ -85,8 +144,6 @@ const processedFields = {
   sms: 'smsProcessedAt',
   whatsapp: 'whatsappProcessedAt',
 } as const
-const genericMessage =
-  'Budget Tracker: você tem um novo alerta de orçamento. Abra o app para ver os detalhes.'
 
 export async function deliverBudgetChannel(id: string, channel: Channel) {
   const field = processedFields[channel]
@@ -108,6 +165,8 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
     // Um aparelho com falha não pode fazer a etapa ser repetida para todos:
     // quem já recebeu receberia o aviso de novo. Só repetimos se nenhum
     // aparelho recebeu.
+    const { language } = await userAlertLanguage(notice.userId)
+    const body = alertText(language).text
     let delivered = 0
     let failure: string | null = null
     await Promise.all(
@@ -119,7 +178,7 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
               endpoint: device.endpoint,
               keys: { p256dh: device.p256dh, auth: device.auth },
             },
-            JSON.stringify({ id }),
+            JSON.stringify({ id, body }),
             { vapidDetails, TTL: 3600, timeout: 8000 },
           )
           delivered++
@@ -146,12 +205,14 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
       const destination = await verifiedNotificationContact(
         notice.user.clerkUserId,
       )
+      const { language } = await userAlertLanguage(notice.userId)
+      const { title, message: genericMessage } = alertText(language)
       try {
         if (channel === 'email' && isMailConfigured && destination.email) {
           await transporter.sendMail({
             from: mailSender,
             to: destination.email,
-            subject: 'Aviso de orçamento',
+            subject: title,
             text: genericMessage,
           })
         }
@@ -163,13 +224,13 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
             body: genericMessage,
           })
         }
-        const whatsapp = channel === 'whatsapp' ? whatsappSender() : null
+        const whatsapp =
+          channel === 'whatsapp' ? await whatsappSender(language) : null
         if (whatsapp && destination.whatsapp) {
           await twilio(whatsapp.accountSid, whatsapp.authToken, { timeout: 8000 }).messages.create({
             from: whatsapp.from,
             to: destination.whatsapp,
-            contentSid: whatsapp.contentSid,
-            contentVariables: JSON.stringify({ '1': 'Aviso de orçamento', '2': genericMessage }),
+            ...whatsapp.template,
           })
         }
       } catch {

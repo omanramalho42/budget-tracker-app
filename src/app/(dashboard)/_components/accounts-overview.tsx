@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import React, { useEffect, useMemo } from 'react'
 
 import { UserSettings } from '@prisma/client'
@@ -30,6 +31,8 @@ function AccountsOverview({
   selectedAccountId,
   onSelect,
 }: AccountsOverviewProps) {
+  const t = useTranslations('AccountsOverview')
+  const tType = useTranslations('Validation')
   const accountsQuery = useAccounts()
   const accounts = Array.isArray(accountsQuery.data) ? accountsQuery.data : []
 
@@ -69,11 +72,11 @@ function AccountsOverview({
           onClick={() => onSelect(null)}
           color="#64748b"
           icon={<Wallet className="h-4 w-4" />}
-          title="Todos os cartões"
+          title={t('allCards')}
           subtitle={
             otherCurrencies > 0
-              ? `${sameCurrency.length} cartão(ões) em ${userSettings.currency} · ${otherCurrencies} em outra moeda`
-              : `${accounts.length} cartão(ões)`
+              ? t('cardsInCurrency', { count: sameCurrency.length, currency: userSettings.currency, otherCurrencies })
+              : t('cardCount', { count: accounts.length })
           }
           value={formatter.format(total)}
         />
@@ -94,14 +97,14 @@ function AccountsOverview({
             title={account.name}
             subtitle={
               account.institution
-                ? `${account.institution} · ${BankAccountTypeLabel[account.type]}`
-                : BankAccountTypeLabel[account.type]
+                ? `${account.institution} · ${tType(BankAccountTypeLabel[account.type])}`
+                : tType(BankAccountTypeLabel[account.type])
             }
             value={formatAccount(account.currency, account.balance)}
             negative={account.balance < 0}
             footer={
               account.availableCredit !== null && account.creditLimit !== null
-                ? `Disponível ${formatAccount(account.currency, account.availableCredit)} de ${formatAccount(account.currency, account.creditLimit)}`
+                ? t('availableOf', { currency: formatAccount(account.currency, account.availableCredit), currency2: formatAccount(account.currency, account.creditLimit) })
                 : undefined
             }
           />
@@ -114,7 +117,7 @@ function AccountsOverview({
               className="h-auto min-w-[140px] flex-col gap-1 border-dashed py-4 text-muted-foreground"
             >
               <Plus className="h-5 w-5" />
-              Novo cartão
+              {t('newCard')}
             </Button>
           }
         />

@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { useLocale, useTranslations } from 'next-intl'
 import React, { useEffect, useMemo, useState } from 'react'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -61,10 +62,11 @@ import {
 
 import ComparePrices from '../../_components/compare-prices'
 import ItemKindSelect from '../../_components/item-kind-select'
-import { translate } from '../../_components/create-transaction-dialog'
 
 import { DateToUTCDate, GetFormatterForCurrency } from '@/lib/helpers'
 import { itemKindSchema, type ItemKind } from '@/lib/item-kinds'
+import type { Translate } from '@/i18n/types'
+import { useCategoryName } from '@/hooks/use-category-name'
 import { cn } from '@/lib/utils'
 import { TransactionType } from '@/lib/types'
 
@@ -84,13 +86,18 @@ interface TransactionTableProps {
 const emptyData: [] = []
 type TransactionHistoryRow = GetTransactionHistoryResponseType[0]
 
-export const columns: ColumnDef<TransactionHistoryRow>[] = [
+const buildColumns = (
+  t: Translate<'TransactionTable'>,
+  tType: Translate<'TransactionType'>,
+  locale: string,
+  categoryName: (name: string) => string,
+): ColumnDef<TransactionHistoryRow>[] => [
   {
     id: 'select',
     enableHiding: false,
     header: ({ table }) => (
       <Checkbox
-        aria-label="Selecionar todas as transações desta página"
+        aria-label={t('selectAllTransactionsOnThisPage')}
         checked={
           table.getIsAllPageRowsSelected() ||
           (table.getIsSomePageRowsSelected() && 'indeterminate')
@@ -102,7 +109,7 @@ export const columns: ColumnDef<TransactionHistoryRow>[] = [
     ),
     cell: ({ row }) => (
       <Checkbox
-        aria-label={`Selecionar transação: ${row.original.description || row.original.formattedAmount}`}
+        aria-label={t('selectTransaction', { description: row.original.description || row.original.formattedAmount })}
         checked={row.getIsSelected()}
         onCheckedChange={(value) => row.toggleSelected(value === true)}
       />
@@ -112,7 +119,7 @@ export const columns: ColumnDef<TransactionHistoryRow>[] = [
     accessorKey: 'category',
     accessorFn: (row) => row.category?.id, // 🔥 MELHOR QUE accessorKey
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Categoria" />
+      <DataTableColumnHeader column={column} title={t('category')} />
     ),
     filterFn: (row, id, value) => {
       return value.includes(row.original.category?.id)
@@ -125,7 +132,7 @@ export const columns: ColumnDef<TransactionHistoryRow>[] = [
       return (
         <div className="flex gap-2 capitalize">
           <span>{category.icon}</span>
-          <span className="capitalize">{category.name}</span>
+          <span className="capitalize">{categoryName(category.name)}</span>
         </div>
       )
     },
@@ -133,7 +140,7 @@ export const columns: ColumnDef<TransactionHistoryRow>[] = [
   {
     accessorKey: 'description',
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Descrição" />
+      <DataTableColumnHeader column={column} title={t('description')} />
     ),
     cell: ({ row }) => {
       const items = row.original.items || []
@@ -148,9 +155,9 @@ export const columns: ColumnDef<TransactionHistoryRow>[] = [
   },
   {
     id: 'account',
-    accessorFn: (row) => row.account?.name ?? 'Sem conta',
+    accessorFn: (row) => row.account?.name ?? t('noAccount'),
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Conta" />
+      <DataTableColumnHeader column={column} title={t('account')} />
     ),
     cell: ({ row }) => {
       const account = row.original.account
@@ -172,10 +179,10 @@ export const columns: ColumnDef<TransactionHistoryRow>[] = [
   },
   {
     accessorKey: 'date',
-    header: 'Data',
+    header: t('date'),
     cell: ({ row }) => {
       const date = new Date(row.original.date)
-      const formattedDate = date.toLocaleDateString('default', {
+      const formattedDate = date.toLocaleDateString(locale, {
         timeZone: 'UTC',
         year: 'numeric',
         month: '2-digit',
@@ -188,7 +195,7 @@ export const columns: ColumnDef<TransactionHistoryRow>[] = [
   {
     accessorKey: 'type',
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Tipo" />
+      <DataTableColumnHeader column={column} title={t('type')} />
     ),
     filterFn: (row, id, value) => {
       return value.includes(row.getValue(id))
@@ -202,14 +209,14 @@ export const columns: ColumnDef<TransactionHistoryRow>[] = [
           row.original.type === 'expanse' && 'bg-rose-400/10 text-rose-500',
         )}
       >
-        {translate[row.original.type as TransactionType]}
+        {tType(row.original.type as TransactionType)}
       </div>
     ),
   },
   {
     accessorKey: 'amount',
     header: ({ column }) => (
-      <DataTableColumnHeader column={column} title="Total" />
+      <DataTableColumnHeader column={column} title={t('total')} />
     ),
     cell: ({ row }) => (
       <p className="text-md rounded-lg bg-gray-400/5 p-2 text-center font-medium">
@@ -220,7 +227,7 @@ export const columns: ColumnDef<TransactionHistoryRow>[] = [
   {
     id: 'status',
     accessorFn: (row) => (row.isActive ? 'active' : 'inactive'),
-    header: 'Status',
+    header: t('status'),
     filterFn: (row, id, values: string[]) => values.includes(row.getValue(id)),
     cell: ({ row }) => <TransactionStatus transaction={row.original} />,
   },
@@ -232,6 +239,15 @@ export const columns: ColumnDef<TransactionHistoryRow>[] = [
 ]
 
 function TransactionTable({ from, to }: TransactionTableProps) {
+  const t = useTranslations('TransactionTable')
+  const tType = useTranslations('TransactionType')
+  const tColumns = useTranslations('ExportColumns')
+  const locale = useLocale()
+  const categoryName = useCategoryName()
+  const columns = useMemo(
+    () => buildColumns(t, tType, locale, categoryName),
+    [t, tType, locale, categoryName],
+  )
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
 
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
@@ -316,28 +332,28 @@ function TransactionTable({ from, to }: TransactionTableProps) {
         <div className="flex flex-wrap gap-2">
           {table.getColumn('category') && (
             <DataTableFacetedFilter
-              title="Categoria"
+              title={t('category')}
               column={table.getColumn('category')}
               options={categoriesOptions}
             />
           )}
           {table.getColumn('type') && (
             <DataTableFacetedFilter
-              title="Tipo"
+              title={t('type')}
               column={table.getColumn('type')}
               options={[
-                { label: 'Depósito', value: 'income' },
-                { label: 'Retirada', value: 'expanse' },
+                { label: t('deposit'), value: 'income' },
+                { label: t('withdrawal'), value: 'expanse' },
               ]}
             />
           )}
           {table.getColumn('status') && (
             <DataTableFacetedFilter
-              title="Status"
+              title={t('status')}
               column={table.getColumn('status')}
               options={[
-                { label: 'Ativa', value: 'active' },
-                { label: 'Inativa', value: 'inactive' },
+                { label: t('active'), value: 'active' },
+                { label: t('inactive'), value: 'inactive' },
               ]}
             />
           )}
@@ -347,27 +363,31 @@ function TransactionTable({ from, to }: TransactionTableProps) {
           <ExportShareMenu
             className="ml-auto lg:flex"
             disabled={!history.data?.length}
-            title="Transações"
-            subtitle={`${from.toLocaleDateString('pt-BR')} a ${to.toLocaleDateString('pt-BR')}`}
+            title={t('transactions')}
+            subtitle={`${from.toLocaleDateString(locale)} – ${to.toLocaleDateString(locale)}`}
             filename={`transacoes-${new Date().toISOString().slice(0, 10)}`}
             currency={settingsQuery.data?.currency || 'BRL'}
-            currencyColumns={['Valor']}
+            locale={locale}
+            currencyColumns={[tColumns('amount')]}
             rows={(): ExportRow[] =>
               table.getFilteredRowModel().rows.map(({ original }) => ({
-                Data: new Date(original.date).toLocaleDateString('pt-BR', {
+                [tColumns('date')]: new Date(
+                  original.date,
+                ).toLocaleDateString(locale, {
                   timeZone: 'UTC',
                 }),
-                Descrição: original.description,
-                Categoria: original.category?.name ?? '',
-                Status: original.isActive ? 'Ativa' : 'Inativa',
-                Tipo:
-                  translate[original.type as TransactionType] ?? original.type,
-                Conta: original.account?.name ?? '',
-                Valor:
+                [tColumns('description')]: original.description,
+                [tColumns('category')]: original.category
+                  ? categoryName(original.category.name)
+                  : '',
+                [tColumns('status')]: original.isActive ? t('active') : t('inactive'),
+                [tColumns('type')]: tType(original.type as TransactionType),
+                [tColumns('account')]: original.account?.name ?? '',
+                [tColumns('amount')]:
                   original.type === 'expanse'
                     ? -original.amount
                     : original.amount,
-                Itens: (original.items || [])
+                [tColumns('items')]: (original.items || [])
                   .map(
                     (item) =>
                       `${item.quantity}x ${item.name} (${item.totalPrice})`,
@@ -380,13 +400,13 @@ function TransactionTable({ from, to }: TransactionTableProps) {
           <DataTableViewOptions
             table={table}
             columnLabels={{
-              category: 'Categoria',
-              description: 'Descrição',
-              account: 'Conta',
-              date: 'Data',
-              type: 'Tipo',
-              amount: 'Total',
-              status: 'Status',
+              category: t('category'),
+              description: t('description'),
+              account: t('account'),
+              date: t('date'),
+              type: t('type'),
+              amount: t('total'),
+              status: t('status'),
             }}
           />
         </div>
@@ -396,22 +416,22 @@ function TransactionTable({ from, to }: TransactionTableProps) {
           <span role="status" className="text-sm">
             {selectedIds.length}{' '}
             {selectedIds.length === 1
-              ? 'transação selecionada'
-              : 'transações selecionadas'}
+              ? t('transactionSelected')
+              : t('transactionsSelected')}
           </span>
           <Button
             variant="destructive"
             size="sm"
             onClick={() => setPendingDeletion(selectedIds)}
           >
-            Excluir selecionadas
+            {t('deleteSelected')}
           </Button>
           <Button
             variant="ghost"
             size="sm"
             onClick={() => table.resetRowSelection()}
           >
-            Limpar seleção
+            {t('clearSelection')}
           </Button>
         </div>
       )}
@@ -462,7 +482,7 @@ function TransactionTable({ from, to }: TransactionTableProps) {
                     colSpan={table.getVisibleLeafColumns().length}
                     className="h-24 text-center"
                   >
-                    Nenhum resultado.
+                    {t('noResults')}
                   </TableCell>
                 </TableRow>
               )}
@@ -470,7 +490,7 @@ function TransactionTable({ from, to }: TransactionTableProps) {
           </Table>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2 py-4">
-          <span className="text-sm">Transações por página</span>
+          <span className="text-sm">{t('transactionsPerPage')}</span>
           <Select
             value={String(pageSize)}
             onValueChange={(value) => {
@@ -480,7 +500,7 @@ function TransactionTable({ from, to }: TransactionTableProps) {
           >
             <SelectTrigger
               className="h-8 w-20"
-              aria-label="Transações por página"
+              aria-label={t('transactionsPerPage')}
             >
               <SelectValue />
             </SelectTrigger>
@@ -493,7 +513,7 @@ function TransactionTable({ from, to }: TransactionTableProps) {
             </SelectContent>
           </Select>
           <span className="text-sm">
-            Página {pageCount ? pageIndex + 1 : 0} de {pageCount}
+            {t('page')} {pageCount ? pageIndex + 1 : 0} {t('ofPages', { pageCount })}
           </span>
           <Button
             variant="outline"
@@ -501,7 +521,7 @@ function TransactionTable({ from, to }: TransactionTableProps) {
             onClick={() => table.previousPage()}
             disabled={!table.getCanPreviousPage()}
           >
-            Anterior
+            {t('previous')}
           </Button>
           <Button
             variant="outline"
@@ -509,7 +529,7 @@ function TransactionTable({ from, to }: TransactionTableProps) {
             onClick={() => table.nextPage()}
             disabled={!table.getCanNextPage()}
           >
-            Próximo
+            {t('next')}
           </Button>
         </div>
       </SkeletonWrapper>
@@ -520,6 +540,7 @@ function TransactionTable({ from, to }: TransactionTableProps) {
 export default TransactionTable
 
 function TransactionStatus({ transaction }: { transaction: Transaction }) {
+  const t = useTranslations('TransactionTable')
   const queryClient = useQueryClient()
   const mutation = useMutation({
     mutationFn: (active: boolean) =>
@@ -530,26 +551,27 @@ function TransactionStatus({ transaction }: { transaction: Transaction }) {
           queryClient.invalidateQueries({ queryKey: [key] }),
         ),
       )
-      toast.success(active ? 'Transação ativada.' : 'Transação desativada.')
+      toast.success(active ? t('transactionActivated') : t('transactionDeactivated'))
     },
     onError: () =>
-      toast.error('Não foi possível alterar o status. Tente novamente.'),
+      toast.error(t('couldntChangeTheStatusTryAgain')),
   })
 
   return (
     <label className="flex items-center gap-2 text-sm">
       <Switch
-        aria-label={`Transação ativa: ${transaction.description || transaction.id}`}
+        aria-label={t('transactionActive', { description: transaction.description || transaction.id })}
         checked={transaction.isActive}
         disabled={mutation.isPending}
         onCheckedChange={(active) => mutation.mutate(active)}
       />
-      {transaction.isActive ? 'Ativa' : 'Inativa'}
+      {transaction.isActive ? t('active') : t('inactive')}
     </label>
   )
 }
 
 function RowActions({ transaction }: { transaction: Transaction }) {
+  const t = useTranslations('TransactionTable')
   const [showDeleteDialog, setShowDeleteDialog] = useState<boolean>(false)
 
   return (
@@ -562,12 +584,12 @@ function RowActions({ transaction }: { transaction: Transaction }) {
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant={'ghost'} className="h-8 w-8 p-0">
-            <span className="sr-only">Abrir menu</span>
+            <span className="sr-only">{t('openMenu')}</span>
             <MoreHorizontal className="h-4 w-4" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuLabel>Ações</DropdownMenuLabel>
+          <DropdownMenuLabel>{t('actions')}</DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem
             onSelect={() => {
@@ -576,7 +598,7 @@ function RowActions({ transaction }: { transaction: Transaction }) {
             className="flex items-center gap-2"
           >
             <TrashIcon className="h-4 w-4 text-muted-foreground" />
-            Excluir
+            {t('delete')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -585,6 +607,7 @@ function RowActions({ transaction }: { transaction: Transaction }) {
 }
 
 function TransactionItemsHover({ row }: { row: TransactionHistoryRow }) {
+  const t = useTranslations('TransactionTable')
   const items = row.items
   const queryClient = useQueryClient()
   const setKind = useMutation({
@@ -596,7 +619,7 @@ function TransactionItemsHover({ row }: { row: TransactionHistoryRow }) {
         // as buscas de preço separam os itens por tipo
         queryClient.invalidateQueries({ queryKey: ['shared-prices'] }),
       ]),
-    onError: () => toast.error('Não foi possível mudar o tipo'),
+    onError: () => toast.error(t('couldntChangeTheType')),
   })
   // o tipo só é usado para comparar gastos com CNPJ
   const canSetKind = row.type === 'expanse' && Boolean(row.sourceRefId)
@@ -618,11 +641,11 @@ function TransactionItemsHover({ row }: { row: TransactionHistoryRow }) {
           className="flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs text-muted-foreground hover:text-foreground"
         >
           <ListChecks className="h-3 w-3" />
-          {items.length} itens
+          {t('itemCount', { count: items.length })}
         </button>
       </PopoverTrigger>
       <PopoverContent className="max-h-[75vh] w-80 space-y-2 overflow-y-auto">
-        <p className="mb-2 text-sm font-semibold">Itens da nota</p>
+        <p className="mb-2 text-sm font-semibold">{t('receiptItems')}</p>
         {(row.sourceApp === 'receipt' || row.sourceApp === 'whatsapp') && (
           <>
             <p className="text-xs">
@@ -668,7 +691,7 @@ function TransactionItemsHover({ row }: { row: TransactionHistoryRow }) {
           ))}
         </div>
         <div className="mt-2 flex justify-between border-t pt-2 text-xs font-semibold">
-          <span>Soma</span>
+          <span>{t('sum')}</span>
           <span>{formatter.format(total)}</span>
         </div>
       </PopoverContent>
@@ -677,6 +700,7 @@ function TransactionItemsHover({ row }: { row: TransactionHistoryRow }) {
 }
 
 function MerchantSummary({ rows }: { rows: TransactionHistoryRow[] }) {
+  const t = useTranslations('TransactionTable')
   const { data } = useQuery<{ currency?: string }>({
     queryKey: ['userSettings'],
     queryFn: () => fetch('/api/user-settings').then((res) => res.json()),
@@ -717,11 +741,10 @@ function MerchantSummary({ rows }: { rows: TransactionHistoryRow[] }) {
   return (
     <section className="my-4 rounded-lg border p-4">
       <h2 className="font-semibold">
-        Estabelecimentos mais frequentes no período
+        {t('mostFrequentStoresInThisPeriod')}
       </h2>
       <p className="mb-3 text-xs text-muted-foreground">
-        Cupons por CNPJ e faturas por descrição. Parcelas e assinaturas contam
-        como lançamentos, não necessariamente visitas.
+        {t('receiptsByCnpjAndStatementsBy')}
       </p>
       {frequent.map((store, i) => (
         <div
@@ -729,10 +752,10 @@ function MerchantSummary({ rows }: { rows: TransactionHistoryRow[] }) {
           className="flex flex-wrap justify-between gap-2 border-t py-2 text-sm"
         >
           <span>
-            {store.name} · {store.count} lançamentos
+            {t('storeEntries', { name: store.name, count: store.count })}
           </span>
           <span>
-            {money.format(store.amount)} · média de{' '}
+            {t('amountAverage', { amount: money.format(store.amount) })}{' '}
             {money.format(store.amount / store.count)}
           </span>
         </div>
