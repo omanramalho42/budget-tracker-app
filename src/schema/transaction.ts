@@ -17,7 +17,9 @@ export const CreateTransactionSchema = z.object({
   description: z.string().optional(),
   date: z.coerce.date(),
 
-  category: z.string().trim().optional(),
+  category: z.string().trim().max(60).optional(),
+  /** Ícone da categoria sugerida, para criá-la ao salvar se ainda não existir. */
+  newCategoryIcon: z.string().trim().min(1).max(20).optional(),
   merchant: z.string().trim().max(180).optional(),
   cnpj: z
     .string()

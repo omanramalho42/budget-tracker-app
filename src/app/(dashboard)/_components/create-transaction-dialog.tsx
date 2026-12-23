@@ -64,7 +64,8 @@ import MoneyInput from '@/components/money-input'
 import type { uploadAndScanReceipt } from '../transactions/_actions/upload-file'
 import { scanDocument } from '@/lib/scan-document'
 import ComparePrices from './compare-prices'
-import CompanyLookup from './company-lookup'
+import CompanyLookup, { useCompanyLookup } from './company-lookup'
+import { AddCompany } from '../_actions/companies'
 
 import AccountPicker, { useAccounts } from './account-picker'
 import TransactionItemsField from './transaction-items-field'
@@ -75,6 +76,23 @@ interface CreateTransactionsDialogProps {
 }
 
 export const translate = { income: 'depósito', expanse: 'retirada' }
+
+function LoadingField({
+  loading,
+  children,
+}: {
+  loading: boolean
+  children: React.ReactNode
+}) {
+  return (
+    <div className="relative" aria-busy={loading}>
+      {children}
+      {loading && (
+        <Loader2 className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />
+      )}
+    </div>
+  )
+}
 
 function CreateTransactionDialog({
   trigger,
@@ -125,27 +143,48 @@ function CreateTransactionDialog({
     [form],
   )
 
-  // só troca o nome que veio de outro CNPJ, nunca o digitado ou lido do cupom
-  const suggestedName = React.useRef('')
-  const handleCompanyName = useCallback(
-    (name: string) => {
-      const current = form.getValues('merchant')
-      if (current && current !== suggestedName.current) return
-      form.setValue('merchant', name)
-      suggestedName.current = name
-    },
-    [form],
-  )
+  const lookup = useCompanyLookup(form.watch('cnpj'), type, open)
+  const { found, filling, sharing } = lookup
+  const companyName = lookup.name
+  const newCategory = found?.suggestion?.isNew ? found.suggestion : null
+
+  // o que veio da última consulta, para nunca trocar o que a pessoa digitou
+  const filled = React.useRef({
+    cnpj: '',
+    merchant: '',
+    description: '',
+    category: '',
+  })
+  React.useEffect(() => {
+    if (!open || !sharing || !found || !companyName) return
+    const last = filled.current
+    if (last.cnpj === found.company.cnpj) return
+    const next = {
+      cnpj: found.company.cnpj,
+      merchant: companyName.slice(0, 180),
+      description: `${type === 'expanse' ? 'Compra em' : 'Recebido de'} ${companyName}`,
+      category: found.suggestion?.name ?? '',
+    }
+    for (const field of ['merchant', 'description', 'category'] as const) {
+      const current = form.getValues(field)
+      if (!current || current === last[field]) form.setValue(field, next[field])
+    }
+    filled.current = next
+  }, [open, sharing, found, companyName, type, form])
+  const clearFilled = () => {
+    filled.current = { cnpj: '', merchant: '', description: '', category: '' }
+  }
 
   const { mutate, isPending } = useMutation({
     mutationFn: async (values: CreateTransactionSchemaType) => {
       return await CreateTransaction(values)
     },
-    onSuccess: async () => {
+    onSuccess: async (_, values) => {
       toast.success('Transação criada com sucesso! 🎉', {
         id: 'create-transaction',
       })
 
+      clearFilled()
       form.reset({
         amount: 0,
         category: undefined,
@@ -170,8 +209,23 @@ function CreateTransactionDialog({
       await queryClient.invalidateQueries({ queryKey: ['transactions'] })
       await queryClient.invalidateQueries({ queryKey: ['assistant'] })
       await queryClient.invalidateQueries({ queryKey: ['budget-notifications'] })
+      if (values.newCategoryIcon) {
+        await queryClient.invalidateQueries({ queryKey: ['categories'] })
+        queryClient.removeQueries({ queryKey: ['company-lookup'] })
+      }
 
       setOpen((prev) => !prev)
+
+      // quem compartilha preços não precisa salvar a empresa à parte. Se
+      // falhar, a transação já está salva e a próxima compra tenta de novo
+      if (type === 'expanse' && sharing && values.cnpj && !found?.saved) {
+        AddCompany(values.cnpj)
+          .then(() => {
+            queryClient.removeQueries({ queryKey: ['company-lookup'] })
+            return queryClient.invalidateQueries({ queryKey: ['companies'] })
+          })
+          .catch(() => console.error('Falha ao salvar a empresa no catálogo'))
+      }
     },
     onError: (error) => {
       console.log(error ,"error")
@@ -183,13 +237,21 @@ function CreateTransactionDialog({
 
   const onSubmit = useCallback(
     (values: CreateTransactionSchemaType) => {
+      // o Enter também envia o formulário
+      if (filling) return
       toast.loading('Criando transação...', {
         id: 'create-transaction',
       })
 
-      mutate(values)
+      mutate({
+        ...values,
+        newCategoryIcon:
+          newCategory && values.category === newCategory.name
+            ? newCategory.icon
+            : undefined,
+      })
     },
-    [mutate],
+    [mutate, filling, newCategory],
   )
 
   return (
@@ -323,11 +385,13 @@ function CreateTransactionDialog({
                 <FormItem>
                   <FormLabel>Descrição</FormLabel>
                   <FormControl>
-                    <Input
-                      type="text"
-                      value={field.value}
-                      onChange={field.onChange}
-                    />
+                    <LoadingField loading={filling && !field.value}>
+                      <Input
+                        type="text"
+                        value={field.value}
+                        onChange={field.onChange}
+                      />
+                    </LoadingField>
                   </FormControl>
                   <FormDescription>
                     Descrição da transação (opcional)
@@ -345,7 +409,9 @@ function CreateTransactionDialog({
 
             <div className="grid gap-3 sm:grid-cols-2">
               <label className="text-sm font-medium">Estabelecimento
-                <Input {...form.register('merchant')} placeholder="Nome da loja" />
+                <LoadingField loading={filling && !form.watch('merchant')}>
+                  <Input {...form.register('merchant')} placeholder="Nome da loja" />
+                </LoadingField>
               </label>
               <label className="text-sm font-medium">CNPJ do emitente
                 <Input {...form.register('cnpj')} placeholder="Opcional" maxLength={18} />
@@ -353,11 +419,10 @@ function CreateTransactionDialog({
               </label>
             </div>
             <CompanyLookup
-              cnpj={form.watch('cnpj')}
+              lookup={lookup}
               type={type}
               category={form.watch('category')}
               onCategory={handleCategoryChange}
-              onName={handleCompanyName}
             />
             <TransactionItemsField form={form} />
             {type === 'expanse' && <ComparePrices cnpj={form.watch('cnpj')} date={form.watch('date')} items={form.watch('items') || []} />}
@@ -519,6 +584,8 @@ function CreateTransactionDialog({
                         type={type}
                         onChange={handleCategoryChange}
                         value={form.watch('category') ?? ''}
+                        newCategory={newCategory}
+                        loading={filling && !form.watch('category')}
                       />
                     </FormControl>
                     <FormDescription>
@@ -590,6 +657,7 @@ function CreateTransactionDialog({
               type="button"
               variant={'secondary'}
               onClick={() => {
+                clearFilled()
                 form.reset()
               }}
             >
@@ -598,10 +666,19 @@ function CreateTransactionDialog({
           </DialogClose>
           <Button
             type="button"
-            disabled={isPending}
+            disabled={isPending || filling}
             onClick={form.handleSubmit(onSubmit)}
           >
-            {!isPending ? 'Criar' : <Loader2 className="animate-spin" />}
+            {isPending ? (
+              <Loader2 className="animate-spin" />
+            ) : filling ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Consultando…
+              </>
+            ) : (
+              'Criar'
+            )}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -11,6 +11,7 @@ import {
 import { recordCompanySearch } from '@/lib/company-search'
 import { prisma } from '@/lib/prisma'
 import * as catalog from '@/services/microservice/companies'
+import { getPriceConsent } from '@/services/microservice/prices'
 import { microserviceEnabled } from '@/services/microservice/request'
 
 async function getUserId() {
@@ -28,6 +29,13 @@ export async function ListCompanies() {
   const userId = await getUserId()
   if (!microserviceEnabled()) return { enabled: false, companies: [] }
   return { enabled: true, companies: await catalog.listCompanies(userId) }
+}
+
+/** Se a pessoa autorizou compartilhar preços. Só consulta, não envia nada. */
+export async function GetPriceSharing() {
+  const userId = await getUserId()
+  if (!microserviceEnabled()) return false
+  return (await getPriceConsent(userId)).enabled
 }
 
 export type LookupCompanyResult =

@@ -23,7 +23,7 @@ import { Button } from '@/components/ui/button'
 import CreateCategoryDialog from './create-category-dialog'
 
 import { TransactionType } from '@/lib/types'
-import { Check, ChevronsUpDown } from 'lucide-react'
+import { Check, ChevronsUpDown, Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 interface CategoryPickerProps {
@@ -31,12 +31,17 @@ interface CategoryPickerProps {
   onChange: (value: string) => void
   /** Nome da categoria, quando quem usa também pode trocá-la. */
   value?: string
+  /** Categoria que ainda não existe e será criada ao salvar. */
+  newCategory?: { name: string; icon: string } | null
+  loading?: boolean
 }
 
 export default function CategoryPicker({
   type,
   onChange,
   value: controlled,
+  newCategory,
+  loading = false,
 }: CategoryPickerProps) {
   const [open, setOpen] = useState<boolean>(false)
   const [inner, setInner] = useState('')
@@ -79,10 +84,18 @@ export default function CategoryPicker({
         >
           {selectedCategory ? (
             <CategoryRow category={selectedCategory} />
+          ) : value && newCategory?.name === value ? (
+            <span className="truncate">
+              {newCategory.icon} {newCategory.name} (nova)
+            </span>
           ) : (
             'Selecione a categoria'
           )}
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          {loading ? (
+            <Loader2 className="ml-2 h-4 w-4 shrink-0 animate-spin" />
+          ) : (
+            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          )}
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-[200px] p-0">
