@@ -85,6 +85,8 @@ export function draftSummary({ analysis, accountName }: DraftContext) {
       `${analysis.entries.length} lançamentos • total ${brl(analysis.amount)}`,
     )
     if (accountName) lines.push(`Conta sugerida: ${accountName}`)
+    if (analysis.unusualDate)
+      lines.push('⚠️ Há compras com data futura. Se estiver errado, cancele.')
     lines.push('', 'Importo todos os lançamentos como gastos?')
     return lines.join('\n')
   }
@@ -101,6 +103,10 @@ export function draftSummary({ analysis, accountName }: DraftContext) {
   details.push(`Categoria: ${analysis.category || 'Sem categoria'}`)
   lines.push(details.join(' • '))
   if (accountName) lines.push(`Conta sugerida: ${accountName}`)
+  if (analysis.unsupportedInstallments && analysis.direction === 'expanse')
+    lines.push(
+      `⚠️ Li ${analysis.unsupportedInstallments} parcelas, acima do limite. Vou registrar o total à vista.`,
+    )
   if (analysis.amountFromItems)
     lines.push(
       '⚠️ O total não estava legível: somei os itens. Confira o valor.',
@@ -316,7 +322,7 @@ async function persist(
               paymentMethod:
                 analysis.kind === 'transfer'
                   ? 'BANK_TRANSFER'
-                  : analysis.paidByCard || count > 1
+                  : analysis.paidByCard
                     ? 'CARD'
                     : null,
               accountId,

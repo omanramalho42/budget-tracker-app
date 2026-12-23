@@ -78,7 +78,8 @@ test('aceita datas brasileiras e recusa as que não existem', () => {
 
 test('marca datas improváveis para uma nova leitura', () => {
   assert.equal(analysis({ date: '2022-12-22' }).unusualDate, true)
-  assert.equal(analysis({ date: '2027-06-01' }).unusualDate, true)
+  assert.equal(analysis({ date: '2026-12-24' }).unusualDate, true)
+  assert.equal(analysis({ date: today }).unusualDate, false)
   assert.equal(analysis({ date: '2026-02-10' }).unusualDate, false)
 })
 
@@ -88,6 +89,23 @@ test('reconhece as parcelas só em gastos', () => {
   assert.equal(installmentCount(result, 'income'), 1)
   assert.equal(analysis({ installments: 0 }).installments, 1)
   assert.equal(analysis({ installments: 2, kind: 'transfer' }).installments, 1)
+})
+
+test('na fatura, só datas futuras são improváveis', () => {
+  const statement = (date: string) =>
+    analysis({
+      kind: 'card_statement',
+      entries: [{ date, description: 'Loja', amount: 10 }],
+    }).unusualDate
+  assert.equal(statement('2024-05-10'), false)
+  assert.equal(statement('2027-02-10'), true)
+})
+
+test('avisa quando há mais parcelas do que o limite', () => {
+  const result = analysis({ installments: 61 })
+  assert.equal(result.installments, 1)
+  assert.equal(result.unsupportedInstallments, 61)
+  assert.equal(analysis({ installments: 48 }).installments, 48)
 })
 
 test('rascunho antigo, sem o campo de parcelas, vale como à vista', () => {

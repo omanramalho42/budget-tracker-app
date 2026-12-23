@@ -13,7 +13,8 @@ export const documentKinds = [
 export type DocumentKind = (typeof documentKinds)[number]
 export type Direction = 'expanse' | 'income'
 
-export const MAX_INSTALLMENTS = 36
+// acima disso não lança mês a mês: o resumo avisa que vai registrar à vista
+export const MAX_INSTALLMENTS = 60
 
 const money = z.coerce.number().finite()
 
@@ -63,7 +64,7 @@ const AnalysisSchema = z.object({
   cnpj: z.string().nullable().catch(null),
   category: z.string().trim().max(60).nullable().catch(null),
   paidByCard: z.boolean().catch(false),
-  installments: z.coerce.number().int().min(1).max(MAX_INSTALLMENTS).catch(1),
+  installments: z.coerce.number().int().min(1).catch(1),
   items: z.array(z.unknown()).catch([]),
   issuer: z.string().trim().max(120).nullable().catch(null),
   dueDate: documentDate,
@@ -87,6 +88,8 @@ export type DocumentAnalysis = {
   paidByCard?: boolean
   /** Número de parcelas da compra. 1 = à vista. */
   installments?: number
+  /** Parcelas lidas além do limite, que serão registradas à vista. */
+  unsupportedInstallments?: number
   /** O total não estava legível e foi obtido pela soma dos itens. */
   amountFromItems?: boolean
   /** Data futura ou de mais de um ano atrás: provável erro de leitura. */
@@ -167,7 +170,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
 
 function isUnusualDate(date: string, today: string) {
   const days = (Date.parse(today) - Date.parse(date)) / DAY_MS
-  return days < -1 || days > 366
+  return days < 0 || days > 366
 }
 
 /** Valida e normaliza o JSON da IA. `today` é a data atual em AAAA-MM-DD. */
@@ -207,6 +210,8 @@ export function interpretDocument(
         date: data.date ?? data.dueDate ?? entries[0].date,
         cnpj: null,
         installments: 1,
+        // compra parcelada pode ser antiga na fatura, mas nunca futura
+        unusualDate: entries.some((entry) => entry.date > today),
         items: [],
         entries,
       },
@@ -222,6 +227,8 @@ export function interpretDocument(
   const amount = data.amount ?? (itemsTotal || null)
   if (amount === null) return { ok: false, reason: 'amount' }
   if (data.date === null) return { ok: false, reason: 'date' }
+  const installments = kind === 'transfer' ? 1 : data.installments
+  const supported = installments <= MAX_INSTALLMENTS
   return {
     ok: true,
     analysis: {
@@ -232,7 +239,8 @@ export function interpretDocument(
       date: data.date,
       unusualDate: isUnusualDate(data.date, today),
       cnpj: /^[A-Z0-9]{12}\d{2}$/.test(cnpj) ? cnpj : null,
-      installments: kind === 'transfer' ? 1 : data.installments,
+      installments: supported ? installments : 1,
+      ...(!supported && { unsupportedInstallments: installments }),
       items: kind === 'transfer' ? [] : items,
       entries: [],
     },

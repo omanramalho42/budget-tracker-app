@@ -89,6 +89,8 @@ export const registerWhatsAppReceipt = inngest.createFunction(
     id: 'register-whatsapp-receipt',
     triggers: { event: 'app/whatsapp.receipt.received' },
     concurrency: { limit: 1, key: 'event.data.messageSid' },
+    // cada leitura da IA em uma requisição própria, para caber no maxDuration
+    checkpointing: false,
     // falha definitiva (ex.: OpenAI fora do ar após as novas tentativas):
     // avisa o remetente, se ele ainda estiver vinculado, para não ficar sem resposta
     onFailure: async ({ event, step }) => {
