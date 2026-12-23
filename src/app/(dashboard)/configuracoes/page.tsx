@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { redirect } from "next/navigation";
 import { PageContainer, PageHeader } from "@/components/page-layout";
 import { getNotificationUserId } from "@/lib/notifications";
@@ -53,6 +54,9 @@ export default async function SettingsPage() {
           >
             Notificações
           </a>
+          <Link className="rounded-xl bg-background px-4 py-2" href="/planos">
+            Planos e créditos
+          </Link>
         </nav>
         <AccountSettings
           profile={{
@@ -62,6 +66,7 @@ export default async function SettingsPage() {
           publicKey={getVapidConfig()?.publicKey}
           channels={
             <NotificationChannels
+              dailyExpenses={preferences?.dailyExpensesEnabled ?? false}
               email={{
                 enabled: Boolean(preferences?.emailEnabledAt),
                 ready: Boolean(isMailConfigured && contacts.email),

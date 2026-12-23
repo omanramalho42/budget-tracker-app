@@ -1,5 +1,6 @@
 'use server'
 
+import { requirePlanAccess } from '@/lib/billing-access'
 import { redirect } from 'next/navigation'
 
 import { currentUser } from '@clerk/nextjs/server'
@@ -65,6 +66,7 @@ export async function GetWhatsAppLink(): Promise<WhatsAppLinkState> {
 
 export async function StartWhatsAppLink() {
   const user = await getUserDb()
+  await requirePlanAccess(user.id)
   if (!botNumber()) throw new Error('Integração com WhatsApp não configurada')
 
   // código único: em caso raro de colisão, tenta de novo

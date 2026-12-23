@@ -1,4 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { PlanAccessError, spendCredits } from '@/lib/billing-access'
+import { featureCredits } from '@/lib/plan-catalog'
+import { getNotificationUserId } from '@/lib/notifications'
 import OpenAI from 'openai'
 
 const openai = new OpenAI({
@@ -6,8 +9,19 @@ const openai = new OpenAI({
 })
 
 export async function POST(req: NextRequest) {
+  const userId = await getNotificationUserId()
+  if (!userId) return NextResponse.json({ error: 'Faça login novamente.' }, { status: 401 })
   const formData = await req.formData()
-  const file = formData.get('file') as File
+  const file = formData.get('file')
+  if (!(file instanceof File) || !/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 7_500_000) {
+    return NextResponse.json({ error: 'Imagem inválida.' }, { status: 400 })
+  }
+  try {
+    await spendCredits(userId, featureCredits.scan)
+  } catch (error) {
+    if (error instanceof PlanAccessError) return NextResponse.json({ error: error.message }, { status: 402 })
+    throw error
+  }
 
   const bytes = await file.arrayBuffer()
   const base64 = Buffer.from(bytes).toString('base64')
@@ -58,10 +72,8 @@ export async function POST(req: NextRequest) {
   try {
     const parsed = JSON.parse(text)
     
-    console.log(parsed, "Parsed")
     return NextResponse.json(parsed)
   } catch (err) {
-    console.error('RAW RESPONSE:', text)
-    return NextResponse.json({ error: 'Erro ao parsear resposta', raw: text })
+    return NextResponse.json({ error: 'Erro ao parsear resposta' })
   }
 }

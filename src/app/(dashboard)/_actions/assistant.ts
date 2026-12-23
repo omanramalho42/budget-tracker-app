@@ -3,6 +3,8 @@
 import { redirect } from 'next/navigation'
 
 import { currentUser } from '@clerk/nextjs/server'
+import { PlanAccessError, requirePlanAccess, spendCredits } from '@/lib/billing-access'
+import { featureCredits } from '@/lib/plan-catalog'
 import OpenAI from 'openai'
 import { recordAiUsage } from '@/lib/ai-usage'
 import { z } from 'zod'
@@ -166,6 +168,12 @@ export async function AskSavingsAssistant(input: z.infer<typeof askSchema>) {
   const { question, history, assistantId } = askSchema.parse(input)
   const userDb = await getUserDb()
 
+  try {
+    await requirePlanAccess(userDb.id)
+  } catch (error) {
+    if (error instanceof PlanAccessError) return { answer: error.message }
+    throw error
+  }
   const [{ analysis, goals, currency }, selected] = await Promise.all([
     buildAnalysis(userDb.id),
     assistantId
@@ -233,6 +241,12 @@ export async function AskSavingsAssistant(input: z.infer<typeof askSchema>) {
     dicasCalculadas: analysis.tips.map((t) => t.title),
   }
 
+  try {
+    await spendCredits(userDb.id, featureCredits.chat)
+  } catch (error) {
+    if (error instanceof PlanAccessError) return { answer: error.message }
+    throw error
+  }
   const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
   try {
     const response = await client.chat.completions.create({

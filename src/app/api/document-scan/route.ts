@@ -1,5 +1,6 @@
 import { extractCardInvoice } from '@/app/(dashboard)/_actions/invoice'
 import { uploadAndScanReceipt } from '@/app/(dashboard)/transactions/_actions/upload-file'
+import { PlanAccessError } from '@/lib/billing-access'
 import { MAX_TOTAL_UPLOAD_BYTES } from '@/lib/compress-image'
 
 export async function POST(request: Request) {
@@ -32,10 +33,10 @@ export async function POST(request: Request) {
         } else {
           send({ data: await uploadAndScanReceipt(form, report) })
         }
-      } catch {
+      } catch (error) {
         send({
-          error:
-            'Não foi possível concluir a leitura. Confira o arquivo e tente novamente.',
+          error: error instanceof PlanAccessError ? error.message
+            : 'Não foi possível concluir a leitura. Confira o arquivo e tente novamente.',
         })
       } finally {
         if (!cancelled) controller.close()

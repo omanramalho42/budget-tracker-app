@@ -85,8 +85,6 @@ const processedFields = {
   sms: 'smsProcessedAt',
   whatsapp: 'whatsappProcessedAt',
 } as const
-const genericMessage =
-  'Budget Tracker: você tem um novo alerta de orçamento. Abra o app para ver os detalhes.'
 
 export async function deliverBudgetChannel(id: string, channel: Channel) {
   const field = processedFields[channel]
@@ -95,10 +93,24 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
     select: {
       userId: true,
       createdAt: true,
+      dedupeKey: true,
+      title: true,
       user: { select: { clerkUserId: true } },
     },
   })
   if (!notice || Date.now() - notice.createdAt.getTime() > 86_400_000) return
+  const dailySummary = notice.dedupeKey.startsWith('daily-expenses:')
+  if (dailySummary && !(await storedChannelPreferences(notice.userId))?.dailyExpensesEnabled) {
+    await prisma.budgetNotification.updateMany({
+      where: { id, [field]: null },
+      data: { [field]: new Date() },
+    })
+    return
+  }
+  const noticeTitle = dailySummary ? notice.title : 'Aviso de orçamento'
+  const genericMessage = dailySummary
+    ? 'Budget Tracker: seu resumo diário está disponível. Abra o app para ver os detalhes.'
+    : 'Budget Tracker: você tem um novo alerta de orçamento. Abra o app para ver os detalhes.'
   if (channel === 'push') {
     const vapidDetails = getVapidConfig()
     if (!vapidDetails) return
@@ -151,7 +163,7 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
           await transporter.sendMail({
             from: mailSender,
             to: destination.email,
-            subject: 'Aviso de orçamento',
+            subject: noticeTitle,
             text: genericMessage,
           })
         }
@@ -169,7 +181,7 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
             from: whatsapp.from,
             to: destination.whatsapp,
             contentSid: whatsapp.contentSid,
-            contentVariables: JSON.stringify({ '1': 'Aviso de orçamento', '2': genericMessage }),
+            contentVariables: JSON.stringify({ '1': noticeTitle, '2': genericMessage }),
           })
         }
       } catch {

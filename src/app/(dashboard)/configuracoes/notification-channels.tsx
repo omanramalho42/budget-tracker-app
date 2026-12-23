@@ -10,7 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/components/ui/card'
-import { saveBudgetChannels } from '../_actions/settings'
+import { saveBudgetChannels, saveDailyExpensePreference } from '../_actions/settings'
 
 type Channel = { enabled: boolean; ready: boolean; detail: string }
 
@@ -18,10 +18,12 @@ export function NotificationChannels({
   email,
   sms,
   whatsapp,
+  dailyExpenses,
 }: {
   email: Channel
   sms: Channel
   whatsapp: Channel
+  dailyExpenses: boolean
 }) {
   const [values, setValues] = useState({
     email: email.enabled,
@@ -29,6 +31,8 @@ export function NotificationChannels({
     whatsapp: whatsapp.enabled,
   })
   const [saving, setSaving] = useState(false)
+  const [summaryEnabled, setSummaryEnabled] = useState(dailyExpenses)
+  const [savingSummary, setSavingSummary] = useState(false)
   return (
     <Card>
       <CardHeader>
@@ -84,6 +88,33 @@ export function NotificationChannels({
             {saving ? 'Salvando…' : 'Salvar preferências'}
           </Button>
         </form>
+        <label className="mt-5 flex items-start gap-3 border-t pt-5 text-sm">
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={summaryEnabled}
+            disabled={savingSummary}
+            onChange={async (event) => {
+              const enabled = event.target.checked
+              setSavingSummary(true)
+              try {
+                await saveDailyExpensePreference(enabled)
+                setSummaryEnabled(enabled)
+                toast.success(enabled ? 'Resumo diário ativado.' : 'Resumo diário desativado.')
+              } catch {
+                toast.error('Não foi possível salvar a preferência do resumo diário.')
+              } finally {
+                setSavingSummary(false)
+              }
+            }}
+          />
+          <span>
+            <strong>Resumo diário de gastos</strong>
+            <span className="block text-muted-foreground">
+              Receba às 8h, no horário de Fortaleza, o total de despesas do dia anterior.
+            </span>
+          </span>
+        </label>
       </CardContent>
     </Card>
   )

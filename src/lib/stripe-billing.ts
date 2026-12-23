@@ -1,0 +1,122 @@
+import 'server-only'
+import Stripe from 'stripe'
+import { prisma } from '@/lib/prisma'
+import { loadBillingAccount } from '@/lib/billing-access'
+import { plans, planPrice, type BillingInterval, type PaidPlan } from '@/lib/plan-catalog'
+
+export function stripeClient() {
+  const key = process.env.STRIPE_SECRET_KEY
+  if (!key) throw new Error('Stripe não configurada.')
+  return new Stripe(key, { timeout: 8000, maxNetworkRetries: 1 })
+}
+
+export function billingAppUrl() {
+  const configured = process.env.STRIPE_BILLING_APP_URL
+  if (!configured) throw new Error('URL do aplicativo não configurada para a Stripe.')
+  const url = new URL(configured)
+  if (url.protocol !== 'https:' && !(url.protocol === 'http:' && url.hostname === 'localhost')) {
+    throw new Error('URL inválida para o retorno da Stripe.')
+  }
+  return new URL('/planos', url).href
+}
+
+export async function openCheckout(userId: string, plan: PaidPlan, months: BillingInterval) {
+  if (!process.env.STRIPE_WEBHOOK_SECRET) throw new Error('Webhook da Stripe não configurado.')
+  const stripe = stripeClient()
+  const returnUrl = billingAppUrl()
+  await loadBillingAccount(userId)
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "userId" FROM "BillingAccount" WHERE "userId" = ${userId} FOR UPDATE`
+    const account = await tx.billingAccount.findUniqueOrThrow({
+      where: { userId }, include: { user: { select: { email: true } } },
+    })
+    let customerId = account.stripeCustomerId
+    if (!customerId) {
+      const customer = await stripe.customers.create(
+        { email: account.user.email, metadata: { budgetTrackerUserId: userId } },
+        { idempotencyKey: 'budget-tracker-customer-' + userId },
+      )
+      customerId = customer.id
+      await tx.billingAccount.update({ where: { userId }, data: { stripeCustomerId: customerId } })
+    }
+    const customer = customerId
+    const subscriptions = await stripe.subscriptions.list({ customer, status: 'all', limit: 100 })
+    const hasSubscription = subscriptions.data.some(({ status }) =>
+      status !== 'canceled' && status !== 'incomplete_expired',
+    )
+    if (hasSubscription) {
+      const portal = await stripe.billingPortal.sessions.create({ customer, return_url: returnUrl })
+      return portal.url
+    }
+    const sessions = await stripe.checkout.sessions.list({ customer, status: 'open', limit: 100 })
+    const price = planPrice(plan, months)
+    const matching = sessions.data.find(({ metadata, url }) =>
+      url && metadata?.plan === plan && metadata.months === String(months) && metadata.price === String(price),
+    )
+    if (matching?.url) return matching.url
+    for (const session of sessions.data) await stripe.checkout.sessions.expire(session.id)
+    const session = await stripe.checkout.sessions.create({
+      mode: 'subscription',
+      customer,
+      success_url: returnUrl + '?pagamento=confirmando',
+      cancel_url: returnUrl,
+      metadata: { plan, months: String(months), price: String(price) },
+      subscription_data: { metadata: { budgetTrackerUserId: userId, plan } },
+      line_items: [{
+        quantity: 1,
+        price_data: {
+          currency: 'brl',
+          unit_amount: price,
+          product_data: { name: 'Budget Tracker ' + plans[plan].label },
+          recurring: { interval: months === 12 ? 'year' : 'month', interval_count: months === 3 ? 3 : 1 },
+        },
+      }],
+    })
+    if (!session.url) throw new Error('Checkout indisponível.')
+    return session.url
+  }, { timeout: 30_000 })
+}
+
+export async function openBillingPortal(userId: string) {
+  const account = await loadBillingAccount(userId)
+  if (!account.stripeCustomerId) return '/planos'
+  const portal = await stripeClient().billingPortal.sessions.create({
+    customer: account.stripeCustomerId, return_url: billingAppUrl(),
+  })
+  return portal.url
+}
+
+function isPlan(value: string | undefined): value is PaidPlan {
+  return value === 'PREMIUM' || value === 'DELUXE'
+}
+
+export async function reconcileStripeCustomer(customer: string) {
+  const stripe = stripeClient()
+  const account = await prisma.billingAccount.findUnique({
+    where: { stripeCustomerId: customer }, select: { userId: true },
+  })
+  if (!account) return
+
+  await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "userId" FROM "BillingAccount" WHERE "userId" = ${account.userId} FOR UPDATE`
+    // Retrieve current provider state so delayed or duplicated events cannot roll it back.
+    const subscriptions = await stripe.subscriptions.list({ customer, status: 'all', limit: 100 })
+    const owned = subscriptions.data.filter((item) =>
+      item.metadata.budgetTrackerUserId === account.userId && isPlan(item.metadata.plan),
+    )
+    const subscription = owned.find((item) => item.status === 'active') ??
+      owned.find((item) => item.status !== 'incomplete' && item.status !== 'incomplete_expired')
+    if (!subscription || !isPlan(subscription.metadata.plan)) return
+    const periodEnd = subscription.items.data[0]?.current_period_end
+    await tx.billingAccount.update({
+      where: { userId: account.userId },
+      data: {
+        stripeSubscriptionId: subscription.id,
+        subscriptionStatus: subscription.status,
+        plan: subscription.metadata.plan,
+        paidStartedAt: new Date(subscription.start_date * 1000),
+        paidThrough: periodEnd ? new Date(periodEnd * 1000) : null,
+      },
+    })
+  }, { timeout: 30_000 })
+}

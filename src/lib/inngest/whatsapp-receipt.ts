@@ -1,4 +1,6 @@
 import { MAX_UPLOAD_BYTES } from '@/lib/compress-image'
+import { PlanAccessError, spendCredits } from '@/lib/billing-access'
+import { featureCredits } from '@/lib/plan-catalog'
 import { inngest } from '@/lib/inngest/client'
 import { prisma } from '@/lib/prisma'
 import {
@@ -117,6 +119,20 @@ export const registerWhatsAppReceipt = inngest.createFunction(
       await step.run('reply-currency-on-whatsapp', async () => {
         await sendWhatsAppMessage(config, from, notBrl)
       })
+      return
+    }
+
+    const billingError = await step.run('check-plan-credits', async () => {
+      try {
+        await spendCredits(userId, featureCredits.whatsappReceipt, 'receipt:' + messageSid)
+        return null
+      } catch (error) {
+        if (error instanceof PlanAccessError) return error.message
+        throw error
+      }
+    })
+    if (billingError) {
+      await step.run('reply-plan-limit', () => sendWhatsAppMessage(config, from, billingError))
       return
     }
 

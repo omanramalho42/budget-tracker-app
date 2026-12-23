@@ -1,5 +1,7 @@
 'use server'
 
+import { requirePlanAccess, spendCredits } from '@/lib/billing-access'
+import { featureCredits } from '@/lib/plan-catalog'
 import { currentUser } from '@clerk/nextjs/server'
 import { z } from 'zod'
 
@@ -77,6 +79,7 @@ async function refresh(userId: string) {
 /** Ao abrir a tela, também envia as compras mais recentes. */
 export async function OpenSharedPrices(): Promise<SharedPricesStatus> {
   const userId = await getUserId()
+  await requirePlanAccess(userId)
   if (!microserviceEnabled()) return 'unavailable'
   const { enabled } = await prices.getPriceConsent(userId)
   if (!enabled) return 'off'
@@ -94,6 +97,7 @@ export async function SetSharedPrices(
 ): Promise<SharedPricesStatus> {
   const userId = await getUserId()
   const allowed = z.boolean().parse(enabled)
+  if (allowed) await requirePlanAccess(userId)
   await prices.setPriceConsent(userId, allowed)
   if (!allowed) return 'off'
   return OpenSharedPrices()
@@ -102,6 +106,7 @@ export async function SetSharedPrices(
 export async function SearchSharedPrices(input: z.infer<typeof searchSchema>) {
   const userId = await getUserId()
   const search = searchSchema.parse(input)
+  await spendCredits(userId, featureCredits.savings)
   const record = { userId, kind: 'search' as const, asked: 1 }
   try {
     const result = await prices.searchSharedPrices(userId, search)
@@ -135,6 +140,7 @@ export async function SetItemKind(input: z.infer<typeof itemKindInput>) {
 export async function PlanPurchase(input: z.infer<typeof basketSchema>) {
   const userId = await getUserId()
   const basket = basketSchema.parse(input)
+  await spendCredits(userId, featureCredits.savings)
   const record = {
     userId,
     kind: 'basket' as const,

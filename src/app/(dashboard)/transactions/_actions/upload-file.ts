@@ -1,4 +1,6 @@
 import 'server-only'
+import { PlanAccessError, spendCredits } from '@/lib/billing-access'
+import { featureCredits } from '@/lib/plan-catalog'
 import { scanReceiptImage } from '@/lib/scan-receipt-image'
 import { MAX_UPLOAD_BYTES } from '@/lib/compress-image'
 
@@ -57,12 +59,14 @@ export async function uploadAndScanReceipt(
     )
       throw new Error('Arquivo não encontrado')
 
+    await spendCredits(userDb.id, featureCredits.scan)
     const uploaded = await uploadToCloudinary(file)
     return {
       ...(await scanReceiptImage(uploaded.url, report, userDb.id)),
       url: uploaded.url,
     }
   } catch (error) {
+    if (error instanceof PlanAccessError) throw error
     console.error('uploadAndScanReceipt error:', error)
     throw new Error('Erro ao processar recibo')
   }

@@ -3,6 +3,7 @@ import { randomInt } from 'node:crypto'
 import twilio from 'twilio'
 import { z } from 'zod'
 
+import { PlanAccessError, requirePlanAccess } from '@/lib/billing-access'
 import { prisma } from '@/lib/prisma'
 
 export const whatsappAddress = /^whatsapp:\+[1-9]\d{6,14}$/
@@ -117,6 +118,12 @@ export async function linkSenderWithCode(
     select: { id: true },
   })
   if (!owner) return 'invalid' as const
+  try {
+    await requirePlanAccess(owner.id)
+  } catch (error) {
+    if (error instanceof PlanAccessError) return 'expiredPlan' as const
+    throw error
+  }
 
   // um vínculo fixo do servidor para outra conta prevalece sobre o código
   if (Object.hasOwn(config.users, from) && config.users[from] !== owner.id)

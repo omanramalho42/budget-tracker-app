@@ -1,3 +1,5 @@
+import { PlanAccessError, spendCredits } from '@/lib/billing-access'
+import { featureCredits } from '@/lib/plan-catalog'
 import { inngest } from '@/lib/inngest/client'
 import {
   findReceiptUserId,
@@ -56,6 +58,20 @@ export const transcribeWhatsAppAudio = inngest.createFunction(
       throw new NonRetriableError(
         'Evento de áudio inválido ou remetente desvinculado',
       )
+
+    const billingError = await step.run('check-plan-credits', async () => {
+      try {
+        await spendCredits(userId, featureCredits.whatsappAudio, 'audio:' + messageSid)
+        return null
+      } catch (error) {
+        if (error instanceof PlanAccessError) return error.message
+        throw error
+      }
+    })
+    if (billingError) {
+      await step.run('reply-plan-limit', () => sendWhatsAppMessage(config, from, billingError))
+      return
+    }
 
     const heard = (await step.run('transcribe', async (): Promise<Heard> => {
       const audio = await downloadMedia(config, messageSid, mediaSid, {

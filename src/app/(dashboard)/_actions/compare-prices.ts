@@ -1,5 +1,7 @@
 'use server'
 
+import { spendCredits } from '@/lib/billing-access'
+import { featureCredits } from '@/lib/plan-catalog'
 import { currentUser } from '@clerk/nextjs/server'
 import type { Prisma } from '@prisma/client'
 import OpenAI from 'openai'
@@ -122,6 +124,7 @@ export async function comparePrices(input: z.infer<typeof inputSchema>) {
     : null
   if (transactionId && !current) throw new Error('Compra não encontrada')
 
+  await spendCredits(userDb.id, featureCredits.savings)
   const companies = await otherCompanies(userDb.id, cnpj)
   const listItems = (where: Prisma.TransactionWhereInput) =>
     prisma.transactionItem.findMany({

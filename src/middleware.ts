@@ -10,6 +10,7 @@ const isPublicRoute = createRouteMatcher(['/', '/sign-in(.*)', '/sign-up(.*)', '
 const isServerToServerRoute = createRouteMatcher([
   '/api/twilio/whatsapp', // assinatura do Twilio
   '/api/inngest', // assinatura do Inngest
+  '/api/stripe/webhook', // assinatura da Stripe
   '/api/internal(.*)', // legado, se ainda usado
   '/api/oauth/token', // troca code por token — chamada do backend do Habits
   '/api/oauth/register(.*)', // dynamic client registration

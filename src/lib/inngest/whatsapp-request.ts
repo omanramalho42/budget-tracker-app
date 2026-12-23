@@ -1,3 +1,5 @@
+import { PlanAccessError, requirePlanAccess, spendCredits } from '@/lib/billing-access'
+import { featureCredits } from '@/lib/plan-catalog'
 import { inngest } from '@/lib/inngest/client'
 import { prisma } from '@/lib/prisma'
 import {
@@ -93,6 +95,21 @@ export const registerWhatsAppRequest = inngest.createFunction(
       throw new NonRetriableError(
         'Evento de pedido inválido ou remetente desvinculado',
       )
+
+    const billingError = await step.run('check-plan-credits', async () => {
+      try {
+        if (source === 'audio') await requirePlanAccess(userId)
+        else await spendCredits(userId, featureCredits.whatsappText, 'request:' + messageSid)
+        return null
+      } catch (error) {
+        if (error instanceof PlanAccessError) return error.message
+        throw error
+      }
+    })
+    if (billingError) {
+      await step.run('reply-plan-limit', () => sendWhatsAppMessage(config, from, billingError))
+      return
+    }
 
     const heard = source === 'audio' ? `🎙 “${text.slice(0, 300)}”\n\n` : ''
     const reply = (id: string, body: string) =>

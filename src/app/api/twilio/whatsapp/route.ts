@@ -1,3 +1,4 @@
+import { PlanAccessError, requirePlanAccess } from '@/lib/billing-access'
 import { inngest } from '@/lib/inngest/client'
 import {
   findReceiptUserId,
@@ -41,6 +42,7 @@ const notLinked =
   'Este número ainda não está vinculado a uma conta. No app, abra Gerenciar > WhatsApp, gere um código e envie "VINCULAR <código>" para cá.'
 
 const linkReplies = {
+  expiredPlan: 'Seu acesso ao WhatsApp terminou. Consulte Planos e créditos no aplicativo.',
   linked:
     'Número vinculado! Agora é só contar por texto ou áudio o que gastou ou recebeu, como “almocei e gastei 25 reais”, ou enviar a foto do cupom ou da nota fiscal. Também pode perguntar “quanto gastei ontem?”.',
   invalid:
@@ -86,6 +88,12 @@ export async function POST(request: Request) {
 
     const userId = await findReceiptUserId(config, from)
     if (!userId) return whatsappReply(notLinked)
+    try {
+      await requirePlanAccess(userId)
+    } catch (error) {
+      if (error instanceof PlanAccessError) return whatsappReply(error.message)
+      throw error
+    }
 
     // resposta aos botões (ou o mesmo texto digitado), ou um pedido em texto
     if (params.NumMedia === '0') {
