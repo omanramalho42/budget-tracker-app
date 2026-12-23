@@ -3,6 +3,7 @@
 import { currentUser } from "@clerk/nextjs/server";
 import { z } from "zod";
 
+import { recordPriceSearch } from "@/lib/company-search";
 import { prisma } from "@/lib/prisma";
 import {
   locateStores,
@@ -92,12 +93,54 @@ export async function SetSharedPrices(
 }
 
 export async function SearchSharedPrices(input: z.infer<typeof searchSchema>) {
-  return prices.searchSharedPrices(
-    await getUserId(),
-    searchSchema.parse(input),
-  );
+  const userId = await getUserId()
+  const search = searchSchema.parse(input)
+  const record = { userId, kind: "search" as const, asked: 1 }
+  try {
+    const result = await prices.searchSharedPrices(userId, search)
+    const [best] = result.results
+    await recordPriceSearch({
+      ...record,
+      failed: false,
+      matched: best ? 1 : 0,
+      pairs: [{ asked: search.query, matched: best?.product ?? null }],
+    })
+    return result
+  } catch (error) {
+    await recordPriceSearch({ ...record, failed: true, matched: 0, pairs: [] })
+    throw error
+  }
 }
 
 export async function PlanPurchase(input: z.infer<typeof basketSchema>) {
-  return prices.planPurchase(await getUserId(), basketSchema.parse(input));
+  const userId = await getUserId()
+  const basket = basketSchema.parse(input)
+  const record = {
+    userId,
+    kind: "basket" as const,
+    asked: basket.items.length,
+  }
+  try {
+    const result = await prices.planPurchase(userId, basket)
+    // um produto conta como encontrado se qualquer um dos planos o inclui
+    const products = new Map(
+      [...result.single, result.split, result.usual]
+        .flatMap((plan) => plan?.stops ?? [])
+        .flatMap((stop) => stop.items)
+        .map(({ index, offer }) => [index, offer.product]),
+    )
+    await recordPriceSearch({
+      ...record,
+      failed: false,
+      matched: products.size,
+      pairs: basket.items.map(({ name }, index) => ({
+        asked: name,
+        matched: products.get(index) ?? null,
+      })),
+    })
+    return result
+  } catch (error) {
+    await recordPriceSearch({ ...record, failed: true, matched: 0, pairs: [] })
+    throw error
+  }
 }

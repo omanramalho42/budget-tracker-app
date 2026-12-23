@@ -22,13 +22,16 @@ export async function recordCompanySearch(data: {
 }
 
 export async function recordPriceSearch({
-  aiFailed,
+  kind,
+  failed,
   pairs,
   ...data
 }: {
   userId: string
-  cnpj: string
-  aiFailed: boolean
+  /** Comparação do cupom, busca por produto ou plano de compra. */
+  kind: 'prices' | 'search' | 'basket'
+  cnpj?: string
+  failed: boolean
   asked: number
   matched: number
   pairs: { asked: string; matched: string | null }[]
@@ -37,17 +40,17 @@ export async function recordPriceSearch({
     await prisma.companySearch.create({
       data: {
         ...data,
-        kind: 'prices',
-        outcome: aiFailed
+        kind,
+        outcome: failed
           ? 'unavailable'
           : data.matched
             ? 'found'
             : 'not_found',
-        pairs: aiFailed ? [] : pairs.slice(0, MAX_PAIRS),
+        pairs: failed ? [] : pairs.slice(0, MAX_PAIRS),
       },
     })
   } catch {
-    console.error('Falha ao registrar a comparação de preços')
+    console.error('Falha ao registrar a busca de preços')
   }
 }
 

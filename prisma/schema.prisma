@@ -79,9 +79,10 @@ model AiUsage {
 model CompanySearch {
   id                String   @id @default(uuid())
   createdAt         DateTime @default(now())
-  // company | prices
+  // company | prices | search | basket
   kind              String
-  cnpj              String
+  // null em buscas por produto, que olham várias lojas
+  cnpj              String?
   // found | not_found | unavailable
   outcome           String
   suggestedCategory String?
@@ -90,7 +91,7 @@ model CompanySearch {
   // produtos procurados e encontrados, em consultas de preço
   asked             Int      @default(0)
   matched           Int      @default(0)
-  // amostra do que a IA respondeu: [{ asked, matched }]
+  // amostra dos produtos relacionados: [{ asked, matched }]
   pairs             Json?
   userId            String
   user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)

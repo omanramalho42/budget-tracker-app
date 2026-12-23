@@ -171,7 +171,8 @@ export async function comparePrices(input: z.infer<typeof inputSchema>) {
   await recordPriceSearch({
     userId: userDb.id,
     cnpj,
-    aiFailed: previous.aiFailed || others.aiFailed,
+    kind: 'prices',
+    failed: previous.aiFailed || others.aiFailed,
     asked: names.length,
     matched: names.filter(
       (_, index) => previous.matches[index] || others.matches[index],

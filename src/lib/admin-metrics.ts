@@ -83,11 +83,11 @@ export async function getAdminOverview(period: number) {
     }),
     prisma.companySearch.groupBy({
       by: ['outcome'],
-      where: { createdAt, kind: 'prices' },
+      where: { createdAt, kind: { not: 'company' } },
       _count: { _all: true },
     }),
     prisma.companySearch.aggregate({
-      where: { createdAt, kind: 'prices' },
+      where: { createdAt, kind: { not: 'company' } },
       _sum: { asked: true, matched: true },
     }),
     prisma.companySearch.findMany({

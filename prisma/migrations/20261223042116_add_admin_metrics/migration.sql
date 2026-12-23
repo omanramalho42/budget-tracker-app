@@ -17,7 +17,7 @@ CREATE TABLE "CompanySearch" (
     "id" TEXT NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "kind" TEXT NOT NULL,
-    "cnpj" TEXT NOT NULL,
+    "cnpj" TEXT,
     "outcome" TEXT NOT NULL,
     "suggestedCategory" TEXT,
     "accepted" BOOLEAN,

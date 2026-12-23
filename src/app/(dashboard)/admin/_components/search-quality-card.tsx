@@ -16,6 +16,13 @@ import { formatDateTime, integer, percent } from './format'
 
 type Recent = AdminOverview['recent'][number]
 
+const kinds: Record<string, string> = {
+  company: 'Empresa',
+  prices: 'Comparação do cupom',
+  search: 'Busca de produto',
+  basket: 'Lista de compras',
+}
+
 const outcomes: Record<string, string> = {
   found: 'Encontrou',
   not_found: 'Não encontrou',
@@ -45,7 +52,7 @@ function Result({ row }: { row: Recent }) {
       {row.pairs.length > 0 && (
         <details>
           <summary className="cursor-pointer text-muted-foreground">
-            Respostas da IA
+            Produtos relacionados
           </summary>
           <ul className="mt-1 space-y-1">
             {row.pairs.map((pair, index) => (
@@ -77,9 +84,9 @@ export function SearchQualityCard({ data }: { data: AdminOverview }) {
       detail: `Sugestões com gasto lançado: ${integer.format(companies.accepted + companies.rejected)}`,
     },
     {
-      label: 'Produtos com preço para comparar',
+      label: 'Produtos encontrados nas buscas de preço',
       value: percent(prices.matched, prices.asked),
-      detail: `Comparações: ${integer.format(prices.total)}. Falhas da IA: ${integer.format(prices.unavailable)}`,
+      detail: `Buscas: ${integer.format(prices.total)}. Falhas: ${integer.format(prices.unavailable)}`,
     },
   ]
   return (
@@ -118,10 +125,10 @@ export function SearchQualityCard({ data }: { data: AdminOverview }) {
                     {formatDateTime(row.createdAt)}
                   </TableCell>
                   <TableCell>
-                    {row.kind === 'company' ? 'Empresa' : 'Preços'}
+                    {kinds[row.kind] ?? row.kind}
                   </TableCell>
                   <TableCell className="whitespace-nowrap tabular-nums">
-                    {formatCnpj(row.cnpj)}
+                    {row.cnpj ? formatCnpj(row.cnpj) : '—'}
                   </TableCell>
                   <TableCell>{outcomes[row.outcome] ?? row.outcome}</TableCell>
                   <TableCell>
