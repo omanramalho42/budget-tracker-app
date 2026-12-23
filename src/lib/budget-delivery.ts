@@ -7,6 +7,7 @@ import { savedRegion } from '@/i18n/region'
 import {
   alertLanguageFor,
   alertText,
+  creditsRenewedText,
   dailySummaryText,
   isAlertLanguage,
   type AlertLanguage,
@@ -170,7 +171,13 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
     })
     return
   }
-  const textFor = dailySummary ? dailySummaryText : alertText
+  const creditsRenewed = notice.dedupeKey.startsWith('credits-renewed:')
+  const ownText = dailySummary
+    ? dailySummaryText
+    : creditsRenewed
+      ? creditsRenewedText
+      : null
+  const textFor = ownText ?? alertText
   if (channel === 'push') {
     const vapidDetails = getVapidConfig()
     if (!vapidDetails) return
@@ -241,12 +248,11 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
         }
         const whatsapp =
           channel === 'whatsapp'
-            ? await whatsappSender(
-                language,
-                dailySummary ? dailySummaryText(language) : undefined,
-              )
+            ? await whatsappSender(language, ownText?.(language))
             : null
-        if (whatsapp && destination.whatsapp) {
+        // sem o template geral, o aviso falaria de orçamento, e não de créditos
+        const wrongText = creditsRenewed && !whatsapp?.template.contentVariables
+        if (whatsapp && destination.whatsapp && !wrongText) {
           await twilio(whatsapp.accountSid, whatsapp.authToken, { timeout: 8000 }).messages.create({
             from: whatsapp.from,
             to: destination.whatsapp,

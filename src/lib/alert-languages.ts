@@ -91,12 +91,23 @@ const SUMMARY = {
   es: ['Resumen diario de gastos', 'Tu resumen diario de gastos está listo. Abre la app para ver los detalles.'],
 } as const
 
-/** Aviso do resumo diário, nos idiomas do app. Nos demais, vai em inglês. */
-export function dailySummaryText(language: AlertLanguage) {
-  const base = language.split('_')[0]
-  const [title, text] = SUMMARY[base === 'pt' || base === 'es' ? base : 'en']
-  return { title, text, message: `Budget Tracker: ${text}` }
-}
+const CREDITS = {
+  pt: ['Créditos renovados', 'Seus créditos de IA foram renovados. Abra o app para usar.'],
+  en: ['Credits renewed', 'Your AI credits have been renewed. Open the app to use them.'],
+  es: ['Créditos renovados', 'Tus créditos de IA se renovaron. Abre la app para usarlos.'],
+} as const
+
+/** Textos só nos idiomas do app. Nos demais, o aviso vai em inglês. */
+const appText =
+  (texts: Record<'pt' | 'en' | 'es', readonly [string, string]>) =>
+  (language: AlertLanguage) => {
+    const base = language.split('_')[0]
+    const [title, text] = texts[base === 'pt' || base === 'es' ? base : 'en']
+    return { title, text, message: `Budget Tracker: ${text}` }
+  }
+
+export const dailySummaryText = appText(SUMMARY)
+export const creditsRenewedText = appText(CREDITS)
 
 /** Sem escolha própria, os avisos seguem o idioma do app. */
 export function alertLanguageFor(region: {

@@ -1312,7 +1312,10 @@
     "budgetCloseToTheLimit": "Presupuesto cerca del límite",
     "dailySummary": "Resumen diario de gastos",
     "dailySummaryDetail": "{date} · {count, plural, one {# gasto} other {# gastos}} · {total}",
-    "dailySummaryEmpty": "{date} · Ningún gasto registrado."
+    "dailySummaryEmpty": "{date} · Ningún gasto registrado.",
+    "creditsRenewed": "Tus créditos de IA se renovaron",
+    "creditsRenewedDetail": "Tienes {credits} créditos del plan {plan} para usar hasta el {date}.",
+    "creditsRenewedNoPlan": "Tienes {credits} créditos para usar hasta el {date}."
   },
   "PdfReader": {
     "couldntLoadThePdfReaderReload": "No se pudo cargar el lector de PDF. Recarga la página e inténtalo de nuevo.",

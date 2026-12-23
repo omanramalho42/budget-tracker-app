@@ -1312,7 +1312,10 @@
     "budgetCloseToTheLimit": "Budget close to the limit",
     "dailySummary": "Daily spending summary",
     "dailySummaryDetail": "{date} · {count, plural, one {# expense} other {# expenses}} · {total}",
-    "dailySummaryEmpty": "{date} · No expenses recorded."
+    "dailySummaryEmpty": "{date} · No expenses recorded.",
+    "creditsRenewed": "Your AI credits have been renewed",
+    "creditsRenewedDetail": "You have {credits} credits from the {plan} plan to use until {date}.",
+    "creditsRenewedNoPlan": "You have {credits} credits to use until {date}."
   },
   "PdfReader": {
     "couldntLoadThePdfReaderReload": "Couldn't load the PDF reader. Reload the page and try again.",
