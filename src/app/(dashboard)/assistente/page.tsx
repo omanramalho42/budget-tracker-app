@@ -1,11 +1,11 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
-import React, { useEffect, useMemo, useRef, useState } from 'react'
+import React, { useMemo } from 'react'
 
 import Link from 'next/link'
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
   Card,
@@ -17,21 +17,19 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
-import { Textarea } from '@/components/ui/textarea'
 import SkeletonWrapper from '@/components/skeleton-wrapper'
 
 import { GetFormatterForCurrency } from '@/lib/helpers'
 import { cn } from '@/lib/utils'
 import type { SpendingTip } from '@/lib/expense-analysis'
 
-import { AskSavingsAssistant, GetSpendingAnalysis } from '../_actions/assistant'
+import { GetSpendingAnalysis } from '../_actions/assistant'
 
 import {
   Bot,
   Loader2,
   PiggyBank,
   RefreshCw,
-  Send,
   Sparkles,
   TrendingDown,
   TrendingUp,
@@ -39,22 +37,21 @@ import {
 } from 'lucide-react'
 import { PageContainer, PageHeader } from '@/components/page-layout'
 import CustomAssistants from './custom-assistants'
-import { ASSISTANT_PRESETS, type AssistantInput } from '@/lib/financial-assistant-rules'
-
-type ChatMessage = { role: 'user' | 'assistant'; content: string }
-type ChatAssistant = { id: string; name: string; kind: AssistantInput['kind'] }
-
-const SUGGESTIONS = [
-  'whereCanISaveThisMonth' as const,
-  'buildMeAMonthlyBudget' as const,
-  'howMuchShouldIPutIn' as const,
-  'whichFixedExpensesCanICut' as const,
-]
+import { MonnyLauncher } from './monny-launcher'
 
 const SEVERITY = {
-  high: { label: 'priority' as const, className: 'bg-rose-500/15 text-rose-500' },
-  medium: { label: 'warning' as const, className: 'bg-amber-500/15 text-amber-500' },
-  low: { label: 'tip' as const, className: 'bg-emerald-500/15 text-emerald-500' },
+  high: {
+    label: 'priority' as const,
+    className: 'bg-rose-500/15 text-rose-500',
+  },
+  medium: {
+    label: 'warning' as const,
+    className: 'bg-amber-500/15 text-amber-500',
+  },
+  low: {
+    label: 'tip' as const,
+    className: 'bg-emerald-500/15 text-emerald-500',
+  },
 } satisfies Record<
   SpendingTip['severity'],
   { label: string; className: string }
@@ -72,8 +69,6 @@ export default function AssistantPage() {
   const t = useTranslations('AssistantPage')
   const tPresets = useTranslations('AssistantPresets')
   const locale = useLocale()
-  const [chat, setChat] = useState<ChatAssistant>()
-  const chatRef = useRef<HTMLDivElement>(null)
   const queryClient = useQueryClient()
   const analysisQuery = useQuery({
     queryKey: ['assistant', 'analysis'],
@@ -96,7 +91,9 @@ export default function AssistantPage() {
           <Button
             variant="outline"
             className="gap-2"
-            onClick={() => queryClient.invalidateQueries({ queryKey: ['assistant'] })}
+            onClick={() =>
+              queryClient.invalidateQueries({ queryKey: ['assistant'] })
+            }
             disabled={analysisQuery.isFetching}
           >
             <RefreshCw
@@ -111,13 +108,7 @@ export default function AssistantPage() {
       />
 
       <div className="flex flex-col gap-4">
-        <CustomAssistants
-          activeChat={chat?.id}
-          onChat={(assistant) => {
-            setChat(assistant)
-            if (assistant) chatRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
-          }}
-        />
+        <CustomAssistants />
         {analysisQuery.isError && (
           <Card className="border-rose-500/50">
             <CardContent className="p-4 text-sm">
@@ -131,7 +122,9 @@ export default function AssistantPage() {
             <SummaryCard
               title={t('depositsPerMonth')}
               value={formatter.format(analysis?.avgIncome ?? 0)}
-              hint={t('averageOfMonths', { monthsAnalyzed: analysis?.monthsAnalyzed ?? 0 })}
+              hint={t('averageOfMonths', {
+                monthsAnalyzed: analysis?.monthsAnalyzed ?? 0,
+              })}
               icon={
                 <TrendingUp className="h-10 w-10 rounded-lg bg-emerald-400/10 p-2 text-emerald-500" />
               }
@@ -153,7 +146,9 @@ export default function AssistantPage() {
               value={formatter.format(analysis?.avgSurplus ?? 0)}
               hint={
                 analysis?.savingsRate != null
-                  ? t('shareOfIncome', { savingsRate: Math.round(analysis.savingsRate) })
+                  ? t('shareOfIncome', {
+                      savingsRate: Math.round(analysis.savingsRate),
+                    })
                   : t('addYourDeposits')
               }
               valueClassName={
@@ -167,8 +162,16 @@ export default function AssistantPage() {
           <SkeletonWrapper isLoading={analysisQuery.isLoading}>
             <SummaryCard
               title={t('possibleSavings')}
-              value={analysis?.hasSavingsHistory ? formatter.format(analysis.potentialMonthlySaving) : '—'}
-              hint={analysis?.hasSavingsHistory ? t('perMonthFollowingTheTipsBelow') : t('waitingForExpenseHistory')}
+              value={
+                analysis?.hasSavingsHistory
+                  ? formatter.format(analysis.potentialMonthlySaving)
+                  : '—'
+              }
+              hint={
+                analysis?.hasSavingsHistory
+                  ? t('perMonthFollowingTheTipsBelow')
+                  : t('waitingForExpenseHistory')
+              }
               valueClassName="text-emerald-500"
               icon={
                 <PiggyBank className="h-10 w-10 rounded-lg bg-pink-400/10 p-2 text-pink-500" />
@@ -196,9 +199,18 @@ export default function AssistantPage() {
               )}
               {analysis && !analysis.hasSavingsHistory && (
                 <div className="space-y-2 rounded-lg border bg-muted/40 p-4 text-sm">
-                  <p className="font-semibold">{t('yourHistoryIsStillShort')}</p>
-                  <p className="text-muted-foreground">{tPresets('historyRequirement')}</p>
-                  <p>{t('closedHistory', { closedExpenseCount: analysis.closedExpenseCount, closedExpenseMonths: analysis.closedExpenseMonths })}</p>
+                  <p className="font-semibold">
+                    {t('yourHistoryIsStillShort')}
+                  </p>
+                  <p className="text-muted-foreground">
+                    {tPresets('historyRequirement')}
+                  </p>
+                  <p>
+                    {t('closedHistory', {
+                      closedExpenseCount: analysis.closedExpenseCount,
+                      closedExpenseMonths: analysis.closedExpenseMonths,
+                    })}
+                  </p>
                   <Button variant="outline" size="sm" asChild>
                     <Link href="/transactions">{t('openTransactions')}</Link>
                   </Button>
@@ -210,9 +222,7 @@ export default function AssistantPage() {
             </CardContent>
           </Card>
 
-          <div ref={chatRef} className="flex scroll-mt-20 flex-col lg:col-span-2">
-            <AssistantChat key={chat?.id || 'general'} profile={chat} onGeneral={() => setChat(undefined)} className="flex-1" />
-          </div>
+          <MonnyLauncher className="lg:col-span-2" />
         </div>
 
         <div className="grid gap-4 lg:grid-cols-2">
@@ -270,7 +280,9 @@ export default function AssistantPage() {
             <Card>
               <CardHeader>
                 <CardTitle>{t('recentMonths')}</CardTitle>
-                <CardDescription>{t('depositsAndWithdrawalsPerMonth')}</CardDescription>
+                <CardDescription>
+                  {t('depositsAndWithdrawalsPerMonth')}
+                </CardDescription>
               </CardHeader>
               <CardContent className="space-y-2">
                 {analysis?.months.map((month) => {
@@ -335,14 +347,22 @@ export default function AssistantPage() {
                       <span className="truncate">{item.description}</span>
                     </span>
                     <span className="shrink-0 font-medium">
-                      {t('perMonth', { monthlyAmount: formatter.format(item.monthlyAmount) })}
+                      {t('perMonth', {
+                        monthlyAmount: formatter.format(item.monthlyAmount),
+                      })}
                     </span>
                   </div>
                 ))}
                 {analysis && analysis.recurring.length > 0 && (
                   <div className="flex items-center justify-between border-t pt-2 font-semibold">
                     <span>{t('total')}</span>
-                    <span>{t('totalPerMonth', { recurringTotal: formatter.format(analysis.recurringTotal) })}</span>
+                    <span>
+                      {t('totalPerMonth', {
+                        recurringTotal: formatter.format(
+                          analysis.recurringTotal,
+                        ),
+                      })}
+                    </span>
                   </div>
                 )}
               </CardContent>
@@ -437,7 +457,9 @@ function TipCard({
         <p className="text-sm text-muted-foreground">{tip.description}</p>
         {tip.monthlySaving !== null && tip.monthlySaving > 0 && (
           <p className="text-sm font-medium text-emerald-500">
-            {t('estimatedSavings', { monthlySaving: formatter.format(tip.monthlySaving) })}
+            {t('estimatedSavings', {
+              monthlySaving: formatter.format(tip.monthlySaving),
+            })}
           </p>
         )}
         {tip.id.startsWith('goals') && (
@@ -450,143 +472,5 @@ function TipCard({
         )}
       </div>
     </div>
-  )
-}
-
-function AssistantChat({ className, profile, onGeneral }: {
-  className?: string
-  profile?: ChatAssistant
-  onGeneral: () => void
-}) {
-  const t = useTranslations('AssistantPage')
-  const tPresets = useTranslations('AssistantPresets')
-  const [messages, setMessages] = useState<ChatMessage[]>([])
-  const [question, setQuestion] = useState('')
-  const endRef = useRef<HTMLDivElement>(null)
-
-  const ask = useMutation({
-    mutationFn: (text: string) =>
-      AskSavingsAssistant({ question: text, history: messages.slice(-10), assistantId: profile?.id }),
-    onSuccess: ({ answer }) => {
-      setMessages((prev) => [...prev, { role: 'assistant', content: answer }])
-    },
-    onError: () => {
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: 'assistant',
-          content:
-            t('iCouldntAnswerRightNowCheck'),
-        },
-      ])
-    },
-  })
-
-  useEffect(() => {
-    if (messages.length) endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
-  }, [messages, ask.isPending])
-
-  const send = (text: string) => {
-    const value = text.trim()
-    if (!value || ask.isPending) return
-    setMessages((prev) => [...prev, { role: 'user', content: value }])
-    setQuestion('')
-    ask.mutate(value)
-  }
-
-  return (
-    <Card className={cn('flex flex-col', className)}>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <Bot className="h-5 w-5 text-violet-500" />
-          {profile ? t('chatWith', { name: profile.name }) : t('chatWithTheAssistant')}
-        </CardTitle>
-        <CardDescription>
-          {profile ? tPresets(ASSISTANT_PRESETS[profile.kind].label) : t('askAboutYourSpendingAndGoals')}
-        </CardDescription>
-        {profile && (
-          <Button type="button" variant="ghost" size="sm" className="self-start" onClick={onGeneral}>
-            {t('backToTheGeneralChat')}
-          </Button>
-        )}
-      </CardHeader>
-      <CardContent className="flex flex-1 flex-col gap-3">
-        <div className="max-h-[420px] min-h-[200px] flex-1 space-y-3 overflow-y-auto rounded-lg border bg-muted/30 p-3 text-sm">
-          {messages.length === 0 && (
-            <div className="space-y-2">
-              <p className="text-muted-foreground">
-                {profile ? t('chatAboutWhatYouChoseTo') : t('askWhereToStartOrganizingYour')}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {(profile
-                  ? [tPresets(ASSISTANT_PRESETS[profile.kind].question)]
-                  : SUGGESTIONS.map((suggestion) => t(suggestion))
-                ).map((s) => (
-                  <Button
-                    key={s}
-                    size="sm"
-                    variant="secondary"
-                    className="h-auto whitespace-normal py-1.5 text-left text-xs"
-                    onClick={() => send(s)}
-                  >
-                    {s}
-                  </Button>
-                ))}
-              </div>
-            </div>
-          )}
-          {messages.map((m, i) => (
-            <div
-              key={i}
-              className={cn(
-                'w-fit max-w-[90%] whitespace-pre-wrap rounded-lg px-3 py-2',
-                m.role === 'user'
-                  ? 'ml-auto bg-violet-600 text-white'
-                  : 'bg-background shadow-sm',
-              )}
-            >
-              {m.content}
-            </div>
-          ))}
-          {ask.isPending && (
-            <div className="flex w-fit items-center gap-2 rounded-lg bg-background px-3 py-2 text-muted-foreground shadow-sm">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              {t('analyzing')}
-            </div>
-          )}
-          <div ref={endRef} />
-        </div>
-        <form
-          className="flex items-end gap-2"
-          onSubmit={(e) => {
-            e.preventDefault()
-            send(question)
-          }}
-        >
-          <Textarea
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-            placeholder={t('eGHowCanISpend')}
-            rows={2}
-            maxLength={1000}
-            className="resize-none"
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault()
-                send(question)
-              }
-            }}
-          />
-          <Button
-            type="submit"
-            size="icon"
-            disabled={!question.trim() || ask.isPending}
-            aria-label={t('sendQuestion')}
-          >
-            <Send className="h-4 w-4" />
-          </Button>
-        </form>
-      </CardContent>
-    </Card>
   )
 }

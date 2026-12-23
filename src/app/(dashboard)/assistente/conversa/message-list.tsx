@@ -1,0 +1,158 @@
+'use client'
+
+import { Fragment, useEffect, useRef } from 'react'
+import { Mic } from 'lucide-react'
+import { useFormatter, useTranslations } from 'next-intl'
+
+import { MonnyFace } from '@/components/monny'
+import { ASSISTANT_NAME } from '@/lib/assistant/config'
+import { cn } from '@/lib/utils'
+
+export type ChatMessage = {
+  id: string
+  role: string
+  content: string
+  voice: boolean
+  createdAt?: Date
+}
+
+/** Só **negrito** e listas com "- ", que é o que o Monny usa. */
+function FormattedText({ text }: { text: string }) {
+  const bold = (line: string) =>
+    line
+      .split(/\*\*(.+?)\*\*/g)
+      .map((part, index) =>
+        index % 2 ? (
+          <strong key={index}>{part}</strong>
+        ) : (
+          <Fragment key={index}>{part}</Fragment>
+        ),
+      )
+  const blocks: { list: boolean; lines: string[] }[] = []
+  for (const line of text.split('\n')) {
+    const item = line.match(/^\s*[-•]\s+(.*)$/)
+    const last = blocks.at(-1)
+    if (item) {
+      if (last?.list) last.lines.push(item[1])
+      else blocks.push({ list: true, lines: [item[1]] })
+    } else if (line.trim()) blocks.push({ list: false, lines: [line] })
+  }
+  return (
+    <div className="space-y-2">
+      {blocks.map(({ list, lines }, index) =>
+        list ? (
+          <ul key={index} className="list-disc space-y-1 pl-5">
+            {lines.map((line, item) => (
+              <li key={item}>{bold(line)}</li>
+            ))}
+          </ul>
+        ) : (
+          <p key={index}>{bold(lines[0])}</p>
+        ),
+      )}
+    </div>
+  )
+}
+
+export function MessageList({
+  messages,
+  thinking,
+  className,
+}: {
+  messages: ChatMessage[]
+  thinking: boolean
+  className?: string
+}) {
+  const t = useTranslations('Monny')
+  const format = useFormatter()
+  const listRef = useRef<HTMLDivElement>(null)
+  const follow = useRef(true)
+  const last = messages.at(-1)
+
+  // rola só a lista: scrollIntoView moveria a página inteira no celular
+  useEffect(() => {
+    const list = listRef.current
+    if (list && (follow.current || last?.role === 'user'))
+      list.scrollTop = list.scrollHeight
+  }, [last?.content, last?.role, messages.length, thinking])
+
+  return (
+    <div
+      ref={listRef}
+      role="log"
+      aria-live="polite"
+      onScroll={({ currentTarget: list }) => {
+        follow.current =
+          list.scrollHeight - list.scrollTop - list.clientHeight < 80
+      }}
+      className={cn(
+        'min-h-0 flex-1 overflow-y-auto overscroll-contain',
+        className,
+      )}
+    >
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-5">
+        {messages.map((message) =>
+          message.role === 'user' ? (
+            <div
+              key={message.id}
+              className="ml-auto max-w-[85%] whitespace-pre-wrap break-words rounded-3xl rounded-br-md bg-violet-600 px-4 py-3 text-[15px] leading-relaxed text-white"
+            >
+              {message.voice && (
+                <span className="mb-1 flex items-center gap-1 text-xs text-violet-100">
+                  <Mic aria-hidden className="size-3" />
+                  {t('spoken')}
+                </span>
+              )}
+              {message.content}
+            </div>
+          ) : (
+            <div key={message.id} className="max-w-[92%] space-y-2">
+              <AssistantName
+                voice={message.voice}
+                time={
+                  message.createdAt &&
+                  format.dateTime(message.createdAt, {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })
+                }
+              />
+              <div className="break-words text-[15px] leading-relaxed">
+                <FormattedText text={message.content} />
+              </div>
+            </div>
+          ),
+        )}
+        {thinking && (
+          <div className="flex items-center gap-3">
+            <MonnyFace className="size-10 motion-safe:animate-pulse" />
+            <span className="text-sm text-muted-foreground">
+              {t('thinking')}
+            </span>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function AssistantName({ voice, time }: { voice: boolean; time?: string }) {
+  const t = useTranslations('Monny')
+  return (
+    <div className="flex items-center gap-3">
+      <MonnyFace className="size-10" />
+      <div className="text-xs text-muted-foreground">
+        {time && <p suppressHydrationWarning>{time}</p>}
+        <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
+          {ASSISTANT_NAME}
+          {voice && (
+            <Mic
+              aria-label={t('spoken')}
+              className="size-3 text-muted-foreground"
+            />
+          )}
+        </p>
+      </div>
+    </div>
+  )
+}

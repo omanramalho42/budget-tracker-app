@@ -9,12 +9,15 @@ export default async function DashLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <div className="relative flex min-h-screen w-full flex-col">
+    // a conversa com o Monny ocupa só o que sobra da tela, com ou sem o aviso
+    <div className="relative flex min-h-screen w-full flex-col has-[[data-fill-screen]]:h-dvh has-[[data-fill-screen]]:min-h-0">
       <RegisterServiceWorker />
       <WhatsAppLiveSync />
       <WhatsNewBanner />
       <Navbar isAdmin={await isAdmin()} />
-      <div className="w-full">{children}</div>
+      <div className="w-full has-[[data-fill-screen]]:min-h-0 has-[[data-fill-screen]]:flex-1">
+        {children}
+      </div>
     </div>
   )
 }

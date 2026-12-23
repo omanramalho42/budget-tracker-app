@@ -104,3 +104,41 @@ body {
     @apply bg-background text-foreground;
   }
 }
+
+/* Monny, o mascote do assistente (src/components/monny.tsx) */
+.monny {
+  transform-origin: 50% 100%;
+}
+.monny.speaking {
+  transform: scale(
+    calc(1 - var(--level, 0) * 0.05),
+    calc(1 + var(--level, 0) * 0.12)
+  );
+}
+@media (prefers-reduced-motion: no-preference) {
+  .monny.idle,
+  .monny.listening {
+    animation: monny-breathe 3.2s ease-in-out infinite;
+  }
+  .monny.thinking {
+    animation: monny-sway 1.6s ease-in-out infinite;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .monny.speaking {
+    transform: none;
+  }
+}
+@keyframes monny-breathe {
+  50% {
+    transform: scale(0.985, 1.025);
+  }
+}
+@keyframes monny-sway {
+  25% {
+    transform: rotate(-4deg);
+  }
+  75% {
+    transform: rotate(4deg);
+  }
+}
