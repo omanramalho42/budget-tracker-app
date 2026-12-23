@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Layer, Marker, Source } from '@vis.gl/react-maplibre'
 import { useReducedMotion } from 'framer-motion'
 
@@ -59,11 +59,13 @@ export default function RouteTrip({
     }
   }, [route, still, onDone])
 
+  // só a parte percorrida muda a cada quadro
+  const whole = useMemo(() => lineString(route.line), [route])
   const done = travelled(route.line, progress)
   const [lng, lat] = done[done.length - 1]
   return (
     <>
-      <Source id="route" type="geojson" data={lineString(route.line)}>
+      <Source id="route" type="geojson" data={whole}>
         <Layer
           id="route-border"
           type="line"
