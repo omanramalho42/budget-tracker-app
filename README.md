@@ -63,7 +63,7 @@ Pelo WhatsApp, depois dos botões de confirmação do gasto ou da entrada, a con
 
 ### Empresa e categoria pelo CNPJ
 
-Os dados de empresas ficam em um microsserviço com banco próprio, em [`services/microservice-budget-tracker`](services/microservice-budget-tracker/README.md). Os clientes dele ficam em `src/services/microservice`. O Budget o consulta com `MICROSERVICE_API_URL` e `MICROSERVICE_API_KEY`. Sem essas variáveis, ou com o serviço fora do ar, os gastos continuam sendo registrados, só sem as sugestões.
+Os dados de empresas ficam em um microsserviço com banco próprio, o [`microservice-budget-tracker`](https://github.com/omanramalho42/microservice-budget-tracker). Os clientes dele ficam em `src/services/microservice`. O Budget o consulta com `MICROSERVICE_API_URL` e `MICROSERVICE_API_KEY`. Sem essas variáveis, ou com o serviço fora do ar, os gastos continuam sendo registrados, só sem as sugestões.
 
 Em cupons e notas de gastos com CNPJ legível, o serviço informa o ramo da empresa. Se a IA não achar uma categoria adequada entre as do usuário, o ramo (CNAE) sugere uma existente ou uma nova, que só é criada quando o gasto é confirmado. Depois da confirmação, a conversa oferece cadastrar a empresa no catálogo do usuário, com os botões **Cadastrar empresa** e **Agora não**. O modelo desses botões é criado na conta Twilio no primeiro uso, ou definido em `TWILIO_CONTENT_SID_SAVE_COMPANY`.
 
