@@ -40,7 +40,15 @@ export async function lookupCompany(cnpj: string): Promise<CompanyData | null> {
   try {
     const response = await fetch(
       `https://brasilapi.com.br/api/cnpj/v1/${cnpj}`,
-      { signal: AbortSignal.timeout(6_000), cache: 'no-store' },
+      {
+        // sem se identificar, o fetch do Node é recusado com 403
+        headers: {
+          'User-Agent': 'cnpj-lookup/1.0',
+          Accept: 'application/json',
+        },
+        signal: AbortSignal.timeout(6_000),
+        cache: 'no-store',
+      },
     )
     if (!response.ok) {
       await response.body?.cancel()
