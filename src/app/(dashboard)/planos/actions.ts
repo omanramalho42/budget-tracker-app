@@ -1,8 +1,10 @@
 'use server'
 
 import { z } from 'zod'
+import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getNotificationUserId } from '@/lib/notifications'
+import { SetSharedPrices } from '../_actions/shared-prices'
 import { openBillingPortal, openCheckout } from '@/lib/stripe-billing'
 
 export async function startSubscription(form: FormData) {
@@ -30,4 +32,10 @@ export async function manageSubscription() {
     redirect('/planos?pagamento=erro')
   }
   redirect(destination)
+}
+
+/** Sem plano o Economizar não abre, mas a autorização ainda pode ser retirada. */
+export async function stopSharingPrices() {
+  await SetSharedPrices(false)
+  revalidatePath('/planos')
 }

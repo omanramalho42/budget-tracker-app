@@ -13,7 +13,22 @@ import {
   trialCredits,
   trialDays,
 } from '@/lib/plan-catalog'
-import { manageSubscription, startSubscription } from './actions'
+import { getPriceConsent } from '@/services/microservice/prices'
+import { microserviceEnabled } from '@/services/microservice/request'
+import {
+  manageSubscription,
+  startSubscription,
+  stopSharingPrices,
+} from './actions'
+
+async function sharesPrices(userId: string) {
+  if (!microserviceEnabled()) return false
+  try {
+    return (await getPriceConsent(userId)).enabled
+  } catch {
+    return false
+  }
+}
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('Plans')
@@ -45,6 +60,7 @@ export default async function PlansPage({
       process.env.STRIPE_BILLING_APP_URL &&
       process.env.STRIPE_WEBHOOK_SECRET,
   )
+  const sharing = !access && (await sharesPrices(userId))
   const plan = access?.plan
   const paid = plan === 'PREMIUM' || plan === 'DELUXE'
   const activeLabel = paid
@@ -96,6 +112,15 @@ export default async function PlansPage({
           </form>
         )}
       </section>
+      {sharing && (
+        <form
+          action={stopSharingPrices}
+          className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-5 text-sm"
+        >
+          <p className="min-w-0 flex-1 basis-60">{t('sharingPrices')}</p>
+          <Button variant="outline">{t('stopSharing')}</Button>
+        </form>
+      )}
       {!stripeReady && (
         <p className="mt-4 text-sm text-muted-foreground">{t('unavailable')}</p>
       )}

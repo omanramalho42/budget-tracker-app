@@ -1644,6 +1644,8 @@
     "voice": "Voice calls with Monny",
     "price": "{price} {months, plural, one {per month} =12 {per year} other {every # months}}",
     "subscribe": "Subscribe",
-    "costs": "Each answer from Monny uses {chat, plural, one {# credit} other {# credits}}, and each minute of a voice call uses {chat} more. A search in Save money uses {savings} and a receipt scan uses {scan}. Card statements use {invoicePage} per page. On WhatsApp, text, audio and receipts use {text}, {audio} and {receipt} credits, respectively."
+    "costs": "Each answer from Monny uses {chat, plural, one {# credit} other {# credits}}, and each minute of a voice call uses {chat} more. A search in Save money uses {savings} and a receipt scan uses {scan}. Card statements use {invoicePage} per page. On WhatsApp, text, audio and receipts use {text}, {audio} and {receipt} credits, respectively.",
+    "sharingPrices": "You are still sharing the prices from your purchases with Save money.",
+    "stopSharing": "Stop and delete my prices"
   }
 }

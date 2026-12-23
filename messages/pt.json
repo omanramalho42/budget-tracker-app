@@ -1644,6 +1644,8 @@
     "voice": "Conversa por voz com o Monny",
     "price": "{price} {months, plural, one {por mês} =12 {por ano} other {a cada # meses}}",
     "subscribe": "Assinar",
-    "costs": "Cada resposta do Monny usa {chat, plural, one {# crédito} other {# créditos}}, e cada minuto de chamada de voz usa mais {chat}. Uma consulta no Economizar usa {savings} e uma leitura de comprovante usa {scan}. Faturas usam {invoicePage} por página. No WhatsApp, texto, áudio e comprovante usam {text}, {audio} e {receipt} créditos, respectivamente."
+    "costs": "Cada resposta do Monny usa {chat, plural, one {# crédito} other {# créditos}}, e cada minuto de chamada de voz usa mais {chat}. Uma consulta no Economizar usa {savings} e uma leitura de comprovante usa {scan}. Faturas usam {invoicePage} por página. No WhatsApp, texto, áudio e comprovante usam {text}, {audio} e {receipt} créditos, respectivamente.",
+    "sharingPrices": "Você ainda compartilha os preços das suas compras com o Economizar.",
+    "stopSharing": "Parar e apagar meus preços"
   }
 }
