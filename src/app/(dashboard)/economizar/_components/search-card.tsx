@@ -1,18 +1,18 @@
-"use client";
+'use client'
 
-import { useState } from "react";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useQuery } from "@tanstack/react-query";
-import { motion } from "framer-motion";
-import { Plus, Search } from "lucide-react";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
+import { useState } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useQuery } from '@tanstack/react-query'
+import { motion } from 'framer-motion'
+import { Plus, Search } from 'lucide-react'
+import { useForm } from 'react-hook-form'
+import { z } from 'zod'
 
-import { SearchSharedPrices } from "../../_actions/shared-prices";
+import { SearchSharedPrices } from '../../_actions/shared-prices'
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   Form,
   FormControl,
@@ -20,47 +20,47 @@ import {
   FormItem,
   FormLabel,
   FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import type { Point, PriceSearch } from "@/services/microservice/prices";
+} from '@/components/ui/form'
+import { Input } from '@/components/ui/input'
+import type { Point, PriceSearch } from '@/services/microservice/prices'
 
-import { day, distance, money, place } from "./format";
-import PriceHistory from "./price-history";
+import { day, distance, money, place } from './format'
+import PriceHistory from './price-history'
 
 const formSchema = z.object({
   query: z
     .string()
     .trim()
-    .min(2, "Escreva pelo menos 2 letras")
-    .max(120, "Use um nome mais curto"),
-});
+    .min(2, 'Escreva pelo menos 2 letras')
+    .max(120, 'Use um nome mais curto'),
+})
 
-type Result = PriceSearch["results"][number];
+type Result = PriceSearch['results'][number]
 
 function PriceChange({ result }: { result: Result }) {
-  const { previous } = result;
-  if (!previous) return null;
-  const change = result.priceCents - previous.priceCents;
-  const source = previous.mine ? "na sua compra" : "na compra de outra pessoa";
+  const { previous } = result
+  if (!previous) return null
+  const change = result.priceCents - previous.priceCents
+  const source = previous.mine ? 'na sua compra' : 'na compra de outra pessoa'
   if (!change)
     return (
       <p className="text-xs text-muted-foreground">
         Mesmo preço de {day(previous.observedOn)}, {source}
       </p>
-    );
-  const percent = Math.round((Math.abs(change) / previous.priceCents) * 100);
+    )
+  const percent = Math.round((Math.abs(change) / previous.priceCents) * 100)
   return (
     <p
       className={
         change > 0
-          ? "text-xs text-red-600 dark:text-red-400"
-          : "text-xs text-emerald-600 dark:text-emerald-400"
+          ? 'text-xs text-red-600 dark:text-red-400'
+          : 'text-xs text-emerald-600 dark:text-emerald-400'
       }
     >
-      {change > 0 ? "Subiu" : "Caiu"} {percent}%: era{" "}
+      {change > 0 ? 'Subiu' : 'Caiu'} {percent}%: era{' '}
       {money(previous.priceCents)} em {day(previous.observedOn)}, {source}
     </p>
-  );
+  )
 }
 
 export default function SearchCard({
@@ -68,24 +68,24 @@ export default function SearchCard({
   radiusKm,
   onAdd,
 }: {
-  origin: Point | null;
-  radiusKm: number;
-  onAdd: (name: string) => void;
+  origin: Point | null
+  radiusKm: number
+  onAdd: (name: string) => void
 }) {
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState('')
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: { query: "" },
-  });
+    defaultValues: { query: '' },
+  })
   const search = useQuery({
-    queryKey: ["shared-prices", "search", query, origin, radiusKm],
+    queryKey: ['shared-prices', 'search', query, origin, radiusKm],
     queryFn: () => SearchSharedPrices({ query, origin, radiusKm }),
     enabled: Boolean(query),
     retry: 1,
-  });
-  const { results = [], history = [], cities = [] } = search.data ?? {};
-  const size = search.data?.referenceSize;
-  const stores = new Set(results.map((result) => result.cnpj)).size;
+  })
+  const { results = [], history = [], cities = [] } = search.data ?? {}
+  const size = search.data?.referenceSize
+  const stores = new Set(results.map((result) => result.cnpj)).size
 
   return (
     <Card>
@@ -125,15 +125,15 @@ export default function SearchCard({
         {search.data && !results.length && (
           <p className="text-muted-foreground">
             Ninguém compartilhou o preço de “{query}”
-            {origin ? ` em até ${radiusKm} km` : ""} ainda. Tente um nome mais
-            curto{origin ? " ou uma distância maior" : ""}.
+            {origin ? ` em até ${radiusKm} km` : ''} ainda. Tente um nome mais
+            curto{origin ? ' ou uma distância maior' : ''}.
           </p>
         )}
         {results.length > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p>
-              A partir de <strong>{money(results[0].priceCents)}</strong> em{" "}
-              {stores} {stores === 1 ? "loja" : "lojas"}
+              A partir de <strong>{money(results[0].priceCents)}</strong> em{' '}
+              {stores} {stores === 1 ? 'loja' : 'lojas'}
             </p>
             <Button variant="outline" size="sm" onClick={() => onAdd(query)}>
               <Plus className="mr-1 h-4 w-4" />
@@ -163,7 +163,7 @@ export default function SearchCard({
                   `visto em ${day(result.observedOn)}`,
                 ]
                   .filter(Boolean)
-                  .join(" · ")}
+                  .join(' · ')}
               </p>
               <PriceChange result={result} />
             </div>
@@ -178,7 +178,7 @@ export default function SearchCard({
         {cities.length > 1 && (
           <div className="border-t pt-3">
             <p className="font-medium">
-              Preço de referência por cidade{size ? ` (${size})` : ""}
+              Preço de referência por cidade{size ? ` (${size})` : ''}
             </p>
             {cities.slice(0, 8).map((item) => (
               <p key={item.city} className="flex justify-between gap-3">
@@ -190,5 +190,5 @@ export default function SearchCard({
         )}
       </CardContent>
     </Card>
-  );
+  )
 }
