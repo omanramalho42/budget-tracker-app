@@ -8,6 +8,12 @@ export const intervals = [1, 3, 12] as const
 export type BillingInterval = (typeof intervals)[number]
 export const trialCredits = 50
 export const trialDays = 14
+export const refundDays = 7
+
+/** Até quando cancelar devolve o valor pago, contando do início da assinatura. */
+export function refundDeadline(startedAt: Date) {
+  return new Date(startedAt.getTime() + refundDays * 86_400_000)
+}
 
 // Estimates in BRL cents. Keep the budget configurable using observed provider costs.
 const stripeFixedFee = 39

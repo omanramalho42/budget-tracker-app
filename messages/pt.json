@@ -634,7 +634,8 @@
     "settingsShortcuts": "Atalhos de configurações",
     "account": "Conta",
     "notifications": "Notificações",
-    "plansAndCredits": "Planos e créditos"
+    "plansAndCredits": "Planos e créditos",
+    "subscription": "Assinatura"
   },
   "BasketCard": {
     "includesFuel": "Inclui {tripCents} de combustível para rodar {km}, ida e volta",
@@ -1650,6 +1651,29 @@
     "subscribe": "Assinar",
     "costs": "Cada resposta do Monny usa {chat, plural, one {# crédito} other {# créditos}}, e cada minuto de chamada de voz usa mais {chat}. Uma consulta no Economizar usa {savings} e uma leitura de comprovante usa {scan}. Faturas usam {invoicePage} por página. No WhatsApp, texto, áudio e comprovante usam {text}, {audio} e {receipt} créditos, respectivamente.",
     "sharingPrices": "Você ainda compartilha os preços das suas compras com o Economizar.",
-    "stopSharing": "Parar e apagar meus preços"
+    "stopSharing": "Parar e apagar meus preços",
+    "endsOn": "Assinatura cancelada. O acesso vai até {date} e não renova.",
+    "cancelPolicy": "Dá para cancelar nos Ajustes. Nos primeiros {days} dias, o valor pago é devolvido; depois, o plano segue até o fim do período e não renova."
+  },
+  "SubscriptionSettings": {
+    "title": "Assinatura",
+    "plan": "Plano {plan}",
+    "renewsOn": "Renova em {date}.",
+    "endsOn": "Cancelada. O acesso vai até {date} e não renova.",
+    "refundInfo": "Até {date}, você pode cancelar e receber de volta tudo o que pagou.",
+    "periodInfo": "Se cancelar, você usa o plano até {date} e não é cobrado de novo.",
+    "cancelRefund": "Cancelar com reembolso",
+    "cancel": "Cancelar assinatura",
+    "confirmTitle": "Cancelar a assinatura?",
+    "confirmRefund": "O valor pago volta para a mesma forma de pagamento, e o acesso ao plano termina agora.",
+    "confirmPeriod": "O plano continua até {date}. Depois disso, ele termina sem nova cobrança.",
+    "keep": "Manter plano",
+    "confirm": "Sim, cancelar",
+    "canceling": "Cancelando…",
+    "refunded": "Assinatura cancelada. O reembolso foi pedido e pode levar alguns dias para aparecer.",
+    "wontRenew": "Pronto, a assinatura não vai renovar.",
+    "deadlinePassed": "O prazo de reembolso mudou enquanto a tela estava aberta. Confira as opções e tente de novo.",
+    "failed": "Não foi possível cancelar. Tente novamente.",
+    "seePlans": "Ver planos"
   }
 }

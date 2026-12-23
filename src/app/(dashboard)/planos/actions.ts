@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getNotificationUserId } from '@/lib/notifications'
 import { SetSharedPrices } from '../_actions/shared-prices'
-import { openBillingPortal, openCheckout } from '@/lib/stripe-billing'
+import { cancelPlan, openBillingPortal, openCheckout } from '@/lib/stripe-billing'
 
 export async function startSubscription(form: FormData) {
   const userId = await getNotificationUserId()
@@ -32,6 +32,16 @@ export async function manageSubscription() {
     redirect('/planos?pagamento=erro')
   }
   redirect(destination)
+}
+
+/** Devolve false se o prazo de reembolso acabou enquanto a tela estava aberta. */
+export async function cancelSubscription(refund: boolean) {
+  const userId = await getNotificationUserId()
+  if (!userId) redirect('/sign-in')
+  const done = await cancelPlan(userId, z.boolean().parse(refund))
+  revalidatePath('/configuracoes')
+  revalidatePath('/planos')
+  return done
 }
 
 /** Sem plano o Economizar não abre, mas a autorização ainda pode ser retirada. */

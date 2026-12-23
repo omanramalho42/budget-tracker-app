@@ -634,7 +634,8 @@
     "settingsShortcuts": "Settings shortcuts",
     "account": "Account",
     "notifications": "Notifications",
-    "plansAndCredits": "Plans and credits"
+    "plansAndCredits": "Plans and credits",
+    "subscription": "Subscription"
   },
   "BasketCard": {
     "includesFuel": "Includes {tripCents} of fuel to drive {km}, round trip",
@@ -1650,6 +1651,29 @@
     "subscribe": "Subscribe",
     "costs": "Each answer from Monny uses {chat, plural, one {# credit} other {# credits}}, and each minute of a voice call uses {chat} more. A search in Save money uses {savings} and a receipt scan uses {scan}. Card statements use {invoicePage} per page. On WhatsApp, text, audio and receipts use {text}, {audio} and {receipt} credits, respectively.",
     "sharingPrices": "You are still sharing the prices from your purchases with Save money.",
-    "stopSharing": "Stop and delete my prices"
+    "stopSharing": "Stop and delete my prices",
+    "endsOn": "Subscription canceled. You have access until {date}, and it won’t renew.",
+    "cancelPolicy": "You can cancel in Settings. In the first {days} days, you get your payment back; after that, the plan runs to the end of the period and doesn’t renew."
+  },
+  "SubscriptionSettings": {
+    "title": "Subscription",
+    "plan": "{plan} plan",
+    "renewsOn": "Renews on {date}.",
+    "endsOn": "Canceled. You have access until {date}, and it won’t renew.",
+    "refundInfo": "Until {date}, you can cancel and get back everything you paid.",
+    "periodInfo": "If you cancel, you keep the plan until {date} and won’t be charged again.",
+    "cancelRefund": "Cancel with refund",
+    "cancel": "Cancel subscription",
+    "confirmTitle": "Cancel your subscription?",
+    "confirmRefund": "Your payment goes back to the same payment method, and access to the plan ends now.",
+    "confirmPeriod": "The plan continues until {date}. After that, it ends with no new charge.",
+    "keep": "Keep plan",
+    "confirm": "Yes, cancel",
+    "canceling": "Canceling…",
+    "refunded": "Subscription canceled. The refund was requested and may take a few days to show up.",
+    "wontRenew": "Done. Your subscription won’t renew.",
+    "deadlinePassed": "The refund deadline changed while this screen was open. Check the options and try again.",
+    "failed": "Couldn’t cancel. Try again.",
+    "seePlans": "See plans"
   }
 }

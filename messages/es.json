@@ -634,7 +634,8 @@
     "settingsShortcuts": "Accesos directos de configuración",
     "account": "Cuenta",
     "notifications": "Notificaciones",
-    "plansAndCredits": "Planes y créditos"
+    "plansAndCredits": "Planes y créditos",
+    "subscription": "Suscripción"
   },
   "BasketCard": {
     "includesFuel": "Incluye {tripCents} de combustible para recorrer {km}, ida y vuelta",
@@ -1650,6 +1651,29 @@
     "subscribe": "Suscribirse",
     "costs": "Cada respuesta de Monny usa {chat, plural, one {# crédito} other {# créditos}}, y cada minuto de llamada de voz usa {chat} más. Una consulta en Ahorrar usa {savings} y una lectura de comprobante usa {scan}. Los estados de cuenta usan {invoicePage} por página. En WhatsApp, el texto, el audio y el comprobante usan {text}, {audio} y {receipt} créditos, respectivamente.",
     "sharingPrices": "Todavía compartes los precios de tus compras con Ahorrar.",
-    "stopSharing": "Dejar de compartir y borrar mis precios"
+    "stopSharing": "Dejar de compartir y borrar mis precios",
+    "endsOn": "Suscripción cancelada. Tienes acceso hasta el {date} y no se renueva.",
+    "cancelPolicy": "Puedes cancelar en Ajustes. En los primeros {days} días se devuelve el pago; después, el plan sigue hasta el final del período y no se renueva."
+  },
+  "SubscriptionSettings": {
+    "title": "Suscripción",
+    "plan": "Plan {plan}",
+    "renewsOn": "Se renueva el {date}.",
+    "endsOn": "Cancelada. Tienes acceso hasta el {date} y no se renueva.",
+    "refundInfo": "Hasta el {date}, puedes cancelar y recibir todo lo que pagaste.",
+    "periodInfo": "Si cancelas, usas el plan hasta el {date} y no se te vuelve a cobrar.",
+    "cancelRefund": "Cancelar con reembolso",
+    "cancel": "Cancelar suscripción",
+    "confirmTitle": "¿Cancelar la suscripción?",
+    "confirmRefund": "El pago vuelve al mismo método de pago y el acceso al plan termina ahora.",
+    "confirmPeriod": "El plan sigue hasta el {date}. Después termina sin un nuevo cobro.",
+    "keep": "Mantener plan",
+    "confirm": "Sí, cancelar",
+    "canceling": "Cancelando…",
+    "refunded": "Suscripción cancelada. El reembolso fue solicitado y puede tardar unos días en aparecer.",
+    "wontRenew": "Listo, la suscripción no se renovará.",
+    "deadlinePassed": "El plazo de reembolso cambió mientras la pantalla estaba abierta. Revisa las opciones e inténtalo de nuevo.",
+    "failed": "No se pudo cancelar. Inténtalo de nuevo.",
+    "seePlans": "Ver planes"
   }
 }

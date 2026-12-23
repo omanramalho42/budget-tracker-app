@@ -2,7 +2,7 @@ import 'server-only'
 import Stripe from 'stripe'
 import { prisma } from '@/lib/prisma'
 import { loadBillingAccount } from '@/lib/billing-access'
-import { plans, planPrice, type BillingInterval, type PaidPlan } from '@/lib/plan-catalog'
+import { plans, planPrice, refundDeadline, type BillingInterval, type PaidPlan } from '@/lib/plan-catalog'
 
 export function stripeClient() {
   const key = process.env.STRIPE_SECRET_KEY
@@ -101,6 +101,61 @@ export async function openBillingPortal(userId: string) {
   return portal.url
 }
 
+async function refundSubscription(stripe: Stripe, subscription: string) {
+  const invoices = await stripe.invoices.list({ subscription, status: 'paid', limit: 100 })
+  for (const invoice of invoices.data) {
+    if (!invoice.amount_paid) continue
+    const payments = await stripe.invoicePayments.list({ invoice: invoice.id, status: 'paid', limit: 100 })
+    if (!payments.data.length) throw new Error('Pagamento da fatura não encontrado.')
+    for (const { payment } of payments.data) {
+      const source = payment.payment_intent
+        ? { payment_intent: idOf(payment.payment_intent) }
+        : payment.charge ? { charge: idOf(payment.charge) } : null
+      if (!source) throw new Error('Pagamento sem reembolso automático.')
+      try {
+        await stripe.refunds.create({ ...source, reason: 'requested_by_customer' })
+      } catch (error) {
+        // Uma tentativa anterior pode ter reembolsado e falhado ao cancelar.
+        if (!(error instanceof Stripe.errors.StripeError) || error.code !== 'charge_already_refunded') throw error
+      }
+    }
+  }
+}
+
+function idOf(value: string | { id: string }) {
+  return typeof value === 'string' ? value : value.id
+}
+
+/**
+ * Nos primeiros 7 dias devolve tudo e encerra na hora; depois, só deixa de
+ * renovar. `refund` é o que a pessoa confirmou na tela: se o prazo virou nesse
+ * meio tempo, nada muda e a resposta é false.
+ */
+export async function cancelPlan(userId: string, refund: boolean) {
+  const stripe = stripeClient()
+  const customer = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "userId" FROM "BillingAccount" WHERE "userId" = ${userId} FOR UPDATE`
+    const account = await tx.billingAccount.findUniqueOrThrow({ where: { userId } })
+    if (!account.stripeCustomerId || !account.stripeSubscriptionId) throw new Error('Assinatura não encontrada.')
+    const subscription = await stripe.subscriptions.retrieve(account.stripeSubscriptionId)
+    // Já cancelada em outra aba: basta atualizar a conta.
+    if (subscription.status === 'canceled') return account.stripeCustomerId
+    const refundable = new Date() < refundDeadline(new Date(subscription.start_date * 1000))
+    if (refundable !== refund) return null
+    if (refund) {
+      // O reembolso vem antes: se ele falhar, a pessoa ainda tem o plano e pode repetir.
+      await refundSubscription(stripe, subscription.id)
+      await stripe.subscriptions.cancel(subscription.id)
+    } else {
+      await stripe.subscriptions.update(subscription.id, { cancel_at_period_end: true })
+    }
+    return account.stripeCustomerId
+  }, { timeout: 60_000 })
+  if (!customer) return false
+  await reconcileStripeCustomer(customer)
+  return true
+}
+
 function isPlan(value: string | undefined): value is PaidPlan {
   return value === 'PREMIUM' || value === 'DELUXE'
 }
@@ -131,6 +186,8 @@ export async function reconcileStripeCustomer(customer: string) {
         plan: subscription.metadata.plan,
         paidStartedAt: new Date(subscription.start_date * 1000),
         paidThrough: periodEnd ? new Date(periodEnd * 1000) : null,
+        cancelAtPeriodEnd: subscription.status === 'active' &&
+          (subscription.cancel_at_period_end || subscription.cancel_at !== null),
       },
     })
   }, { timeout: 30_000 })

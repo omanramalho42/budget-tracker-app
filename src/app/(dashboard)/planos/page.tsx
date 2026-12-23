@@ -10,6 +10,7 @@ import {
   intervals,
   planPrice,
   plans,
+  refundDays,
   trialCredits,
   trialDays,
 } from '@/lib/plan-catalog'
@@ -63,6 +64,7 @@ export default async function PlansPage({
   const sharing = !access && (await sharesPrices(userId))
   const plan = access?.plan
   const paid = plan === 'PREMIUM' || plan === 'DELUXE'
+  const lastPeriod = paid && account.cancelAtPeriodEnd ? account.paidThrough : null
   const activeLabel = paid
     ? plans[plan].label
     : plan === 'TRIAL'
@@ -94,7 +96,12 @@ export default async function PlansPage({
             ? t('balance', { remaining, limit: access.limit })
             : t('noBalance')}
         </p>
-        {access && (
+        {lastPeriod && (
+          <p className="text-sm">
+            {t('endsOn', { date: date.format(lastPeriod) })}
+          </p>
+        )}
+        {access && !(lastPeriod && access.end >= lastPeriod) && (
           <p className="text-sm text-muted-foreground">
             {t(plan === 'TRIAL' ? 'trialEnds' : 'renews', {
               date: date.format(access.end),
@@ -103,6 +110,9 @@ export default async function PlansPage({
         )}
         <p className="text-sm text-muted-foreground">
           {t('about', { credits: trialCredits, days: trialDays })}
+        </p>
+        <p className="text-sm text-muted-foreground">
+          {t('cancelPolicy', { days: refundDays })}
         </p>
         {account.stripeCustomerId && (
           <form action={manageSubscription}>

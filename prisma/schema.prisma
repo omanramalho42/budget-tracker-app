@@ -562,6 +562,7 @@ model BillingAccount {
   stripeSubscriptionId String?       @unique
   paidStartedAt        DateTime?
   paidThrough          DateTime?
+  cancelAtPeriodEnd    Boolean       @default(false)
   user                 User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   creditWindows        CreditWindow[]
   creditDebits         CreditDebit[]
