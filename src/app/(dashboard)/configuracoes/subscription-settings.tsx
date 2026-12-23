@@ -43,10 +43,10 @@ export function SubscriptionSettings({
   const refund = refundUntil !== null;
   const cancel = useMutation({
     mutationFn: () => cancelSubscription(refund),
-    onSuccess: (done) => {
+    onSuccess: (result) => {
       setOpen(false);
-      if (!done) toast.error(t("deadlinePassed"));
-      else toast.success(t(refund ? "refunded" : "wontRenew"));
+      if (!result) toast.error(t("deadlinePassed"));
+      else toast.success(t(result === "refunded" ? "refunded" : "wontRenew"));
     },
     onError: () => toast.error(t("failed")),
   });

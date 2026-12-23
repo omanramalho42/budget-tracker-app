@@ -10,6 +10,7 @@ import { toast } from 'sonner'
 import type { ExtractInvoiceResult } from '../_actions/invoice'
 import { importCardInvoice } from '../_actions/import-invoice'
 import { scanDocument } from '@/lib/scan-document'
+import { usePlanErrorToast } from '@/lib/use-plan-error'
 
 import {
   Dialog,
@@ -98,6 +99,7 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
   const tUploads = useTranslations('Uploads')
   const tPdf = useTranslations('PdfReader')
   const tScan = useTranslations('ScanDocument')
+  const planErrorToast = usePlanErrorToast()
   const locale = useLocale()
   const moneyFormatter = useMoney()
   const categoryName = useCategoryName()
@@ -233,7 +235,7 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
     },
     onError: (error) => {
       console.error(error)
-      toast.error(error.message || t('couldntAnalyzeTheStatement'))
+      planErrorToast(error, error.message || t('couldntAnalyzeTheStatement'))
     },
   })
 

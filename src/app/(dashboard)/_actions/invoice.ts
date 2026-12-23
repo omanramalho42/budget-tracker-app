@@ -38,7 +38,7 @@ class InvoiceError extends Error {}
 
 export type ActionResult<T> =
   | { ok: true; data: T }
-  | { ok: false; error: string }
+  | { ok: false; error: string; plan?: string }
 
 async function asResult<T>(fn: () => Promise<T>): Promise<ActionResult<T>> {
   try {
@@ -46,7 +46,7 @@ async function asResult<T>(fn: () => Promise<T>): Promise<ActionResult<T>> {
   } catch (error) {
     if (error instanceof PlanAccessError) {
       const t = await getTranslations('PlanErrors')
-      return { ok: false, error: t(error.reason) }
+      return { ok: false, error: t(error.reason), plan: error.digest }
     }
     if (error instanceof InvoiceError)
       return { ok: false, error: error.message }

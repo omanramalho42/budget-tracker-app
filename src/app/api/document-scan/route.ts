@@ -31,7 +31,7 @@ export async function POST(request: Request) {
         report(t('sendingDocumentForAnalysis'))
         if (form.get('kind') === 'invoice') {
           const result = await extractCardInvoice(form, report)
-          send(result.ok ? { data: result.data } : { error: result.error })
+          send(result.ok ? { data: result.data } : { error: result.error, plan: result.plan })
         } else {
           send({ data: await uploadAndScanReceipt(form, report) })
         }

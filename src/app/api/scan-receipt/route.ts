@@ -82,6 +82,7 @@ export async function POST(req: NextRequest) {
     
     return NextResponse.json(parsed)
   } catch (err) {
+    await refundCredits(charge)
     return NextResponse.json({ error: 'Erro ao parsear resposta' })
   }
 }

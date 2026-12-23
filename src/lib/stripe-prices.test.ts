@@ -34,6 +34,7 @@ test('ignora preços que a página não sabe vender', () => {
       price('faixas', null, 9),
       price('por uso', 100, 9, 'month', 1, { recurring: { interval: 'month', interval_count: 1, usage_type: 'metered' } }),
       price('avulso', 100, 9, 'month', 1, { recurring: null }),
+      price('por pacote', 100, 9, 'month', 1, { transform_quantity: { divide_by: 5, round: 'down' } }),
       price('semana', 100, 9, 'week'),
       price('semestre', 100, 9, 'month', 6),
     ]),

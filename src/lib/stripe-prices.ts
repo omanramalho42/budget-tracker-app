@@ -12,8 +12,8 @@ export type PlanOffers = Partial<Record<BillingInterval, PlanOffer>>
 export function currentOffers(prices: Stripe.Price[]) {
   const offers: PlanOffers = {}
   const newestFirst = [...prices].sort((a, b) => b.created - a.created)
-  for (const { active, currency, id, recurring, unit_amount } of newestFirst) {
-    if (!active || currency !== 'brl' || !unit_amount || recurring?.usage_type !== 'licensed') continue
+  for (const { active, currency, id, recurring, transform_quantity, unit_amount } of newestFirst) {
+    if (!active || currency !== 'brl' || !unit_amount || transform_quantity || recurring?.usage_type !== 'licensed') continue
     const unit = recurring.interval === 'year' ? 12 : recurring.interval === 'month' ? 1 : 0
     const months = intervals.find((value) => value === unit * recurring.interval_count)
     if (months) offers[months] ??= { amount: unit_amount, priceId: id }

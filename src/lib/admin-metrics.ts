@@ -133,7 +133,8 @@ export async function getAdminOverview(period: number) {
           as "monthlyCents",
         count(*) filter (where "startedAt" >= ${since})::int as started,
         count(*) filter (where "canceledAt" >= ${since})::int as canceled,
-        count(*) filter (where "refundedAt" >= ${since})::int as refunds,
+        count(*) filter (where "refundedAt" >= ${since} and "refundedCents" > 0)::int
+          as refunds,
         coalesce(sum("refundedCents") filter (where "refundedAt" >= ${since}), 0)
           ::float8 as "refundedCents"
       from "PlanSubscription" group by 1 order by 1 desc`,

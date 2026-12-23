@@ -46,10 +46,18 @@ export default async function SettingsPage() {
     dateStyle: "medium",
     timeZone: "America/Fortaleza",
   });
-  const refundLimit =
-    billing?.paidStartedAt &&
-    !(await usedRefund(id, billing.stripeSubscriptionId)) &&
-    refundDeadline(billing.paidStartedAt);
+  // Um reembolso que parou no meio pode ser concluído mesmo depois do prazo.
+  const refunding =
+    billing?.stripeSubscriptionId &&
+    (await prisma.planSubscription.findFirst({
+      where: { id: billing.stripeSubscriptionId, refundedAt: { not: null } },
+      select: { id: true },
+    }));
+  const refundLimit = refunding
+    ? billing.paidThrough
+    : billing?.paidStartedAt &&
+      !(await usedRefund(id, billing.stripeSubscriptionId)) &&
+      refundDeadline(billing.paidStartedAt);
   const subscription = billing?.subscriptionStatus === "active" &&
     billing.plan &&
     billing.paidThrough &&

@@ -80,13 +80,7 @@ Retorne JSON:
 
     text = text.replace(/```json/g, "").replace(/```/g, "").trim()
 
-    let parsed: any = {}
-
-    try {
-      parsed = JSON.parse(text)
-    } catch {
-      console.error("RAW:", text)
-    }
+    const parsed = JSON.parse(text)
 
     return {
       url: upload.url,
