@@ -39,6 +39,7 @@ model User {
   monthHistory         MonthHistory[]
   transactions         Transaction[]
   settings             UserSettings?
+  financialDiagnoses   FinancialDiagnosis[]
   usage                UserUsage?
   yearHistory          YearHistory[]
   oauthAuthorizationCodes OAuthAuthorizationCode[]
@@ -168,10 +169,22 @@ model UserSettings {
   currency  String
   themeMode String @default("dark")
   accentColor String @default("purple")
+  diagnosisCredits Int @default(3)
   userId    String   @id
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model FinancialDiagnosis {
+  id        String   @id @default(uuid())
+  userId    String
+  answers   Json
+  summary   String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 model Category {

@@ -14,6 +14,8 @@ import { redirect } from 'next/navigation'
 import React from 'react'
 
 import { WizardAccounts } from './_components/wizard-accounts'
+import { WizardFinish } from './_components/wizard-finish'
+import { DiagnosisLink } from './_components/diagnosis-link'
 
 async function page() {
   const user = await currentUser()
@@ -51,12 +53,7 @@ async function page() {
       </Card>
       <Card className="w-full">
         <CardHeader>
-          <CardTitle>
-            Cartões{' '}
-            <span className="text-sm font-normal text-muted-foreground">
-              (opcional)
-            </span>
-          </CardTitle>
+          <CardTitle>Conta ou cartão</CardTitle>
           <CardDescription>
             Cadastre seus cartões com limite, dia do fechamento e dia do
             vencimento. Você pode adicionar outros depois em Gerenciar.
@@ -66,10 +63,19 @@ async function page() {
           <WizardAccounts />
         </CardContent>
       </Card>
+      <Card className="w-full">
+        <CardHeader>
+          <CardTitle>Diagnóstico financeiro</CardTitle>
+          <CardDescription>
+            Responda a um questionário para organizar sua situação financeira e planejar objetivos. Você tem três diagnósticos disponíveis.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <DiagnosisLink />
+        </CardContent>
+      </Card>
       <Separator />
-      <Button className="w-full" asChild>
-        <Link href="/">Estou pronto, leve-me para o dashboard</Link>
-      </Button>
+      <WizardFinish />
     </div>
   )
 }

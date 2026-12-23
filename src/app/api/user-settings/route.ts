@@ -21,20 +21,11 @@ export async function GET(request: Request) {
 
   // USUARIO EXISTE NO BANCO DE DADOS
   if(userDb) {
-    let userSettings = await prisma.userSettings.findUnique({
+    const userSettings = await prisma.userSettings.findUnique({
       where: {
         userId: userDb.id,
       },
     })
-
-    if (!userSettings) {
-      userSettings = await prisma.userSettings.create({
-        data: {
-          userId: userDb.id,
-          currency: 'USD',
-        },
-      })
-    }
 
     revalidatePath('/')
     return Response.json(userSettings)

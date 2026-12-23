@@ -57,6 +57,17 @@ export default function AuthForm({
   const signIn = login.signIn;
   const signUp = registration.signUp;
 
+  async function socialLogin(strategy: 'oauth_google' | 'oauth_apple') {
+    await run(async () => {
+      if (!signIn) return;
+      await signIn.authenticateWithRedirect({
+        strategy,
+        redirectUrl: '/sso-callback',
+        redirectUrlComplete: destination,
+      });
+    });
+  }
+
   async function run(action: () => Promise<void>) {
     if (!loaded || busy.current) return;
     busy.current = true;
@@ -383,6 +394,12 @@ export default function AuthForm({
                   }[mode]}
         </button>
       </form>
+      {step === 'details' && mode === 'login' && (
+        <div className="mt-4 grid gap-2 sm:grid-cols-2">
+          <button type="button" disabled={!loaded || pending} onClick={() => void socialLogin('oauth_google')} className="min-h-11 rounded-xl border border-[#4e4878] px-4 text-sm font-semibold text-white hover:bg-violet-500/10 disabled:opacity-50">Continuar com Google</button>
+          <button type="button" disabled={!loaded || pending} onClick={() => void socialLogin('oauth_apple')} className="min-h-11 rounded-xl border border-[#4e4878] px-4 text-sm font-semibold text-white hover:bg-violet-500/10 disabled:opacity-50">Continuar com Apple</button>
+        </div>
+      )}
       {error && (
         <p role="alert" className="mt-3 text-sm text-rose-300">
           {error}

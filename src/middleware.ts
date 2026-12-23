@@ -1,7 +1,7 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
 
 // Rotas acessadas via navegador, sem exigir sessão (páginas públicas)
-const isPublicRoute = createRouteMatcher(['/', '/sign-in(.*)', '/sign-up(.*)', '/forgot-password', '/termos-de-servico'])
+const isPublicRoute = createRouteMatcher(['/', '/sign-in(.*)', '/sign-up(.*)', '/sso-callback', '/forgot-password', '/termos-de-servico'])
 
 // Rotas server-to-server: autenticadas por client_secret/access_token
 // no corpo/header da própria request, NUNCA por sessão Clerk.

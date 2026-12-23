@@ -41,6 +41,9 @@ export default async function page() {
     redirect('/wizard')
   }
 
+  const accountCount = await prisma.bankAccount.count({ where: { userId: userDb.id } })
+  if (accountCount === 0) redirect('/wizard')
+
   return (
     <main className="mx-auto w-full max-w-6xl space-y-8 px-4 pb-12 pt-5 sm:px-6 sm:pt-8 lg:space-y-10">
       <header className="flex flex-col gap-6 rounded-3xl border border-violet-200 bg-gradient-to-br from-violet-100 via-violet-50 to-card p-5 dark:border-violet-400/25 dark:from-[#221b3b] dark:via-[#18152b] sm:p-8 lg:flex-row lg:items-center lg:justify-between">
