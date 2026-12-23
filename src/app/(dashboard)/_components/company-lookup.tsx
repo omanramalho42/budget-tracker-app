@@ -56,12 +56,18 @@ export function useCompanyLookup(
     retry: false,
   })
   const found = valid && lookup.data?.result === 'found' ? lookup.data : null
+  const known = valid && lookup.data?.result === 'known' ? lookup.data : null
   return {
     cnpj,
     complete,
     valid,
     found,
-    name: found && (found.company.name || found.company.legalName),
+    known,
+    name: found
+      ? found.company.name || found.company.legalName
+      : (known?.name ?? null),
+    suggestion: (found ?? known)?.suggestion ?? null,
+    saved: (found ?? known)?.saved ?? false,
     result: lookup.data?.result,
     isError: lookup.isError,
     isLoading: lookup.isLoading,
@@ -85,7 +91,7 @@ export default function CompanyLookup({
   onCategory: (name: string) => void
 }) {
   const queryClient = useQueryClient()
-  const { cnpj, complete, valid, found, name, result, sharing } = lookup
+  const { cnpj, complete, valid, found, known, name, result, sharing } = lookup
 
   const create = useMutation({
     mutationFn: (suggestion: { name: string; icon: string }) =>
@@ -131,6 +137,27 @@ export default function CompanyLookup({
       <p role="status" className="text-xs text-muted-foreground">
         Consultando a empresa…
       </p>
+    )
+  if (known)
+    return (
+      <div className="flex flex-wrap items-center gap-2" aria-live="polite">
+        <p className="text-xs text-muted-foreground">
+          Você já usou esse CNPJ em <strong>{known.name}</strong>.{' '}
+          {known.reason === 'not_found'
+            ? 'Ele não aparece na Receita: confira os números.'
+            : 'A consulta à Receita está fora do ar.'}
+        </p>
+        {known.suggestion && known.suggestion.name !== category && (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => onCategory(known.suggestion!.name)}
+          >
+            {known.suggestion.icon} Usar {known.suggestion.name}
+          </Button>
+        )}
+      </div>
     )
   if (result === 'not_found')
     return (
