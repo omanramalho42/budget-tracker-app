@@ -1,0 +1,158 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import {
+  balanceReply,
+  interpretQuestion,
+  listReply,
+  looksLikeQuestion,
+  shiftDay,
+  summaryReply,
+} from './question'
+import { interpretRequest } from './request'
+
+const today = '2026-12-23'
+const raw = {
+  action: 'question',
+  question: 'summary',
+  questionDirection: 'expanse',
+  from: '2026-12-22',
+  to: '2026-12-22',
+  search: null,
+  category: null,
+  issuer: null,
+}
+const ask = (changes: object = {}) => {
+  const question = interpretQuestion({ ...raw, ...changes }, today)
+  assert.ok(question)
+  return question
+}
+const money = (value: number, currency = 'BRL') =>
+  `${currency} ${value.toFixed(2)}`
+
+test('"quanto gastei ontem?" vira uma consulta, não um lançamento', () => {
+  const reading = interpretRequest(raw, today)
+  assert.ok(reading.action === 'question')
+  assert.equal(reading.question.from, '2026-12-22')
+  assert.equal(reading.question.to, '2026-12-22')
+  assert.equal(
+    interpretRequest({ ...raw, question: 'none' }, today).action,
+    'other',
+  )
+})
+
+test('completa e corrige o período', () => {
+  const period = (changes: object) => {
+    const { from, to } = ask(changes)
+    return [from, to]
+  }
+  const none = { from: null, to: null }
+  assert.deepEqual(period(none), ['2026-12-01', today])
+  assert.deepEqual(period({ ...none, question: 'list' }), [null, today])
+  // o mês atual não inclui parcelas futuras, mas o mês que vem sim
+  assert.deepEqual(period({ from: '2026-12-01', to: '2026-12-31' }), [
+    '2026-12-01',
+    today,
+  ])
+  assert.deepEqual(period({ from: '2027-01-01', to: '2027-01-31' }), [
+    '2027-01-01',
+    '2027-01-31',
+  ])
+  assert.deepEqual(period({ from: '2026-12-20', to: '2026-12-10' }), [
+    '2026-12-10',
+    '2026-12-20',
+  ])
+  assert.equal(shiftDay('2026-12-31', 1), '2027-01-01')
+})
+
+test('resume os gastos com o detalhe por categoria', () => {
+  const rows = [
+    { type: 'expanse', name: 'Transporte', amount: 18.9, count: 1 },
+    { type: 'expanse', name: 'Mercado', amount: 40, count: 2 },
+  ]
+  assert.equal(
+    summaryReply(ask(), today, rows, money),
+    [
+      '📊 Ontem (22/12/2026)',
+      'Você gastou *BRL 58.90* (3 lançamentos)',
+      '',
+      'Onde foi mais:',
+      '• Mercado: BRL 40.00',
+      '• Transporte: BRL 18.90',
+    ].join('\n'),
+  )
+  assert.match(summaryReply(ask(), today, [], money), /Não encontrei gastos/)
+})
+
+test('mostra a diferença entre entradas e gastos', () => {
+  const reply = summaryReply(
+    ask({ questionDirection: 'both' }),
+    today,
+    [
+      { type: 'income', name: 'Salário', amount: 100, count: 1 },
+      { type: 'expanse', name: 'Mercado', amount: 40, count: 1 },
+    ],
+    money,
+  )
+  assert.match(reply, /Você recebeu \*BRL 100\.00\* \(1 lançamento\)/)
+  assert.match(reply, /Diferença: \*BRL 60\.00\*/)
+})
+
+test('lista os lançamentos dentro do limite de uma mensagem', () => {
+  const row = {
+    type: 'expanse',
+    description: 'x'.repeat(200),
+    category: 'Mercado',
+    amount: 1234567.89,
+    date: today,
+  }
+  const reply = listReply(
+    ask({ question: 'list' }),
+    today,
+    Array(10).fill(row),
+    42,
+    money,
+  )
+  assert.match(reply, /10 mais recentes de 42/)
+  // o Twilio recusa acima de 1600, e o áudio ainda repete até 300
+  assert.ok(reply.length < 1200)
+})
+
+test('mostra o saldo de cada conta na própria moeda', () => {
+  const reply = balanceReply(
+    [
+      { name: 'Bradesco', balance: 95, currency: 'BRL', isCard: false },
+      { name: 'Nubank', balance: -20, currency: 'USD', isCard: true },
+    ],
+    money,
+  )
+  assert.match(reply, /Bradesco: BRL 95\.00/)
+  assert.match(reply, /Nubank \(cartão\): USD -20\.00/)
+})
+
+test('reconhece perguntas com um lançamento pendente', () => {
+  for (const text of [
+    'Oi Budge, quanto foi que eu gastei ontem ao total?',
+    'quanto gastei este mês',
+    'onde gastei mais?',
+    'qual o saldo do Bradesco?',
+    'quanto eu tenho na conta',
+    'me mostra os últimos lançamentos',
+    'meus gastos de hoje',
+  ])
+    assert.equal(looksLikeQuestion(text), true, text)
+  for (const text of [
+    'sim',
+    '1',
+    'cancelar',
+    'é um gasto',
+    'É uma entrada',
+    'Confirmar gasto',
+    'recebi',
+    'Bradesco',
+    'Minha conta',
+    'mais',
+    '',
+    undefined,
+  ])
+    assert.equal(looksLikeQuestion(text), false, String(text))
+})

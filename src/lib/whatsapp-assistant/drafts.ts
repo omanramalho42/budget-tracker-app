@@ -60,7 +60,7 @@ type DraftContext = CompanyContext & {
 }
 
 const accountPageSize = 10
-const accountNameKey = (name: string) =>
+export const accountNameKey = (name: string) =>
   name
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
