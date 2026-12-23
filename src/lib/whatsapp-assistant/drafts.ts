@@ -8,7 +8,11 @@ import {
   type DocumentAnalysis,
 } from './document'
 import type { ButtonAction } from './templates'
-import { offerCompany, type CompanyContext } from './company'
+import {
+  companyContextFor,
+  offerCompany,
+  type CompanyContext,
+} from './company'
 import { notifyBudgetAfterExpense } from '@/lib/budget-after-write'
 
 export const DRAFT_TTL_MS = 24 * 60 * 60 * 1000
@@ -470,10 +474,21 @@ export async function applyDraftAction(
     }
   } else if (action === 'flip' && draft.kind !== 'card_statement') {
     const direction = draft.direction === 'income' ? 'expanse' : 'income'
-    const next: DraftContext = {
-      ...context,
-      analysis: { ...context.analysis, direction, category: null },
+    const analysis: DocumentAnalysis = {
+      ...context.analysis,
+      direction,
+      category: null,
     }
+    // lido como entrada: a empresa e o ramo ainda não foram consultados
+    let company: CompanyContext = {}
+    if (direction === 'expanse' && !context.company) {
+      try {
+        company = await companyContextFor(userId, analysis)
+      } catch {
+        console.error('Falha ao identificar a empresa do comprovante')
+      }
+    }
+    const next: DraftContext = { ...context, ...company, analysis }
     const result = await prisma.whatsAppDraft.updateMany({
       where: pendingVersion,
       data: { direction, data: next as unknown as Prisma.InputJsonValue },
@@ -541,7 +556,7 @@ export async function applyDraftAction(
   let companyOffer: string | null = null
   if (created && draft.direction === 'expanse') {
     try {
-      companyOffer = await offerCompany(userId, draft.id, context)
+      companyOffer = await offerCompany(userId, context)
     } catch {
       // o gasto já foi salvo: a oferta não pode transformar isso em erro
       console.error('Falha ao oferecer o cadastro da empresa')

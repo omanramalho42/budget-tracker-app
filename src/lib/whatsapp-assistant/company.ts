@@ -77,11 +77,7 @@ export async function companyContextFor(
  * Pergunta se a empresa do gasto confirmado deve ir para o catálogo. Devolve
  * null se ela já estiver lá ou se o usuário já tiver recusado.
  */
-export async function offerCompany(
-  userId: string,
-  draftId: string,
-  context: CompanyContext,
-) {
+export async function offerCompany(userId: string, context: CompanyContext) {
   const { company } = context
   if (!company) return null
   const [saved, declined] = await Promise.all([
@@ -101,15 +97,6 @@ export async function offerCompany(
     }),
   ])
   if (saved || declined) return null
-  await prisma.whatsAppDraft.update({
-    where: { id: draftId },
-    data: {
-      data: {
-        ...context,
-        companyOffer: 'pending',
-      } as unknown as Prisma.InputJsonValue,
-    },
-  })
   return [
     `🏪 *${company.name}* ainda não está no seu catálogo de empresas.`,
     `CNPJ ${formatCnpj(company.cnpj)}`,
@@ -118,19 +105,20 @@ export async function offerCompany(
   ].join('\n')
 }
 
-/** Liga a mensagem dos botões ao rascunho da oferta. */
-export async function rememberOfferMessage(draftId: string, sid: string) {
+/** Abre a oferta. Só depois do envio: ninguém aceita o que não recebeu. */
+export async function openCompanyOffer(draftId: string, sid: string) {
   const draft = await prisma.whatsAppDraft.findUnique({
     where: { id: draftId },
-    select: { data: true },
   })
-  const context = draft?.data as CompanyContext | undefined
-  if (context?.companyOffer !== 'pending') return
-  await prisma.whatsAppDraft.update({
-    where: { id: draftId },
+  if (!draft) return
+  const context = draft.data as CompanyContext
+  if (context.companyOffer) return
+  await prisma.whatsAppDraft.updateMany({
+    where: { id: draftId, updatedAt: draft.updatedAt },
     data: {
       data: {
         ...context,
+        companyOffer: 'pending',
         companyOfferSid: sid,
       } as unknown as Prisma.InputJsonValue,
     },
@@ -143,48 +131,46 @@ export async function answerCompanyOffer(
   action: CompanyAction,
   repliedSid: string | undefined,
 ) {
-  // o botão tocado pode ser de uma oferta mais antiga que a última
-  const replied = repliedSid
-    ? await prisma.whatsAppDraft.findFirst({
-        where: {
+  // o botão diz a qual oferta responde. Sem achá-la, não vale para outra
+  const draft = await prisma.whatsAppDraft.findFirst({
+    where: repliedSid
+      ? { userId, data: { path: ['companyOfferSid'], equals: repliedSid } }
+      : {
           userId,
-          data: { path: ['companyOfferSid'], equals: repliedSid },
+          status: 'confirmed',
+          updatedAt: { gt: new Date(Date.now() - OFFER_TTL_MS) },
+          data: { path: ['companyOffer'], equals: 'pending' },
         },
-      })
-    : null
-  const draft =
-    replied ??
-    (await prisma.whatsAppDraft.findFirst({
-      where: {
-        userId,
-        status: 'confirmed',
-        updatedAt: { gt: new Date(Date.now() - OFFER_TTL_MS) },
-        data: { path: ['companyOffer'], equals: 'pending' },
-      },
-      orderBy: { createdAt: 'desc' },
-    }))
+    orderBy: { createdAt: 'desc' },
+  })
   const context = draft?.data as CompanyContext | undefined
   const company = context?.company
   if (!draft || !company) return null
+  // resposta repetida: não recria uma empresa que já foi removida no app
+  if (context.companyOffer === 'saved')
+    return `Você já cadastrou ${company.name}. Para ver ou remover, abra Gerenciar > Empresas no app.`
 
-  if (action === 'save_company') {
-    await prisma.company.upsert({
-      where: { userId_cnpj: { userId, cnpj: company.cnpj } },
-      create: { ...company, userId },
-      update: {},
-    })
-  } else if (context.companyOffer === 'saved') {
-    return `${company.name} já está no seu catálogo. Para remover, abra Gerenciar > Empresas no app.`
-  }
-  await prisma.whatsAppDraft.update({
-    where: { id: draft.id },
-    data: {
+  // a decisão e o cadastro são gravados juntos, e só por uma das respostas
+  const applied = await prisma.$transaction(async (tx) => {
+    const { count } = await tx.whatsAppDraft.updateMany({
+      where: { id: draft.id, updatedAt: draft.updatedAt },
       data: {
-        ...context,
-        companyOffer: action === 'save_company' ? 'saved' : 'declined',
-      } as unknown as Prisma.InputJsonValue,
-    },
+        data: {
+          ...context,
+          companyOffer: action === 'save_company' ? 'saved' : 'declined',
+        } as unknown as Prisma.InputJsonValue,
+      },
+    })
+    if (count && action === 'save_company')
+      await tx.company.upsert({
+        where: { userId_cnpj: { userId, cnpj: company.cnpj } },
+        create: { ...company, userId },
+        update: {},
+      })
+    return count > 0
   })
+  if (!applied)
+    return `Já recebi uma resposta sobre ${company.name}. Confira em Gerenciar > Empresas no app.`
   return action === 'save_company'
     ? `🏪 ${company.name} está no seu catálogo. Veja em Gerenciar > Empresas no app.`
     : `Tudo bem, não vou cadastrar ${company.name}. O gasto continua registrado.`

@@ -79,7 +79,10 @@ export default function ComparePrices({
             empresas do seu catálogo
           </p>
           {data.aiFailed && (
-            <p>IA indisponível. Comparação limitada a nomes iguais.</p>
+            <p>
+              IA indisponível em parte da comparação. Nela, só nomes iguais
+              contam.
+            </p>
           )}
           {!data.matches.some(Boolean) && !data.others.some(Boolean) && (
             <p>Nenhum produto equivalente encontrado.</p>
@@ -145,7 +148,9 @@ function PriceChange({
     <>
       <p>
         {label}: {purchase.name} em{' '}
-        {new Date(purchase.transaction.date).toLocaleDateString('pt-BR')}
+        {new Date(purchase.transaction.date).toLocaleDateString('pt-BR', {
+          timeZone: 'UTC',
+        })}
       </p>
       <p>
         {money.format(purchase.unitPrice)}

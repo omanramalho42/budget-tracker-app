@@ -16,7 +16,7 @@ import {
 } from '@/lib/whatsapp-assistant/drafts'
 import {
   answerCompanyOffer,
-  rememberOfferMessage,
+  openCompanyOffer,
 } from '@/lib/whatsapp-assistant/company'
 import {
   parseCompanyReply,
@@ -137,8 +137,8 @@ export async function POST(request: Request) {
             'save_company',
             `${outcome.reply}\n\n${outcome.companyOffer}`,
           )
-          await rememberOfferMessage(pending.id, sent.sid).catch(() =>
-            console.error('Falha ao guardar a mensagem da oferta de empresa'),
+          await openCompanyOffer(pending.id, sent.sid).catch(() =>
+            console.error('Falha ao abrir a oferta de cadastro da empresa'),
           )
           return whatsappReply()
         } catch {

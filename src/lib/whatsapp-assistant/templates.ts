@@ -120,9 +120,13 @@ export async function templateSid(config: WhatsAppConfig, name: TemplateName) {
 
 /** Texto equivalente aos botões, para quando o modelo não puder ser usado. */
 export function buttonsAsText(name: TemplateName) {
-  return templates[name].actions
+  // sem números aqui: um "1" poderia confirmar outro documento pendente
+  if (name === 'save_company')
+    return 'Responda “cadastrar empresa” ou “agora não”.'
+  const options = templates[name].actions
     .map((action, index) => `${index + 1}. ${action.title}`)
     .join('\n')
+  return `Responda com o número:\n${options}`
 }
 
 /** Interpreta o botão tocado, ou o texto que o usuário digitou no lugar. */
@@ -161,7 +165,7 @@ export function parseReply(
 
 /**
  * Interpreta a resposta à oferta de cadastro. Com um documento aguardando
- * confirmação, "sim" e "1" são sobre ele: aí só valem o botão ou o pedido
+ * confirmação, "sim" é sobre ele: aí só valem o botão ou o pedido
  * escrito por inteiro.
  */
 export function parseCompanyReply(
@@ -180,10 +184,11 @@ export function parseCompanyReply(
     .toLowerCase()
   if (/^(cadastrar|cadastra|salvar) (a )?empresa$/.test(normalized))
     return 'save_company'
+  if (normalized === 'agora nao') return 'skip_company'
   if (hasPendingDraft) return null
-  if (/^(1|sim|s|ok|quero|pode|cadastrar|cadastra|salvar)$/.test(normalized))
+  if (/^(sim|s|ok|quero|pode|cadastrar|cadastra|salvar)$/.test(normalized))
     return 'save_company'
-  if (/^(2|nao|n|agora nao|nao quero)$/.test(normalized)) return 'skip_company'
+  if (/^(nao|n|nao quero)$/.test(normalized)) return 'skip_company'
   return null
 }
 
@@ -219,7 +224,7 @@ export async function sendConfirmation(
     return client.messages.create({
       from: config.from,
       to,
-      body: `${summary}\n\nResponda com o número:\n${buttonsAsText(name)}`,
+      body: `${summary}\n\n${buttonsAsText(name)}`,
     })
   }
 }
