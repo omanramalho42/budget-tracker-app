@@ -61,8 +61,8 @@ export default function WhatsAppLinkCard() {
             <div>
               WhatsApp
               <div className="text-sm font-normal text-muted-foreground">
-                Envie um áudio, como “almocei hoje e gastei 25 reais”, ou a foto
-                de um cupom, e confirme o registro pela conversa
+                Peça por texto ou áudio, como “almocei e gastei 25 reais”, ou
+                envie a foto de um cupom, e confirme o lançamento na conversa
               </div>
             </div>
           </CardTitle>

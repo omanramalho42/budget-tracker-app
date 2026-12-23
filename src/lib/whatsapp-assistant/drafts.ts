@@ -17,12 +17,15 @@ import { notifyBudgetAfterExpense } from '@/lib/budget-after-write'
 import { requestPriceSync } from '@/lib/shared-prices'
 
 export const DRAFT_TTL_MS = 24 * 60 * 60 * 1000
+// tempo para completar um pedido que veio sem o valor
+const INCOMPLETE_TTL_MS = 15 * 60 * 1000
 
 const kindLabels: Record<DocumentAnalysis['kind'], string> = {
   receipt: '🧾 Cupom fiscal',
   invoice: '📄 Nota fiscal',
   card_statement: '💳 Fatura do cartão',
   transfer: '💸 Comprovante de transferência',
+  message: '📝 Novo lançamento',
 }
 
 const brl = (value: number) =>
@@ -52,6 +55,8 @@ type DraftContext = CompanyContext & {
   accountPage?: number
   accountPromptSid?: string
   accountNavigationSid?: string
+  /** O que a pessoa pediu, quando o lançamento não veio de um documento. */
+  requestText?: string
 }
 
 const accountPageSize = 10
@@ -101,7 +106,9 @@ export function draftSummary({
     return lines.join('\n')
   }
 
-  if (analysis.counterparty) lines.push(analysis.counterparty)
+  const title =
+    analysis.kind === 'message' ? analysis.description : analysis.counterparty
+  if (title) lines.push(title)
   lines.push(`${brl(analysis.amount)} em ${brDate(analysis.date)}`)
   const installments = installmentsText(analysis, analysis.direction)
   if (installments) lines.push(`Parcelado${installments}`)
@@ -183,6 +190,7 @@ export async function createDraft(input: {
   messageSid: string
   analysis: DocumentAnalysis
   company?: CompanyContext
+  requestText?: string
 }) {
   const account = await matchAccount(input.userId, input.analysis)
   const context: DraftContext = {
@@ -190,9 +198,10 @@ export async function createDraft(input: {
     analysis: input.analysis,
     accountId: account?.id ?? null,
     accountName: account?.name ?? null,
+    ...(input.requestText && { requestText: input.requestText }),
   }
-  // um novo documento substitui o que ainda esperava resposta
-  await prisma.whatsAppDraft.updateMany({
+  // um novo lançamento substitui o que ainda esperava resposta
+  const { count: replaced } = await prisma.whatsAppDraft.updateMany({
     where: {
       userId: input.userId,
       status: 'pending',
@@ -200,6 +209,7 @@ export async function createDraft(input: {
     },
     data: { status: 'cancelled' },
   })
+  await closeIncompleteRequests(input.userId)
   const draft = await prisma.whatsAppDraft.upsert({
     where: { messageSid: input.messageSid },
     create: {
@@ -213,7 +223,53 @@ export async function createDraft(input: {
     },
     update: {},
   })
-  return { draft, context }
+  return { draft, context, replaced: replaced > 0 }
+}
+
+function closeIncompleteRequests(userId: string) {
+  return prisma.whatsAppDraft.updateMany({
+    where: { userId, status: 'incomplete' },
+    data: { status: 'cancelled' },
+  })
+}
+
+/** Guarda um pedido sem valor, à espera da mensagem que o completa. */
+export async function saveIncompleteRequest(input: {
+  userId: string
+  from: string
+  messageSid: string
+  requestText: string
+}) {
+  await closeIncompleteRequests(input.userId)
+  const status = 'incomplete'
+  await prisma.whatsAppDraft.upsert({
+    where: { messageSid: input.messageSid },
+    create: {
+      userId: input.userId,
+      from: input.from,
+      messageSid: input.messageSid,
+      kind: 'message',
+      direction: 'expanse',
+      status,
+      data: { requestText: input.requestText },
+      expiresAt: new Date(Date.now() + INCOMPLETE_TTL_MS),
+    },
+    update: { status },
+  })
+}
+
+/** Texto do último pedido não registrado, que a próxima mensagem pode mudar. */
+export async function findPreviousRequest(userId: string) {
+  const draft = await prisma.whatsAppDraft.findFirst({
+    where: {
+      userId,
+      kind: 'message',
+      status: { in: ['pending', 'incomplete'] },
+      expiresAt: { gt: new Date() },
+    },
+    orderBy: { createdAt: 'desc' },
+  })
+  return (draft?.data as { requestText?: string } | null)?.requestText ?? null
 }
 
 export function findPendingDraft(userId: string) {

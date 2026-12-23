@@ -22,7 +22,7 @@ const notHeard = {
 }
 
 const processingFailed =
-  'Não consegui ouvir seu áudio agora. Tente de novo em alguns minutos, ou envie a foto do comprovante.'
+  'Não consegui ouvir seu áudio agora. Tente de novo em alguns minutos, ou escreva o pedido.'
 
 /** Transcreve a mensagem de voz e a entrega como um pedido em texto. */
 export const transcribeWhatsAppAudio = inngest.createFunction(

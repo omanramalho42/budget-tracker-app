@@ -8,6 +8,7 @@ export const aiFeatures = {
   invoice: 'Leitura de fatura',
   whatsapp: 'Documento do WhatsApp',
   whatsapp_audio: 'Áudio do WhatsApp',
+  whatsapp_request: 'Pedido pelo WhatsApp',
   assistant: 'Assistente de economia',
   prices: 'Comparação de preços',
 } as const
