@@ -1,5 +1,6 @@
 import 'server-only'
 import OpenAI from 'openai'
+import { recordAiUsage } from '@/lib/ai-usage'
 import { itemKindPrompt } from '@/lib/item-kinds'
 import {
   documentJsonSchema,
@@ -59,6 +60,7 @@ ${itemKindPrompt}
 export async function analyzeFinancialDocument(
   imageUrl: string,
   context: {
+    userId: string
     holder: string
     categories: { expanse: string[]; income: string[] }
   },
@@ -91,6 +93,8 @@ export async function analyzeFinancialDocument(
       },
     ],
   })
+
+  await recordAiUsage(context.userId, 'whatsapp', MODEL, response.usage)
 
   const choice = response.choices[0]
   if (choice?.message.refusal) {

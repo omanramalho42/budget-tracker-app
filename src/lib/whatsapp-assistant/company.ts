@@ -13,6 +13,7 @@ import {
   type CatalogCompany,
 } from '@/services/microservice/companies'
 import { microserviceEnabled } from '@/services/microservice/request'
+import { recordCompanySearch, type SearchOutcome } from '@/lib/company-search'
 import { prisma } from '@/lib/prisma'
 import type { DocumentAnalysis } from './document'
 import type { CompanyAction } from './templates'
@@ -45,10 +46,16 @@ export async function companyContextFor(
     return {}
 
   // sem o ramo, ainda dá para oferecer o cadastro pelo nome lido no cupom
-  const found = await getCompany(cnpj).catch(() => {
-    console.error('Falha ao consultar o serviço de empresas')
-    return null
-  })
+  let outcome: SearchOutcome = 'unavailable'
+  const found = await getCompany(cnpj)
+    .then((company) => {
+      outcome = company ? 'found' : 'not_found'
+      return company
+    })
+    .catch(() => {
+      console.error('Falha ao consultar o serviço de empresas')
+      return null
+    })
   const name = analysis.counterparty || found?.name || found?.legalName
   const company: CatalogCompany | null = name
     ? {
@@ -64,17 +71,24 @@ export async function companyContextFor(
         checkedAt: found?.checkedAt ?? null,
       }
     : null
-  if (analysis.category) return { company }
+  if (analysis.category) {
+    await recordCompanySearch({ userId, cnpj, outcome })
+    return { company }
+  }
 
   const categories = await prisma.category.findMany({
     where: { userId, type: 'expanse' },
     select: { name: true, icon: true },
     orderBy: { createdAt: 'asc' },
   })
-  return {
-    company,
-    suggestedCategory: suggestCategory(company?.cnae ?? null, categories),
-  }
+  const suggestedCategory = suggestCategory(company?.cnae ?? null, categories)
+  await recordCompanySearch({
+    userId,
+    cnpj,
+    outcome,
+    suggestedCategory: suggestedCategory?.name,
+  })
+  return { company, suggestedCategory }
 }
 
 /**

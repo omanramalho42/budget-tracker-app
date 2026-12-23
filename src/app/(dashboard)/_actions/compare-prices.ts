@@ -4,6 +4,8 @@ import { currentUser } from '@clerk/nextjs/server'
 import type { Prisma } from '@prisma/client'
 import OpenAI from 'openai'
 import { z } from 'zod'
+import { recordAiUsage } from '@/lib/ai-usage'
+import { recordPriceSearch } from '@/lib/company-search'
 import { prisma } from '@/lib/prisma'
 import { listCompanies } from '@/services/microservice/companies'
 import { microserviceEnabled } from '@/services/microservice/request'
@@ -22,6 +24,7 @@ const normalize = (name: string) =>
 
 /** Para cada nome, a compra equivalente mais recente do histórico. */
 async function matchPurchases<T extends PurchasedItem>(
+  userId: string,
   names: string[],
   rows: T[],
 ) {
@@ -55,6 +58,7 @@ async function matchPurchases<T extends PurchasedItem>(
           },
         ],
       })
+      await recordAiUsage(userId, 'prices', 'gpt-4o-mini', response.usage)
       const { pairs } = z
         .object({
           pairs: z.array(
@@ -69,19 +73,24 @@ async function matchPurchases<T extends PurchasedItem>(
       aiFailed = true
     }
   }
-  return { aiFailed, matches: matches.map((i) => rows[i] ?? null) }
+  return {
+    aiFailed,
+    matches: matches.map((i) => rows[i] ?? null),
+    /** O que foi perguntado à IA e o que ela respondeu. */
+    aiPairs: rows.length
+      ? missing.map(({ index, name }) => ({
+          asked: name,
+          matched: rows[matches[index]]?.name ?? null,
+        }))
+      : [],
+  }
 }
 
 /** As outras empresas do catálogo. Se o serviço falhar, compara só a loja. */
-async function otherCompanies(clerkUserId: string, cnpj: string) {
+async function otherCompanies(userId: string, cnpj: string) {
   if (!microserviceEnabled()) return []
   try {
-    const user = await prisma.user.findUnique({
-      where: { clerkUserId },
-      select: { id: true },
-    })
-    if (!user) return []
-    const companies = await listCompanies(user.id)
+    const companies = await listCompanies(userId)
     return companies.filter((company) => company.cnpj !== cnpj)
   } catch {
     console.error('Falha ao listar as empresas para comparar preços')
@@ -93,6 +102,11 @@ export async function comparePrices(input: z.infer<typeof inputSchema>) {
   const user = await currentUser()
   if (!user) throw new Error('Faça login')
   const { cnpj, date, names, transactionId } = inputSchema.parse(input)
+  const userDb = await prisma.user.findUnique({
+    where: { clerkUserId: user.id },
+    select: { id: true },
+  })
+  if (!userDb) throw new Error('User not found')
   const receipts = {
     user: { clerkUserId: user.id },
     type: 'expanse',
@@ -108,7 +122,7 @@ export async function comparePrices(input: z.infer<typeof inputSchema>) {
     : null
   if (transactionId && !current) throw new Error('Compra não encontrada')
 
-  const companies = await otherCompanies(user.id, cnpj)
+  const companies = await otherCompanies(userDb.id, cnpj)
   const listItems = (where: Prisma.TransactionWhereInput) =>
     prisma.transactionItem.findMany({
       where: {
@@ -144,8 +158,9 @@ export async function comparePrices(input: z.infer<typeof inputSchema>) {
   ])
   const nameOf = new Map(companies.map(({ cnpj, name }) => [cnpj, name]))
   const [previous, others] = await Promise.all([
-    matchPurchases(names, sameStore),
+    matchPurchases(userDb.id, names, sameStore),
     matchPurchases(
+      userDb.id,
       names,
       otherStores.map((row) => ({
         ...row,
@@ -153,6 +168,17 @@ export async function comparePrices(input: z.infer<typeof inputSchema>) {
       })),
     ),
   ])
+  await recordPriceSearch({
+    userId: userDb.id,
+    cnpj,
+    kind: 'prices',
+    failed: previous.aiFailed || others.aiFailed,
+    asked: names.length,
+    matched: names.filter(
+      (_, index) => previous.matches[index] || others.matches[index],
+    ).length,
+    pairs: [...previous.aiPairs, ...others.aiPairs],
+  })
   return {
     aiFailed: previous.aiFailed || others.aiFailed,
     matches: previous.matches,

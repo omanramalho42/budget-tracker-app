@@ -181,6 +181,7 @@ export const registerWhatsAppReceipt = inngest.createFunction(
       return analyzeFinancialDocument(
         image,
         {
+          userId,
           holder: [user?.firstName, user?.lastName].filter(Boolean).join(' '),
           categories: {
             expanse: categories
