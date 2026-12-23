@@ -1,6 +1,6 @@
 'use client'
 
-import { SignIn, useSignIn, useSignUp } from '@clerk/nextjs'
+import { SignIn, useAuth, useClerk, useSignIn, useSignUp } from '@clerk/nextjs'
 import Link from 'next/link'
 import { useRef, useState, type FormEvent } from 'react'
 
@@ -32,6 +32,8 @@ export default function AuthForm({ mode, destination = '/', termsUrl }: {
   destination?: string
   termsUrl?: string
 }) {
+  const { isSignedIn } = useAuth()
+  const { signOut } = useClerk()
   const login = useSignIn()
   const registration = useSignUp()
   const [secondFactor, setSecondFactor] = useState(false)
@@ -157,6 +159,17 @@ export default function AuthForm({ mode, destination = '/', termsUrl }: {
       }
     })
   }
+
+  if (mode === 'reset' && step === 'details' && isSignedIn) return (
+    <section className="w-full space-y-4 rounded-3xl border border-[#47382d] bg-[#1d1815] p-6 shadow-2xl sm:p-8">
+      <h1 className="text-3xl font-bold tracking-tight">Recuperar senha</h1>
+      <p className="text-sm text-[#cdbeb1]">Você já está conectado. Saia da sua conta para solicitar um código de recuperação.</p>
+      <button type="button" disabled={!loaded || pending} className={linkStyle} onClick={() => void run(async () => {
+        await signOut({ redirectUrl: '/forgot-password' + (destination === '/' ? '' : '?redirect_url=' + encodeURIComponent(destination)) })
+      })}>Sair e recuperar senha</button>
+      {error && <p role="alert" className="text-sm text-rose-300">{error}</p>}
+    </section>
+  )
 
   if (alternative) return (
     <div className="space-y-4">
