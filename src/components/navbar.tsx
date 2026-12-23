@@ -9,7 +9,6 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
 import { NotificationDialog } from "./notification-dialog";
-import { ThemeSwitch } from "./theme-switch";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
 import { Button } from "./ui/button";
 import {
@@ -125,9 +124,6 @@ export function Navbar({ isAdmin }: { isAdmin: boolean }) {
               <div className="grid gap-1">
                 <NavigationLinks onSelect={() => setMenuOpen(false)} />
               </div>
-              <div className="mt-4 border-t pt-4 md:hidden">
-                <ThemeSwitch />
-              </div>
             </SheetContent>
           </Sheet>
           <Logo compact />
@@ -136,9 +132,6 @@ export function Navbar({ isAdmin }: { isAdmin: boolean }) {
           <NavigationLinks />
         </div>
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-          <div className="hidden md:block">
-            <ThemeSwitch />
-          </div>
           <NotificationDialog />
           <AccountMenu isAdmin={isAdmin} />
         </div>

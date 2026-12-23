@@ -21,6 +21,10 @@ export default async function SettingsPage() {
     where: { id },
     select: { firstName: true, lastName: true, clerkUserId: true },
   });
+  const appearance = await prisma.userSettings.findUnique({
+    where: { userId: id },
+    select: { themeMode: true, accentColor: true },
+  });
   const [preferences, contacts] = await Promise.all([
     storedChannelPreferences(id),
     verifiedNotificationContact(profile.clerkUserId).catch(() => ({
@@ -38,7 +42,7 @@ export default async function SettingsPage() {
           title="Configurações"
           description="Gerencie seu perfil e os avisos deste dispositivo."
         />
-        <AppearanceSettings />
+        <AppearanceSettings themeMode={appearance?.themeMode ?? 'dark'} accentColor={appearance?.accentColor ?? 'purple'} />
         <nav
           aria-label="Atalhos de configurações"
           className="mb-6 flex flex-wrap gap-2 text-sm font-semibold"

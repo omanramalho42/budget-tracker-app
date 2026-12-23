@@ -58,7 +58,7 @@ export default async function RootLayout({
               enableSystem
               disableTransitionOnChange
             >
-              <AccentHydrator />
+              <AccentHydrator themeMode={settings?.themeMode ?? 'dark'} accentColor={settings?.accentColor ?? 'purple'} />
               <TooltipProvider>
                 <main>{children}</main>
               </TooltipProvider>

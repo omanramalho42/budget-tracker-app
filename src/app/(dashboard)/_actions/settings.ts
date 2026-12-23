@@ -5,6 +5,18 @@ import { z } from 'zod'
 import { auth, clerkClient } from '@clerk/nextjs/server'
 import { getNotificationUserId } from '@/lib/notifications'
 import { prisma } from '@/lib/prisma'
+
+export async function saveAppearance(input: { themeMode: string; accentColor: string }) {
+  const values = z.object({
+    themeMode: z.enum(['light', 'dark', 'system']),
+    accentColor: z.enum(['purple', 'red', 'green', 'blue', 'orange']),
+  }).parse(input)
+  const userId = await getNotificationUserId()
+  if (!userId) throw new Error('Faça login novamente.')
+  await prisma.userSettings.update({ where: { userId }, data: values })
+  revalidatePath('/configuracoes')
+  return values
+}
 import { smsSender, verifiedNotificationContact, whatsappSender } from '@/lib/budget-delivery'
 import { isMailConfigured } from '@/lib/nodemailer'
 

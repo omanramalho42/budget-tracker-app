@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react'
 import { useTheme } from 'next-themes'
+import { toast } from 'sonner'
+import { saveAppearance } from '@/app/(dashboard)/_actions/settings'
 
 const colors = [
   { value: 'purple', label: 'Roxo', swatch: 'bg-violet-500' },
@@ -13,24 +15,33 @@ const colors = [
 
 type Accent = (typeof colors)[number]['value']
 
-export function AppearanceSettings() {
+export function AppearanceSettings({ themeMode, accentColor }: { themeMode: string; accentColor: string }) {
   const { theme, setTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
-  const [accent, setAccent] = useState<Accent>('purple')
+  const [accent, setAccent] = useState<Accent>(accentColor as Accent)
+  const [saving, setSaving] = useState(false)
 
   useEffect(() => {
-    const saved = localStorage.getItem('budget-accent')
-    if (colors.some((color) => color.value === saved)) {
-      setAccent(saved as Accent)
-      document.documentElement.dataset.accent = saved as Accent
-    }
     setMounted(true)
   }, [])
 
-  function selectAccent(value: Accent) {
+  async function update(nextTheme: string, value: Accent) {
+    const previousTheme = theme ?? themeMode
+    const previousAccent = accent
     setAccent(value)
     document.documentElement.dataset.accent = value
-    localStorage.setItem('budget-accent', value)
+    setTheme(nextTheme)
+    setSaving(true)
+    try {
+      await saveAppearance({ themeMode: nextTheme, accentColor: value })
+    } catch {
+      setAccent(previousAccent)
+      document.documentElement.dataset.accent = previousAccent
+      setTheme(previousTheme)
+      toast.error('Não foi possível salvar a aparência.')
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -48,9 +59,9 @@ export function AppearanceSettings() {
               <button
                 key={option.value}
                 type="button"
-                disabled={!mounted}
+                disabled={!mounted || saving}
                 aria-pressed={mounted && theme === option.value}
-                onClick={() => setTheme(option.value)}
+                onClick={() => update(option.value, accent)}
                 className="min-h-11 rounded-xl border px-4 text-sm font-medium transition-colors hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring aria-pressed:border-primary aria-pressed:bg-primary/15"
               >
                 {option.label}
@@ -65,9 +76,9 @@ export function AppearanceSettings() {
               <button
                 key={color.value}
                 type="button"
-                disabled={!mounted}
+                disabled={!mounted || saving}
                 aria-pressed={mounted && accent === color.value}
-                onClick={() => selectAccent(color.value)}
+                onClick={() => update(theme ?? themeMode, color.value)}
                 className="flex min-h-11 items-center gap-2 rounded-xl border px-3 text-sm font-medium transition-colors hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring aria-pressed:border-primary aria-pressed:bg-primary/15"
               >
                 <span aria-hidden="true" className={`size-4 rounded-full ${color.swatch}`} />

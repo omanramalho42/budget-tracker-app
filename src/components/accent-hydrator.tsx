@@ -1,13 +1,13 @@
 'use client'
 
 import { useEffect } from 'react'
+import { useTheme } from 'next-themes'
 
-export function AccentHydrator() {
+export function AccentHydrator({ themeMode, accentColor }: { themeMode: string; accentColor: string }) {
+  const { setTheme } = useTheme()
   useEffect(() => {
-    const saved = localStorage.getItem('budget-accent')
-    if (['purple', 'red', 'green', 'blue', 'orange'].includes(saved ?? '')) {
-      document.documentElement.dataset.accent = saved ?? 'purple'
-    }
-  }, [])
+    document.documentElement.dataset.accent = accentColor
+    setTheme(themeMode)
+  }, [accentColor, themeMode, setTheme])
   return null
 }
