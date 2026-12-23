@@ -17,8 +17,10 @@ export async function POST(request: Request) {
   if (!userId) return fail(t('userNotFound'), 401)
   const input = chatInput.safeParse(await request.json().catch(() => null))
   if (!input.success) return fail(t('invalidMessage'), 400)
-  if (!process.env.ANTHROPIC_API_KEY)
+  if (!process.env.ANTHROPIC_API_KEY) {
+    console.error('Chat indisponível: falta ANTHROPIC_API_KEY no servidor.')
     return fail(t('aiChatIsUnavailableYouCan'), 503)
+  }
 
   const { text } = input.data
   if (!(await spendCredit(userId))) return fail(t('outOfCredits'), 402)

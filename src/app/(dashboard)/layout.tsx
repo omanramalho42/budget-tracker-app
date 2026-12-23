@@ -1,5 +1,6 @@
 import React from 'react'
 import { isAdmin } from '@/lib/admin'
+import { MonnyButton } from '@/components/monny-button'
 import { Navbar } from '@/components/navbar'
 import { WhatsNewBanner } from '@/components/whats-new-banner'
 import { WhatsAppLiveSync } from '@/components/whatsapp-live-sync'
@@ -15,9 +16,11 @@ export default async function DashLayout({
       <WhatsAppLiveSync />
       <WhatsNewBanner />
       <Navbar isAdmin={await isAdmin()} />
-      <div className="w-full has-[[data-fill-screen]]:min-h-0 has-[[data-fill-screen]]:flex-1">
+      {/* o espaço embaixo deixa o fim da página livre do botão do Monny */}
+      <div className="w-full pb-20 has-[[data-fill-screen]]:min-h-0 has-[[data-fill-screen]]:flex-1 has-[[data-fill-screen]]:pb-0">
         {children}
       </div>
+      <MonnyButton />
     </div>
   )
 }
