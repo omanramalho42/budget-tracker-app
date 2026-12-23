@@ -7,6 +7,7 @@ import { prisma } from '@/lib/prisma'
 
 export const whatsappAddress = /^whatsapp:\+[1-9]\d{6,14}$/
 export const messageSidPattern = /^(SM|MM)[a-fA-F0-9]{32}$/
+export const mediaSidPattern = /^ME[a-fA-F0-9]{32}$/
 const allowedSenders = z.record(z.string().uuid())
 
 export const receiptImageTypes = new Set([

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { estimateCostUsd } from './ai-pricing'
+import { estimateAudioCostUsd, estimateCostUsd } from './ai-pricing'
 
 test('cobra tokens em cache pelo preço menor', () => {
   const cost = estimateCostUsd('gpt-4o-mini', {
@@ -17,4 +17,10 @@ test('não inventa preço de modelo desconhecido', () => {
     estimateCostUsd('outro', { input: 1, cached: 0, output: 1 }),
     null,
   )
+})
+
+test('cobra a transcrição pela duração do áudio', () => {
+  const cost = estimateAudioCostUsd('gpt-transcribe', 30)
+  assert.ok(Math.abs(cost! - 0.00225) < 1e-9)
+  assert.equal(estimateAudioCostUsd('outro', 30), null)
 })

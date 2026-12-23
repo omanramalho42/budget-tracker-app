@@ -61,8 +61,8 @@ export default function WhatsAppLinkCard() {
             <div>
               WhatsApp
               <div className="text-sm font-normal text-muted-foreground">
-                Escreva “almocei e gastei 25 reais” ou envie a foto de um cupom
-                ou nota fiscal, e confirme o lançamento na conversa
+                Peça por texto ou áudio, como “almocei e gastei 25 reais”, ou
+                envie a foto de um cupom, e confirme o lançamento na conversa
               </div>
             </div>
           </CardTitle>
@@ -96,7 +96,7 @@ export default function WhatsAppLinkCard() {
                   <Badge variant="secondary">Vinculado</Badge>
                   <span>{formatPhone(data.linkedNumber)}</span>
                   <span className="text-muted-foreground">
-                    · envie as fotos para {formatPhone(data.botNumber!)}
+                    · envie áudios e fotos para {formatPhone(data.botNumber!)}
                   </span>
                 </div>
                 <Button
@@ -115,7 +115,7 @@ export default function WhatsAppLinkCard() {
             !data.code && (
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-muted-foreground">
-                  Vincule seu número para enviar cupons pelo WhatsApp.
+                  Vincule seu número para enviar áudios e cupons pelo WhatsApp.
                 </p>
                 <Button
                   disabled={start.isPending}

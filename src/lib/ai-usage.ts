@@ -1,12 +1,13 @@
 import 'server-only'
 import type OpenAI from 'openai'
-import { estimateCostUsd } from '@/lib/ai-pricing'
+import { estimateAudioCostUsd, estimateCostUsd } from '@/lib/ai-pricing'
 import { prisma } from '@/lib/prisma'
 
 export const aiFeatures = {
   receipt: 'Leitura de recibo',
   invoice: 'Leitura de fatura',
   whatsapp: 'Documento do WhatsApp',
+  whatsapp_audio: 'Áudio do WhatsApp',
   whatsapp_request: 'Pedido pelo WhatsApp',
   assistant: 'Assistente de economia',
   prices: 'Comparação de preços',
@@ -21,25 +22,56 @@ export async function recordAiUsage(
 ) {
   const inputTokens = usage?.prompt_tokens ?? 0
   const outputTokens = usage?.completion_tokens ?? 0
+  await saveUsage({
+    userId,
+    feature,
+    model,
+    inputTokens,
+    outputTokens,
+    // interrompida antes de a OpenAI informar os tokens: custo desconhecido
+    costUsd: usage
+      ? estimateCostUsd(model, {
+          input: inputTokens,
+          cached: usage.prompt_tokens_details?.cached_tokens ?? 0,
+          output: outputTokens,
+        })
+      : null,
+  })
+}
+
+/** Registra uma transcrição, cobrada pela duração do áudio e não por tokens. */
+export async function recordTranscriptionUsage(
+  userId: string,
+  feature: keyof typeof aiFeatures,
+  model: string,
+  usage: OpenAI.Audio.Transcription['usage'],
+) {
+  await saveUsage({
+    userId,
+    feature,
+    model,
+    inputTokens: usage?.type === 'tokens' ? usage.input_tokens : 0,
+    outputTokens: usage?.type === 'tokens' ? usage.output_tokens : 0,
+    costUsd:
+      usage?.type === 'duration'
+        ? estimateAudioCostUsd(model, usage.seconds)
+        : null,
+  })
+}
+
+async function saveUsage(data: {
+  userId: string
+  feature: keyof typeof aiFeatures
+  model: string
+  inputTokens: number
+  outputTokens: number
+  costUsd: number | null
+}) {
   try {
-    await prisma.aiUsage.create({
-      data: {
-        userId,
-        feature,
-        model,
-        inputTokens,
-        outputTokens,
-        // interrompida antes de a OpenAI informar os tokens: custo desconhecido
-        costUsd: usage
-          ? estimateCostUsd(model, {
-              input: inputTokens,
-              cached: usage.prompt_tokens_details?.cached_tokens ?? 0,
-              output: outputTokens,
-            })
-          : null,
-      },
-    })
+    await prisma.aiUsage.create({ data })
   } catch {
-    console.error('Falha ao registrar o consumo de IA', { feature })
+    console.error('Falha ao registrar o consumo de IA', {
+      feature: data.feature,
+    })
   }
 }

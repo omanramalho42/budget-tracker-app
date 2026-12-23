@@ -39,6 +39,8 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 A integração cadastra uma despesa em reais (só para contas com moeda BRL) a partir de uma foto em JPG, PNG ou WEBP de até 10 MB. Envie uma foto por mensagem. A leitura usa a OpenAI com o modelo `gpt-6-luna`, então a chave precisa ter acesso a ele. Compras parceladas viram um lançamento por mês. A imagem original permanece sujeita à retenção do Twilio e não é anexada à despesa. O lançamento registra os itens, o estabelecimento e o CNPJ quando identificados. Revise o lançamento no histórico.
 
+Também dá para pedir por áudio, com uma mensagem de voz de até 2 MB (mais de 5 minutos), como “ei Budge, almocei hoje e gastei 25 reais”. A função `transcribe-whatsapp-audio` transcreve com o modelo `gpt-transcribe`, cobrado por minuto, e entrega o texto pelo evento `app/whatsapp.request.received`. Nada é gravado sem a confirmação pelos botões. O áudio original permanece sujeito à retenção do Twilio, e a transcrição, à do Inngest.
+
 1. Configure as variáveis `TWILIO_*` de [.env.example](.env.example) e a chave `OPENAI_API_KEY` no servidor. `TWILIO_WHATSAPP_RECEIPT_USERS` é opcional: use só para vínculos fixos de administrador (remetente → `User.id`).
 2. Rode as migrations (`prisma migrate deploy`) para criar as colunas de vínculo do WhatsApp no usuário.
 3. Conecte o deploy ao Inngest e sincronize o endpoint HTTPS `/api/inngest`. Configure `INNGEST_EVENT_KEY` e `INNGEST_SIGNING_KEY` no deploy.
