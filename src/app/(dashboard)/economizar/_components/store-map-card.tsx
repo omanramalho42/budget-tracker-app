@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useMemo, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
@@ -19,7 +20,7 @@ import type { Point } from '@/services/microservice/prices'
 import type { Travel } from '@/services/microservice/stores'
 
 import type { BasketItem } from './basket-card'
-import { day, distance, duration, money, place } from './format'
+import { duration, money, place, useFormats } from './format'
 import type { SearchFilter } from './search-card'
 import { validQuantity, valueStores, type StoreValue } from './store-values'
 
@@ -51,6 +52,8 @@ function StoreRow({
   active: boolean
   onSelect: () => void
 }) {
+  const t = useTranslations('StoreMapCard')
+  const { day, distance } = useFormats()
   const km = travel?.km ?? store.distanceKm
   return (
     <button
@@ -71,7 +74,7 @@ function StoreRow({
               {duration(travel.minutes)}
             </span>
           ) : (
-            travelPending && <span>Calculando o tempo…</span>
+            travelPending && <span>{t('calculatingTheTime')}</span>
           )}
           {km !== null && <span>{distance(km)}</span>}
         </span>
@@ -80,7 +83,7 @@ function StoreRow({
         </span>
         {store.match && (
           <span className="block text-xs text-muted-foreground">
-            {store.match.product}: {money(store.match.priceCents)}, visto em{' '}
+            {t('productSeenOn', { product: store.match.product, priceCents: money(store.match.priceCents) })}{' '}
             {day(store.match.observedOn)}
           </span>
         )}
@@ -89,7 +92,7 @@ function StoreRow({
         <span className="shrink-0 text-right">
           {store.basketCents === null ? (
             <span className="text-xs text-muted-foreground">
-              Sem preços da sua lista
+              {t('noPricesFromYourList')}
             </span>
           ) : (
             <>
@@ -103,8 +106,8 @@ function StoreRow({
               </span>
               <span className="block text-xs text-muted-foreground">
                 {store.missingItems.length
-                  ? `${store.foundItems} de ${itemCount} itens`
-                  : 'Lista completa'}
+                  ? t('foundOfItems', { foundItems: store.foundItems, itemCount })
+                  : t('fullList')}
               </span>
             </>
           )}
@@ -127,6 +130,8 @@ export default function StoreMapCard({
   filter: SearchFilter
   onClearFilter: () => void
 }) {
+  const t = useTranslations('StoreMapCard')
+  const { day, distance, decimal } = useFormats()
   const [choice, setChoice] = useState<string | null>(null)
   const [showAll, setShowAll] = useState(false)
 
@@ -183,17 +188,17 @@ export default function StoreMapCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">Lojas no mapa</CardTitle>
+        <CardTitle className="text-lg">{t('storesOnTheMap')}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4 text-sm">
         {filter.query && (
           <div className="flex flex-wrap items-center gap-2">
             <p>
-              Só lojas com <strong>{filter.query}</strong>
+              {t('onlyStoresWith')} <strong>{filter.query}</strong>
             </p>
             <Button variant="outline" size="sm" onClick={onClearFilter}>
               <X className="mr-1 h-4 w-4" />
-              Ver todas
+              {t('seeAll')}
             </Button>
           </div>
         )}
@@ -216,18 +221,18 @@ export default function StoreMapCard({
             <p className="text-base font-medium">{selected.name}</p>
             {!origin ? (
               <p className="text-muted-foreground">
-                Use sua localização, acima, para ver o trajeto e o tempo.
+                {t('useYourLocationAboveToSee')}
               </p>
             ) : route.data ? (
               <p>
-                <strong>{duration(route.data.minutes)}</strong> de carro,{' '}
-                {distance(route.data.km)} de trajeto
+                <strong>{duration(route.data.minutes)}</strong> {t('byCar')}{' '}
+                {t('routeLength', { km: distance(route.data.km) })}
               </p>
             ) : (
               <p className="text-muted-foreground">
                 {route.isError
-                  ? 'Não foi possível traçar o caminho até essa loja agora.'
-                  : 'Traçando o caminho…'}
+                  ? t('couldntDrawTheRouteToThis')
+                  : t('drawingTheRoute')}
               </p>
             )}
             {items.length > 0 && map.data && (
@@ -239,19 +244,19 @@ export default function StoreMapCard({
                     item && (
                       <li key={name} className="flex justify-between gap-3">
                         <span>
-                          {item.quantity.toLocaleString('pt-BR')} ×{' '}
+                          {decimal(item.quantity)} ×{' '}
                           {offer
                             ? `${offer.product} (${day(offer.observedOn)})`
                             : name}
                         </span>
                         <span>
                           {!offer
-                            ? 'Sem preço'
+                            ? t('noPrice')
                             : validQuantity(item.quantity)
                               ? money(
                                   Math.round(offer.priceCents * item.quantity),
                                 )
-                              : 'Confira a quantidade'}
+                              : t('checkTheQuantity')}
                         </span>
                       </li>
                     )
@@ -261,32 +266,31 @@ export default function StoreMapCard({
             )}
           </motion.div>
         )}
-        {map.isLoading && <p>Procurando lojas…</p>}
+        {map.isLoading && <p>{t('lookingForStores')}</p>}
         {map.isError && (
           <div className="flex flex-wrap items-center gap-3">
-            <p role="alert">Não foi possível buscar as lojas agora.</p>
+            <p role="alert">{t('couldntSearchForStoresRightNow')}</p>
             <Button variant="outline" size="sm" onClick={() => map.refetch()}>
-              Tentar de novo
+              {t('tryAgain')}
             </Button>
           </div>
         )}
         {map.data && !stores.length && (
           <p className="text-muted-foreground">
             {filter.query
-              ? `Nenhuma loja com “${filter.query}” para mostrar no mapa`
-              : 'Ainda não há lojas com preços compartilhados para mostrar no mapa'}
-            {origin ? ` em até ${radiusKm} km` : ''}.
+              ? t('noStoreWith', { query: filter.query })
+              : t('thereAreNoStoresWithShared')}
+            {origin ? t('withinKm', { radiusKm }) : ''}.
           </p>
         )}
         {stores.length > 0 && !items.length && (
           <p className="text-muted-foreground">
-            Monte sua lista de compras, abaixo, para ver quanto ela custa em
-            cada loja.
+            {t('buildYourShoppingListBelowTo')}
           </p>
         )}
         {travel.isError && (
           <p className="text-muted-foreground">
-            O tempo até as lojas está indisponível no momento.
+            {t('travelTimeToStoresIsUnavailable')}
           </p>
         )}
         {rows.length > 0 && (
@@ -314,7 +318,7 @@ export default function StoreMapCard({
                 size="sm"
                 onClick={() => setShowAll((value) => !value)}
               >
-                {showAll ? 'Mostrar menos' : `Ver as ${stores.length} lojas`}
+                {showAll ? t('showLess') : t('seeAllStores', { count: stores.length })}
               </Button>
             )}
           </div>
@@ -322,14 +326,13 @@ export default function StoreMapCard({
         {map.data && map.data.unlocated > 0 && (
           <p className="text-xs text-muted-foreground">
             {map.data.unlocated === 1
-              ? '1 loja ainda não tem posição conhecida e está fora do mapa.'
-              : `${map.data.unlocated} lojas ainda não têm posição conhecida e estão fora do mapa.`}
+              ? t('n1StoreHasNoKnownPosition')
+              : t('storesOffMap', { unlocated: map.data.unlocated })}
           </p>
         )}
         {map.data && map.data.hidden > 0 && (
           <p className="text-xs text-muted-foreground">
-            O mapa mostra as {stores.length} lojas mais próximas. Diminua a
-            distância ou busque um produto para ver outras.
+            {t('nearestStores', { count: stores.length })}
           </p>
         )}
       </CardContent>

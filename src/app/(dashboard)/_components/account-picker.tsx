@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import React from 'react'
 
 import { useQuery } from '@tanstack/react-query'
@@ -32,8 +33,9 @@ interface AccountPickerProps {
 export default function AccountPicker({
   value,
   onChange,
-  placeholder = 'Selecione a conta',
+  placeholder,
 }: AccountPickerProps) {
+  const t = useTranslations('AccountPicker')
   const accountsQuery = useAccounts()
   const accounts = Array.isArray(accountsQuery.data) ? accountsQuery.data : []
 
@@ -43,10 +45,10 @@ export default function AccountPicker({
       onValueChange={(next) => onChange(next === NO_ACCOUNT ? null : next)}
     >
       <SelectTrigger>
-        <SelectValue placeholder={placeholder} />
+        <SelectValue placeholder={placeholder ?? t('selectAnAccount')} />
       </SelectTrigger>
       <SelectContent>
-        <SelectItem value={NO_ACCOUNT}>Sem conta vinculada</SelectItem>
+        <SelectItem value={NO_ACCOUNT}>{t('noLinkedAccount')}</SelectItem>
         {accounts.map((account) => (
           <SelectItem key={account.id} value={account.id}>
             <span className="flex items-center gap-2">

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { MotionConfig, motion } from 'framer-motion'
@@ -12,11 +13,13 @@ import type { AdminOverview } from '@/lib/admin-metrics'
 import { adminPeriods } from '@/schema/admin'
 
 import { AiUsageCard } from './ai-usage-card'
-import { formatUsd, getJson, integer } from './format'
+import { getJson, useFormats } from './format'
 import { SearchQualityCard } from './search-quality-card'
 import { UsersCard } from './users-card'
 
 export default function AdminDashboard() {
+  const t = useTranslations('AdminDashboard')
+  const { formatUsd, integer } = useFormats()
   const [period, setPeriod] = useState<number>(30)
   const { data, isLoading, isError } = useQuery({
     queryKey: ['admin', 'overview', period],
@@ -27,24 +30,24 @@ export default function AdminDashboard() {
 
   const tiles = [
     {
-      label: 'Usuários',
+      label: t('users'),
       value: integer.format(data?.users.total ?? 0),
-      detail: `${integer.format(data?.users.new ?? 0)} novos no período`,
+      detail: t('newInPeriod', { new: integer.format(data?.users.new ?? 0) }),
     },
     {
-      label: 'Usuários ativos',
+      label: t('activeUsers'),
       value: integer.format(data?.users.active ?? 0),
-      detail: 'Criaram transação ou usaram IA',
+      detail: t('createdATransactionOrUsedAi'),
     },
     {
-      label: 'Transações criadas',
+      label: t('transactionsCreated'),
       value: integer.format(data?.transactions ?? 0),
-      detail: 'Cada parcela conta como uma',
+      detail: t('eachInstallmentCountsAsOne'),
     },
     {
-      label: 'Custo de IA (estimado)',
+      label: t('aiCostEstimated'),
       value: formatUsd(data?.ai.costUsd ?? 0),
-      detail: `${integer.format(data?.ai.uses ?? 0)} chamadas à IA`,
+      detail: t('aiCalls', { uses: integer.format(data?.ai.uses ?? 0) }),
     },
   ]
 
@@ -52,17 +55,17 @@ export default function AdminDashboard() {
     <MotionConfig reducedMotion="user">
       <PageContainer>
         <PageHeader
-          title="Painel de admin"
-          description="Usuários, consumo de IA e qualidade das consultas."
+          title={t('adminPanel')}
+          description={t('usersAiUsageAndLookupQuality')}
           actions={
             <Tabs
               value={String(period)}
               onValueChange={(value) => setPeriod(Number(value))}
             >
-              <TabsList aria-label="Período">
+              <TabsList aria-label={t('period')}>
                 {adminPeriods.map((days) => (
                   <TabsTrigger key={days} value={String(days)}>
-                    {days} dias
+                    {t('lastDays', { days })}
                   </TabsTrigger>
                 ))}
               </TabsList>
@@ -71,7 +74,7 @@ export default function AdminDashboard() {
         />
         {isError && (
           <p role="alert" className="text-sm text-destructive">
-            Não foi possível carregar os números. Recarregue a página.
+            {t('couldntLoadTheNumbersReloadThe')}
           </p>
         )}
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

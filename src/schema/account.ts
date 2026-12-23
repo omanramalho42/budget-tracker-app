@@ -15,16 +15,14 @@ export const BANK_ACCOUNT_TYPES = [
   'INVESTMENT',
 ] as const
 
-export const BankAccountTypeLabel: Record<
-  (typeof BANK_ACCOUNT_TYPES)[number],
-  string
-> = {
-  CHECKING: 'Conta corrente',
-  SAVINGS: 'Poupança',
-  CREDIT_CARD: 'Cartão de crédito',
-  WALLET: 'Carteira / dinheiro',
-  INVESTMENT: 'Investimentos',
-}
+/** Chaves de tradução no grupo `Validation`. */
+export const BankAccountTypeLabel = {
+  CHECKING: 'checkingAccount' as const,
+  SAVINGS: 'savingsAccount' as const,
+  CREDIT_CARD: 'creditCard' as const,
+  WALLET: 'walletCash' as const,
+  INVESTMENT: 'investments' as const,
+} satisfies Record<(typeof BANK_ACCOUNT_TYPES)[number], string>
 
 // Instituições sugeridas (o usuário também pode digitar outra)
 export const BANK_INSTITUTIONS = [
@@ -68,12 +66,12 @@ export type DeleteBankAccountSchemaType = z.infer<
 
 // Cadastro de cartão de crédito: nome, limite e os dias de fechamento e
 // vencimento da fatura. Por baixo é uma BankAccount do tipo CREDIT_CARD.
-const dayOfMonth = (label: string) =>
+const dayOfMonth = (required: 'closingDay' | 'dueDay') =>
   z.coerce
-    .number({ invalid_type_error: `Escolha o dia do ${label}` })
+    .number({ invalid_type_error: required })
     .int()
-    .min(1, `Escolha o dia do ${label}`)
-    .max(31, `Escolha um dia entre 1 e 31`)
+    .min(1, required)
+    .max(31, 'dayRange')
 
 export const CARD_COLORS = [
   '#ff5a1f',
@@ -90,13 +88,13 @@ export const CreditCardSchema = z.object({
   name: z
     .string()
     .trim()
-    .min(2, 'Dê um nome com pelo menos 2 letras')
-    .max(40, 'Use no máximo 40 caracteres'),
+    .min(2, 'nameTooShort' as const)
+    .max(40, 'nameTooLong' as const),
   creditLimit: z.coerce
-    .number({ invalid_type_error: 'Informe o limite' })
-    .positive('Informe um limite maior que zero'),
-  closingDay: dayOfMonth('fechamento'),
-  dueDay: dayOfMonth('vencimento'),
+    .number({ invalid_type_error: 'limitRequired' as const })
+    .positive('limitPositive' as const),
+  closingDay: dayOfMonth('closingDay'),
+  dueDay: dayOfMonth('dueDay'),
   color: z.string().max(20).optional(),
   isDefault: z.boolean().default(false).optional(),
 })

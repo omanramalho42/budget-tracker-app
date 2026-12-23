@@ -1,5 +1,6 @@
 'use server'
 
+import { getTranslations } from 'next-intl/server'
 import { currentUser } from '@clerk/nextjs/server'
 
 import {
@@ -15,8 +16,9 @@ import { getPriceConsent } from '@/services/microservice/prices'
 import { microserviceEnabled } from '@/services/microservice/request'
 
 async function getUserId() {
+  const t = await getTranslations('CompanyErrors')
   const user = await currentUser()
-  if (!user) throw new Error('Faça login')
+  if (!user) throw new Error(t('pleaseSignIn'))
   const userDb = await prisma.user.findUnique({
     where: { clerkUserId: user.id },
     select: { id: true },
@@ -145,10 +147,11 @@ export async function AddCompany(
   input: string,
   name?: string,
 ): Promise<AddCompanyResult> {
+  const t = await getTranslations('CompanyErrors')
   const userId = await getUserId()
   const cnpj = normalizeCnpj(String(input))
   if (!isValidCnpj(cnpj))
-    return { ok: false, message: 'CNPJ inválido. Confira os números.' }
+    return { ok: false, message: t('invalidCnpjCheckTheNumbers') }
   try {
     const result = await catalog.addCompany(
       userId,
@@ -156,16 +159,16 @@ export async function AddCompany(
       name ? String(name).trim().slice(0, 250) || undefined : undefined,
     )
     if (!result)
-      return { ok: false, message: 'Não encontrei uma empresa com esse CNPJ.' }
+      return { ok: false, message: t('iCouldntFindACompanyWith') }
     const { company, created } = result
     return created
       ? { ok: true, name: company.name }
-      : { ok: false, message: `${company.name} já está no seu catálogo.` }
+      : { ok: false, message: t('alreadyInCatalog', { name: company.name }) }
   } catch {
     console.error('Falha ao cadastrar a empresa no serviço de empresas')
     return {
       ok: false,
-      message: 'A consulta de empresas está fora do ar. Tente em instantes.',
+      message: t('companyLookupIsUnavailableTryAgain'),
     }
   }
 }

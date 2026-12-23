@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import React, { useEffect, useState } from 'react'
 import { format, parseISO, startOfMonth } from 'date-fns'
 import { toast } from 'sonner'
@@ -26,6 +27,7 @@ interface OverviewProps {
 }
 
 function Overview({ userSettings }: OverviewProps) {
+  const t = useTranslations('Overview')
   const [record, setRecord] = useState(false)
 
   const storageKey = '@overview-filters:' + userSettings.userId
@@ -51,7 +53,7 @@ function Overview({ userSettings }: OverviewProps) {
       )
       setRecord(true)
     } catch {
-      toast.error('Não foi possível recuperar os filtros.')
+      toast.error(t('couldntRestoreTheFilters'))
     }
   }, [storageKey])
 
@@ -68,7 +70,7 @@ function Overview({ userSettings }: OverviewProps) {
       )
     } catch {
       setRecord(false)
-      toast.error('Não foi possível salvar os filtros neste navegador.')
+      toast.error(t('couldntSaveTheFiltersInThis'))
     }
   }, [dateRange, accountId, record, storageKey])
 
@@ -77,7 +79,7 @@ function Overview({ userSettings }: OverviewProps) {
       try {
         localStorage.removeItem(storageKey)
       } catch {
-        toast.error('Não foi possível remover os filtros salvos.')
+        toast.error(t('couldntRemoveTheSavedFilters'))
         return
       }
     }
@@ -89,7 +91,7 @@ function Overview({ userSettings }: OverviewProps) {
     if (!from || !to) return
 
     if (!validDateRange({ from, to })) {
-      toast.error('Selecione um período de até 1 ano.')
+      toast.error(t('selectAPeriodOfUpTo'))
       return
     }
     setDateRange({ from, to })
@@ -98,7 +100,7 @@ function Overview({ userSettings }: OverviewProps) {
   return (
     <section className="min-w-0">
       <div className="flex flex-col gap-4 pb-4 sm:flex-row sm:items-end sm:justify-between">
-        <h2 className="text-2xl font-bold sm:text-3xl">Visão geral</h2>
+        <h2 className="text-2xl font-bold sm:text-3xl">{t('overview')}</h2>
 
         <div className="flex w-full items-center gap-2 sm:w-auto">
           <TooltipProvider>
@@ -107,7 +109,7 @@ function Overview({ userSettings }: OverviewProps) {
                 <Button
                   onClick={handleSaveToggle}
                   aria-pressed={record}
-                  aria-label="Lembrar período e conta neste navegador"
+                  aria-label={t('rememberPeriodAndAccountInThis')}
                   variant="outline"
                   size="icon"
                   className="shrink-0"
@@ -122,8 +124,8 @@ function Overview({ userSettings }: OverviewProps) {
               </TooltipTrigger>
               <TooltipContent>
                 {record
-                  ? 'Período e conta salvos. Clique para esquecer.'
-                  : 'Lembrar período e conta neste navegador'}
+                  ? t('periodAndAccountSavedClickTo')
+                  : t('rememberPeriodAndAccountInThis')}
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>

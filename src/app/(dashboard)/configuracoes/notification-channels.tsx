@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -23,6 +24,7 @@ export function NotificationChannels({
   sms: Channel
   whatsapp: Channel
 }) {
+  const t = useTranslations('NotificationChannels')
   const [values, setValues] = useState({
     email: email.enabled,
     sms: sms.enabled,
@@ -32,9 +34,9 @@ export function NotificationChannels({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>E-mail, SMS e WhatsApp</CardTitle>
+        <CardTitle>{t('emailSmsAndWhatsapp')}</CardTitle>
         <CardDescription>
-          Escolha como receber novos alertas de orçamento além do push.
+          {t('chooseHowToGetNewBudget')}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -45,10 +47,10 @@ export function NotificationChannels({
             setSaving(true)
             try {
               await saveBudgetChannels(values)
-              toast.success('Preferências de notificação salvas.')
+              toast.success(t('notificationPreferencesSaved'))
             } catch {
               toast.error(
-                'Não foi possível salvar. Confira os contatos verificados e a configuração dos canais.',
+                t('couldntSaveCheckYourVerifiedContacts'),
               )
             } finally {
               setSaving(false)
@@ -81,7 +83,7 @@ export function NotificationChannels({
             </label>
           ))}
           <Button type="submit" variant="outline" disabled={saving}>
-            {saving ? 'Salvando…' : 'Salvar preferências'}
+            {saving ? t('saving') : t('savePreferences')}
           </Button>
         </form>
       </CardContent>

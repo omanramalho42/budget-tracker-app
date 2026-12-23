@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -45,6 +46,7 @@ import {
   SaveCustomAssistant,
   SetCustomAssistantEnabled,
 } from '../_actions/assistant'
+import { useCategoryName } from '@/hooks/use-category-name'
 import type { getCustomAssistants } from '@/lib/financial-assistants'
 
 const queryKey = ['assistant', 'custom'] as const
@@ -52,6 +54,8 @@ type Portfolio = Awaited<ReturnType<typeof getCustomAssistants>>
 type Assistant = Portfolio['assistants'][number]
 
 function useCustomAssistants() {
+  const t = useTranslations('CustomAssistants')
+  const tPresets = useTranslations('AssistantPresets')
   return useQuery({
     queryKey,
     queryFn: async ({ signal }): Promise<Portfolio> => {
@@ -61,11 +65,11 @@ function useCustomAssistants() {
           cache: 'no-store',
           signal: AbortSignal.any([signal, deadline]),
         })
-        if (response.redirected) throw new Error('Faça login novamente.')
+        if (response.redirected) throw new Error(t('pleaseSignInAgain'))
         if (!response.ok) {
           const body = await response.json().catch(() => null)
           throw new Error(
-            body?.error || 'Não foi possível carregar os assistentes.',
+            body?.error || t('couldntLoadTheAssistants'),
           )
         }
         return await response.json()
@@ -75,7 +79,7 @@ function useCustomAssistants() {
             'A consulta aos assistentes demorou demais. Tente novamente.',
           )
         if (error instanceof TypeError)
-          throw new Error('Verifique a conexão e tente novamente.')
+          throw new Error(t('checkYourConnectionAndTryAgain'))
         throw error
       }
     },
@@ -86,6 +90,8 @@ function useCustomAssistants() {
 }
 
 export function AssistantAlerts() {
+  const t = useTranslations('CustomAssistants')
+  const tPresets = useTranslations('AssistantPresets')
   const { data } = useCustomAssistants()
   const alerts =
     data?.assistants.filter(({ status }) => status.level !== 'normal') ?? []
@@ -96,7 +102,7 @@ export function AssistantAlerts() {
         <div className="flex items-start gap-3">
           <Bell className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
           <div>
-            <p className="font-medium">Alertas dos seus assistentes</p>
+            <p className="font-medium">{t('alertsFromYourAssistants')}</p>
             <p className="text-sm text-muted-foreground">
               {alerts.find((assistant) => assistant.status.level === 'high')
                 ?.status.message ?? alerts[0].status.message}
@@ -105,7 +111,7 @@ export function AssistantAlerts() {
         </div>
         <Button asChild variant="outline" size="sm">
           <Link href="/assistente#meus-assistentes">
-            Ver alertas ({alerts.length})
+            {t('viewAlerts', { count: alerts.length })}
           </Link>
         </Button>
       </CardContent>
@@ -120,6 +126,8 @@ export default function CustomAssistants({
   activeChat?: string
   onChat: (assistant?: Pick<Assistant, 'id' | 'name' | 'kind'>) => void
 }) {
+  const t = useTranslations('CustomAssistants')
+  const tPresets = useTranslations('AssistantPresets')
   const { data, isLoading, isError, error, isFetching, refetch } =
     useCustomAssistants()
   const client = useQueryClient()
@@ -129,7 +137,7 @@ export default function CustomAssistants({
     mutationFn: (assistant: Assistant) =>
       SetCustomAssistantEnabled(assistant.id, !assistant.enabled),
     onSuccess: () => client.invalidateQueries({ queryKey }),
-    onError: () => toast.error('Não foi possível atualizar o assistente.'),
+    onError: () => toast.error(t('couldntUpdateTheAssistant')),
   })
   const remove = useMutation({
     mutationFn: (id: string) => DeleteCustomAssistant(id),
@@ -137,29 +145,28 @@ export default function CustomAssistants({
       setRemoval(null)
       if (id === activeChat) onChat()
       await client.invalidateQueries({ queryKey })
-      toast.success('Assistente excluído.')
+      toast.success(t('assistantDeleted'))
     },
-    onError: () => toast.error('Não foi possível excluir o assistente.'),
+    onError: () => toast.error(t('couldntDeleteTheAssistant')),
   })
 
   return (
     <Card id="meus-assistentes" className="scroll-mt-20">
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 space-y-0">
         <div className="space-y-1">
-          <CardTitle>Meus assistentes</CardTitle>
+          <CardTitle>{t('myAssistants')}</CardTitle>
           <CardDescription>
-            Configure lembretes de orçamento, aumentos de gastos e próximas
-            contas.
+            {t('setUpRemindersForBudgetsSpending')}
           </CardDescription>
         </div>
         <Button type="button" disabled={!data} onClick={() => setEditor('new')}>
-          <Plus className="mr-2 h-4 w-4" /> Criar assistente
+          <Plus className="mr-2 h-4 w-4" /> {t('createAssistant')}
         </Button>
       </CardHeader>
       <CardContent>
         {isLoading && (
           <p className="text-sm text-muted-foreground">
-            Carregando assistentes…
+            {t('loadingAssistants')}
           </p>
         )}
         {isError && (
@@ -172,14 +179,13 @@ export default function CustomAssistants({
               disabled={isFetching}
               onClick={() => refetch()}
             >
-              {isFetching ? 'Consultando…' : 'Tentar carregar novamente'}
+              {isFetching ? t('checking') : t('tryLoadingAgain')}
             </Button>
           </div>
         )}
         {data?.assistants.length === 0 && (
           <p className="text-sm text-muted-foreground">
-            Você pode criar, por exemplo, um alerta ao gastar 80% do orçamento
-            de supermercado.
+            {t('youCanCreateForExampleAn')}
           </p>
         )}
         <div className="grid gap-3 lg:grid-cols-2 xl:grid-cols-3">
@@ -194,7 +200,7 @@ export default function CustomAssistants({
                     {assistant.name}
                   </h3>
                   <p className="text-xs text-muted-foreground">
-                    {ASSISTANT_PRESETS[assistant.kind].label}
+                    {tPresets(ASSISTANT_PRESETS[assistant.kind].label)}
                   </p>
                 </div>
                 <Badge
@@ -205,12 +211,12 @@ export default function CustomAssistants({
                   }
                 >
                   {!assistant.enabled
-                    ? 'Pausado'
+                    ? t('paused')
                     : assistant.status.level === 'warning'
-                      ? 'Atenção'
+                      ? t('warning')
                       : assistant.status.level === 'high'
-                        ? 'No limite'
-                        : 'Ativo'}
+                        ? t('atTheLimit')
+                        : t('active')}
                 </Badge>
               </div>
               <p
@@ -223,7 +229,7 @@ export default function CustomAssistants({
               </p>
               {assistant.status.percent !== undefined && (
                 <Progress
-                  aria-label="Orçamento utilizado"
+                  aria-label={t('budgetUsed')}
                   value={Math.min(100, Math.max(0, assistant.status.percent))}
                 />
               )}
@@ -233,14 +239,14 @@ export default function CustomAssistants({
                   variant="outline"
                   onClick={() => onChat(assistant)}
                 >
-                  <Bot className="mr-1 h-4 w-4" /> Conversar
+                  <Bot className="mr-1 h-4 w-4" /> {t('chat')}
                 </Button>
                 <Button
                   size="sm"
                   variant="ghost"
                   onClick={() => setEditor(assistant)}
                 >
-                  Editar
+                  {t('edit')}
                 </Button>
                 <Button
                   size="sm"
@@ -248,14 +254,14 @@ export default function CustomAssistants({
                   disabled={toggle.isPending}
                   onClick={() => toggle.mutate(assistant)}
                 >
-                  {assistant.enabled ? 'Pausar' : 'Ativar'}
+                  {assistant.enabled ? t('pause') : t('activate')}
                 </Button>
                 <Button
                   size="sm"
                   variant="ghost"
                   onClick={() => setRemoval(assistant)}
                 >
-                  Excluir
+                  {t('delete')}
                 </Button>
               </div>
             </article>
@@ -277,14 +283,14 @@ export default function CustomAssistants({
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Excluir {removal?.name}?</AlertDialogTitle>
+            <AlertDialogTitle>{t('deleteTitle', { name: removal?.name ?? '' })}</AlertDialogTitle>
             <AlertDialogDescription>
-              Esta configuração de alerta será removida.
+              {t('thisAlertSetupWillBeRemoved')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={remove.isPending}>
-              Cancelar
+              {t('cancel')}
             </AlertDialogCancel>
             <AlertDialogAction
               disabled={remove.isPending}
@@ -293,7 +299,7 @@ export default function CustomAssistants({
                 if (removal) remove.mutate(removal.id)
               }}
             >
-              {remove.isPending ? 'Excluindo…' : 'Excluir'}
+              {remove.isPending ? t('deleting') : t('delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -311,10 +317,13 @@ function AssistantEditor({
   data: Portfolio
   onClose: () => void
 }) {
+  const t = useTranslations('CustomAssistants')
+  const tPresets = useTranslations('AssistantPresets')
+  const categoryName = useCategoryName()
   const client = useQueryClient()
   const [kind, setKind] = useState(assistant?.kind ?? 'CATEGORY_BUDGET')
   const [name, setName] = useState(
-    assistant?.name ?? ASSISTANT_PRESETS[kind].name,
+    assistant?.name ?? tPresets(ASSISTANT_PRESETS[kind].name),
   )
   const [categoryId, setCategoryId] = useState(assistant?.categoryId ?? '')
   const [threshold, setThreshold] = useState(
@@ -332,12 +341,12 @@ function AssistantEditor({
     mutationFn: (input: AssistantInput) => SaveCustomAssistant(input),
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey })
-      toast.success('Assistente salvo.')
+      toast.success(t('assistantSaved'))
       onClose()
     },
     onError: () =>
       setError(
-        'Não foi possível salvar. Confira a configuração e tente novamente.',
+        t('couldntSaveCheckTheSettingsAnd'),
       ),
   })
 
@@ -356,7 +365,10 @@ function AssistantEditor({
       threshold: Number(threshold),
     })
     if (!result.success) {
-      setError(result.error.issues[0]?.message || 'Confira os campos.')
+      const message = result.error.issues[0]?.message as Parameters<
+        typeof tPresets
+      >[0]
+      setError(tPresets.has(message) ? tPresets(message) : t('checkTheFields'))
       return
     }
     setError('')
@@ -373,34 +385,35 @@ function AssistantEditor({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
-            {assistant ? 'Editar assistente' : 'Criar assistente'}
+            {assistant ? t('editAssistant') : t('createAssistant')}
           </DialogTitle>
           <DialogDescription>
-            Os avisos aparecem no painel e na página do assistente.
+            {t('alertsAppearOnTheDashboardAnd')}
           </DialogDescription>
         </DialogHeader>
         <form className="space-y-3" onSubmit={submit}>
           <label className="block space-y-1 text-sm">
-            <span>O que acompanhar</span>
+            <span>{t('whatToTrack')}</span>
             <select
               className="h-10 w-full rounded-md border bg-background px-3"
               value={kind}
               onChange={(event) => {
                 const next = event.target.value as AssistantInput['kind']
-                if (name === preset.name) setName(ASSISTANT_PRESETS[next].name)
+                if (name === tPresets(preset.name))
+                  setName(tPresets(ASSISTANT_PRESETS[next].name))
                 setKind(next)
                 setThreshold(String(ASSISTANT_PRESETS[next].threshold))
               }}
             >
               {ASSISTANT_KINDS.map((value) => (
                 <option key={value} value={value}>
-                  {ASSISTANT_PRESETS[value].label}
+                  {tPresets(ASSISTANT_PRESETS[value].label)}
                 </option>
               ))}
             </select>
           </label>
           <label className="block space-y-1 text-sm">
-            <span>Nome</span>
+            <span>{t('name')}</span>
             <Input
               required
               maxLength={80}
@@ -410,17 +423,17 @@ function AssistantEditor({
           </label>
           {requiresCategory && (
             <label className="block space-y-1 text-sm">
-              <span>Categoria de despesa</span>
+              <span>{t('expenseCategory')}</span>
               <select
                 required
                 className="h-10 w-full rounded-md border bg-background px-3"
                 value={categoryId}
                 onChange={(event) => setCategoryId(event.target.value)}
               >
-                <option value="">Selecione uma categoria</option>
+                <option value="">{t('selectACategory')}</option>
                 {data.categories.map((category) => (
                   <option key={category.id} value={category.id}>
-                    {category.icon} {category.name}
+                    {category.icon} {categoryName(category.name)}
                   </option>
                 ))}
               </select>
@@ -429,14 +442,14 @@ function AssistantEditor({
                   href="/manage"
                   className="block text-sm text-primary underline"
                 >
-                  Criar uma categoria em Gerenciar
+                  {t('createACategoryInManage')}
                 </Link>
               )}
             </label>
           )}
           {kind === 'CATEGORY_BUDGET' && (
             <label className="block space-y-1 text-sm">
-              <span>Limite mensal ({data.currency})</span>
+              <span>{t('monthlyLimit', { currency: data.currency })}</span>
               <Input
                 required
                 type="number"
@@ -449,7 +462,7 @@ function AssistantEditor({
             </label>
           )}
           <label className="block space-y-1 text-sm">
-            <span>{preset.thresholdLabel}</span>
+            <span>{tPresets(preset.thresholdLabel)}</span>
             <Input
               required
               type="number"
@@ -472,10 +485,10 @@ function AssistantEditor({
               disabled={save.isPending}
               onClick={onClose}
             >
-              Cancelar
+              {t('cancel')}
             </Button>
             <Button type="submit" disabled={save.isPending}>
-              {save.isPending ? 'Salvando…' : 'Salvar'}
+              {save.isPending ? t('saving') : t('save')}
             </Button>
           </DialogFooter>
         </form>

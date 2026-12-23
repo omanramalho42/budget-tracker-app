@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import React from 'react'
 
 import { useAccounts } from '@/app/(dashboard)/_components/account-picker'
@@ -17,6 +18,8 @@ import { CreditCard, Plus } from 'lucide-react'
 // Passo opcional do /wizard: cadastrar cartões já com a moeda escolhida no
 // passo anterior.
 export function WizardAccounts() {
+  const t = useTranslations('WizardAccounts')
+  const tType = useTranslations('Validation')
   const accountsQuery = useAccounts()
   const accounts = Array.isArray(accountsQuery.data) ? accountsQuery.data : []
 
@@ -40,7 +43,10 @@ export function WizardAccounts() {
                       {account.name}
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      {[account.institution, BankAccountTypeLabel[account.type]]
+                      {[
+                        account.institution,
+                        tType(BankAccountTypeLabel[account.type]),
+                      ]
                         .filter(Boolean)
                         .join(' · ')}
                     </p>
@@ -65,8 +71,8 @@ export function WizardAccounts() {
           <Button variant="outline" className="w-full gap-2 border-dashed">
             <Plus className="h-4 w-4" />
             {accounts.length > 0
-              ? 'Adicionar outro cartão'
-              : 'Adicionar cartão'}
+              ? t('addAnotherCard')
+              : t('addCard')}
           </Button>
         }
       />

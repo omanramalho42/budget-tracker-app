@@ -1,3 +1,5 @@
+import type { Translate } from '@/i18n/types'
+
 // Limite do plano do Cloudinary por arquivo (e margem para o limite de 20 MB
 // das Server Actions em next.config.mjs)
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
@@ -58,6 +60,7 @@ export async function compressImage(file: File): Promise<File> {
 // mensagem de erro para mostrar ao usuário.
 export async function prepareUploads(
   files: File[],
+  t: Translate<'Uploads'>,
 ): Promise<{ files: File[] } | { error: string }> {
   const prepared = await Promise.all(files.map(compressImage))
 
@@ -66,15 +69,15 @@ export async function prepareUploads(
     const isPdf = tooLarge.type === 'application/pdf'
     return {
       error: isPdf
-        ? `O PDF "${tooLarge.name}" tem ${formatBytes(tooLarge.size)} e o limite é ${formatBytes(MAX_UPLOAD_BYTES)}. Envie só as páginas com os lançamentos ou tire fotos/prints delas.`
-        : `A imagem "${tooLarge.name}" tem ${formatBytes(tooLarge.size)} mesmo depois de reduzida (limite ${formatBytes(MAX_UPLOAD_BYTES)}). Tente um print ou uma foto em JPG/PNG.`,
+        ? t('pdfTooLarge', { name: tooLarge.name, size: formatBytes(tooLarge.size), MAX_UPLOAD_BYTES: formatBytes(MAX_UPLOAD_BYTES) })
+        : t('imageTooLarge', { name: tooLarge.name, size: formatBytes(tooLarge.size), MAX_UPLOAD_BYTES: formatBytes(MAX_UPLOAD_BYTES) }),
     }
   }
 
   const total = prepared.reduce((acc, file) => acc + file.size, 0)
   if (total > MAX_TOTAL_UPLOAD_BYTES) {
     return {
-      error: `Os arquivos somam ${formatBytes(total)}; o limite por envio é ${formatBytes(MAX_TOTAL_UPLOAD_BYTES)}. Envie menos páginas por vez.`,
+      error: t('totalTooLarge', { total: formatBytes(total), MAX_TOTAL_UPLOAD_BYTES: formatBytes(MAX_TOTAL_UPLOAD_BYTES) }),
     }
   }
 

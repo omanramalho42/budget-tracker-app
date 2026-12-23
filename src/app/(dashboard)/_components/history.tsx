@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 'use client'
 
+import { useLocale, useTranslations } from 'next-intl'
 import React, { useCallback, useMemo, useState } from 'react'
 
 import { Badge } from '@/components/ui/badge'
@@ -30,6 +31,8 @@ import { Period, Timeframe } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 function History({ userSettings }: { userSettings: UserSettings }) {
+  const t = useTranslations('History')
+  const locale = useLocale()
   const [timeframe, setTimeframe] = useState<Timeframe>('month')
   const [period, setPeriod] = useState<Period>({
     month: new Date().getMonth(),
@@ -53,7 +56,7 @@ function History({ userSettings }: { userSettings: UserSettings }) {
 
   return (
     <section className="min-w-0">
-      <h2 className="text-2xl font-bold sm:text-3xl">Histórico</h2>
+      <h2 className="text-2xl font-bold sm:text-3xl">{t('history')}</h2>
       <Card className="col-span-12 mt-2 w-full">
         <CardHeader className="gap-2 p-4 sm:p-6">
           <CardTitle className="flex flex-wrap items-center justify-between gap-3">
@@ -70,14 +73,14 @@ function History({ userSettings }: { userSettings: UserSettings }) {
                 className="flex items-center gap-2 text-sm"
               >
                 <div className="h-4 w-4 rounded-full bg-emerald-500"></div>
-                Depósitos
+                {t('deposits')}
               </Badge>
               <Badge
                 variant={'outline'}
                 className="flex items-center gap-2 text-sm"
               >
                 <div className="h-4 w-4 rounded-full bg-rose-500"></div>
-                Retiradas
+                {t('withdrawals')}
               </Badge>
             </div>
           </CardTitle>
@@ -116,11 +119,11 @@ function History({ userSettings }: { userSettings: UserSettings }) {
                       const { year, month, day } = data
                       const date = new Date(year, month, day || 1)
                       if (timeframe === 'year') {
-                        return date.toLocaleDateString('default', {
+                        return date.toLocaleDateString(locale, {
                           month: 'long',
                         })
                       }
-                      return date.toLocaleDateString('default', {
+                      return date.toLocaleDateString(locale, {
                         day: '2-digit',
                       })
                     }}
@@ -133,14 +136,14 @@ function History({ userSettings }: { userSettings: UserSettings }) {
                   />
                   <Bar
                     dataKey={'income'}
-                    label="Depósito"
+                    label={t('deposit')}
                     fill="url(#incomeBar)"
                     radius={4}
                     className="cursor-pointer"
                   />
                   <Bar
                     dataKey={'expense'}
-                    label="Retirada"
+                    label={t('withdrawal')}
                     fill="url(#expenseBar)"
                     radius={4}
                     className="cursor-pointer"
@@ -157,10 +160,9 @@ function History({ userSettings }: { userSettings: UserSettings }) {
 
             {!dataAvaliable && (
               <Card className="flex h-[300px] flex-col items-center justify-center bg-background p-4 text-center">
-                Nenhuma informação para o período selecionado
+                {t('noDataForTheSelectedPeriod')}
                 <p className="text-sm text-muted-foreground">
-                  Tente selecionar um período diferente ou adicionar uma nova
-                  transação
+                  {t('trySelectingADifferentPeriodOr')}
                 </p>
               </Card>
             )}
@@ -183,6 +185,8 @@ export function CustomTooltip({
   payload?: any[]
   formatter: Intl.NumberFormat | any
 }) {
+  const t = useTranslations('History')
+  const locale = useLocale()
   if (!active || !payload || payload.length === 0) return null
 
   const data = payload[0].payload
@@ -192,21 +196,21 @@ export function CustomTooltip({
     <div className="max-w-[75vw] rounded border bg-background p-4">
       <TooltipRow
         formatter={formatter}
-        label="Retirada"
+        label={t('withdrawal')}
         value={expense}
         bgColor="bg-red-500"
         textColor="text-red-500"
       />
       <TooltipRow
         formatter={formatter}
-        label="Depósito"
+        label={t('deposit')}
         value={income}
         bgColor="bg-emerald-500"
         textColor="text-emerald-500"
       />
       <TooltipRow
         formatter={formatter}
-        label="Valor"
+        label={t('amount')}
         value={income - expense}
         bgColor="bg-gray-100"
         textColor="text-foreground"

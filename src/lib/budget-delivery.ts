@@ -3,6 +3,7 @@ import { clerkClient } from '@clerk/nextjs/server'
 import { Prisma } from '@prisma/client'
 import twilio from 'twilio'
 import { sendNotification } from 'web-push'
+import { getUserTranslator } from '@/i18n/region'
 import { prisma } from '@/lib/prisma'
 import { getVapidConfig, isPushEndpoint } from '@/lib/push-config'
 import { isMailConfigured, mailSender, transporter } from '@/lib/nodemailer'
@@ -85,8 +86,6 @@ const processedFields = {
   sms: 'smsProcessedAt',
   whatsapp: 'whatsappProcessedAt',
 } as const
-const genericMessage =
-  'Budget Tracker: você tem um novo alerta de orçamento. Abra o app para ver os detalhes.'
 
 export async function deliverBudgetChannel(id: string, channel: Channel) {
   const field = processedFields[channel]
@@ -108,6 +107,8 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
     // Um aparelho com falha não pode fazer a etapa ser repetida para todos:
     // quem já recebeu receberia o aviso de novo. Só repetimos se nenhum
     // aparelho recebeu.
+    const t = await getUserTranslator(notice.userId)
+    const body = t('BudgetDelivery.push')
     let delivered = 0
     let failure: string | null = null
     await Promise.all(
@@ -119,7 +120,7 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
               endpoint: device.endpoint,
               keys: { p256dh: device.p256dh, auth: device.auth },
             },
-            JSON.stringify({ id }),
+            JSON.stringify({ id, body }),
             { vapidDetails, TTL: 3600, timeout: 8000 },
           )
           delivered++
@@ -146,12 +147,15 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
       const destination = await verifiedNotificationContact(
         notice.user.clerkUserId,
       )
+      const t = await getUserTranslator(notice.userId)
+      const title = t('BudgetDelivery.title')
+      const genericMessage = t('BudgetDelivery.message')
       try {
         if (channel === 'email' && isMailConfigured && destination.email) {
           await transporter.sendMail({
             from: mailSender,
             to: destination.email,
-            subject: 'Aviso de orçamento',
+            subject: title,
             text: genericMessage,
           })
         }
@@ -169,7 +173,7 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
             from: whatsapp.from,
             to: destination.whatsapp,
             contentSid: whatsapp.contentSid,
-            contentVariables: JSON.stringify({ '1': 'Aviso de orçamento', '2': genericMessage }),
+            contentVariables: JSON.stringify({ '1': title, '2': genericMessage }),
           })
         }
       } catch {

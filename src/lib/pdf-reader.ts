@@ -1,5 +1,7 @@
 'use client'
 
+import type { Translate } from '@/i18n/types'
+
 // Lê PDFs no navegador com pdf.js, para não enviar arquivos enormes ao servidor.
 // Páginas digitais (a maioria) têm texto: extraímos só o texto, que tem poucos
 // KB mesmo quando o PDF tem dezenas de MB por causa de imagens e fontes.
@@ -27,7 +29,7 @@ let pdfjsPromise: Promise<PdfJs> | null = null
 // O pdf.js é servido de /public/pdfjs (copiado no postinstall por
 // scripts/copy-pdf-worker.mjs) e importado direto pelo navegador, fora do
 // webpack: assim não existe chunk do Next para falhar ao carregar.
-function loadPdfJs(): Promise<PdfJs> {
+function loadPdfJs(t: Translate<'PdfReader'>): Promise<PdfJs> {
   if (!pdfjsPromise) {
     const url = '/pdfjs/pdf.min.mjs'
     pdfjsPromise = (import(/* webpackIgnore: true */ url) as Promise<PdfJs>)
@@ -39,22 +41,25 @@ function loadPdfJs(): Promise<PdfJs> {
         pdfjsPromise = null
         console.error(error)
         throw new Error(
-          'Não foi possível carregar o leitor de PDF. Recarregue a página e tente de novo.',
+          t('couldntLoadThePdfReaderReload'),
         )
       })
   }
   return pdfjsPromise
 }
 
-export async function readPdf(file: File): Promise<PdfContent> {
-  const pdfjs = await loadPdfJs()
+export async function readPdf(
+  file: File,
+  t: Translate<'PdfReader'>,
+): Promise<PdfContent> {
+  const pdfjs = await loadPdfJs(t)
   const data = new Uint8Array(await file.arrayBuffer())
   const pdf = await pdfjs.getDocument({ data }).promise
 
   try {
     if (pdf.numPages > MAX_PDF_PAGES) {
       throw new Error(
-        `O PDF "${file.name}" tem ${pdf.numPages} páginas. O limite é ${MAX_PDF_PAGES}.`,
+        t('tooManyPages', { name: file.name, numPages: pdf.numPages, MAX_PDF_PAGES }),
       )
     }
 
@@ -101,7 +106,7 @@ export async function readPdf(file: File): Promise<PdfContent> {
         canvas.width = Math.round(viewport.width)
         canvas.height = Math.round(viewport.height)
         const ctx = canvas.getContext('2d')
-        if (!ctx) throw new Error('Não foi possível ler o PDF neste navegador')
+        if (!ctx) throw new Error(t('couldntReadThePdfInThis'))
 
         await page.render({ canvasContext: ctx, viewport }).promise
         const blob = await new Promise<Blob | null>((resolve) =>
@@ -109,7 +114,7 @@ export async function readPdf(file: File): Promise<PdfContent> {
         )
         if (!blob) {
           throw new Error(
-            `Não foi possível converter a página ${n} de "${file.name}"`,
+            t('pageFailed', { n, name: file.name }),
           )
         }
         const name = file.name.replace(/\.pdf$/i, '') + `-p${n}.jpg`

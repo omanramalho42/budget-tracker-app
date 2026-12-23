@@ -1,4 +1,6 @@
+import { getTranslations } from 'next-intl/server'
 import { CurrencyComboBox } from '@/components/currency-combo-box'
+import { RegionPicker } from '@/components/region-picker'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -16,6 +18,7 @@ import React from 'react'
 import { WizardAccounts } from './_components/wizard-accounts'
 
 async function page() {
+  const t = await getTranslations('WizardPage')
   const user = await currentUser()
 
   if (!user) {
@@ -23,26 +26,34 @@ async function page() {
   }
 
   return (
-    <div className="container flex max-w-2xl flex-col items-center justify-between gap-4">
+    <div className="container flex max-w-2xl flex-col items-center justify-between gap-4 px-4 py-6">
       <div>
         <h1 className="text-center text-3xl">
-          Bem vindo
+          {t('welcome')}
           <span className="ml-2 font-bold">{user.firstName} 👋</span>
         </h1>
         <h2 className="mt-4 text-center text-base text-muted-foreground">
-          Vamos começar com suas finanças pessoais.
+          {t('letsGetStartedWithYourPersonal')}
         </h2>
         <h3 className="mt-2 text-center text-sm text-muted-foreground">
-          Você pode mudar essas configurações a qualquer momento.
+          {t('youCanChangeTheseSettingsAt')}
         </h3>
       </div>
       <Separator />
       <Card className="w-full">
         <CardHeader>
-          <CardTitle>Moeda</CardTitle>
+          <CardTitle>{t('countryTitle')}</CardTitle>
+          <CardDescription>{t('countryDescription')}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <RegionPicker applyDefaults />
+        </CardContent>
+      </Card>
+      <Card className="w-full">
+        <CardHeader>
+          <CardTitle>{t('currency')}</CardTitle>
           <CardDescription>
-            Defina sua moeda padrão. Ela é usada nas transações e nos novos
-            cartões.
+            {t('setYourDefaultCurrencyItsUsed')}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -52,14 +63,13 @@ async function page() {
       <Card className="w-full">
         <CardHeader>
           <CardTitle>
-            Cartões{' '}
+            {t('cards')}{' '}
             <span className="text-sm font-normal text-muted-foreground">
-              (opcional)
+              {t('optional')}
             </span>
           </CardTitle>
           <CardDescription>
-            Cadastre seus cartões com limite, dia do fechamento e dia do
-            vencimento. Você pode adicionar outros depois em Gerenciar.
+            {t('addYourCardsWithTheirLimit')}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -68,7 +78,7 @@ async function page() {
       </Card>
       <Separator />
       <Button className="w-full" asChild>
-        <Link href="/">Estou pronto, leve-me para o dashboard</Link>
+        <Link href="/">{t('imReadyTakeMeToThe')}</Link>
       </Button>
     </div>
   )

@@ -1,8 +1,9 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import 'maplibre-gl/dist/maplibre-gl.css'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Layer,
   Map,
@@ -24,27 +25,14 @@ import Walker from './walker'
 
 // OpenFreeMap: sem chave nem cadastro. A atribuição aparece no próprio mapa
 const looks = {
-  liberty: 'Colorido',
-  positron: 'Claro',
-  fiord: 'Noite',
+  liberty: 'colorful',
+  positron: 'light',
+  fiord: 'night',
 } as const
 type Look = keyof typeof looks
 const lookNames = Object.keys(looks) as Look[]
 const LOOK_KEY = 'economizar:mapa'
 const PITCH = 50
-
-const locale = {
-  'NavigationControl.ZoomIn': 'Aproximar',
-  'NavigationControl.ZoomOut': 'Afastar',
-  'AttributionControl.ToggleAttribution': 'Mostrar os créditos do mapa',
-  'Map.Title': 'Mapa das lojas',
-  'CooperativeGesturesHandler.WindowsHelpText':
-    'Use Ctrl e a rolagem para aproximar o mapa',
-  'CooperativeGesturesHandler.MacHelpText':
-    'Use ⌘ e a rolagem para aproximar o mapa',
-  'CooperativeGesturesHandler.MobileHelpText':
-    'Use dois dedos para mover o mapa',
-}
 
 /** Menor retângulo com todos os pontos, em [longitude, latitude]. */
 function boundsOf(points: [number, number][]) {
@@ -72,6 +60,20 @@ export default function StoreMap({
   best: string | null
   onSelect: (cnpj: string) => void
 }) {
+  const t = useTranslations('StoreMap')
+  // textos dos controles do próprio MapLibre
+  const locale = useMemo(
+    () => ({
+      'NavigationControl.ZoomIn': t('zoomIn'),
+      'NavigationControl.ZoomOut': t('zoomOut'),
+      'AttributionControl.ToggleAttribution': t('credits'),
+      'Map.Title': t('title'),
+      'CooperativeGesturesHandler.WindowsHelpText': t('windowsHelp'),
+      'CooperativeGesturesHandler.MacHelpText': t('macHelp'),
+      'CooperativeGesturesHandler.MobileHelpText': t('mobileHelp'),
+    }),
+    [t],
+  )
   const still = useReducedMotion()
   // o mapa só existe no navegador
   const [look, setLook] = useState<Look>(
@@ -160,7 +162,7 @@ export default function StoreMap({
           const listed = store.foundItems + store.missingItems.length
           const partial =
             store.foundItems > 0 && store.missingItems.length > 0
-              ? `${store.foundItems} de ${listed}`
+              ? t('foundOf', { foundItems: store.foundItems, listed })
               : null
           const active = store.cnpj === selected
           return (
@@ -187,7 +189,7 @@ export default function StoreMap({
                 aria-label={[
                   store.name,
                   cents !== null && money(cents),
-                  partial && `${partial} itens`,
+                  partial && t('partialItems', { partial }),
                 ]
                   .filter(Boolean)
                   .join(', ')}
@@ -235,7 +237,7 @@ export default function StoreMap({
           >
             <div
               role="img"
-              aria-label="Você está aqui"
+              aria-label={t('youAreHere')}
               className="relative flex h-14 w-10 items-end justify-center"
             >
               {/* sombra no chão, que pulsa onde a pessoa está */}
@@ -264,7 +266,7 @@ export default function StoreMap({
         <div className="absolute left-2 top-2 flex flex-wrap gap-1 pr-14">
           <div
             role="group"
-            aria-label="Visual do mapa"
+            aria-label={t('mapStyle')}
             className="flex rounded-md border bg-background/90 p-0.5 shadow"
           >
             {lookNames.map((name) => (
@@ -281,7 +283,7 @@ export default function StoreMap({
                   look === name && 'bg-primary text-primary-foreground',
                 )}
               >
-                {looks[name]}
+                {t(looks[name])}
               </button>
             ))}
           </div>
@@ -307,8 +309,8 @@ export default function StoreMap({
           className="absolute inset-0 flex items-center justify-center bg-muted p-6 text-center text-sm text-muted-foreground"
         >
           {state === 'loading'
-            ? 'Abrindo o mapa…'
-            : 'O mapa não abriu neste navegador. As lojas continuam na lista abaixo.'}
+            ? t('openingTheMap')
+            : t('theMapDidntOpenInThis')}
         </p>
       )}
     </div>

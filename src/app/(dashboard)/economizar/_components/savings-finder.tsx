@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { LocateFixed, MapPinOff } from 'lucide-react'
@@ -28,6 +29,7 @@ import StoreMapCard from './store-map-card'
 const BASKET_KEY = 'economizar:lista'
 
 export default function SavingsFinder() {
+  const t = useTranslations('SavingsFinder')
   const queryClient = useQueryClient()
   const [origin, setOrigin] = useState<Point | null>(null)
   const [locating, setLocating] = useState(false)
@@ -64,11 +66,11 @@ export default function SavingsFinder() {
       queryClient.setQueryData(['shared-prices'], result)
       toast.success(
         result === 'on'
-          ? 'Compartilhamento ativado'
-          : 'Compartilhamento desativado. Seus preços foram apagados.',
+          ? t('sharingTurnedOn')
+          : t('sharingTurnedOffYourPricesWere'),
       )
     },
-    onError: () => toast.error('Não foi possível mudar a autorização'),
+    onError: () => toast.error(t('couldntChangeThePermission')),
   })
 
   // cada pedido tem um número: só o último pode mudar a localização
@@ -80,7 +82,7 @@ export default function SavingsFinder() {
   }
   const locate = () => {
     if (!navigator.geolocation) {
-      toast.error('Este navegador não informa a localização')
+      toast.error(t('thisBrowserDoesntProvideLocation'))
       return
     }
     const requestId = ++locateRequest.current
@@ -99,7 +101,7 @@ export default function SavingsFinder() {
       () => {
         if (requestId !== locateRequest.current) return
         setLocating(false)
-        toast.error('Não consegui sua localização. Confira a permissão.')
+        toast.error(t('couldntGetYourLocationCheckThe'))
       },
       { timeout: 15_000, maximumAge: 5 * 60 * 1000 },
     )
@@ -109,9 +111,9 @@ export default function SavingsFinder() {
   return (
     <main className="mx-auto flex w-full max-w-screen-lg flex-col gap-4 px-4 py-6 sm:px-6">
       <div>
-        <h1 className="text-3xl font-bold">Economizar</h1>
+        <h1 className="text-3xl font-bold">{t('saveMoney')}</h1>
         <p className="text-muted-foreground">
-          Compare preços reais de compras e serviços perto de você
+          {t('compareRealPricesOfPurchasesAnd')}
         </p>
       </div>
 
@@ -119,16 +121,16 @@ export default function SavingsFinder() {
         {status.isError ? (
           <Card>
             <CardContent className="flex flex-wrap items-center gap-3 pt-6">
-              <p role="alert">Os preços estão fora do ar no momento.</p>
+              <p role="alert">{t('pricesAreUnavailableRightNow')}</p>
               <Button variant="outline" onClick={() => status.refetch()}>
-                Tentar de novo
+                {t('tryAgain')}
               </Button>
             </CardContent>
           </Card>
         ) : status.data === 'unavailable' ? (
           <Card>
             <CardContent className="pt-6">
-              A comparação de preços ainda não foi ativada neste servidor.
+              {t('priceComparisonHasntBeenTurnedOn')}
             </CardContent>
           </Card>
         ) : (
@@ -136,7 +138,7 @@ export default function SavingsFinder() {
             <CardHeader>
               <CardTitle className="flex items-center justify-between gap-4 text-lg">
                 <Label htmlFor="share-prices" className="text-lg">
-                  Compartilhar meus preços
+                  {t('shareMyPrices')}
                 </Label>
                 <Switch
                   id="share-prices"
@@ -148,15 +150,10 @@ export default function SavingsFinder() {
             </CardHeader>
             <CardContent className="space-y-2 text-sm text-muted-foreground">
               <p>
-                Quem compartilha pode consultar os preços de todos. Dos seus
-                cupons com CNPJ, vão só a loja, o item e seu tipo, o preço
-                unitário e a data. Em serviços, vai também o detalhe, como o
-                modelo do carro, sem a placa. Os outros veem esses dados sem o
-                seu nome, e nunca o total da compra.
+                {t('peopleWhoShareCanSeeEveryones')}
               </p>
               <p>
-                Você pode desativar quando quiser, e tudo o que compartilhou é
-                apagado.
+                {t('youCanTurnThisOffWhenever')}
               </p>
             </CardContent>
           </Card>
@@ -169,10 +166,10 @@ export default function SavingsFinder() {
             <Button variant="outline" onClick={locate} disabled={locating}>
               <LocateFixed className="mr-2 h-4 w-4" />
               {locating
-                ? 'Localizando…'
+                ? t('locating')
                 : origin
-                  ? 'Atualizar localização'
-                  : 'Usar minha localização'}
+                  ? t('updateLocation')
+                  : t('useMyLocation')}
             </Button>
             {origin ? (
               <>
@@ -180,26 +177,25 @@ export default function SavingsFinder() {
                   value={String(radiusKm)}
                   onValueChange={(value) => setRadiusKm(Number(value))}
                 >
-                  <SelectTrigger className="w-36" aria-label="Distância máxima">
+                  <SelectTrigger className="w-36" aria-label={t('maximumDistance')}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     {[2, 5, 15, 30, 100].map((value) => (
                       <SelectItem key={value} value={String(value)}>
-                        Até {value} km
+                        {t('upToKm', { value })}
                       </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
                 <Button variant="ghost" onClick={forgetLocation}>
                   <MapPinOff className="mr-2 h-4 w-4" />
-                  Não usar
+                  {t('dontUse')}
                 </Button>
               </>
             ) : (
               <p className="text-muted-foreground">
-                Sem ela, não dá para calcular distância e combustível. Ela é
-                aproximada e não fica guardada.
+                {t('withoutItDistanceAndFuelCant')}
               </p>
             )}
           </div>
@@ -217,15 +213,15 @@ export default function SavingsFinder() {
             onFilter={setFilter}
             onAdd={(name) => {
               if (items.some((item) => item.name === name)) {
-                toast.info('Esse produto já está na lista')
+                toast.info(t('thisProductIsAlreadyOnThe'))
                 return
               }
               if (items.length >= 30) {
-                toast.error('A lista aceita até 30 produtos')
+                toast.error(t('theListTakesUpTo30'))
                 return
               }
               changeItems([...items, { name, quantity: 1 }])
-              toast.success('Adicionado à lista')
+              toast.success(t('addedToTheList'))
             }}
           />
           <BasketCard
@@ -235,20 +231,14 @@ export default function SavingsFinder() {
             radiusKm={radiusKm}
           />
           <p className="text-xs text-muted-foreground">
-            Preços de compras passadas podem ter mudado. Distâncias são
-            estimadas, os tempos são de carro, sem contar o trânsito, e a
-            marcação de uma loja pode ser só aproximada. Para calcular o
-            trajeto, o serviço de rotas recebe e registra a sua posição
-            aproximada, sem saber quem você é. O OpenFreeMap, que desenha o
-            mapa, sabe qual região você está vendo. Mapa, rotas e localização
-            das lojas: ©{' '}
+            {t('pricesFromPastPurchasesMayHave')}{' '}
             <a
               href="https://www.openstreetmap.org/copyright"
               target="_blank"
               rel="noreferrer"
               className="underline"
             >
-              OpenStreetMap
+              {t('openstreetmap')}
             </a>
             .{' '}
             <a
@@ -257,7 +247,7 @@ export default function SavingsFinder() {
               rel="noreferrer"
               className="underline"
             >
-              Corrigir o mapa
+              {t('fixTheMap')}
             </a>
           </p>
         </>

@@ -1,4 +1,5 @@
 import 'server-only'
+import { getTranslations } from 'next-intl/server'
 import OpenAI from 'openai'
 import { recordAiUsage } from '@/lib/ai-usage'
 import {
@@ -24,10 +25,11 @@ export async function scanReceiptImage(
   userId: string,
   options: { requireExplicitTotal?: boolean } = {},
 ) {
+  const t = await getTranslations('ScanReceipt')
   const openai = new OpenAI(
     options.requireExplicitTotal ? { timeout: 45_000, maxRetries: 0 } : {},
   )
-  report('Lendo estabelecimento e CNPJ…')
+  report(t('readingStoreAndCnpj'))
   const response = await openai.chat.completions.create({
     model: 'gpt-4o-mini',
     stream: true,
@@ -74,10 +76,10 @@ ${options.requireExplicitTotal ? '- Extraia somente cupons e notas fiscais em re
   let usage: OpenAI.CompletionUsage | undefined
   const parsed = await readScanStream(
     response,
-    (done, active) => report(`${done} itens lidos · ${active} em leitura`),
+    (done, active) => report(t('progress', { done, active })),
     (value) => (usage = value),
   ).finally(() => recordAiUsage(userId, 'receipt', 'gpt-4o-mini', usage))
-  if (!Array.isArray(parsed.items)) throw new Error('Leitura incompleta')
+  if (!Array.isArray(parsed.items)) throw new Error(t('incomplete'))
   const cnpj = String(parsed.cnpj ?? '')
     .toUpperCase()
     .replace(/[.\s/-]/g, '')

@@ -22,7 +22,7 @@ export const ImportInvoiceSchema = z.object({
   dueDate: z.string().nullable().optional(),
   totalAmount: z.coerce.number().nullable().optional(),
   imageUrls: z.array(z.string()).default([]),
-  entries: z.array(InvoiceEntrySchema).min(1, 'Selecione ao menos uma despesa'),
+  entries: z.array(InvoiceEntrySchema).min(1, 'selectExpense' as const),
 })
 
 export type ImportInvoiceSchemaType = z.infer<typeof ImportInvoiceSchema>

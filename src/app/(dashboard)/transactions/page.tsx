@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { DateRangePicker } from '@/components/ui/date-range-picker'
 import SaveFilterButton from '@/components/save-filter-button'
 import { useSavedDateFilter } from '@/hooks/use-saved-date-filter'
@@ -21,6 +22,7 @@ function TransactionsPage() {
 }
 
 function TransactionHistory({ storageKey }: { storageKey: string }) {
+  const t = useTranslations('TransactionsPage')
   const { dateRange, setDateRange, isSaved, toggleSaved, isLoaded } =
     useSavedDateFilter(storageKey)
 
@@ -29,7 +31,7 @@ function TransactionHistory({ storageKey }: { storageKey: string }) {
       <div className="border-b bg-card">
         <div className="mx-6 flex flex-wrap items-center justify-between gap-6 py-8">
           <div>
-            <p className="text-3xl font-bold">Histórico de transações</p>
+            <p className="text-3xl font-bold">{t('transactionHistory')}</p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <SaveFilterButton
@@ -48,7 +50,7 @@ function TransactionHistory({ storageKey }: { storageKey: string }) {
                 if (!from || !to) return
 
                 if (!validDateRange({ from, to })) {
-                  toast.error('Selecione um período de até 1 ano.')
+                  toast.error(t('selectAPeriodOfUpTo'))
                   return
                 }
                 setDateRange({ from, to }, values.preset)

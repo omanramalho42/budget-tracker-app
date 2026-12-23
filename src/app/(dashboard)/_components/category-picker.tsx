@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import React, { useCallback, useState } from 'react'
 
 import { useQuery } from '@tanstack/react-query'
@@ -24,6 +25,8 @@ import CreateCategoryDialog from './create-category-dialog'
 
 import { TransactionType } from '@/lib/types'
 import { Check, ChevronsUpDown, Loader2 } from 'lucide-react'
+import { UNCATEGORIZED } from '@/lib/constants'
+import { useCategoryName } from '@/hooks/use-category-name'
 import { cn } from '@/lib/utils'
 
 interface CategoryPickerProps {
@@ -43,6 +46,7 @@ export default function CategoryPicker({
   newCategory,
   loading = false,
 }: CategoryPickerProps) {
+  const t = useTranslations('CategoryPicker')
   const [open, setOpen] = useState<boolean>(false)
   const [inner, setInner] = useState('')
   const value = controlled ?? inner
@@ -86,10 +90,10 @@ export default function CategoryPicker({
             <CategoryRow category={selectedCategory} />
           ) : value && newCategory?.name === value ? (
             <span className="truncate">
-              {newCategory.icon} {newCategory.name} (nova)
+              {t('newCategoryOption', { icon: newCategory.icon, name: newCategory.name })}
             </span>
           ) : (
-            'Selecione a categoria'
+            t('selectACategory')
           )}
           {loading ? (
             <Loader2 className="ml-2 h-4 w-4 shrink-0 animate-spin" />
@@ -104,15 +108,15 @@ export default function CategoryPicker({
             e.preventDefault()
           }}
         >
-          <CommandInput placeholder="Pesquise a categoria..." />
+          <CommandInput placeholder={t('searchCategories')} />
           <CreateCategoryDialog
             type={type}
             onSuccessCallback={onSuccessCallback}
           />
           <CommandEmpty className="p-2">
-            <p className="text-sm">Categoria não encontrada</p>
+            <p className="text-sm">{t('categoryNotFound')}</p>
             <p className="text-xs text-muted-foreground">
-              Criar uma nova categoria
+              {t('createANewCategory')}
             </p>
           </CommandEmpty>
           <CommandGroup>
@@ -123,12 +127,12 @@ export default function CategoryPicker({
                   setOpen(false)
                 }}
               >
-                Sem categoria
+                {t('noCategory')}
               </CommandItem>
               {categoriesQuery.data &&
                 categoriesQuery.data
                   .filter(
-                    (category: Category) => category.name !== 'Sem categoria',
+                    (category: Category) => category.name !== UNCATEGORIZED,
                   )
                   .map((category: Category) => (
                     <CommandItem
@@ -156,10 +160,11 @@ export default function CategoryPicker({
 }
 
 function CategoryRow({ category }: { category: Category }) {
+  const categoryName = useCategoryName()
   return (
     <div className="flex items-center gap-2">
       <span role="img">{category.icon}</span>
-      <span>{category.name}</span>
+      <span>{categoryName(category.name)}</span>
     </div>
   )
 }

@@ -1,5 +1,6 @@
 'use client'
 
+import { useLocale, useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Badge } from '@/components/ui/badge'
@@ -11,17 +12,17 @@ export type BudgetNotifications = Awaited<
   ReturnType<typeof getBudgetNotifications>
 >
 
-const date = new Intl.DateTimeFormat('pt-BR', {
-  dateStyle: 'short',
-  timeStyle: 'short',
-  timeZone: 'America/Sao_Paulo',
-})
-
 export function NotificationList({
   notifications,
 }: {
   notifications: BudgetNotifications
 }) {
+  const t = useTranslations('NotificationList')
+  const date = new Intl.DateTimeFormat(useLocale(), {
+    dateStyle: 'short',
+    timeStyle: 'short',
+    timeZone: 'America/Sao_Paulo',
+  })
   const query = useQueryClient()
   const router = useRouter()
   const update = useMutation({
@@ -36,19 +37,19 @@ export function NotificationList({
     return (
       <p className="py-4 text-sm text-muted-foreground">
         {notifications
-          ? 'Você ainda não tem notificações.'
-          : 'A caixa de notificações aguarda a atualização do banco deste ambiente.'}
+          ? t('youDontHaveAnyNotificationsYet')
+          : t('theNotificationInboxIsWaitingFor')}
       </p>
     )
   }
   return (
     <ul className="divide-y">
-      {update.isError && <li role="alert" className="py-3 text-sm">Não foi possível atualizar o aviso.</li>}
+      {update.isError && <li role="alert" className="py-3 text-sm">{t('couldntUpdateTheAlert')}</li>}
       {notifications.map((item) => (
         <li key={item.id} className="space-y-1 py-4">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="font-semibold">{item.title}</h2>
-            {!item.readAt && <Badge variant="secondary">Nova</Badge>}
+            {!item.readAt && <Badge variant="secondary">{t('new')}</Badge>}
           </div>
           <p className="text-sm">{item.message}</p>
           <time
@@ -60,11 +61,11 @@ export function NotificationList({
           <div className="flex flex-wrap gap-1">
             {!item.readAt && (
               <Button type="button" variant="ghost" size="sm" disabled={update.isPending} onClick={() => update.mutate({ id: item.id, action: 'read' })}>
-                Marcar como lida
+                {t('markAsRead')}
               </Button>
             )}
             <Button type="button" variant="ghost" size="sm" disabled={update.isPending} onClick={() => update.mutate({ id: item.id, action: 'dismiss' })}>
-              Ocultar aviso
+              {t('hideAlert')}
             </Button>
           </div>
         </li>

@@ -8,29 +8,29 @@ export const ASSISTANT_KINDS = [
 
 export const ASSISTANT_PRESETS = {
   CATEGORY_BUDGET: {
-    label: 'Limite mensal por categoria',
-    name: 'Orçamento do mês',
+    label: 'budgetLabel' as const,
+    name: 'budgetName' as const,
     threshold: 80,
     max: 100,
-    thresholdLabel: 'Avisar ao atingir (%)',
-    question: 'Quanto ainda posso gastar nesta categoria neste mês?',
+    thresholdLabel: 'budgetThreshold' as const,
+    question: 'budgetQuestion' as const,
   },
   CATEGORY_INCREASE: {
-    label: 'Aumento de gastos',
-    name: 'Radar de gastos',
+    label: 'increaseLabel' as const,
+    name: 'increaseName' as const,
     threshold: 20,
     max: 500,
-    thresholdLabel: 'Avisar a partir de um aumento de (%)',
+    thresholdLabel: 'increaseThreshold' as const,
     question:
-      'Como os gastos desta categoria mudaram entre os dois meses fechados?',
+      'increaseQuestion' as const,
   },
   UPCOMING_RECURRING: {
-    label: 'Próximas despesas recorrentes',
-    name: 'Contas a caminho',
+    label: 'upcomingLabel' as const,
+    name: 'upcomingName' as const,
     threshold: 7,
     max: 30,
-    thresholdLabel: 'Acompanhar os próximos dias',
-    question: 'Quanto reservar para os próximos gastos recorrentes?',
+    thresholdLabel: 'upcomingThreshold' as const,
+    question: 'upcomingQuestion' as const,
   },
 }
 
@@ -51,29 +51,26 @@ export const assistantInput = z
       ctx.addIssue({
         code: 'custom',
         path: ['threshold'],
-        message: 'Confira o limite do alerta.',
+        message: 'checkTheAlertLimit',
       })
     }
     if (!recurring && !input.categoryId) {
       ctx.addIssue({
         code: 'custom',
         path: ['categoryId'],
-        message: 'Selecione uma categoria de despesa.',
+        message: 'selectAnExpenseCategory',
       })
     }
     if (budget && !input.limitCents) {
       ctx.addIssue({
         code: 'custom',
         path: ['limitCents'],
-        message: 'Informe um orçamento maior que zero.',
+        message: 'enterABudgetGreaterThanZero',
       })
     }
   })
 
 export type AssistantInput = z.infer<typeof assistantInput>
-
-export const HISTORY_REQUIREMENT =
-  'Para estimar onde economizar, registre pelo menos cinco despesas distribuídas em dois meses já encerrados. Inclua as categorias e os depósitos para melhorar a análise.'
 
 export function budgetStatus(
   spentCents: number,

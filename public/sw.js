@@ -8,7 +8,11 @@ self.addEventListener('push', (event) => {
   }
   event.waitUntil(
     self.registration.showNotification('Budget Tracker', {
-      body: 'Você tem uma nova notificação.',
+      // o servidor manda o texto no idioma da pessoa
+      body:
+        typeof payload?.body === 'string'
+          ? payload.body
+          : 'Você tem uma nova notificação.',
       icon: '/pwa-192.png',
       tag: typeof payload?.id === 'string' ? payload.id : 'budget-tracker',
     }),

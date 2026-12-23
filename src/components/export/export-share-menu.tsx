@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import React, { useEffect, useState } from 'react'
 import { useUser } from '@clerk/nextjs'
 import { toast } from 'sonner'
@@ -62,11 +63,13 @@ type Dialogs = 'none' | 'preview' | 'email' | 'whatsapp'
 export default function ExportShareMenu({
   rows,
   disabled,
-  label = 'Exportar',
+  label,
   className,
   size = 'sm',
   ...docOptions
 }: ExportShareMenuProps) {
+  const t = useTranslations('ExportShareMenu')
+  const tDocument = useTranslations('ExportDocument')
   const [dialog, setDialog] = useState<Dialogs>('none')
   const [snapshot, setSnapshot] = useState<ExportRow[]>([])
 
@@ -80,7 +83,7 @@ export default function ExportShareMenu({
   const takeSnapshot = () => {
     const current = getRows()
     if (!current.length) {
-      toast.error('Nenhum item para exportar')
+      toast.error(t('noItemsToExport'))
       return null
     }
     setSnapshot(current)
@@ -94,19 +97,19 @@ export default function ExportShareMenu({
   const handleDownloadCsv = () => {
     const current = takeSnapshot()
     if (!current) return
-    downloadBlob(buildCsvBlob(current), `${filename}.csv`)
+    downloadBlob(buildCsvBlob(current, tDocument), `${filename}.csv`)
   }
 
   const handleDownloadPdf = async () => {
     const current = takeSnapshot()
     if (!current) return
-    const toastId = toast.loading('Gerando PDF...')
+    const toastId = toast.loading(t('generatingPdf'))
     try {
-      downloadBlob(await buildPdfBlob(current, options), `${filename}.pdf`)
-      toast.success('PDF baixado', { id: toastId })
+      downloadBlob(await buildPdfBlob(current, options, tDocument), `${filename}.pdf`)
+      toast.success(t('pdfDownloaded'), { id: toastId })
     } catch (error) {
       console.error(error)
-      toast.error('Não foi possível gerar o PDF', { id: toastId })
+      toast.error(t('couldntGenerateThePdf'), { id: toastId })
     }
   }
 
@@ -122,32 +125,32 @@ export default function ExportShareMenu({
             className={cn('h-8 gap-1', className)}
           >
             <Share2 className="h-3.5 w-3.5" />
-            {label}
+            {label ?? t('export')}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
-          <DropdownMenuLabel>Baixar</DropdownMenuLabel>
+          <DropdownMenuLabel>{t('download')}</DropdownMenuLabel>
           <DropdownMenuItem onSelect={handleDownloadCsv} className="gap-2">
             <FileSpreadsheet className="h-4 w-4 text-muted-foreground" />
-            Planilha (CSV)
+            {t('spreadsheetCsv')}
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={handleDownloadPdf} className="gap-2">
             <FileText className="h-4 w-4 text-muted-foreground" />
-            PDF
+            {t('pdf')}
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => open('preview')} className="gap-2">
             <Eye className="h-4 w-4 text-muted-foreground" />
-            Visualizar PDF
+            {t('previewPdf')}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuLabel>Compartilhar</DropdownMenuLabel>
+          <DropdownMenuLabel>{t('share')}</DropdownMenuLabel>
           <DropdownMenuItem onSelect={() => open('email')} className="gap-2">
             <Mail className="h-4 w-4 text-muted-foreground" />
-            Enviar por e-mail
+            {t('sendByEmail')}
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => open('whatsapp')} className="gap-2">
             <MessageCircle className="h-4 w-4 text-muted-foreground" />
-            Enviar pelo WhatsApp
+            {t('sendOnWhatsapp')}
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -187,6 +190,8 @@ function PdfPreviewDialog({
   rows,
   options,
 }: ExportDialogProps) {
+  const t = useTranslations('ExportShareMenu')
+  const tDocument = useTranslations('ExportDocument')
   const [pdf, setPdf] = useState<{ blob: Blob; url: string } | null>(null)
   const [failed, setFailed] = useState(false)
 
@@ -196,7 +201,7 @@ function PdfPreviewDialog({
     let cancelled = false
     setPdf(null)
     setFailed(false)
-    buildPdfBlob(rows, options)
+    buildPdfBlob(rows, options, tDocument)
       .then((blob) => {
         if (cancelled) return
         url = URL.createObjectURL(blob)
@@ -220,20 +225,20 @@ function PdfPreviewDialog({
         <DialogHeader>
           <DialogTitle>{options.title}</DialogTitle>
           <DialogDescription>
-            Pré-visualização do PDF com {rows.length} item(ns)
+            {t('pdfPreviewCount', { count: rows.length })}
           </DialogDescription>
         </DialogHeader>
         <div className="flex-1 overflow-hidden rounded-md border bg-muted">
           {pdf ? (
             <iframe
               src={pdf.url}
-              title="Pré-visualização do PDF"
+              title={t('pdfPreview')}
               className="h-full w-full"
             />
           ) : (
             <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
               {failed ? (
-                'Não foi possível gerar o PDF'
+                t('couldntGenerateThePdf')
               ) : (
                 <Loader className="h-5 w-5 animate-spin" />
               )}
@@ -246,7 +251,7 @@ function PdfPreviewDialog({
             disabled={!pdf}
             onClick={() => pdf && window.open(pdf.url, '_blank')}
           >
-            Abrir em nova aba
+            {t('openInNewTab')}
           </Button>
           <Button
             disabled={!pdf}
@@ -255,7 +260,7 @@ function PdfPreviewDialog({
             }
             className="gap-1"
           >
-            <Download className="h-4 w-4" /> Baixar PDF
+            <Download className="h-4 w-4" /> {t('downloadPdf')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -272,6 +277,8 @@ const splitEmails = (value: string) =>
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
 function EmailDialog({ open, onOpenChange, rows, options }: ExportDialogProps) {
+  const t = useTranslations('ExportShareMenu')
+  const tDocument = useTranslations('ExportDocument')
   const { user } = useUser()
   const [to, setTo] = useState('')
   const [subject, setSubject] = useState(options.title)
@@ -298,21 +305,21 @@ function EmailDialog({ open, onOpenChange, rows, options }: ExportDialogProps) {
 
   const handleSend = async () => {
     setSending(true)
-    const toastId = toast.loading('Enviando e-mail...')
+    const toastId = toast.loading(t('sendingEmail'))
     try {
       const attachments = []
       if (attachPdf) {
         attachments.push({
           filename: `${options.filename}.pdf`,
           contentType: 'application/pdf' as const,
-          contentBase64: await blobToBase64(await buildPdfBlob(rows, options)),
+          contentBase64: await blobToBase64(await buildPdfBlob(rows, options, tDocument)),
         })
       }
       if (attachCsv) {
         attachments.push({
           filename: `${options.filename}.csv`,
           contentType: 'text/csv' as const,
-          contentBase64: await blobToBase64(buildCsvBlob(rows)),
+          contentBase64: await blobToBase64(buildCsvBlob(rows, tDocument)),
         })
       }
 
@@ -323,7 +330,7 @@ function EmailDialog({ open, onOpenChange, rows, options }: ExportDialogProps) {
       )
       if (totalSize > 4 * 1024 * 1024) {
         throw new Error(
-          'Os anexos passam do limite de 3 MB. Exporte menos itens ou envie só o CSV.',
+          t('theAttachmentsExceedThe3Mb'),
         )
       }
 
@@ -342,19 +349,19 @@ function EmailDialog({ open, onOpenChange, rows, options }: ExportDialogProps) {
         throw new Error(
           body.error ||
             (response.status === 413
-              ? 'Os anexos ficaram grandes demais. Exporte menos itens.'
-              : 'Falha ao enviar o e-mail'),
+              ? t('theAttachmentsAreTooLargeExport')
+              : t('couldntSendTheEmail')),
         )
       }
 
-      toast.success(`E-mail enviado para ${recipients.join(', ')}`, {
+      toast.success(t('emailSentTo', { value: recipients.join(', ') }), {
         id: toastId,
       })
       setMessage('')
       onOpenChange(false)
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : 'Falha ao enviar o e-mail',
+        error instanceof Error ? error.message : t('couldntSendTheEmail'),
         { id: toastId },
       )
     } finally {
@@ -366,14 +373,14 @@ function EmailDialog({ open, onOpenChange, rows, options }: ExportDialogProps) {
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Enviar por e-mail</DialogTitle>
+          <DialogTitle>{t('sendByEmail')}</DialogTitle>
           <DialogDescription>
-            {rows.length} item(ns) vão em anexo.
+            {t('itemsAttached', { count: rows.length })}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1">
-            <Label htmlFor="export-email-to">Para</Label>
+            <Label htmlFor="export-email-to">{t('to')}</Label>
             <Input
               id="export-email-to"
               placeholder="nome@exemplo.com, outro@exemplo.com"
@@ -387,12 +394,12 @@ function EmailDialog({ open, onOpenChange, rows, options }: ExportDialogProps) {
               )}
             >
               {invalid.length > 0
-                ? `E-mail inválido: ${invalid.join(', ')}`
-                : 'Até 5 destinatários, separados por vírgula.'}
+                ? t('invalidEmail', { value: invalid.join(', ') })
+                : t('upTo5RecipientsSeparatedBy')}
             </p>
           </div>
           <div className="space-y-1">
-            <Label htmlFor="export-email-subject">Assunto</Label>
+            <Label htmlFor="export-email-subject">{t('subject')}</Label>
             <Input
               id="export-email-subject"
               value={subject}
@@ -401,7 +408,7 @@ function EmailDialog({ open, onOpenChange, rows, options }: ExportDialogProps) {
             />
           </div>
           <div className="space-y-1">
-            <Label htmlFor="export-email-message">Mensagem (opcional)</Label>
+            <Label htmlFor="export-email-message">{t('messageOptional')}</Label>
             <Textarea
               id="export-email-message"
               value={message}
@@ -415,14 +422,14 @@ function EmailDialog({ open, onOpenChange, rows, options }: ExportDialogProps) {
                 checked={attachPdf}
                 onCheckedChange={(value) => setAttachPdf(value === true)}
               />
-              Anexar PDF
+              {t('attachPdf')}
             </label>
             <label className="flex items-center gap-2">
               <Checkbox
                 checked={attachCsv}
                 onCheckedChange={(value) => setAttachCsv(value === true)}
               />
-              Anexar planilha (CSV)
+              {t('attachSpreadsheetCsv')}
             </label>
           </div>
         </div>
@@ -437,7 +444,7 @@ function EmailDialog({ open, onOpenChange, rows, options }: ExportDialogProps) {
             ) : (
               <Mail className="h-4 w-4" />
             )}
-            Enviar
+            {t('send')}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -451,6 +458,8 @@ function WhatsAppDialog({
   rows,
   options,
 }: ExportDialogProps) {
+  const t = useTranslations('ExportShareMenu')
+  const tDocument = useTranslations('ExportDocument')
   const [phone, setPhone] = useState('')
   const [text, setText] = useState('')
   const [canShareFiles, setCanShareFiles] = useState(false)
@@ -459,7 +468,7 @@ function WhatsAppDialog({
   useEffect(() => {
     if (!open) return
     let cancelled = false
-    setText(buildSummaryText(rows, options))
+    setText(buildSummaryText(rows, options, tDocument))
     const probe = new File([''], 'teste.pdf', { type: 'application/pdf' })
     setCanShareFiles(
       typeof navigator !== 'undefined' &&
@@ -469,7 +478,7 @@ function WhatsAppDialog({
     // Gera o PDF já ao abrir: o navegador só deixa compartilhar
     // logo após o clique, sem esperar a geração do arquivo
     setPdf(null)
-    buildPdfBlob(rows, options)
+    buildPdfBlob(rows, options, tDocument)
       .then((blob) => !cancelled && setPdf(blob))
       .catch((error) => console.error(error))
     return () => {
@@ -494,7 +503,7 @@ function WhatsAppDialog({
     } catch (error) {
       if ((error as Error)?.name !== 'AbortError') {
         console.error(error)
-        toast.error('Não foi possível compartilhar o arquivo')
+        toast.error(t('couldntShareTheFile'))
       }
     }
   }
@@ -513,16 +522,16 @@ function WhatsAppDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>Enviar pelo WhatsApp</DialogTitle>
+          <DialogTitle>{t('sendOnWhatsapp')}</DialogTitle>
           <DialogDescription>
             {canShareFiles
-              ? 'Compartilhe o PDF direto pelo WhatsApp ou envie um resumo em texto.'
-              : 'O WhatsApp abre com o resumo em texto. Se quiser mandar o PDF, ele é baixado para você anexar na conversa.'}
+              ? t('shareThePdfDirectlyOnWhatsapp')
+              : t('whatsappOpensWithTheTextSummary')}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1">
-            <Label htmlFor="export-wa-phone">Número (opcional)</Label>
+            <Label htmlFor="export-wa-phone">{t('numberOptional')}</Label>
             <Input
               id="export-wa-phone"
               inputMode="tel"
@@ -537,12 +546,12 @@ function WhatsAppDialog({
               )}
             >
               {phoneInvalid
-                ? 'Número incompleto: use DDD + número'
-                : 'Em branco, você escolhe o contato no WhatsApp. Números sem código do país usam +55.'}
+                ? t('incompleteNumberIncludeTheAreaCode')
+                : t('leaveBlankToChooseTheContact')}
             </p>
           </div>
           <div className="space-y-1">
-            <Label htmlFor="export-wa-text">Mensagem</Label>
+            <Label htmlFor="export-wa-text">{t('message')}</Label>
             <Textarea
               id="export-wa-text"
               rows={8}
@@ -560,7 +569,7 @@ function WhatsAppDialog({
               onClick={handleShareFile}
               className="gap-1"
             >
-              <Share2 className="h-4 w-4" /> Compartilhar PDF
+              <Share2 className="h-4 w-4" /> {t('sharePdf')}
             </Button>
           )}
           {!canShareFiles && (
@@ -570,7 +579,7 @@ function WhatsAppDialog({
               onClick={() => handleOpenWhatsApp(true)}
               className="gap-1"
             >
-              <FileText className="h-4 w-4" /> Texto + baixar PDF
+              <FileText className="h-4 w-4" /> {t('textDownloadPdf')}
             </Button>
           )}
           <Button
@@ -578,7 +587,7 @@ function WhatsAppDialog({
             onClick={() => handleOpenWhatsApp(false)}
             className="gap-1 bg-emerald-600 text-white hover:bg-emerald-700"
           >
-            <MessageCircle className="h-4 w-4" /> Abrir WhatsApp
+            <MessageCircle className="h-4 w-4" /> {t('openWhatsapp')}
           </Button>
         </DialogFooter>
       </DialogContent>

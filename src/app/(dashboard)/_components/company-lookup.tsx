@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { BadgeCheck, TriangleAlert } from 'lucide-react'
 import { toast } from 'sonner'
@@ -18,10 +19,10 @@ import {
 const LIMIT_MS = 8_000
 
 /** Falha se demorar: a transação não pode ficar presa à consulta. */
-function withLimit<T>(promise: Promise<T>) {
+function withLimit<T>(promise: Promise<T>, message: string) {
   let timer: ReturnType<typeof setTimeout>
   const limit = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error('Tempo esgotado')), LIMIT_MS)
+    timer = setTimeout(() => reject(new Error(message)), LIMIT_MS)
   })
   return Promise.race([promise, limit]).finally(() => clearTimeout(timer))
 }
@@ -36,19 +37,20 @@ export function useCompanyLookup(
   type: TransactionType,
   open: boolean,
 ) {
+  const t = useTranslations('CompanyLookup')
   const cnpj = normalizeCnpj(input ?? '')
   const complete = cnpj.length === 14
   const valid = complete && isValidCnpj(cnpj)
   const sharing = useQuery({
     queryKey: ['price-sharing'],
-    queryFn: () => withLimit(GetPriceSharing()),
+    queryFn: () => withLimit(GetPriceSharing(), t('requestTimedOut')),
     enabled: open,
     refetchOnWindowFocus: false,
     retry: false,
   })
   const lookup = useQuery({
     queryKey: ['company-lookup', cnpj, type],
-    queryFn: () => withLimit(LookupCompany(cnpj, type)),
+    queryFn: () => withLimit(LookupCompany(cnpj, type), t('requestTimedOut')),
     enabled: open && valid,
     // cada consulta conta na qualidade do painel: não repete à toa
     staleTime: 10 * 60 * 1000,
@@ -90,6 +92,8 @@ export default function CompanyLookup({
   category?: string
   onCategory: (name: string) => void
 }) {
+  const t = useTranslations('CompanyLookup')
+  const tStatus = useTranslations('CompanyStatus')
   const queryClient = useQueryClient()
   const { cnpj, complete, valid, found, known, name, result, sharing } = lookup
 
@@ -105,7 +109,7 @@ export default function CompanyLookup({
         refetchType: 'none',
       })
     },
-    onError: () => toast.error('Não foi possível criar a categoria'),
+    onError: () => toast.error(t('couldntCreateTheCategory')),
   })
   const save = useMutation({
     mutationFn: () => AddCompany(cnpj),
@@ -114,38 +118,38 @@ export default function CompanyLookup({
         toast.error(result.message)
         return
       }
-      toast.success(`${result.name} cadastrada`)
+      toast.success(t('added', { name: result.name }))
       queryClient.setQueryData(['company-lookup', cnpj, type], {
         ...found,
         saved: true,
       })
       await queryClient.invalidateQueries({ queryKey: ['companies'] })
     },
-    onError: () => toast.error('Não foi possível cadastrar a empresa'),
+    onError: () => toast.error(t('couldntAddTheCompany')),
   })
 
   if (!complete) return null
   if (!valid || result === 'invalid')
     return (
       <p role="alert" className="text-xs text-destructive">
-        CNPJ inválido. Confira os números ou deixe em branco.
+        {t('invalidCnpjCheckTheNumbersOr')}
       </p>
     )
   if (result === 'disabled') return null
   if (lookup.isLoading)
     return (
       <p role="status" className="text-xs text-muted-foreground">
-        Consultando a empresa…
+        {t('lookingUpTheCompany')}
       </p>
     )
   if (known)
     return (
       <div className="flex flex-wrap items-center gap-2" aria-live="polite">
         <p className="text-xs text-muted-foreground">
-          Você já usou esse CNPJ em <strong>{known.name}</strong>.{' '}
+          {t('youHaveAlreadyUsedThisCnpj')} <strong>{known.name}</strong>.{' '}
           {known.reason === 'not_found'
-            ? 'Ele não aparece na Receita: confira os números.'
-            : 'A consulta à Receita está fora do ar.'}
+            ? t('itIsntInTheBrazilianTax')
+            : t('theTaxRegistryLookupIsUnavailable')}
         </p>
         {known.suggestion && known.suggestion.name !== category && (
           <Button
@@ -154,7 +158,7 @@ export default function CompanyLookup({
             variant="outline"
             onClick={() => onCategory(known.suggestion!.name)}
           >
-            {known.suggestion.icon} Usar {known.suggestion.name}
+            {t('useSuggestion', { icon: known.suggestion.icon, name: known.suggestion.name })}
           </Button>
         )}
       </div>
@@ -162,20 +166,19 @@ export default function CompanyLookup({
   if (result === 'not_found')
     return (
       <p className="text-xs text-muted-foreground">
-        Nenhuma empresa encontrada com esse CNPJ. Confira os números.
+        {t('noCompanyFoundWithThisCnpj')}
       </p>
     )
   if (lookup.isError || result === 'unavailable')
     return (
       <p className="text-xs text-muted-foreground">
-        A consulta de empresas está fora do ar. Você pode criar a transação
-        mesmo assim.
+        {t('companyLookupIsUnavailableYouCan')}
       </p>
     )
   if (!found) return null
 
   const { company, saved, suggestion } = found
-  const status = describeStatus(company.status)
+  const status = describeStatus(company.status, tStatus)
   const suggested = suggestion && suggestion.name !== category
   return (
     <div className="space-y-2 rounded-lg border p-3 text-sm" aria-live="polite">
@@ -185,8 +188,8 @@ export default function CompanyLookup({
           company.activity,
           [company.city, company.state].filter(Boolean).join(' - '),
           saved
-            ? 'No seu catálogo'
-            : sharing && 'Entra no seu catálogo ao salvar',
+            ? t('inYourCatalog')
+            : sharing && t('addedToYourCatalogWhenYou'),
         ]
           .filter(Boolean)
           .join(' · ')}
@@ -199,7 +202,7 @@ export default function CompanyLookup({
             <TriangleAlert className="h-4 w-4 shrink-0 text-amber-500" />
           )}
           {status.label}
-          {!status.active && '. Confira se o CNPJ está certo.'}
+          {!status.active && t('checkThatTheCnpjIsRight')}
         </p>
       )}
       <div className="flex flex-wrap gap-2">
@@ -218,7 +221,7 @@ export default function CompanyLookup({
                 : onCategory(suggestion.name)
             }
           >
-            {suggestion.icon} {suggestion.isNew ? 'Criar categoria' : 'Usar'}{' '}
+            {suggestion.icon} {suggestion.isNew ? t('createCategory') : t('use')}{' '}
             {suggestion.name}
           </Button>
         )}
@@ -230,7 +233,7 @@ export default function CompanyLookup({
             disabled={save.isPending}
             onClick={() => save.mutate()}
           >
-            Salvar no meu catálogo
+            {t('saveToMyCatalog')}
           </Button>
         )}
       </div>

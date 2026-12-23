@@ -10,7 +10,7 @@ const period = z.coerce
 export const AdminOverviewSchema = z.object({ period })
 
 export const AdminSearchSchema = z.object({
-  q: z.string().trim().max(100, 'Use até 100 caracteres'),
+  q: z.string().trim().max(100, 'max100' as const),
 })
 export type AdminSearchType = z.infer<typeof AdminSearchSchema>
 

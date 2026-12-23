@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { useCallback, useEffect, useState } from 'react'
 import { format, parseISO, startOfMonth } from 'date-fns'
@@ -86,6 +87,7 @@ function removeStoredFilter(storageKey: string) {
  * in the browser so it is restored the next time the app is opened.
  */
 export function useSavedDateFilter(storageKey: string) {
+  const t = useTranslations('SavedDateFilter')
   const [dateRange, setDateRangeState] = useState<DateFilterRange>(defaultRange)
   const [preset, setPreset] = useState<DateRangePresetName | undefined>(
     'thisMonth',
@@ -115,7 +117,7 @@ export function useSavedDateFilter(storageKey: string) {
       setPreset(newPreset)
       if (isSaved && !writeStoredFilter(storageKey, range, newPreset)) {
         setIsSaved(false)
-        toast.error('Não foi possível atualizar o filtro salvo.')
+        toast.error(t('couldntUpdateTheSavedFilter'))
       }
     },
     [isSaved, storageKey],
@@ -129,7 +131,7 @@ export function useSavedDateFilter(storageKey: string) {
       ? writeStoredFilter(storageKey, dateRange, preset)
       : removeStoredFilter(storageKey)
     if (!success) {
-      toast.error('Não foi possível atualizar o filtro salvo.')
+      toast.error(t('couldntUpdateTheSavedFilter'))
       return null
     }
 

@@ -1,5 +1,8 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
+
+import { useCategoryName } from '@/hooks/use-category-name'
 import React, { useMemo } from 'react'
 
 import { UserSettings } from '@prisma/client'
@@ -71,6 +74,9 @@ function CategoriesCard({
   data: GetCategoriesStatsResponseType
   type: TransactionType
 }) {
+  const t = useTranslations('CategoriesStats')
+  const categoryName = useCategoryName()
+  const tType = useTranslations('TransactionType')
   const filteredData = data.filter((item) => item.type === type)
   const total = filteredData.reduce(
     (acc, total) => acc + (total._sum?.amount || 0),
@@ -81,17 +87,17 @@ function CategoriesCard({
     <Card className="h-80 w-full min-w-0">
       <CardHeader>
         <CardTitle className="grid grid-flow-row justify-between gap-2 text-muted-foreground md:grid-flow-col">
-          {type === 'income' ? 'Depósitos' : 'Retiradas'}
+          {type === 'income' ? t('deposits') : t('withdrawals')}
         </CardTitle>
       </CardHeader>
 
       <div className="flex items-center justify-between gap-2 p-4">
         {filteredData.length === 0 && (
           <div className="flex h-60 w-full flex-col items-center justify-center text-center">
-            Nenhuma informação para o período selecionado.
+            {t('noDataForTheSelectedPeriod')}
             <p className="text-sm text-muted-foreground">
-              Tente selecionar um diferente periodo ou adicone uma nova{' '}
-              {type === 'income' ? 'depositos' : 'retiradas'}
+              {t('tryAnotherPeriod')}{' '}
+              {tType(`${type}Plural`)}
             </p>
           </div>
         )}
@@ -108,7 +114,7 @@ function CategoriesCard({
                 <div key={item.category?.id} className="flex flex-col">
                   <div className="flex items-center justify-between">
                     <span className="flex items-center text-gray-400">
-                      {item.category?.icon} {item.category?.name}
+                      {item.category?.icon} {categoryName(item.category?.name ?? '')}
                       <span className="ml-2 text-xs text-muted-foreground">
                         ({percentage.toFixed(0)} %)
                       </span>

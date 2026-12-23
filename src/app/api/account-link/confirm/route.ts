@@ -1,15 +1,18 @@
+import { getTranslations } from "next-intl/server"
 import { prisma } from "@/lib/prisma"
+import { getUserTranslator } from "@/i18n/region"
 import { generateOpaqueToken } from "@/lib/oauth"
 
 export async function GET(request: Request) {
+  const t = await getTranslations("AccountLinkEmail")
   const { searchParams } = new URL(request.url)
   const token = searchParams.get("token")
-  if (!token) return new Response("Token ausente", { status: 400 })
+  if (!token) return new Response(t("missingToken"), { status: 400 })
 
   const confirmation = await prisma.accountLinkConfirmation.findUnique({ where: { token } })
 
   if (!confirmation || confirmation.status !== "pending" || confirmation.expiresAt < new Date()) {
-    return new Response("Este link expirou ou já foi usado.", { status: 410 })
+    return new Response(t("expired"), { status: 410 })
   }
 
   await prisma.accountLinkConfirmation.update({
@@ -48,8 +51,9 @@ export async function GET(request: Request) {
   // como isso roda no clique de um link de e-mail (navegador do dono da conta,
   // não necessariamente a mesma sessão do Lab Habits), o mais seguro é mostrar
   // uma página de sucesso simples, NÃO redirecionar automaticamente pro Habits
+  const tUser = await getUserTranslator(confirmation.userId)
   return new Response(
-    `<html><body><h1>Vínculo confirmado!</h1><p>Volte ao Lab Habits — a conexão será concluída automaticamente em instantes.</p></body></html>`,
-    { headers: { "content-type": "text/html" } }
+    `<html><body><h1>${tUser("AccountLinkEmail.confirmed")}</h1><p>${tUser("AccountLinkEmail.confirmedDetail")}</p></body></html>`,
+    { headers: { "content-type": "text/html; charset=utf-8" } }
   )
 }

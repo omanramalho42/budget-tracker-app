@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { currentUser } from "@clerk/nextjs/server"
 import { redirect } from "next/navigation"
 import { prisma } from "@/lib/prisma"
@@ -9,6 +10,7 @@ export default async function AuthorizePage({
 }: {
   searchParams: Promise<Record<string, string>>
 }) {
+  const t = await getTranslations('AuthorizePage')
   const params = await searchParams
   const { client_id, redirect_uri, scope, state, code_challenge, code_challenge_method } = params
 
@@ -21,14 +23,14 @@ export default async function AuthorizePage({
 
   // valida client_id, redirect_uri (igualdade EXATA, não startsWith), scopes e PKCE method
   if (!client || !client.redirectUris.includes(redirect_uri)) {
-    return <p>Requisição de integração inválida.</p>
+    return <p>{t('invalidIntegrationRequest')}</p>
   }
   if (code_challenge_method !== "S256" || !code_challenge) {
-    return <p>PKCE obrigatório e deve usar S256.</p>
+    return <p>{t('pkceIsRequiredAndMustUse')}</p>
   }
   const requestedScopes = scope.split(" ").filter((s) => ALLOWED_SCOPES.includes(s as any))
   if (requestedScopes.length === 0) {
-    return <p>Nenhum escopo válido solicitado.</p>
+    return <p>{t('noValidScopeRequested')}</p>
   }
 
   const userDb = await prisma.user.findFirst({ where: { clerkUserId: user!.id } })

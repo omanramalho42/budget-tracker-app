@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import React, { useState } from 'react'
 
 import Link from 'next/link'
@@ -15,27 +16,16 @@ import { Sheet, SheetContent, SheetTrigger } from './ui/sheet'
 import { Menu, Settings, ShieldCheck } from 'lucide-react'
 import { NotificationDialog } from './notification-dialog'
 
-type NavbarLabel =
-  | 'Painel'
-  | 'Transações'
-  | 'Assistente'
-  | 'Cofrinho'
-  | 'Economizar'
-  | 'Gerenciar'
-
-interface ItemsProps {
-  label: NavbarLabel
-  link: string
-}
-
-const items: ItemsProps[] = [
-  { label: 'Painel', link: '/' },
-  { label: 'Transações', link: '/transactions' },
-  { label: 'Assistente', link: '/assistente' },
-  { label: 'Cofrinho', link: '/cofrinho' },
-  { label: 'Economizar', link: '/economizar' },
-  { label: 'Gerenciar', link: '/manage' },
+const items = [
+  { label: 'dashboard' as const, link: '/' },
+  { label: 'transactions' as const, link: '/transactions' },
+  { label: 'assistant' as const, link: '/assistente' },
+  { label: 'savings' as const, link: '/cofrinho' },
+  { label: 'saveMoney' as const, link: '/economizar' },
+  { label: 'manage' as const, link: '/manage' },
 ]
+
+type NavbarLabel = (typeof items)[number]['label']
 
 interface NavbarItemProps {
   label: NavbarLabel
@@ -53,18 +43,19 @@ export const Navbar = ({ isAdmin }: { isAdmin: boolean }) => {
 }
 
 function AccountControls({ isAdmin }: { isAdmin: boolean }) {
+  const t = useTranslations('Navbar')
   return (
     <>
       {isAdmin && (
         <Button variant="ghost" size="icon" asChild>
-          <Link href="/admin" aria-label="Painel de admin">
+          <Link href="/admin" aria-label={t('adminPanel')}>
             <ShieldCheck className="h-5 w-5" />
           </Link>
         </Button>
       )}
       <NotificationDialog />
       <Button variant="ghost" size="icon" asChild>
-        <Link href="/configuracoes" aria-label="Configurações">
+        <Link href="/configuracoes" aria-label={t('settings')}>
           <Settings className="h-5 w-5" />
         </Link>
       </Button>
@@ -73,6 +64,7 @@ function AccountControls({ isAdmin }: { isAdmin: boolean }) {
 }
 
 function NavbarItem({ label, link, onClickCallback }: NavbarItemProps) {
+  const t = useTranslations('Navbar')
   const pathname = usePathname()
   const isActive: boolean = pathname === link
 
@@ -93,7 +85,7 @@ function NavbarItem({ label, link, onClickCallback }: NavbarItemProps) {
           }
         }}
       >
-        {label}
+        {t(label)}
       </Link>
       {isActive && (
         <div className="absolute -bottom-[2px] left-1/2 hidden h-[2px] w-[80%] -translate-x-1/2 rounded-xl bg-foreground lg:block"></div>

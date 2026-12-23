@@ -1,5 +1,6 @@
 'use server'
 
+import { getTranslations } from 'next-intl/server'
 import { redirect } from 'next/navigation'
 
 import { currentUser } from '@clerk/nextjs/server'
@@ -7,10 +8,13 @@ import OpenAI from 'openai'
 import { recordAiUsage } from '@/lib/ai-usage'
 import { z } from 'zod'
 
+import type { Language } from '@/i18n/config'
+import { getRegion } from '@/i18n/region'
+import { UNCATEGORIZED } from '@/lib/constants'
 import { prisma } from '@/lib/prisma'
 import { GetFormatterForCurrency } from '@/lib/helpers'
 import { summarizeGoal } from '@/lib/savings'
-import { assistantInput, HISTORY_REQUIREMENT, type AssistantInput } from '@/lib/financial-assistant-rules'
+import { assistantInput, type AssistantInput } from '@/lib/financial-assistant-rules'
 import { evaluateAssistants } from '@/lib/financial-assistants'
 import { notifyBudgetAfterExpense } from '@/lib/budget-after-write'
 import {
@@ -20,13 +24,14 @@ import {
 } from '@/lib/expense-analysis'
 
 async function getUserDb() {
+  const t = await getTranslations('AssistantErrors')
   const user = await currentUser()
   if (!user) redirect('/sign-in')
 
   const userDb = await prisma.user.findFirst({
     where: { clerkUserId: user.id },
   })
-  if (!userDb) throw new Error('Usuário não encontrado')
+  if (!userDb) throw new Error(t('userNotFound'))
 
   return userDb
 }
@@ -85,7 +90,17 @@ async function buildAnalysis(userId: string) {
   const sameCurrencyGoals = goalSummaries.filter(
     (_, index) => goals[index].currency === currency,
   )
-  const analysis = analyzeSpending(transactions, sameCurrencyGoals, {
+  const tCategory = await getTranslations('CategoryPicker')
+  const named = transactions.map((transaction) =>
+    transaction.category.name === UNCATEGORIZED
+      ? {
+          ...transaction,
+          category: { ...transaction.category, name: tCategory('noCategory') },
+        }
+      : transaction,
+  )
+  const analysis = analyzeSpending(named, sameCurrencyGoals, {
+    t: await getTranslations('SpendingTips'),
     now,
     formatter: GetFormatterForCurrency(currency),
   })
@@ -102,11 +117,12 @@ export async function GetSpendingAnalysis() {
 export type SpendingAnalysisResponse = SpendingAnalysis & { currency: string }
 
 export async function SaveCustomAssistant(input: AssistantInput) {
+  const t = await getTranslations('AssistantErrors')
   const { id, kind, categoryId, limitCents, ...configuration } = assistantInput.parse(input)
   const { id: userId } = await getUserDb()
   const category = kind === 'UPCOMING_RECURRING' ? null : categoryId
   if (category && !await prisma.category.findFirst({ where: { id: category, userId, type: 'expanse' }, select: { id: true } })) {
-    throw new Error('Categoria indisponível')
+    throw new Error(t('categoryUnavailable'))
   }
   const settings = await prisma.userSettings.findUnique({ where: { userId }, select: { currency: true } })
   const data = {
@@ -119,7 +135,7 @@ export async function SaveCustomAssistant(input: AssistantInput) {
   let assistantId = id
   if (id) {
     const updated = await prisma.financialAssistant.updateMany({ where: { id, userId }, data })
-    if (!updated.count) throw new Error('Assistente indisponível')
+    if (!updated.count) throw new Error(t('assistantUnavailable'))
   } else {
     const assistant = await prisma.financialAssistant.create({
       data: { ...data, userId },
@@ -135,17 +151,24 @@ export async function SaveCustomAssistant(input: AssistantInput) {
 }
 
 export async function SetCustomAssistantEnabled(id: string, enabled: boolean) {
+  const t = await getTranslations('AssistantErrors')
   const { id: userId } = await getUserDb()
   const updated = await prisma.financialAssistant.updateMany({
     where: { id: z.string().uuid().parse(id), userId },
     data: { enabled: z.boolean().parse(enabled) },
   })
-  if (!updated.count) throw new Error('Assistente indisponível')
+  if (!updated.count) throw new Error(t('assistantUnavailable'))
 }
 
 export async function DeleteCustomAssistant(id: string) {
   const { id: userId } = await getUserDb()
   await prisma.financialAssistant.deleteMany({ where: { id: z.string().uuid().parse(id), userId } })
+}
+
+const ANSWER_LANGUAGE: Record<Language, string> = {
+  pt: 'português do Brasil',
+  en: 'inglês',
+  es: 'espanhol',
 }
 
 const askSchema = z.object({
@@ -163,6 +186,8 @@ const askSchema = z.object({
 })
 
 export async function AskSavingsAssistant(input: z.infer<typeof askSchema>) {
+  const t = await getTranslations('AssistantErrors')
+  const tPresets = await getTranslations('AssistantPresets')
   const { question, history, assistantId } = askSchema.parse(input)
   const userDb = await getUserDb()
 
@@ -175,13 +200,13 @@ export async function AskSavingsAssistant(input: z.infer<typeof askSchema>) {
         })
       : null,
   ])
-  if (assistantId && !selected) throw new Error('Assistente indisponível')
+  if (assistantId && !selected) throw new Error(t('assistantUnavailable'))
   const [status] = selected ? await evaluateAssistants(userDb.id, [selected], currency) : []
   if (!analysis.hasSavingsHistory) {
-    return { answer: [status?.message, HISTORY_REQUIREMENT].filter(Boolean).join('\n\n') }
+    return { answer: [status?.message, tPresets('historyRequirement')].filter(Boolean).join('\n\n') }
   }
   if (!process.env.OPENAI_API_KEY) {
-    return { answer: status?.message || 'A conversa com IA está indisponível. Você pode consultar os valores e as sugestões no painel.' }
+    return { answer: status?.message || t('aiChatIsUnavailableYouCan') }
   }
 
   // Só vai para a IA o resumo agregado: totais por mês e por categoria,
@@ -233,6 +258,7 @@ export async function AskSavingsAssistant(input: z.infer<typeof askSchema>) {
     dicasCalculadas: analysis.tips.map((t) => t.title),
   }
 
+  const { language } = await getRegion()
   const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
   try {
     const response = await client.chat.completions.create({
@@ -244,7 +270,7 @@ export async function AskSavingsAssistant(input: z.infer<typeof askSchema>) {
           role: 'system',
           content: [
             'Você é o assistente de economia de um app de controle financeiro pessoal.',
-            'Responda sempre em português do Brasil, de forma direta, amigável e prática.',
+            `Responda sempre em ${ANSWER_LANGUAGE[language]}, de forma direta, amigável e prática, mesmo que o resumo esteja em outro idioma.`,
             'Use apenas os dados do resumo financeiro abaixo; não invente valores. Se faltar dado, diga o que o usuário precisa registrar.',
             'Dê sugestões concretas com valores estimados de economia por mês, priorizando os maiores impactos.',
             'Quando fizer sentido, sugira quanto guardar em cada objetivo do cofrinho.',
@@ -270,6 +296,6 @@ export async function AskSavingsAssistant(input: z.infer<typeof askSchema>) {
     if (!answer) throw new Error('empty')
     return { answer }
   } catch {
-    throw new Error('Não foi possível falar com o assistente agora')
+    throw new Error(t('couldntReachTheAssistantRightNow'))
   }
 }

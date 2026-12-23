@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { redirect } from 'next/navigation'
 import { PageContainer, PageHeader } from '@/components/page-layout'
 import { getNotificationUserId } from '@/lib/notifications'
@@ -14,6 +15,7 @@ import {
 import { isMailConfigured } from '@/lib/nodemailer'
 
 export default async function SettingsPage() {
+  const t = await getTranslations('SettingsPage')
   const id = await getNotificationUserId()
   if (!id) redirect('/sign-in')
   const profile = await prisma.user.findUniqueOrThrow({
@@ -33,8 +35,8 @@ export default async function SettingsPage() {
   return (
     <PageContainer>
       <PageHeader
-        title="Configurações"
-        description="Gerencie seu perfil e os avisos deste dispositivo."
+        title={t('settings')}
+        description={t('manageYourProfileLanguageAndThis')}
       />
       <AccountSettings
         profile={{
@@ -49,28 +51,28 @@ export default async function SettingsPage() {
           enabled: Boolean(preferences?.emailEnabledAt),
           ready: Boolean(isMailConfigured && contacts.email),
           detail: !isMailConfigured
-            ? 'O envio de e-mail ainda não foi configurado neste ambiente.'
+            ? t('emailSendingIsntSetUpIn')
             : contacts.email
               ? contacts.email
-              : 'Seu e-mail principal precisa estar verificado.',
+              : t('yourPrimaryEmailMustBeVerified'),
         }}
         sms={{
           enabled: Boolean(preferences?.smsEnabledAt),
           ready: Boolean(smsConfigured && contacts.phone),
           detail: !smsConfigured
-            ? 'O remetente de SMS ainda não foi configurado neste ambiente.'
+            ? t('theSmsSenderIsntSetUp')
             : contacts.phone
               ? contacts.phone
-              : 'Verifique o telefone da conta ou vincule seu número em Gerenciar → WhatsApp.',
+              : t('verifyYourAccountsPhoneOrLink'),
         }}
         whatsapp={{
           enabled: Boolean(preferences?.whatsappEnabledAt),
           ready: Boolean(whatsappConfigured && contacts.whatsapp),
           detail: !whatsappConfigured
-            ? 'O template de alertas do WhatsApp ainda não foi configurado.'
+            ? t('theWhatsappAlertTemplateIsntSet')
             : contacts.whatsapp
-              ? 'Os avisos vão para o seu número vinculado.'
-              : 'Vincule seu número em Gerenciar → WhatsApp.',
+              ? t('alertsGoToYourLinkedNumber')
+              : t('linkYourNumberInManageWhatsapp'),
         }}
       />
     </PageContainer>

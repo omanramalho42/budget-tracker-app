@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import React, { useEffect, useState } from 'react'
 
 import { Badge } from '@/components/ui/badge'
@@ -33,49 +34,50 @@ const RELEASE = '2026-12-extracao-contas-exportacao'
 const FEATURES = [
   {
     icon: CreditCard,
-    title: 'Importar fatura do cartão',
+    title: 'importYourCardStatement' as const,
     description:
-      'Envie a fatura mensal (fotos ou o PDF do banco, de qualquer tamanho). A IA lista cada lançamento, separa parcelas e assinaturas e não duplica o que já foi importado.',
+      'uploadTheMonthlyStatementPhotosOr' as const,
   },
   {
     icon: ReceiptText,
-    title: 'Itens do cupom fiscal',
+    title: 'receiptItems' as const,
     description:
-      'Ao escanear uma nota de mercado, cada item vem com quantidade e valor, somados e conferidos com o total. Dá para comparar preços dos itens.',
+      'whenYouScanAGroceryReceipt' as const,
   },
   {
     icon: Landmark,
-    title: 'Várias contas bancárias',
+    title: 'multipleBankAccounts' as const,
     description:
-      'Cadastre Bradesco, Santander, cartões e carteiras, cada um com saldo, limite de crédito e moeda. Filtre o painel por conta.',
+      'addBanksCardsAndWalletsEach' as const,
   },
   {
     icon: ListChecks,
-    title: 'Revisão com filtros',
+    title: 'reviewWithFilters' as const,
     description:
-      'Na importação, filtre por selecionados, sem categoria, recorrentes, parcelados ou possíveis duplicadas e aplique categorias em lote.',
+      'whenImportingFilterBySelectedUncategorized' as const,
   },
   {
     icon: Share2,
-    title: 'Exportar e compartilhar',
+    title: 'exportAndShare' as const,
     description:
-      'Exporte transações ou itens selecionados em planilha ou PDF e compartilhe por e-mail ou WhatsApp.',
+      'exportTransactionsOrSelectedItemsAs' as const,
   },
   {
     icon: CalendarRange,
-    title: 'Período de até 1 ano',
+    title: 'periodsOfUpTo1Year' as const,
     description:
-      'O seletor de datas aceita até 12 meses e o filtro escolhido fica salvo para a próxima visita.',
+      'theDatePickerAcceptsUpTo' as const,
   },
   {
     icon: FileSpreadsheet,
-    title: 'Histórico mais prático',
+    title: 'handierHistory' as const,
     description:
-      'Paginação ajustável e ações em lote nas transações do histórico.',
+      'adjustablePaginationAndBulkActionsOn' as const,
   },
 ]
 
 export function WhatsNewBanner() {
+  const t = useTranslations('WhatsNewBanner')
   // só aparece depois de ler o localStorage, para não piscar no carregamento
   const [visible, setVisible] = useState(false)
   const [open, setOpen] = useState(false)
@@ -110,11 +112,11 @@ export function WhatsNewBanner() {
             className="flex min-w-0 flex-1 items-center gap-2 text-left hover:underline"
           >
             <Badge className="shrink-0 gap-1">
-              <Sparkles className="h-3 w-3" /> Novidade
+              <Sparkles className="h-3 w-3" /> {t('new')}
             </Badge>
             <span className="truncate">
-              Importação de fatura, várias contas, exportação e mais.{' '}
-              <span className="font-medium">Ver o que mudou</span>
+              {t('statementImportMultipleAccountsExportsAnd')}{' '}
+              <span className="font-medium">{t('seeWhatChanged')}</span>
             </span>
           </button>
           <Button
@@ -122,7 +124,7 @@ export function WhatsNewBanner() {
             variant="ghost"
             size="icon"
             className="h-7 w-7 shrink-0"
-            aria-label="Fechar aviso de novidades"
+            aria-label={t('dismissTheWhatsNewNotice')}
             onClick={dismiss}
           >
             <X className="h-4 w-4" />
@@ -134,10 +136,10 @@ export function WhatsNewBanner() {
         <DialogContent className="max-h-[90vh] w-[95vw] max-w-lg overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-primary" /> Novidades
+              <Sparkles className="h-5 w-5 text-primary" /> {t('whatsNew')}
             </DialogTitle>
             <DialogDescription>
-              O que chegou nesta atualização do app.
+              {t('whatArrivedInThisAppUpdate')}
             </DialogDescription>
           </DialogHeader>
 
@@ -148,8 +150,10 @@ export function WhatsNewBanner() {
                   <Icon className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-sm font-medium">{title}</p>
-                  <p className="text-sm text-muted-foreground">{description}</p>
+                  <p className="text-sm font-medium">{t(title)}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {t(description)}
+                  </p>
                 </div>
               </li>
             ))}
@@ -157,9 +161,9 @@ export function WhatsNewBanner() {
 
           <DialogFooter className="gap-2 sm:gap-0">
             <Button variant="secondary" onClick={() => setOpen(false)}>
-              Ver depois
+              {t('seeLater')}
             </Button>
-            <Button onClick={dismiss}>Entendi, não mostrar mais</Button>
+            <Button onClick={dismiss}>{t('gotItDontShowAgain')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
