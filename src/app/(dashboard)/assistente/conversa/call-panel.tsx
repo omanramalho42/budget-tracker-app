@@ -55,7 +55,7 @@ export function CallPanel({
   const mood =
     status === 'speaking' || status === 'thinking' || status === 'listening'
       ? status
-      : 'thinking'
+      : 'idle'
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div

@@ -21,6 +21,9 @@ export function MonnyFace({ className }: { className?: string }) {
   )
 }
 
+/** Animação de "pensando": o Monny digita. */
+export const TYPING_IMAGE = '/monny/digitando.webp'
+
 /**
  * Monny de corpo inteiro. `--level`, de 0 a 1, é o volume da voz: ele estica e
  * encolhe enquanto fala. Quem usa define a variável em um elemento acima.
@@ -39,14 +42,22 @@ export function Monny({
         className="absolute inset-[8%] rounded-full bg-gradient-to-br from-violet-500/50 via-fuchsia-500/40 to-orange-400/50 blur-2xl"
         style={{ transform: 'scale(calc(1 + var(--level, 0) * 0.5))' }}
       />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/monny/monny.webp"
-        alt=""
-        width={451}
-        height={406}
-        className={cn('monny relative h-full w-full object-contain', mood)}
-      />
+      <picture>
+        {mood === 'thinking' && (
+          <source
+            srcSet={TYPING_IMAGE}
+            media="(prefers-reduced-motion: no-preference)"
+          />
+        )}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/monny/monny.webp"
+          alt=""
+          width={960}
+          height={868}
+          className={cn('monny relative h-full w-full object-contain', mood)}
+        />
+      </picture>
     </span>
   )
 }

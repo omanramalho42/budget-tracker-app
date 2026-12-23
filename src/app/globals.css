@@ -120,9 +120,6 @@ body {
   .monny.listening {
     animation: monny-breathe 3.2s ease-in-out infinite;
   }
-  .monny.thinking {
-    animation: monny-sway 1.6s ease-in-out infinite;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   .monny.speaking {
@@ -132,13 +129,5 @@ body {
 @keyframes monny-breathe {
   50% {
     transform: scale(0.985, 1.025);
-  }
-}
-@keyframes monny-sway {
-  25% {
-    transform: rotate(-4deg);
-  }
-  75% {
-    transform: rotate(4deg);
   }
 }

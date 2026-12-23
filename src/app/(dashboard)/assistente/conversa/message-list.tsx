@@ -4,7 +4,7 @@ import { Fragment, useEffect, useRef } from 'react'
 import { Mic } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 
-import { MonnyFace } from '@/components/monny'
+import { Monny, MonnyFace } from '@/components/monny'
 import { ASSISTANT_NAME } from '@/lib/assistant/config'
 import { cn } from '@/lib/utils'
 
@@ -125,7 +125,7 @@ export function MessageList({
         )}
         {thinking && (
           <div className="flex items-center gap-3">
-            <MonnyFace className="size-10 motion-safe:animate-pulse" />
+            <Monny mood="thinking" className="h-24 w-36 shrink-0" />
             <span className="text-sm text-muted-foreground">
               {t('thinking')}
             </span>
