@@ -6,6 +6,8 @@ export const syncSharedPricesJob = inngest.createFunction(
   {
     id: "sync-shared-prices",
     retries: 3,
+    // cada rodada em uma requisição própria, para caber no maxDuration
+    checkpointing: false,
     // várias mudanças seguidas viram um envio só
     debounce: { key: "event.data.userId", period: "30s" },
   },
