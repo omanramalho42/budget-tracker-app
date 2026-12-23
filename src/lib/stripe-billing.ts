@@ -24,6 +24,20 @@ export async function openCheckout(userId: string, plan: PaidPlan, months: Billi
   if (!process.env.STRIPE_WEBHOOK_SECRET) throw new Error('Webhook da Stripe não configurado.')
   const stripe = stripeClient()
   const returnUrl = billingAppUrl()
+  const price = planPrice(plan, months)
+  const recurring = {
+    interval: months === 12 ? 'year' as const : 'month' as const,
+    interval_count: months === 3 ? 3 : 1,
+  }
+  const priceId = process.env['STRIPE_PRICE_' + plan + '_' + months]?.trim()
+  if (priceId) {
+    const configured = await stripe.prices.retrieve(priceId)
+    if (!configured.active || configured.currency !== 'brl' || configured.unit_amount !== price ||
+      configured.recurring?.interval !== recurring.interval ||
+      configured.recurring.interval_count !== recurring.interval_count) {
+      throw new Error('O preço da Stripe não corresponde ao catálogo do aplicativo.')
+    }
+  }
   await loadBillingAccount(userId)
   return prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "userId" FROM "BillingAccount" WHERE "userId" = ${userId} FOR UPDATE`
@@ -49,9 +63,8 @@ export async function openCheckout(userId: string, plan: PaidPlan, months: Billi
       return portal.url
     }
     const sessions = await stripe.checkout.sessions.list({ customer, status: 'open', limit: 100 })
-    const price = planPrice(plan, months)
     const matching = sessions.data.find(({ metadata, url }) =>
-      url && metadata?.plan === plan && metadata.months === String(months) && metadata.price === String(price),
+      url && metadata?.plan === plan && metadata.months === String(months) && metadata.price === String(price) && (metadata.priceId ?? '') === (priceId ?? ''),
     )
     if (matching?.url) return matching.url
     for (const session of sessions.data) await stripe.checkout.sessions.expire(session.id)
@@ -60,15 +73,15 @@ export async function openCheckout(userId: string, plan: PaidPlan, months: Billi
       customer,
       success_url: returnUrl + '?pagamento=confirmando',
       cancel_url: returnUrl,
-      metadata: { plan, months: String(months), price: String(price) },
+      metadata: { plan, months: String(months), price: String(price), ...(priceId ? { priceId } : {}) },
       subscription_data: { metadata: { budgetTrackerUserId: userId, plan } },
-      line_items: [{
+      line_items: [priceId ? { price: priceId, quantity: 1 } : {
         quantity: 1,
         price_data: {
           currency: 'brl',
           unit_amount: price,
           product_data: { name: 'Budget Tracker ' + plans[plan].label },
-          recurring: { interval: months === 12 ? 'year' : 'month', interval_count: months === 3 ? 3 : 1 },
+          recurring,
         },
       }],
     })
