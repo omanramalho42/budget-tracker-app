@@ -1,27 +1,27 @@
-import { getTranslations } from 'next-intl/server'
-import { redirect } from 'next/navigation'
-import { PageContainer, PageHeader } from '@/components/page-layout'
-import { getNotificationUserId } from '@/lib/notifications'
-import { getVapidConfig } from '@/lib/push-config'
-import { prisma } from '@/lib/prisma'
-import AccountSettings from './account-settings'
-import { NotificationChannels } from './notification-channels'
+import { getTranslations } from "next-intl/server";
+import { redirect } from "next/navigation";
+import { PageContainer, PageHeader } from "@/components/page-layout";
+import { getNotificationUserId } from "@/lib/notifications";
+import { getVapidConfig } from "@/lib/push-config";
+import { prisma } from "@/lib/prisma";
+import AccountSettings from "./account-settings";
+import { NotificationChannels } from "./notification-channels";
 import {
   smsSender,
   storedChannelPreferences,
   verifiedNotificationContact,
   whatsappSender,
-} from '@/lib/budget-delivery'
-import { isMailConfigured } from '@/lib/nodemailer'
+} from "@/lib/budget-delivery";
+import { isMailConfigured } from "@/lib/nodemailer";
 
 export default async function SettingsPage() {
-  const t = await getTranslations('SettingsPage')
-  const id = await getNotificationUserId()
-  if (!id) redirect('/sign-in')
+  const t = await getTranslations("SettingsPage");
+  const id = await getNotificationUserId();
+  if (!id) redirect("/sign-in");
   const profile = await prisma.user.findUniqueOrThrow({
     where: { id },
-    select: { firstName: true, lastName: true, email: true, clerkUserId: true },
-  })
+    select: { firstName: true, lastName: true, clerkUserId: true },
+  });
   const [preferences, contacts] = await Promise.all([
     storedChannelPreferences(id),
     verifiedNotificationContact(profile.clerkUserId).catch(() => ({
@@ -29,52 +29,72 @@ export default async function SettingsPage() {
       phone: undefined,
       whatsapp: undefined,
     })),
-  ])
-  const smsConfigured = Boolean(smsSender())
-  const whatsappConfigured = Boolean(whatsappSender())
+  ]);
+  const smsConfigured = Boolean(smsSender());
+  const whatsappConfigured = Boolean(whatsappSender());
   return (
     <PageContainer>
-      <PageHeader
-        title={t('settings')}
-        description={t('manageYourProfileLanguageAndThis')}
-      />
-      <AccountSettings
-        profile={{
-          firstName: profile.firstName,
-          lastName: profile.lastName,
-          email: profile.email,
-        }}
-        publicKey={getVapidConfig()?.publicKey}
-      />
-      <NotificationChannels
-        email={{
-          enabled: Boolean(preferences?.emailEnabledAt),
-          ready: Boolean(isMailConfigured && contacts.email),
-          detail: !isMailConfigured
-            ? t('emailSendingIsntSetUpIn')
-            : contacts.email
-              ? contacts.email
-              : t('yourPrimaryEmailMustBeVerified'),
-        }}
-        sms={{
-          enabled: Boolean(preferences?.smsEnabledAt),
-          ready: Boolean(smsConfigured && contacts.phone),
-          detail: !smsConfigured
-            ? t('theSmsSenderIsntSetUp')
-            : contacts.phone
-              ? contacts.phone
-              : t('verifyYourAccountsPhoneOrLink'),
-        }}
-        whatsapp={{
-          enabled: Boolean(preferences?.whatsappEnabledAt),
-          ready: Boolean(whatsappConfigured && contacts.whatsapp),
-          detail: !whatsappConfigured
-            ? t('theWhatsappAlertTemplateIsntSet')
-            : contacts.whatsapp
-              ? t('alertsGoToYourLinkedNumber')
-              : t('linkYourNumberInManageWhatsapp'),
-        }}
-      />
+      <div className="rounded-3xl border border-violet-500/20 bg-gradient-to-br from-violet-50 via-background to-blue-50 p-4 [--primary-foreground:0_0%_100%] [--primary:258_73%_49%] [--ring:256_80%_65%] dark:from-[#17122c] dark:to-[#101c31] sm:p-6 [&_.bg-card]:border-violet-500/25 dark:[&_.bg-card]:bg-[#16152b] [&_input[type=checkbox]]:accent-violet-600">
+        <PageHeader
+          title={t("settings")}
+          description={t("manageYourProfileAndAlerts")}
+        />
+        <nav
+          aria-label={t("settingsShortcuts")}
+          className="mb-6 flex flex-wrap gap-2 text-sm font-semibold"
+        >
+          <a
+            className="rounded-xl bg-violet-500/15 px-4 py-2 text-violet-800 dark:text-violet-200"
+            href="#conta"
+          >
+            {t("account")}
+          </a>
+          <a
+            className="rounded-xl bg-blue-500/10 px-4 py-2 text-blue-800 dark:text-sky-200"
+            href="#notificacoes"
+          >
+            {t("notifications")}
+          </a>
+        </nav>
+        <AccountSettings
+          profile={{
+            firstName: profile.firstName,
+            lastName: profile.lastName,
+          }}
+          publicKey={getVapidConfig()?.publicKey}
+          channels={
+            <NotificationChannels
+              email={{
+                enabled: Boolean(preferences?.emailEnabledAt),
+                ready: Boolean(isMailConfigured && contacts.email),
+                detail: !isMailConfigured
+                  ? t("emailSendingIsntSetUpIn")
+                  : contacts.email
+                    ? contacts.email
+                    : t("yourPrimaryEmailMustBeVerified"),
+              }}
+              sms={{
+                enabled: Boolean(preferences?.smsEnabledAt),
+                ready: Boolean(smsConfigured && contacts.phone),
+                detail: !smsConfigured
+                  ? t("theSmsSenderIsntSetUp")
+                  : contacts.phone
+                    ? contacts.phone
+                    : t("verifyYourAccountsPhoneOrLink"),
+              }}
+              whatsapp={{
+                enabled: Boolean(preferences?.whatsappEnabledAt),
+                ready: Boolean(whatsappConfigured && contacts.whatsapp),
+                detail: !whatsappConfigured
+                  ? t("theWhatsappAlertTemplateIsntSet")
+                  : contacts.whatsapp
+                    ? t("alertsGoToYourLinkedNumber")
+                    : t("linkYourNumberInManageWhatsapp"),
+              }}
+            />
+          }
+        />
+      </div>
     </PageContainer>
-  )
+  );
 }

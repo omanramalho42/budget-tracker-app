@@ -600,7 +600,6 @@
     "yourNameAppearsInTheDashboard": "O nome aparece na saudação do painel.",
     "firstName": "Nome",
     "lastName": "Sobrenome",
-    "signInEmail": "E-mail de acesso",
     "saving": "Salvando…",
     "saveProfile": "Salvar perfil",
     "pushNotifications": "Notificações push",
@@ -608,7 +607,14 @@
     "turnOffOnThisDevice": "Desativar neste dispositivo",
     "turnOnForThisDevice": "Ativar neste dispositivo",
     "session": "Sessão",
-    "signOut": "Sair da conta"
+    "signOut": "Sair da conta",
+    "chooseAPngJpegOrWebp": "Escolha uma imagem PNG, JPEG ou WebP.",
+    "photoUpdated": "Foto do perfil atualizada.",
+    "couldntUpdateThePhoto": "Não foi possível atualizar a foto.",
+    "account": "Conta",
+    "profilePhoto": "Foto de perfil",
+    "updatePhoto": "Atualizar foto",
+    "notifications": "Notificações"
   },
   "NotificationChannels": {
     "emailSmsAndWhatsapp": "E-mail, SMS e WhatsApp",
@@ -616,18 +622,22 @@
     "notificationPreferencesSaved": "Preferências de notificação salvas.",
     "couldntSaveCheckYourVerifiedContacts": "Não foi possível salvar. Confira os contatos verificados e a configuração dos canais.",
     "saving": "Salvando…",
-    "savePreferences": "Salvar preferências"
+    "savePreferences": "Salvar preferências",
+    "email": "E-mail"
   },
   "SettingsPage": {
     "settings": "Configurações",
-    "manageYourProfileLanguageAndThis": "Gerencie seu perfil, o idioma e os avisos deste dispositivo.",
+    "manageYourProfileAndAlerts": "Gerencie seu perfil e os avisos deste dispositivo.",
     "emailSendingIsntSetUpIn": "O envio de e-mail ainda não foi configurado neste ambiente.",
     "yourPrimaryEmailMustBeVerified": "Seu e-mail principal precisa estar verificado.",
     "theSmsSenderIsntSetUp": "O remetente de SMS ainda não foi configurado neste ambiente.",
     "verifyYourAccountsPhoneOrLink": "Verifique o telefone da conta ou vincule seu número em Gerenciar → WhatsApp.",
     "theWhatsappAlertTemplateIsntSet": "O template de alertas do WhatsApp ainda não foi configurado.",
     "alertsGoToYourLinkedNumber": "Os avisos vão para o seu número vinculado.",
-    "linkYourNumberInManageWhatsapp": "Vincule seu número em Gerenciar → WhatsApp."
+    "linkYourNumberInManageWhatsapp": "Vincule seu número em Gerenciar → WhatsApp.",
+    "settingsShortcuts": "Atalhos de configurações",
+    "account": "Conta",
+    "notifications": "Notificações"
   },
   "BasketCard": {
     "includesFuel": "Inclui {tripCents} de combustível para rodar {km}, ida e volta",
@@ -1040,7 +1050,13 @@
     "saveMoney": "Economizar",
     "manage": "Gerenciar",
     "adminPanel": "Painel de admin",
-    "settings": "Configurações"
+    "settings": "Configurações",
+    "accountMenu": "Menu da conta",
+    "accountSettings": "Configurações da conta",
+    "administration": "Administração",
+    "mainNavigation": "Navegação principal",
+    "openMenu": "Abrir menu de navegação",
+    "navigation": "Navegação"
   },
   "NotificationDialog": {
     "couldntCheckTheAlerts": "Não foi possível consultar os avisos.",
@@ -1071,7 +1087,7 @@
     "clickToRememberTheSelectedPeriod": "Clique para lembrar o período selecionado ao reabrir o app"
   },
   "ThemeSwitch": {
-    "changeTheme": "Mudar tema",
+    "changeTheme": "Alterar tema",
     "light": "Claro",
     "dark": "Escuro",
     "system": "Sistema"
@@ -1154,7 +1170,8 @@
   },
   "SettingsErrors": {
     "pleaseSignInAgain": "Faça login novamente.",
-    "channelNeedsContact": "O canal solicitado precisa de um contato verificado e de um provedor configurado."
+    "channelNeedsContact": "O canal solicitado precisa de um contato verificado e de um provedor configurado.",
+    "confirmPrimaryEmail": "Confirme o e-mail principal."
   },
   "SharedPricesErrors": {
     "pleaseSignIn": "Faça login",
@@ -1433,5 +1450,105 @@
   },
   "Common": {
     "close": "Fechar"
+  },
+  "Logo": {
+    "home": "Budget Tracker, painel"
+  },
+  "SecuritySettings": {
+    "passwordIncorrect": "A senha atual está incorreta.",
+    "passwordPwned": "Escolha uma senha que você ainda não tenha usado.",
+    "passwordTooShort": "A nova senha é muito curta.",
+    "emailInUse": "Este e-mail já está em uso.",
+    "codeIncorrect": "Código incorreto. Confira os seis dígitos.",
+    "codeExpired": "O código expirou. Solicite um novo.",
+    "tooManyAttempts": "Muitas tentativas. Aguarde antes de tentar novamente.",
+    "codeSentTo": "Código enviado para {email}",
+    "wallet": "Carteira · {ending}",
+    "failed": "Não foi possível concluir. Tente novamente.",
+    "codeSentToNewEmail": "Código enviado para o novo e-mail.",
+    "primaryEmailUpdated": "E-mail principal atualizado.",
+    "primaryEmail": "E-mail principal",
+    "loadingEmail": "Carregando o e-mail de acesso…",
+    "newEmail": "Novo e-mail",
+    "pleaseWait": "Aguarde…",
+    "sendCode": "Enviar código",
+    "verifyAndChange": "Verificar e alterar",
+    "useAsPrimary": "Usar como principal",
+    "resend": "Reenviar",
+    "back": "Voltar",
+    "passwordsMustMatch": "As senhas precisam ser iguais.",
+    "passwordUpdated": "Senha atualizada.",
+    "passwordAndSignInMethods": "Senha e métodos de acesso",
+    "connectedMethods": "Métodos conectados",
+    "currentPassword": "Senha atual",
+    "newPassword": "Nova senha",
+    "confirmNewPassword": "Confirme a nova senha",
+    "changePassword": "Alterar senha",
+    "createPassword": "Criar senha"
+  },
+  "AuthForm": {
+    "passwordIncorrect": "Senha incorreta.",
+    "accountNotFound": "Não foi possível entrar com os dados informados.",
+    "emailExists": "Já existe uma conta com esse e-mail.",
+    "codeIncorrect": "Código incorreto. Confira os dígitos.",
+    "codeExpired": "O código expirou. Solicite um novo.",
+    "passwordTooShort": "A senha é muito curta.",
+    "passwordPwned": "Escolha uma senha que você ainda não tenha usado.",
+    "passwordInvalid": "A senha não atende aos requisitos.",
+    "tooManyAttempts": "Muitas tentativas. Aguarde antes de tentar novamente.",
+    "captchaFailed": "Não foi possível confirmar a verificação. Tente novamente.",
+    "recoveryCodeSentTo": "Se existir uma conta, o código será enviado para {email}.",
+    "enterCodeSentTo": "Digite o código enviado para {email}.",
+    "agreeToTerms": "Li e aceito os <terms>Termos de Serviço</terms>.",
+    "failed": "Não foi possível concluir esta etapa. Tente novamente.",
+    "anotherMethodRequired": "Sua conta exige outro método de acesso. Use as opções adicionais.",
+    "enterSixDigits": "Digite os seis dígitos do código.",
+    "missingInformation": "Ainda faltam informações para concluir o cadastro.",
+    "couldntValidateRecovery": "Não foi possível validar a recuperação de senha.",
+    "couldntConfirmAccess": "Não foi possível confirmar o acesso.",
+    "passwordsMustMatch": "As senhas precisam ser iguais.",
+    "acceptTerms": "Leia e aceite os Termos de Serviço para criar sua conta.",
+    "recoverPassword": "Recuperar senha",
+    "alreadySignedIn": "Você já está conectado. Saia da sua conta para solicitar um código de recuperação.",
+    "signOutAndRecover": "Sair e recuperar senha",
+    "backToEmailSignIn": "Voltar ao login por e-mail",
+    "checkYourEmail": "Verifique seu e-mail",
+    "createNewPassword": "Crie uma nova senha",
+    "signInTitle": "Entre na sua conta",
+    "signUpTitle": "Crie sua conta",
+    "forgotTitle": "Esqueceu sua senha?",
+    "firstName": "Nome",
+    "email": "E-mail",
+    "newPassword": "Nova senha",
+    "password": "Senha",
+    "confirmNewPassword": "Confirme a nova senha",
+    "verificationCode": "Código de verificação",
+    "signUpUnavailable": "Cadastro indisponível até a publicação dos Termos de Serviço.",
+    "pleaseWait": "Aguarde…",
+    "verifyCode": "Verificar código",
+    "resetPassword": "Redefinir senha",
+    "signIn": "Entrar",
+    "createAccount": "Criar conta",
+    "sendCode": "Enviar código",
+    "codeResent": "Se o envio estiver disponível, você receberá um novo código.",
+    "resendCode": "Reenviar código",
+    "forgotPassword": "Esqueci minha senha",
+    "otherMethods": "Outros métodos de acesso",
+    "backToSignIn": "Voltar ao login"
+  },
+  "TermsPage": {
+    "title": "Termos de Serviço",
+    "version": "Versão 1.0",
+    "usageTitle": "Uso do Budget Tracker",
+    "usage": "O Budget Tracker ajuda a registrar receitas e despesas, acompanhar cartões e organizar metas financeiras. Confira os valores, categorias e lançamentos antes de usar essas informações para tomar decisões.",
+    "accountTitle": "Conta e acesso",
+    "account": "Ao criar uma conta, utilize informações corretas e mantenha seus meios de acesso protegidos. Use apenas contas e dados que você tenha autorização para acessar. Se suspeitar de acesso indevido, altere sua senha e procure o atendimento do serviço.",
+    "integrationsTitle": "Faturas, alertas e integrações",
+    "integrations": "Envie apenas faturas que você tenha autorização para usar. A leitura automática pode interpretar lançamentos incorretamente. Revise a prévia antes de confirmar uma importação. Alertas e integrações dependem dos canais habilitados e podem sofrer atrasos.",
+    "dataTitle": "Dados e direitos",
+    "data": "Os dados fornecidos ao Budget Tracker são usados para disponibilizar os recursos solicitados, como autenticação, organização financeira e notificações habilitadas. O aceite destes termos preserva os direitos previstos na legislação aplicável, inclusive os direitos dos titulares de dados pessoais.",
+    "changesTitle": "Alterações destes termos",
+    "changes": "Quando houver mudanças, a versão atualizada será disponibilizada nesta página. Mudanças relevantes serão comunicadas pelo aplicativo antes de entrarem em vigor, quando aplicável.",
+    "backToSignUp": "Voltar ao cadastro"
   }
 }

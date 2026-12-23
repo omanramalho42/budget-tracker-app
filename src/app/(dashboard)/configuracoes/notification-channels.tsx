@@ -59,7 +59,7 @@ export function NotificationChannels({
         >
           {(
             [
-              ['email', 'E-mail', email],
+              ['email', t('email'), email],
               ['sms', 'SMS', sms],
               ['whatsapp', 'WhatsApp', whatsapp],
             ] as const

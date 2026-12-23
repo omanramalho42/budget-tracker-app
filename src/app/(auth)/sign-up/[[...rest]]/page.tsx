@@ -1,5 +1,18 @@
-import { SignUp } from '@clerk/nextjs'
+import AuthForm from '../../auth-form'
+import { authDestination } from '../../auth-destination'
 
-export default function Page() {
-  return <SignUp />
+export default function Page({ searchParams }: {
+  searchParams: { redirect_url?: string; redirect?: string }
+}) {
+  const configuredTerms = process.env.AUTH_TERMS_URL
+  let termsUrl = '/termos-de-servico'
+  if (configuredTerms) {
+    try {
+      const url = new URL(configuredTerms)
+      if (url.protocol === 'https:') termsUrl = url.href
+    } catch {
+      // Keep the published in-app terms if the override is invalid.
+    }
+  }
+  return <AuthForm mode="register" destination={authDestination(searchParams)} termsUrl={termsUrl} />
 }
