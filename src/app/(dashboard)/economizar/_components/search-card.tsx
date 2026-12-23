@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
@@ -35,6 +35,9 @@ const formSchema = z.object({
     .min(2, 'Escreva pelo menos 2 letras')
     .max(120, 'Use um nome mais curto'),
 })
+
+/** kind null: o tipo mais comum entre os achados. */
+export type SearchFilter = { query: string; kind: ItemKind | null }
 
 type Result = PriceSearch['results'][number]
 
@@ -106,19 +109,26 @@ function PriceRange({ data }: { data: PriceSearch }) {
 export default function SearchCard({
   origin,
   radiusKm,
+  filter,
+  onFilter,
   onAdd,
 }: {
   origin: Point | null
   radiusKm: number
+  filter: SearchFilter
+  onFilter: (filter: SearchFilter) => void
   onAdd: (name: string) => void
 }) {
-  const [query, setQuery] = useState('')
-  // null: o tipo mais comum entre os achados
-  const [kind, setKind] = useState<ItemKind | null>(null)
+  const { query, kind } = filter
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: { query: '' },
   })
+  // o mapa também limpa a busca
+  const { reset } = form
+  useEffect(() => {
+    if (!query) reset()
+  }, [query, reset])
   const search = useQuery({
     queryKey: ['shared-prices', 'search', query, origin, radiusKm, kind],
     queryFn: () => SearchSharedPrices({ query, origin, radiusKm, kind }),
@@ -151,8 +161,7 @@ export default function SearchCard({
                 search.refetch()
                 return
               }
-              setKind(null)
-              setQuery(values.query)
+              onFilter({ query: values.query, kind: null })
             })}
           >
             <FormField
@@ -192,7 +201,7 @@ export default function SearchCard({
                   item.kind === search.data?.kind ? 'secondary' : 'outline'
                 }
                 aria-pressed={item.kind === search.data?.kind}
-                onClick={() => setKind(item.kind)}
+                onClick={() => onFilter({ query, kind: item.kind })}
               >
                 {itemKindLabels[item.kind]}
               </Button>

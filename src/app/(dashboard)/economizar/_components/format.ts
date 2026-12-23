@@ -9,5 +9,12 @@ export const distance = (km: number) =>
     ? `${Math.round(km * 1000)} m`
     : `${km.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} km`
 
+export const duration = (minutes: number) => {
+  const hours = Math.floor(minutes / 60)
+  const rest = minutes % 60
+  if (!hours) return `${minutes} min`
+  return rest ? `${hours} h ${rest} min` : `${hours} h`
+}
+
 export const place = (...parts: (string | null)[]) =>
   parts.filter(Boolean).join(', ')

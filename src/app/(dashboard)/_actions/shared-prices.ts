@@ -11,6 +11,7 @@ import {
   syncSharedPrices,
 } from '@/lib/shared-prices'
 import * as prices from '@/services/microservice/prices'
+import * as stores from '@/services/microservice/stores'
 import { microserviceEnabled } from '@/services/microservice/request'
 
 async function getUserId() {
@@ -24,12 +25,11 @@ async function getUserId() {
   return userDb.id
 }
 
-const origin = z
-  .object({
-    lat: z.number().min(-90).max(90),
-    lng: z.number().min(-180).max(180),
-  })
-  .nullable()
+const point = z.object({
+  lat: z.number().min(-90).max(90),
+  lng: z.number().min(-180).max(180),
+})
+const origin = point.nullable()
 const radiusKm = z.number().positive().max(200)
 const searchSchema = z.object({
   query: z.string().trim().min(2).max(120),
@@ -37,6 +37,19 @@ const searchSchema = z.object({
   radiusKm,
   kind: z.enum(itemKinds).nullable(),
 })
+const mapSchema = z.object({
+  query: z.string().trim().min(2).max(120).nullable(),
+  kind: z.enum(itemKinds).nullable(),
+  items: z.array(z.string().trim().min(2).max(120)).max(30),
+  origin,
+  radiusKm,
+})
+const cnpj = z.string().regex(/^[A-Z0-9]{12}\d{2}$/)
+const travelSchema = z.object({
+  origin: point,
+  cnpjs: z.array(cnpj).min(1).max(99),
+})
+const routeSchema = z.object({ origin: point, cnpj })
 const basketSchema = z.object({
   items: z
     .array(
@@ -117,4 +130,20 @@ export async function SetItemKind(input: z.infer<typeof itemKindInput>) {
 
 export async function PlanPurchase(input: z.infer<typeof basketSchema>) {
   return prices.planPurchase(await getUserId(), basketSchema.parse(input))
+}
+
+/** Lojas do mapa, com o preço de cada item da lista. */
+export async function ListMapStores(input: z.infer<typeof mapSchema>) {
+  return stores.listMapStores(await getUserId(), mapSchema.parse(input))
+}
+
+/** Tempo de carro até cada loja. */
+export async function StoreTravelTimes(input: z.infer<typeof travelSchema>) {
+  await getUserId()
+  return stores.travelTimes(travelSchema.parse(input))
+}
+
+export async function StoreRoute(input: z.infer<typeof routeSchema>) {
+  await getUserId()
+  return stores.storeRoute(routeSchema.parse(input))
 }

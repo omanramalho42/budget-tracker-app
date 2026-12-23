@@ -12,14 +12,14 @@ const consentSchema = z.object({
   syncedAt: nullableText,
 })
 
-const storeSchema = z.object({
+export const storeSchema = z.object({
   name: text,
   district: nullableText,
   city: nullableText,
   state: nullableText,
   distanceKm: z.number().nullable(),
 })
-const offerSchema = z.object({
+export const offerSchema = z.object({
   product: text,
   priceCents: cents,
   observedOn: text,
@@ -109,10 +109,10 @@ export type SharedPrice = {
   detail: string | null
 }
 
-const userPath = (userId: string, action: string) =>
+export const userPath = (userId: string, action: string) =>
   `/users/${encodeURIComponent(userId)}/${action}`
 
-async function send<T>(
+export async function send<T>(
   schema: z.ZodType<T, z.ZodTypeDef, unknown>,
   path: string,
   init?: Parameters<typeof request>[1],

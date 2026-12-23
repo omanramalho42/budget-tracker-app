@@ -22,7 +22,8 @@ import {
 import type { Point } from '@/services/microservice/prices'
 
 import BasketCard, { type BasketItem } from './basket-card'
-import SearchCard from './search-card'
+import SearchCard, { type SearchFilter } from './search-card'
+import StoreMapCard from './store-map-card'
 
 const BASKET_KEY = 'economizar:lista'
 
@@ -32,6 +33,7 @@ export default function SavingsFinder() {
   const [locating, setLocating] = useState(false)
   const [radiusKm, setRadiusKm] = useState(15)
   const [items, setItems] = useState<BasketItem[]>([])
+  const [filter, setFilter] = useState<SearchFilter>({ query: '', kind: null })
 
   useEffect(() => {
     try {
@@ -201,9 +203,18 @@ export default function SavingsFinder() {
               </p>
             )}
           </div>
+          <StoreMapCard
+            origin={origin}
+            radiusKm={radiusKm}
+            items={items}
+            filter={filter}
+            onClearFilter={() => setFilter({ query: '', kind: null })}
+          />
           <SearchCard
             origin={origin}
             radiusKm={radiusKm}
+            filter={filter}
+            onFilter={setFilter}
             onAdd={(name) => {
               if (items.some((item) => item.name === name)) {
                 toast.info('Esse produto já está na lista')
@@ -225,7 +236,10 @@ export default function SavingsFinder() {
           />
           <p className="text-xs text-muted-foreground">
             Preços de compras passadas podem ter mudado. Distâncias são
-            estimadas. Localização das lojas: ©{' '}
+            estimadas, os tempos são de carro, sem contar o trânsito, e a
+            marcação de uma loja pode ser só aproximada. Para calcular o
+            trajeto, o serviço de rotas recebe a sua posição aproximada, sem
+            saber quem você é. Mapa, rotas e localização das lojas: ©{' '}
             <a
               href="https://www.openstreetmap.org/copyright"
               target="_blank"
