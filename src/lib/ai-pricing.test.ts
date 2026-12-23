@@ -24,3 +24,15 @@ test('cobra a transcrição pela duração do áudio', () => {
   assert.ok(Math.abs(cost! - 0.00225) < 1e-9)
   assert.equal(estimateAudioCostUsd('outro', 30), null)
 })
+
+test('cobra à parte os tokens gravados no cache do Claude', () => {
+  assert.equal(
+    estimateCostUsd('claude-opus-5-6', {
+      input: 3_000_000,
+      cached: 1_000_000,
+      cacheWrite: 1_000_000,
+      output: 1_000_000,
+    }),
+    4 + 0.2 + 5 + 20,
+  )
+})

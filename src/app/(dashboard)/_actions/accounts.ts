@@ -1,5 +1,6 @@
 'use server'
 
+import { getTranslations } from 'next-intl/server'
 import { redirect } from 'next/navigation'
 
 import { currentUser } from '@clerk/nextjs/server'
@@ -36,6 +37,7 @@ async function getUserDb() {
 }
 
 export async function CreateBankAccount(form: CreateBankAccountSchemaType) {
+  const t = await getTranslations('AccountErrors')
   const parsedBody = CreateBankAccountSchema.safeParse(form)
   if (!parsedBody.success) throw new Error(parsedBody.error.message)
 
@@ -55,7 +57,7 @@ export async function CreateBankAccount(form: CreateBankAccountSchemaType) {
   const existing = await prisma.bankAccount.findUnique({
     where: { userId_name: { userId: userDb.id, name } },
   })
-  if (existing) throw new Error('Já existe uma conta com esse nome')
+  if (existing) throw new Error(t('theresAlreadyAnAccountWithThat'))
 
   const [accountsCount, settings] = await Promise.all([
     prisma.bankAccount.count({ where: { userId: userDb.id } }),
@@ -98,6 +100,7 @@ export async function CreateBankAccount(form: CreateBankAccountSchemaType) {
 }
 
 export async function SetDefaultBankAccount(form: DeleteBankAccountSchemaType) {
+  const t = await getTranslations('AccountErrors')
   const parsedBody = DeleteBankAccountSchema.safeParse(form)
   if (!parsedBody.success) throw new Error(parsedBody.error.message)
 
@@ -106,7 +109,7 @@ export async function SetDefaultBankAccount(form: DeleteBankAccountSchemaType) {
   const account = await prisma.bankAccount.findFirst({
     where: { id: parsedBody.data.id, userId: userDb.id },
   })
-  if (!account) throw new Error('Conta não encontrada')
+  if (!account) throw new Error(t('accountNotFound'))
 
   return await prisma.$transaction([
     prisma.bankAccount.updateMany({
@@ -121,6 +124,7 @@ export async function SetDefaultBankAccount(form: DeleteBankAccountSchemaType) {
 }
 
 export async function DeleteBankAccount(form: DeleteBankAccountSchemaType) {
+  const t = await getTranslations('AccountErrors')
   const parsedBody = DeleteBankAccountSchema.safeParse(form)
   if (!parsedBody.success) throw new Error(parsedBody.error.message)
 
@@ -129,7 +133,7 @@ export async function DeleteBankAccount(form: DeleteBankAccountSchemaType) {
   const account = await prisma.bankAccount.findFirst({
     where: { id: parsedBody.data.id, userId: userDb.id },
   })
-  if (!account) throw new Error('Conta não encontrada')
+  if (!account) throw new Error(t('accountNotFound'))
 
   // As transações não são apagadas: ficam sem conta (onDelete: SetNull)
   return await prisma.bankAccount.delete({
@@ -144,6 +148,7 @@ export async function DeleteBankAccount(form: DeleteBankAccountSchemaType) {
 // ---------------------------------------------------------------------------
 
 export async function CreateCreditCard(form: CreditCardSchemaType) {
+  const t = await getTranslations('AccountErrors')
   const parsedBody = CreditCardSchema.safeParse(form)
   if (!parsedBody.success) throw new Error(parsedBody.error.message)
 
@@ -154,7 +159,7 @@ export async function CreateCreditCard(form: CreditCardSchemaType) {
   const existing = await prisma.bankAccount.findUnique({
     where: { userId_name: { userId: userDb.id, name } },
   })
-  if (existing) throw new Error('Já existe um cartão com esse nome')
+  if (existing) throw new Error(t('theresAlreadyACardWithThat'))
 
   const [accountsCount, settings] = await Promise.all([
     prisma.bankAccount.count({ where: { userId: userDb.id } }),
@@ -193,6 +198,7 @@ export async function CreateCreditCard(form: CreditCardSchemaType) {
 }
 
 export async function UpdateCreditCard(form: UpdateCreditCardSchemaType) {
+  const t = await getTranslations('AccountErrors')
   const parsedBody = UpdateCreditCardSchema.safeParse(form)
   if (!parsedBody.success) throw new Error(parsedBody.error.message)
 
@@ -203,13 +209,13 @@ export async function UpdateCreditCard(form: UpdateCreditCardSchemaType) {
   const card = await prisma.bankAccount.findFirst({
     where: { id, userId: userDb.id },
   })
-  if (!card) throw new Error('Cartão não encontrado')
+  if (!card) throw new Error(t('cardNotFound'))
 
   if (name !== card.name) {
     const sameName = await prisma.bankAccount.findUnique({
       where: { userId_name: { userId: userDb.id, name } },
     })
-    if (sameName) throw new Error('Já existe um cartão com esse nome')
+    if (sameName) throw new Error(t('theresAlreadyACardWithThat'))
   }
 
   return await prisma.$transaction(async (tx) => {

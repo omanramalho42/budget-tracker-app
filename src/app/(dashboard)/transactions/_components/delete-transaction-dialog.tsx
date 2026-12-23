@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import React from 'react'
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -29,10 +30,11 @@ function DeleteTransactionDialog({
   transactionIds,
   onDeleted,
 }: DeleteTransactionDialogProps) {
+  const t = useTranslations('DeleteTransactionDialog')
   const queryClient = useQueryClient()
 
   const count = transactionIds.length
-  const label = count === 1 ? '1 transação' : `${count} transações`
+  const label = count === 1 ? t('n1Transaction') : t('transactionCount', { count })
   const deleteMutation = useMutation({
     mutationFn: (ids: string[]) => DeleteTransactions(ids),
     onSuccess: async (removed) => {
@@ -43,8 +45,8 @@ function DeleteTransactionDialog({
       )
       toast.success(
         removed === 1
-          ? 'Transação excluída.'
-          : `${removed} transações excluídas.`,
+          ? t('transactionDeleted')
+          : t('transactionsDeleted', { removed }),
       )
       onDeleted?.()
       setOpen(false)
@@ -52,7 +54,7 @@ function DeleteTransactionDialog({
     onError: async () => {
       await queryClient.invalidateQueries({ queryKey: ['transactions'] })
       toast.error(
-        'Não foi possível excluir a seleção. Confira o histórico e tente novamente.',
+        t('couldntDeleteTheSelectionCheckThe'),
       )
     },
   })
@@ -65,14 +67,14 @@ function DeleteTransactionDialog({
     >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Excluir {label}?</AlertDialogTitle>
+          <AlertDialogTitle>{t('deleteTitle', { label })}</AlertDialogTitle>
           <AlertDialogDescription>
-            A exclusão é permanente.
+            {t('thisIsPermanent')}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={deleteMutation.isPending}>
-            Cancelar
+            {t('cancel')}
           </AlertDialogCancel>
           <AlertDialogAction
             disabled={count === 0 || deleteMutation.isPending}
@@ -81,7 +83,7 @@ function DeleteTransactionDialog({
               deleteMutation.mutate(transactionIds)
             }}
           >
-            {deleteMutation.isPending ? 'Excluindo…' : 'Excluir'}
+            {deleteMutation.isPending ? t('deleting') : t('delete')}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

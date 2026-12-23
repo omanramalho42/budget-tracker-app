@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import React, { useCallback, useMemo } from 'react'
 
 import { UserSettings } from '@prisma/client'
@@ -22,6 +23,7 @@ interface StatsCardsProps {
 }
 
 function StatsCards({ from, to, userSettings, accountId }: StatsCardsProps) {
+  const t = useTranslations('StatsCards')
   const statsQuery = useQuery<GetBalanceStatsResponseType>({
     queryKey: ['overview', 'stats', from, to, accountId],
     queryFn: () =>
@@ -45,7 +47,7 @@ function StatsCards({ from, to, userSettings, accountId }: StatsCardsProps) {
         <StatCard
           formatter={formatter}
           value={income}
-          title="Depósito"
+          title={t('deposit')}
           icon={
             <TrendingUp className="h-12 w-12 items-center rounded-lg bg-emerald-400/10 p-2 text-emerald-500" />
           }
@@ -56,7 +58,7 @@ function StatsCards({ from, to, userSettings, accountId }: StatsCardsProps) {
         <StatCard
           formatter={formatter}
           value={expense}
-          title="Retirada"
+          title={t('withdrawal')}
           icon={
             <TrendingDown className="h-12 w-12 items-center rounded-lg bg-rose-400/10 p-2 text-rose-500" />
           }
@@ -67,7 +69,7 @@ function StatsCards({ from, to, userSettings, accountId }: StatsCardsProps) {
         <StatCard
           formatter={formatter}
           value={balance}
-          title="Carteira"
+          title={t('wallet')}
           icon={
             <Wallet className="h-12 w-12 items-center rounded-lg bg-violet-400/10 p-2 text-violet-500" />
           }

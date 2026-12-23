@@ -1,5 +1,6 @@
 'use server'
 
+import { getTranslations } from 'next-intl/server'
 import { redirect } from 'next/navigation'
 import { currentUser } from '@clerk/nextjs/server'
 import { z } from 'zod'
@@ -12,6 +13,7 @@ import { requestPriceSync } from '@/lib/shared-prices'
 const transactionIds = z.array(z.string().uuid()).min(1)
 
 export async function DeleteTransactions(ids: string[]) {
+  const t = await getTranslations('DeleteTransactionErrors')
   const selectedIds = Array.from(new Set(transactionIds.parse(ids)))
   const userId = await getTransactionUserId()
   const where = { id: { in: selectedIds }, userId }
@@ -20,13 +22,13 @@ export async function DeleteTransactions(ids: string[]) {
     async (tx) => {
       const transactions = await tx.transaction.findMany({ where })
       if (transactions.length !== selectedIds.length) {
-        throw new Error('A seleção contém transações indisponíveis')
+        throw new Error(t('theSelectionContainsUnavailableTransactions'))
       }
 
       const removed = await tx.transaction.deleteMany({ where })
       if (removed.count !== selectedIds.length) {
         throw new Error(
-          'As transações foram alteradas. Atualize o histórico e tente novamente.',
+          t('theTransactionsHaveChangedRefreshThe'),
         )
       }
 
@@ -45,6 +47,7 @@ export async function DeleteTransactions(ids: string[]) {
 }
 
 export async function SetTransactionStatus(id: string, active: boolean) {
+  const t = await getTranslations('DeleteTransactionErrors')
   const userId = await getTransactionUserId()
   const where = { id: z.string().uuid().parse(id), userId }
   const isActive = z.boolean().parse(active)
@@ -52,7 +55,7 @@ export async function SetTransactionStatus(id: string, active: boolean) {
   const changed = await prisma.$transaction(
     async (tx) => {
       const row = await tx.transaction.findFirst({ where })
-      if (!row) throw new Error('Transação indisponível')
+      if (!row) throw new Error(t('transactionUnavailable'))
       if (row.isActive === isActive) return null
 
       await tx.transaction.update({ where, data: { isActive } })
@@ -66,6 +69,7 @@ export async function SetTransactionStatus(id: string, active: boolean) {
 }
 
 async function getTransactionUserId() {
+  const t = await getTranslations('DeleteTransactionErrors')
   const user = await currentUser()
   if (!user) redirect('/sign-in')
 
@@ -73,7 +77,7 @@ async function getTransactionUserId() {
     where: { clerkUserId: user.id },
     select: { id: true },
   })
-  if (!userDb) throw new Error('Usuário não encontrado')
+  if (!userDb) throw new Error(t('userNotFound'))
 
   return userDb.id
 }

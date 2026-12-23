@@ -12,7 +12,7 @@ export const GOAL_COLORS = [
 ] as const
 
 export const SavingsGoalSchema = z.object({
-  name: z.string().trim().min(1, 'Dê um nome ao objetivo').max(60),
+  name: z.string().trim().min(1, 'goalName' as const).max(60),
   icon: z.string().max(20).default('🐷'),
   color: z
     .string()
@@ -20,7 +20,7 @@ export const SavingsGoalSchema = z.object({
     .default('#ec4899'),
   targetAmount: z.coerce
     .number()
-    .positive('A meta precisa ser maior que zero')
+    .positive('targetPositive')
     .max(1_000_000_000),
   targetDate: z.coerce.date().optional().nullable(),
 })
@@ -42,7 +42,7 @@ export const SavingsMovementSchema = z.object({
     .number()
     .max(1_000_000_000)
     .transform((v) => Math.round(v * 100) / 100)
-    .refine((v) => v >= 0.01, 'Informe um valor maior que zero'),
+    .refine((v) => v >= 0.01, 'amountPositive' as const),
   note: z.string().trim().max(120).optional(),
 })
 export type SavingsMovementSchemaType = z.infer<typeof SavingsMovementSchema>

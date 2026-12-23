@@ -1,10 +1,13 @@
 'use client'
 
+import { useLocale, useTranslations } from 'next-intl'
 import React, { useCallback, useState } from 'react'
 
 import data from '@emoji-mart/data'
-// textos do seletor em português (busca, categorias, tons de pele)
-import emojiI18nPt from '@emoji-mart/data/i18n/pt.json'
+// textos do seletor (busca, categorias, tons de pele)
+import emojiEn from '@emoji-mart/data/i18n/en.json'
+import emojiEs from '@emoji-mart/data/i18n/es.json'
+import emojiPt from '@emoji-mart/data/i18n/pt.json'
 import Picker from '@emoji-mart/react'
 
 import { useForm } from 'react-hook-form'
@@ -17,8 +20,6 @@ import {
 
 import { TransactionType } from '@/lib/types'
 import { cn } from '@/lib/utils'
-
-import { translate } from './create-transaction-dialog'
 
 import {
   Dialog,
@@ -49,9 +50,12 @@ import { Input } from '@/components/ui/input'
 import { CircleOff, Loader2, PlusSquare } from 'lucide-react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { parseLocale, DEFAULT_LANGUAGE } from '@/i18n/config'
 import { CreateCategory } from '../_actions/categories'
 import { Category } from '@prisma/client'
 import { useTheme } from 'next-themes'
+
+const EMOJI_TEXTS = { pt: emojiPt, en: emojiEn, es: emojiEs }
 
 interface CreateCategoryDialogProps {
   type: TransactionType
@@ -64,6 +68,9 @@ function CreateCategoryDialog({
   onSuccessCallback,
   trigger,
 }: CreateCategoryDialogProps) {
+  const t = useTranslations('CreateCategoryDialog')
+  const tType = useTranslations('TransactionType')
+  const locale = useLocale()
   const [open, setOpen] = useState<boolean>(false)
   const form = useForm<CreateCategoriesSchemaType>({
     resolver: zodResolver(CreateCategoriesSchema),
@@ -86,7 +93,7 @@ function CreateCategoryDialog({
         type,
       })
 
-      toast.success(`Categoria ${data.name} criada com sucesso 🎉`, {
+      toast.success(t('categoryCreated', { name: data.name }), {
         id: 'create-category',
       })
 
@@ -99,7 +106,7 @@ function CreateCategoryDialog({
       setOpen(false)
     },
     onError: (error) => {
-      toast.error('Algo aconteceu de errado...', {
+      toast.error(t('somethingWentWrong'), {
         id: 'create-category',
       })
     },
@@ -107,7 +114,7 @@ function CreateCategoryDialog({
 
   const onSubmit = useCallback(
     (values: CreateCategoriesSchemaType) => {
-      toast.loading('Criando categoria...', {
+      toast.loading(t('creatingCategory'), {
         id: 'create-category',
       })
       mutate(values)
@@ -116,6 +123,7 @@ function CreateCategoryDialog({
   )
 
   const theme = useTheme()
+  const language = parseLocale(locale)?.language ?? DEFAULT_LANGUAGE
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -128,25 +136,25 @@ function CreateCategoryDialog({
             className="flex border-separate items-center justify-start rounded-none border-b px-3 py-3 text-muted-foreground"
           >
             <PlusSquare className="mr-2 h-4 w-4" />
-            Criar novo
+            {t('createNew')}
           </Button>
         )}
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] w-[95vw] max-w-lg overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
-            Criar{' '}
+            {t('createCategoryFor')}{' '}
             <span
               className={cn(
                 'm-1',
                 type === 'income' ? 'text-emerald-500' : 'text-rose-500',
               )}
             >
-              {translate[type]}
+              {tType(type)}
             </span>
           </DialogTitle>
           <DialogDescription>
-            Categorias são usadas para unir suas transações
+            {t('categoriesGroupYourTransactions')}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -156,13 +164,12 @@ function CreateCategoryDialog({
               name={'name'}
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Nome</FormLabel>
+                  <FormLabel>{t('name')}</FormLabel>
                   <FormControl>
-                    <Input placeholder={'Categoria'} type="text" {...field} />
+                    <Input placeholder={t('category')} type="text" {...field} />
                   </FormControl>
                   <FormDescription>
-                    Isso é como a sua categoria irá aparecer no aplicativo
-                    (requerido)
+                    {t('thisIsHowYourCategoryWill')}
                   </FormDescription>
                 </FormItem>
               )}
@@ -172,7 +179,7 @@ function CreateCategoryDialog({
               name="icon"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Ícone</FormLabel>
+                  <FormLabel>{t('icon')}</FormLabel>
                   <FormControl>
                     <Popover>
                       <PopoverTrigger asChild>
@@ -186,14 +193,14 @@ function CreateCategoryDialog({
                                 {field.value}
                               </span>
                               <p className="text-xs text-muted-foreground">
-                                Toque para trocar
+                                {t('tapToChange')}
                               </p>
                             </div>
                           ) : (
                             <div className="flex flex-col items-center justify-center gap-1">
                               <CircleOff className="h-8 w-8 text-muted-foreground" />
                               <p className="text-xs text-muted-foreground">
-                                Toque para selecionar
+                                {t('tapToSelect')}
                               </p>
                             </div>
                           )}
@@ -208,8 +215,10 @@ function CreateCategoryDialog({
                         <div className="max-h-[70vh] overflow-y-auto">
                           <Picker
                             data={data}
-                            locale="pt"
-                            i18n={emojiI18nPt}
+                            // o seletor só lê o idioma ao ser montado
+                            key={language}
+                            locale={language}
+                            i18n={EMOJI_TEXTS[language]}
                             theme={theme.resolvedTheme}
                             navPosition="bottom"
                             previewPosition="top"
@@ -225,7 +234,7 @@ function CreateCategoryDialog({
                   </FormControl>
 
                   <FormDescription>
-                    Esse ícone representa visualmente sua categoria
+                    {t('thisIconRepresentsYourCategory')}
                   </FormDescription>
                 </FormItem>
               )}
@@ -241,7 +250,7 @@ function CreateCategoryDialog({
                 form.reset()
               }}
             >
-              Cancelar
+              {t('cancel')}
             </Button>
           </DialogClose>
           <Button
@@ -249,7 +258,7 @@ function CreateCategoryDialog({
             disabled={isPending}
             onClick={form.handleSubmit(onSubmit)}
           >
-            {!isPending ? 'Criar' : <Loader2 className="animate-spin" />}
+            {!isPending ? t('create') : <Loader2 className="animate-spin" />}
           </Button>
         </DialogFooter>
       </DialogContent>

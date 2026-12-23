@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { auth } from '@clerk/nextjs/server'
 import { Prisma } from '@prisma/client'
 import { getCustomAssistants } from '@/lib/financial-assistants'
@@ -6,9 +7,10 @@ import { prisma } from '@/lib/prisma'
 export const dynamic = 'force-dynamic'
 
 export async function GET() {
+  const t = await getTranslations('AssistantsApi')
   const { userId: clerkUserId } = await auth()
   if (!clerkUserId)
-    return Response.json({ error: 'Faça login novamente.' }, { status: 401 })
+    return Response.json({ error: t('pleaseSignInAgain') }, { status: 401 })
 
   try {
     const user = await prisma.user.findUnique({
@@ -17,7 +19,7 @@ export async function GET() {
     })
     if (!user)
       return Response.json(
-        { error: 'Conta ainda não sincronizada.' },
+        { error: t('accountNotSyncedYet') },
         { status: 404 },
       )
     return Response.json(await getCustomAssistants(user.id), {

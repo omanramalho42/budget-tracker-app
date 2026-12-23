@@ -1,12 +1,20 @@
 'use server'
 
+import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 
 import { currentUser } from '@clerk/nextjs/server'
 
 import { prisma } from '@/lib/prisma'
 
-import { UpdateUserCurrencySchema } from '@/schema/user-settings'
+import { COUNTRIES, LOCALE_COOKIE, toLocale } from '@/i18n/config'
+import { newUserSettings } from '@/i18n/region'
+
+import {
+  UpdateUserCurrencySchema,
+  UpdateUserRegionSchema,
+  type UpdateUserRegionInput,
+} from '@/schema/user-settings'
 
 export async function updateUserCurrency(currency: string) {
   const parsedBody = UpdateUserCurrencySchema.safeParse({
@@ -42,6 +50,7 @@ export async function updateUserCurrency(currency: string) {
       userSettings = await prisma.userSettings.create({
         data: {
           userId: userDb.id,
+          ...newUserSettings(),
           currency,
         },
       })
@@ -75,4 +84,34 @@ export async function updateUserCurrency(currency: string) {
   // }
   
   throw new Error('User not found in database')
+}
+
+/** Salva o país e o idioma do app e, no /wizard, a moeda do país. */
+export async function updateUserRegion(input: UpdateUserRegionInput) {
+  const { country, language, applyCurrency } =
+    UpdateUserRegionSchema.parse(input)
+
+  const user = await currentUser()
+  if (!user) {
+    redirect('/sign-in?redirect=user-settings')
+  }
+  const userDb = await prisma.user.findUnique({
+    where: { clerkUserId: user.id },
+    select: { id: true },
+  })
+  if (!userDb) throw new Error('User not found in database')
+
+  const currency = COUNTRIES[country].currency
+  const settings = await prisma.userSettings.upsert({
+    where: { userId: userDb.id },
+    create: { userId: userDb.id, country, language, currency },
+    update: { country, language, ...(applyCurrency && { currency }) },
+  })
+  // mantém o idioma na tela de login, onde ainda não há usuário
+  cookies().set(LOCALE_COOKIE, toLocale({ country, language }), {
+    maxAge: 60 * 60 * 24 * 365,
+    path: '/',
+    sameSite: 'lax',
+  })
+  return settings
 }

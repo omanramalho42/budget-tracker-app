@@ -1,11 +1,13 @@
+import { useTranslations } from "next-intl";
 import Image from "next/image";
 import Link from "next/link";
 
 export function Logo({ compact = false }: { compact?: boolean }) {
+  const t = useTranslations("Logo");
   return (
     <Link
       href="/"
-      aria-label="Budget Tracker, painel"
+      aria-label={t("home")}
       className="flex shrink-0 items-center gap-2 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500"
     >
       <Image

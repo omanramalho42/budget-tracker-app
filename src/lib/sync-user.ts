@@ -2,14 +2,9 @@ import { currentUser } from "@clerk/nextjs/server"
 import { prisma } from "./prisma"
 import { inngest } from "./inngest/client"
 import { Role } from "@prisma/client"
+import { isAdmin } from "./admin"
+import { PLAN_CONFIG } from "./plan-limit"
 
-// Configuração centralizada de limites por Role
-const PLAN_CONFIG = {
-  USER:    { aiLimit: 5,   voice: false },
-  STARTER: { aiLimit: 50,  voice: true  },
-  PREMIUM: { aiLimit: 500, voice: true  },
-  ADMIN:   { aiLimit: 999, voice: true  },
-}
 
 export async function syncCurrentUser() {
   try {
@@ -37,6 +32,8 @@ export async function syncCurrentUser() {
     // Se o usuário já existe, MANTEMOS a role que está no banco (userDb.role).
     // Se é um novo usuário, a role inicial é SEMPRE 'USER'.
     const assignedRole: Role = userDb ? userDb.role : 'USER';
+    // O dono do app (ADMIN_EMAIL) usa a IA com os limites de admin
+    const plan = PLAN_CONFIG[(await isAdmin()) ? 'ADMIN' : assignedRole];
 
     if (userDb) {
       userDb = await prisma.user.update({
@@ -51,12 +48,12 @@ export async function syncCurrentUser() {
           usage: {
             upsert: {
               create: {
-                aiLimit: PLAN_CONFIG[assignedRole].aiLimit,
-                canUseVoice: PLAN_CONFIG[assignedRole].voice,
+                aiLimit: plan.aiLimit,
+                canUseVoice: plan.voice,
               },
               update: {
-                aiLimit: PLAN_CONFIG[assignedRole].aiLimit,
-                canUseVoice: PLAN_CONFIG[assignedRole].voice,
+                aiLimit: plan.aiLimit,
+                canUseVoice: plan.voice,
               }
             }
           }
@@ -74,8 +71,8 @@ export async function syncCurrentUser() {
           role: assignedRole,
           usage: {
             create: {
-              aiLimit: PLAN_CONFIG[assignedRole].aiLimit,
-              canUseVoice: PLAN_CONFIG[assignedRole].voice,
+              aiLimit: plan.aiLimit,
+              canUseVoice: plan.voice,
             }
           }
         }

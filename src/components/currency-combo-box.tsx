@@ -1,5 +1,6 @@
 'use client'
 
+import { useLocale, useTranslations } from 'next-intl'
 import * as React from 'react'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -21,22 +22,19 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 
-import { Currencies, Currency } from '@/lib/currencies'
+import { Currencies, currencyLabel, type Currency } from '@/lib/currencies'
 import SkeletonWrapper from './skeleton-wrapper'
 import { UserSettings } from '@prisma/client'
 import { useEffect } from 'react'
 import { updateUserCurrency } from '@/app/wizard/_actions/user-settings'
 import { toast } from 'sonner'
 
-type Status = {
-  value: string
-  label: string
-}
-
 export function CurrencyComboBox() {
+  const t = useTranslations('CurrencyComboBox')
+  const locale = useLocale()
   const [open, setOpen] = React.useState(false)
   const isDesktop = useMediaQuery('(min-width: 768px)')
-  const [selectedOption, setSelectedOption] = React.useState<Status | null>(
+  const [selectedOption, setSelectedOption] = React.useState<Currency | null>(
     null,
   )
 
@@ -62,7 +60,7 @@ export function CurrencyComboBox() {
       return await updateUserCurrency(values)
     },
     onSuccess: async (data: UserSettings) => {
-      toast.success('Moeda atualizada com sucesso 🎉', {
+      toast.success(t('currencyUpdated'), {
         id: 'update-currency',
       })
 
@@ -76,7 +74,7 @@ export function CurrencyComboBox() {
       queryClient.setQueryData(['userSettings'], data)
     },
     onError: (e) => {
-      toast.error('Algo de errado aconteceu...', {
+      toast.error(t('somethingWentWrong'), {
         id: 'update-currency',
       })
     },
@@ -85,11 +83,11 @@ export function CurrencyComboBox() {
   const selectOption = React.useCallback(
     (currency: Currency | null) => {
       if (!currency) {
-        toast.error('Por favor selecione uma moeda')
+        toast.error(t('pleaseSelectACurrency'))
         return
       }
 
-      toast.loading('Atualizando moeda...', {
+      toast.loading(t('updatingCurrency'), {
         id: 'update-currency',
       })
 
@@ -109,13 +107,13 @@ export function CurrencyComboBox() {
               disabled={mutation.isPending}
             >
               {selectedOption ? (
-                <>{selectedOption.label}</>
+                <>{currencyLabel(selectedOption, locale)}</>
               ) : (
-                <>Aplicar moeda</>
+                <>{t('chooseCurrency')}</>
               )}
             </Button>
           </PopoverTrigger>
-          <PopoverContent className="w-[200px] p-0" align="start">
+          <PopoverContent className="w-72 p-0" align="start">
             <OptionList setOpen={setOpen} setSelectedOption={selectOption} />
           </PopoverContent>
         </Popover>
@@ -132,7 +130,7 @@ export function CurrencyComboBox() {
             className="w-full justify-start"
             disabled={mutation.isPending}
           >
-            {selectedOption ? <>{selectedOption.label}</> : <>Escolher moeda</>}
+            {selectedOption ? <>{currencyLabel(selectedOption, locale)}</> : <>{t('chooseCurrency')}</>}
           </Button>
         </DrawerTrigger>
         <DrawerContent>
@@ -152,16 +150,19 @@ function OptionList({
   setOpen: (open: boolean) => void
   setSelectedOption: (currency: Currency | null) => void
 }) {
+  const t = useTranslations('CurrencyComboBox')
+  const locale = useLocale()
   return (
     <Command>
-      <CommandInput placeholder="Filtrar opções..." />
+      <CommandInput placeholder={t('filterOptions')} />
       <CommandList>
-        <CommandEmpty>Nenhum resultado encontrado.</CommandEmpty>
+        <CommandEmpty>{t('noResultsFound')}</CommandEmpty>
         <CommandGroup>
           {Currencies.map((currency) => (
             <CommandItem
               key={currency.value}
               value={currency.value}
+              keywords={[currencyLabel(currency, locale)]}
               onSelect={(value) => {
                 setSelectedOption(
                   Currencies.find((priority) => priority.value === value) ||
@@ -170,7 +171,7 @@ function OptionList({
                 setOpen(false)
               }}
             >
-              {currency.label}
+              {currencyLabel(currency, locale)}
             </CommandItem>
           ))}
         </CommandGroup>

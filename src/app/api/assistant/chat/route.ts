@@ -1,0 +1,81 @@
+import { getTranslations } from 'next-intl/server'
+import { answer } from '@/lib/assistant/answer'
+import { chatInput, type ChatEvent } from '@/lib/assistant/api'
+import { openConversation, saveTurns } from '@/lib/assistant/conversations'
+import { refundCredit, spendCredit } from '@/lib/assistant/credits'
+import { sessionUserId } from '@/lib/assistant/session'
+
+export const dynamic = 'force-dynamic'
+export const maxDuration = 60
+
+export async function POST(request: Request) {
+  const t = await getTranslations('AssistantErrors')
+  const fail = (error: string, status: number) =>
+    Response.json({ error }, { status })
+
+  const userId = await sessionUserId()
+  if (!userId) return fail(t('userNotFound'), 401)
+  const input = chatInput.safeParse(await request.json().catch(() => null))
+  if (!input.success) return fail(t('invalidMessage'), 400)
+  if (!process.env.ANTHROPIC_API_KEY) {
+    console.error('Chat indisponível: falta ANTHROPIC_API_KEY no servidor.')
+    return fail(t('aiChatIsUnavailableYouCan'), 503)
+  }
+
+  const { text } = input.data
+  if (!(await spendCredit(userId))) return fail(t('outOfCredits'), 402)
+
+  let conversation
+  try {
+    conversation = await openConversation(userId, input.data)
+    if (conversation)
+      await saveTurns(conversation.id, [{ role: 'user', content: text }], false)
+  } catch (error) {
+    await refundCredit(userId)
+    throw error
+  }
+  if (!conversation) {
+    await refundCredit(userId)
+    return fail(t('conversationNotFound'), 404)
+  }
+  const { id: conversationId, assistantId } = conversation
+
+  const encoder = new TextEncoder()
+  const body = new ReadableStream({
+    async start(controller) {
+      // quem fecha a página não perde a resposta: ela termina e fica gravada
+      const send = (event: ChatEvent) => {
+        try {
+          controller.enqueue(encoder.encode(JSON.stringify(event) + '\n'))
+        } catch {}
+      }
+      send({ type: 'start', conversationId })
+      let content = ''
+      try {
+        for await (const part of answer(
+          userId,
+          { id: conversationId, assistantId },
+          { voice: false },
+        )) {
+          content += part
+          send({ type: 'text', text: part })
+        }
+        await saveTurns(conversationId, [{ role: 'assistant', content }], false)
+        send({ type: 'done' })
+      } catch (error) {
+        console.error('Falha ao responder no chat do assistente.', error)
+        await refundCredit(userId)
+        send({ type: 'error', error: t('couldntReachTheAssistantRightNow') })
+      }
+      try {
+        controller.close()
+      } catch {}
+    },
+  })
+  return new Response(body, {
+    headers: {
+      'Content-Type': 'application/x-ndjson; charset=utf-8',
+      'Cache-Control': 'private, no-store',
+    },
+  })
+}

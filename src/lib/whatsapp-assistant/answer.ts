@@ -1,8 +1,8 @@
 import 'server-only'
 import type { Prisma } from '@prisma/client'
-import { GetFormatterForCurrency } from '@/lib/helpers'
 import { prisma } from '@/lib/prisma'
 import { accountNameKey } from './drafts'
+import { formatMoney } from './format'
 import {
   LIST_LIMIT,
   balanceReply,
@@ -12,6 +12,7 @@ import {
   type Money,
   type Question,
 } from './question'
+import type { Texts } from './texts'
 
 /** Contas citadas na pergunta. O nome exato vence os parecidos. */
 async function findAccounts(userId: string, cited: string | null) {
@@ -41,19 +42,20 @@ async function findAccounts(userId: string, cited: string | null) {
 
 /** Responde com os lançamentos da própria pessoa. Só lê, nunca grava. */
 export async function answerQuestion(
+  t: Texts,
   userId: string,
   question: Question,
   { today, currency }: { today: string; currency: string },
 ) {
   const money: Money = (value, code = currency) =>
-    GetFormatterForCurrency(code).format(value)
+    formatMoney(t, value, code)
 
   const needsAccounts = question.kind === 'balance' || question.account
   const accounts = needsAccounts
     ? await findAccounts(userId, question.account)
     : []
   if (question.account && !accounts.length)
-    return `Não encontrei a conta “${question.account}” no app. Confira o nome em Gerenciar.`
+    return t.accountNotFound(question.account)
 
   if (question.kind === 'balance') {
     const totals = await prisma.transaction.groupBy({
@@ -71,6 +73,7 @@ export async function answerQuestion(
       totals.find((row) => row.accountId === accountId && row.type === type)
         ?._sum.amount ?? 0
     return balanceReply(
+      t,
       accounts.map((account) => ({
         name: account.name,
         currency: account.currency,
@@ -126,6 +129,7 @@ export async function answerQuestion(
       prisma.transaction.count({ where }),
     ])
     return listReply(
+      t,
       question,
       today,
       rows.map((row) => ({
@@ -153,11 +157,12 @@ export async function answerQuestion(
   })
   const names = new Map(categories.map(({ id, name }) => [id, name]))
   return summaryReply(
+      t,
     question,
     today,
     totals.map((row) => ({
       type: row.type,
-      name: names.get(row.categoryId) ?? 'Sem categoria',
+      name: names.get(row.categoryId) ?? t.noCategory,
       amount: row._sum.amount ?? 0,
       count: row._count._all,
     })),

@@ -1,5 +1,7 @@
 'use client'
 
+import { planErrorReason } from '@/lib/plan-error'
+import { useTranslations } from 'next-intl'
 import { useEffect } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQuery } from '@tanstack/react-query'
@@ -22,18 +24,18 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
-import { itemKindLabels, type ItemKind } from '@/lib/item-kinds'
+import { type ItemKind } from '@/lib/item-kinds'
 import type { Point, PriceSearch } from '@/services/microservice/prices'
 
-import { day, distance, money, place } from './format'
+import { money, place, useFormats } from './format'
 import PriceHistory from './price-history'
 
 const formSchema = z.object({
   query: z
     .string()
     .trim()
-    .min(2, 'Escreva pelo menos 2 letras')
-    .max(120, 'Use um nome mais curto'),
+    .min(2, 'atLeast2' as const)
+    .max(120, 'shorterName' as const),
 })
 
 /** kind null: o tipo mais comum entre os achados. */
@@ -42,14 +44,16 @@ export type SearchFilter = { query: string; kind: ItemKind | null }
 type Result = PriceSearch['results'][number]
 
 function PriceChange({ result }: { result: Result }) {
+  const t = useTranslations('SearchCard')
+  const { day } = useFormats()
   const { previous } = result
   if (!previous) return null
   const change = result.priceCents - previous.priceCents
-  const source = previous.mine ? 'na sua compra' : 'na compra de outra pessoa'
+  const source = previous.mine ? t('onYourPurchase') : t('onSomeoneElsesPurchase')
   if (!change)
     return (
       <p className="text-xs text-muted-foreground">
-        Mesmo preço de {day(previous.observedOn)}, {source}
+        {t('samePriceAs', { observedOn: day(previous.observedOn), source })}
       </p>
     )
   const percent = Math.round((Math.abs(change) / previous.priceCents) * 100)
@@ -61,18 +65,19 @@ function PriceChange({ result }: { result: Result }) {
           : 'text-xs text-emerald-600 dark:text-emerald-400'
       }
     >
-      {change > 0 ? 'Subiu' : 'Caiu'} {percent}%: era{' '}
-      {money(previous.priceCents)} em {day(previous.observedOn)}, {source}
+      {change > 0 ? t('up') : t('down')} {t('percentWas', { percent })}{' '}
+      {t('priceOn', { priceCents: money(previous.priceCents), observedOn: day(previous.observedOn), source })}
     </p>
   )
 }
 
 /** Faixa de preço de serviços e compras avulsas. */
 function PriceRange({ data }: { data: PriceSearch }) {
+  const t = useTranslations('SearchCard')
   const { range, kind } = data
   if (!range) return null
   const { lowCents, medianCents, highCents } = range
-  const stores = `${range.stores} ${range.stores === 1 ? 'lugar' : 'lugares'}`
+  const stores = t('places', { count: range.stores })
   return (
     <div className="space-y-1 rounded-lg border p-4">
       <p className="text-base">
@@ -80,27 +85,27 @@ function PriceRange({ data }: { data: PriceSearch }) {
           <strong>{money(lowCents)}</strong>
         ) : (
           <>
-            De <strong>{money(lowCents)}</strong> a{' '}
+            {t('from')} <strong>{money(lowCents)}</strong> {t('to')}{' '}
             <strong>{money(highCents)}</strong>
           </>
         )}{' '}
-        em {stores}
+        {t('atStores', { stores })}
       </p>
       {data.results.length > 2 && (
         <p className="text-muted-foreground">
-          O preço do meio é {money(medianCents)}.
+          {t('middlePrice', { medianCents: money(medianCents) })}
         </p>
       )}
       <p className="text-xs text-muted-foreground">
         {data.results.length === 1
-          ? 'Só há um preço até agora, ainda sem outro para comparar.'
+          ? t('theresOnlyOnePriceSoFar')
           : range.sameProduct
             ? kind === 'service'
-              ? 'É o mesmo serviço, com a mesma descrição.'
-              : 'É o mesmo produto em todos.'
+              ? t('itsTheSameServiceWithThe')
+              : t('itsTheSameProductInAll')
             : kind === 'service'
-              ? 'O preço muda com o que está incluído e com o modelo atendido. Confira a descrição de cada um.'
-              : 'São itens parecidos, e não o mesmo modelo. A diferença não é uma economia garantida.'}
+              ? t('thePriceDependsOnWhatsIncluded')
+              : t('theseAreSimilarItemsNotThe')}
       </p>
     </div>
   )
@@ -119,6 +124,10 @@ export default function SearchCard({
   onFilter: (filter: SearchFilter) => void
   onAdd: (name: string) => void
 }) {
+  const t = useTranslations('SearchCard')
+  const tPlan = useTranslations('PlanErrors')
+  const tKind = useTranslations('ItemKinds')
+  const { day, distance } = useFormats()
   const { query, kind } = filter
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -133,8 +142,13 @@ export default function SearchCard({
     queryKey: ['shared-prices', 'search', query, origin, radiusKm, kind],
     queryFn: () => SearchSharedPrices({ query, origin, radiusKm, kind }),
     enabled: Boolean(query),
-    retry: 1,
+    // cada busca gasta créditos: nada de repetir sozinha
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    staleTime: 5 * 60 * 1000,
   })
+  const searchProblem = planErrorReason(search.error)
   const {
     results = [],
     history = [],
@@ -149,7 +163,7 @@ export default function SearchCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">Buscar um produto ou serviço</CardTitle>
+        <CardTitle className="text-lg">{t('searchForAProductOrService')}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4 text-sm">
         <Form {...form}>
@@ -169,10 +183,10 @@ export default function SearchCard({
               name="query"
               render={({ field }) => (
                 <FormItem className="flex-1 space-y-0">
-                  <FormLabel className="sr-only">Produto ou serviço</FormLabel>
+                  <FormLabel className="sr-only">{t('productOrService')}</FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="Ex.: arroz 5kg, troca de óleo, abajur"
+                      placeholder={t('eGRice5kgOilChange')}
                       {...field}
                     />
                   </FormControl>
@@ -182,17 +196,21 @@ export default function SearchCard({
             />
             <Button type="submit">
               <Search className="mr-2 h-4 w-4" />
-              Buscar
+              {t('search')}
             </Button>
           </form>
         </Form>
 
-        {search.isLoading && <p>Buscando…</p>}
+        {search.isLoading && <p>{t('searching')}</p>}
         {search.isError && (
-          <p role="alert">Não foi possível buscar agora. Tente de novo.</p>
+          <p role="alert">
+            {searchProblem
+              ? tPlan(searchProblem)
+              : t('couldntSearchRightNowTryAgain')}
+          </p>
         )}
         {kinds.length > 1 && (
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Tipo">
+          <div className="flex flex-wrap gap-2" role="group" aria-label={t('type')}>
             {kinds.map((item) => (
               <Button
                 key={item.kind}
@@ -203,28 +221,27 @@ export default function SearchCard({
                 aria-pressed={item.kind === search.data?.kind}
                 onClick={() => onFilter({ query, kind: item.kind })}
               >
-                {itemKindLabels[item.kind]}
+                {tKind(item.kind)}
               </Button>
             ))}
           </div>
         )}
         {search.data && !results.length && (
           <p className="text-muted-foreground">
-            Ninguém compartilhou o preço de “{query}”
-            {origin ? ` em até ${radiusKm} km` : ''} ainda. Tente um nome mais
-            curto{origin ? ' ou uma distância maior' : ''}.
+            {t('noSharedPrice', { query })}
+            {origin ? t('withinKm', { radiusKm }) : ''} {t('yetTryAShorterName')}{origin ? t('orALongerDistance') : ''}.
           </p>
         )}
         {search.data && <PriceRange data={search.data} />}
         {results.length > 0 && recurring && (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p>
-              A partir de <strong>{money(results[0].priceCents)}</strong> em{' '}
-              {stores} {stores === 1 ? 'loja' : 'lojas'}
+              {t('startingAt')} <strong>{money(results[0].priceCents)}</strong> {t('at')}{' '}
+              {t('stores', { count: stores })}
             </p>
             <Button variant="outline" size="sm" onClick={() => onAdd(query)}>
               <Plus className="mr-1 h-4 w-4" />
-              Pôr “{query}” na lista
+              {t('addToList', { query })}
             </Button>
           </div>
         )}
@@ -245,12 +262,12 @@ export default function SearchCard({
               <p className="text-muted-foreground">
                 {result.store.name}
                 {result.store.distanceKm !== null &&
-                  `, a ${distance(result.store.distanceKm)}`}
+                  t('away', { distance: distance(result.store.distanceKm) })}
               </p>
               <p className="text-xs text-muted-foreground">
                 {[
                   place(result.store.district, result.store.city),
-                  `visto em ${day(result.observedOn)}`,
+                  t('seenOn', { observedOn: day(result.observedOn) }),
                 ]
                   .filter(Boolean)
                   .join(' · ')}
@@ -261,25 +278,24 @@ export default function SearchCard({
               <p className="text-base font-semibold">
                 {money(result.priceCents)}
               </p>
-              {result.mine && <Badge variant="secondary">Sua compra</Badge>}
+              {result.mine && <Badge variant="secondary">{t('yourPurchase')}</Badge>}
             </div>
           </motion.div>
         ))}
         {relatedStores.length > 0 && (
           <div className="space-y-2 border-t pt-3">
             <p className="font-medium">
-              Outros lugares do mesmo ramo por perto
+              {t('otherPlacesInTheSameLine')}
             </p>
             <p className="text-xs text-muted-foreground">
-              Ainda sem preço compartilhado para essa busca. Vale perguntar o
-              preço.
+              {t('noSharedPriceForThisSearch')}
             </p>
             {relatedStores.map((store) => (
               <div key={store.cnpj}>
                 <p>
                   {store.name}
                   {store.distanceKm !== null &&
-                    `, a ${distance(store.distanceKm)}`}
+                    t('away', { distance: distance(store.distanceKm) })}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {[place(store.district, store.city), store.activity]
@@ -293,7 +309,7 @@ export default function SearchCard({
         {cities.length > 1 && (
           <div className="border-t pt-3">
             <p className="font-medium">
-              Preço de referência por cidade{size ? ` (${size})` : ''}
+              {t('referencePriceByCity')}{size ? ` (${size})` : ''}
             </p>
             {cities.slice(0, 8).map((item) => (
               <p key={item.city} className="flex justify-between gap-3">

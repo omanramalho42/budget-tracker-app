@@ -1,5 +1,6 @@
 'use server'
 
+import { getTranslations } from 'next-intl/server'
 import { requirePlanAccess } from '@/lib/billing-access'
 import { redirect } from 'next/navigation'
 
@@ -65,9 +66,10 @@ export async function GetWhatsAppLink(): Promise<WhatsAppLinkState> {
 }
 
 export async function StartWhatsAppLink() {
+  const t = await getTranslations('WhatsAppErrors')
   const user = await getUserDb()
   await requirePlanAccess(user.id)
-  if (!botNumber()) throw new Error('Integração com WhatsApp não configurada')
+  if (!botNumber()) throw new Error(t('theWhatsappIntegrationIsntSetUp'))
 
   // código único: em caso raro de colisão, tenta de novo
   for (let attempt = 0; attempt < 5; attempt++) {
@@ -84,7 +86,7 @@ export async function StartWhatsAppLink() {
       if ((error as { code?: string })?.code !== 'P2002') throw error
     }
   }
-  throw new Error('Não foi possível gerar o código')
+  throw new Error(t('couldntGenerateTheCode'))
 }
 
 export async function UnlinkWhatsApp() {

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getTranslations } from 'next-intl/server'
 import { PlanAccessError, spendCredits } from '@/lib/billing-access'
 import { featureCredits } from '@/lib/plan-catalog'
 import { getNotificationUserId } from '@/lib/notifications'
@@ -19,7 +20,10 @@ export async function POST(req: NextRequest) {
   try {
     await spendCredits(userId, featureCredits.scan)
   } catch (error) {
-    if (error instanceof PlanAccessError) return NextResponse.json({ error: error.message }, { status: 402 })
+    if (error instanceof PlanAccessError) {
+      const t = await getTranslations('PlanErrors')
+      return NextResponse.json({ error: t(error.reason) }, { status: 402 })
+    }
     throw error
   }
 

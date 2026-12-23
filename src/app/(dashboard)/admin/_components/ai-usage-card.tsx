@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { Bar, BarChart, CartesianGrid, XAxis, YAxis } from 'recharts'
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -19,25 +20,28 @@ import {
 } from '@/components/ui/table'
 import type { AdminOverview } from '@/lib/admin-metrics'
 
-import { compact, formatUsd, integer } from './format'
-
-const chartConfig = {
-  uses: { label: 'Chamadas', theme: { light: '#2a78d6', dark: '#3987e5' } },
-} satisfies ChartConfig
-
-const dayLabel = (day: string) => day.split('-').reverse().slice(0, 2).join('/')
+import { useFormats } from './format'
 
 export function AiUsageCard({ ai }: { ai: AdminOverview['ai'] }) {
+  const t = useTranslations('AiUsageCard')
+  const tFeature = useTranslations('AiFeatures')
+  const { compact, dayLabel, formatUsd, integer } = useFormats()
+  const chartConfig = {
+    uses: {
+      label: t('calls'),
+      theme: { light: '#2a78d6', dark: '#3987e5' },
+    },
+  } satisfies ChartConfig
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Consumo de IA</CardTitle>
-        <p className="text-sm text-muted-foreground">Chamadas por dia</p>
+        <CardTitle>{t('aiUsage')}</CardTitle>
+        <p className="text-sm text-muted-foreground">{t('callsPerDay')}</p>
       </CardHeader>
       <CardContent className="grid gap-6 lg:grid-cols-2">
         {ai.uses === 0 ? (
           <p className="text-sm text-muted-foreground lg:col-span-2">
-            Nenhuma chamada à IA registrada neste período.
+            {t('noAiCallsRecordedInThis')}
           </p>
         ) : (
           <>
@@ -79,16 +83,21 @@ export function AiUsageCard({ ai }: { ai: AdminOverview['ai'] }) {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Recurso</TableHead>
-                    <TableHead className="text-right">Chamadas</TableHead>
-                    <TableHead className="text-right">Tokens</TableHead>
-                    <TableHead className="text-right">Custo</TableHead>
+                    <TableHead>{t('feature')}</TableHead>
+                    <TableHead className="text-right">{t('calls')}</TableHead>
+                    <TableHead className="text-right">{t('tokens')}</TableHead>
+                    <TableHead className="text-right">{t('cost')}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {ai.features.map((feature) => (
                     <TableRow key={feature.name}>
-                      <TableCell>{feature.name}</TableCell>
+                      <TableCell>
+                        {/* recurso antigo ou novo ainda sem nome */}
+                        {tFeature.has(feature.name)
+                          ? tFeature(feature.name)
+                          : feature.name}
+                      </TableCell>
                       <TableCell className="text-right tabular-nums">
                         {integer.format(feature.uses)}
                       </TableCell>
@@ -104,7 +113,7 @@ export function AiUsageCard({ ai }: { ai: AdminOverview['ai'] }) {
               </Table>
               {ai.unpriced > 0 && (
                 <p className="mt-3 text-xs text-muted-foreground">
-                  Chamadas sem custo conhecido, fora da soma:{' '}
+                  {t('callsWithNoKnownCostNot')}{' '}
                   {integer.format(ai.unpriced)}
                 </p>
               )}

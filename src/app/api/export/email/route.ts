@@ -1,3 +1,4 @@
+import { getTranslations } from 'next-intl/server'
 import { currentUser } from '@clerk/nextjs/server'
 import { z } from 'zod'
 
@@ -44,9 +45,10 @@ const escapeHtml = (value: string) =>
     .replace(/'/g, '&#39;')
 
 export async function POST(request: Request) {
+  const t = await getTranslations('ExportEmail')
   const user = await currentUser()
   if (!user) {
-    return Response.json({ error: 'Não autenticado' }, { status: 401 })
+    return Response.json({ error: t('notSignedIn') }, { status: 401 })
   }
 
   const parsed = ExportEmailSchema.safeParse(
@@ -54,7 +56,7 @@ export async function POST(request: Request) {
   )
   if (!parsed.success) {
     return Response.json(
-      { error: 'Dados inválidos', issues: parsed.error.flatten() },
+      { error: t('invalidData'), issues: parsed.error.flatten() },
       { status: 400 },
     )
   }
@@ -66,7 +68,7 @@ export async function POST(request: Request) {
     return Response.json(
       {
         error:
-          'O envio de e-mail não está configurado no servidor (NODEMAILER_EMAIL e NODEMAILER_PASSWORD).',
+          t('emailSendingIsntConfiguredOnThe'),
       },
       { status: 503 },
     )
@@ -82,7 +84,7 @@ export async function POST(request: Request) {
     return Response.json(
       {
         error:
-          'Os anexos passam do limite de 3 MB. Exporte menos itens ou envie só o CSV.',
+          t('theAttachmentsExceedThe3Mb'),
       },
       { status: 413 },
     )
@@ -91,7 +93,7 @@ export async function POST(request: Request) {
   const senderName =
     [user.firstName, user.lastName].filter(Boolean).join(' ') ||
     user.primaryEmailAddress?.emailAddress ||
-    'Um usuário'
+    t('aUser')
   const replyTo = user.primaryEmailAddress?.emailAddress
 
   const messageHtml = message
@@ -104,11 +106,13 @@ export async function POST(request: Request) {
       to,
       replyTo,
       subject,
-      text: `${senderName} compartilhou uma exportação do Budget Tracker com você.${message ? `\n\n${message}` : ''}\n\nOs arquivos estão em anexo.`,
+      text: [t('shared', { sender: senderName }), message, t('attached')]
+        .filter(Boolean)
+        .join('\n\n'),
       html: `
-        <p><strong>${escapeHtml(senderName)}</strong> compartilhou uma exportação do Budget Tracker com você.</p>
+        <p>${escapeHtml(t('shared', { sender: senderName }))}</p>
         ${messageHtml}
-        <p>Os arquivos estão em anexo.</p>
+        <p>${escapeHtml(t('attached'))}</p>
       `,
       attachments: attachments.map((file) => ({
         filename: file.filename,
@@ -119,7 +123,7 @@ export async function POST(request: Request) {
     })
   } catch (error) {
     console.error('[export/email] falha ao enviar', error)
-    return Response.json({ error: describeMailError(error) }, { status: 502 })
+    return Response.json({ error: describeMailError(error, await getTranslations('MailErrors')) }, { status: 502 })
   }
 
   return Response.json({ ok: true })

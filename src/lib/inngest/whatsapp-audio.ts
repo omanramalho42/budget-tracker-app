@@ -10,21 +10,13 @@ import {
   whatsappAddress,
 } from '@/lib/twilio-whatsapp'
 import { audioTypes, MAX_AUDIO_BYTES } from '@/lib/whatsapp-assistant/audio'
+import { userChatLanguage, userTexts } from '@/lib/whatsapp-assistant/contact'
+import { planLimitReply } from '@/lib/whatsapp-assistant/plan-limit'
 import { downloadMedia } from '@/lib/whatsapp-assistant/media'
 import { transcribeAudio } from '@/lib/whatsapp-assistant/transcribe'
 import { NonRetriableError } from 'inngest'
 
 type Heard = { text: string } | { problem: 'audio' | 'silence' }
-
-const notHeard = {
-  audio:
-    'Não consegui abrir esse áudio. Envie uma mensagem de voz curta, gravada no próprio WhatsApp.',
-  silence:
-    'Não entendi o que foi dito. Grave de novo, mais perto do microfone, por exemplo: “almocei hoje e gastei 25 reais”.',
-}
-
-const processingFailed =
-  'Não consegui ouvir seu áudio agora. Tente de novo em alguns minutos, ou escreva o pedido.'
 
 /** Transcreve a mensagem de voz e a entrega como um pedido em texto. */
 export const transcribeWhatsAppAudio = inngest.createFunction(
@@ -39,7 +31,11 @@ export const transcribeWhatsAppAudio = inngest.createFunction(
       await step.run('reply-failure-on-whatsapp', async () => {
         const config = getWhatsAppConfig()
         if ((await findReceiptUserId(config, from)) !== userId) return
-        await sendWhatsAppMessage(config, from, processingFailed)
+        await sendWhatsAppMessage(
+          config,
+          from,
+          (await userTexts(userId)).audioFailed,
+        )
       })
     },
   },
@@ -64,7 +60,8 @@ export const transcribeWhatsAppAudio = inngest.createFunction(
         await spendCredits(userId, featureCredits.whatsappAudio, 'audio:' + messageSid)
         return null
       } catch (error) {
-        if (error instanceof PlanAccessError) return error.message
+        if (error instanceof PlanAccessError)
+          return planLimitReply(await userTexts(userId), error.reason, config)
         throw error
       }
     })
@@ -79,13 +76,22 @@ export const transcribeWhatsAppAudio = inngest.createFunction(
         maxBytes: MAX_AUDIO_BYTES,
       })
       if (!audio) return { problem: 'audio' }
-      const text = await transcribeAudio(audio, userId)
+      const text = await transcribeAudio(
+        audio,
+        userId,
+        await userChatLanguage(userId),
+      )
       return text ? { text } : { problem: 'silence' }
     })) as Heard
 
     if ('problem' in heard) {
       await step.run('reply-not-heard', async () => {
-        await sendWhatsAppMessage(config, from, notHeard[heard.problem])
+        const t = await userTexts(userId)
+        await sendWhatsAppMessage(
+          config,
+          from,
+          heard.problem === 'audio' ? t.audioUnreadable : t.audioSilent,
+        )
       })
       // aparece na execução do Inngest, para investigar recusas
       return { problem: heard.problem }

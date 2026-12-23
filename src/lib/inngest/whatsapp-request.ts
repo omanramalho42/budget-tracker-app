@@ -9,7 +9,9 @@ import {
   sendWhatsAppMessage,
   whatsappAddress,
 } from '@/lib/twilio-whatsapp'
+import { planLimitReply } from '@/lib/whatsapp-assistant/plan-limit'
 import { answerQuestion } from '@/lib/whatsapp-assistant/answer'
+import { userChatLanguage, userTexts } from '@/lib/whatsapp-assistant/contact'
 import {
   createDraft,
   draftSummary,
@@ -19,37 +21,18 @@ import {
 } from '@/lib/whatsapp-assistant/drafts'
 import {
   MAX_REQUEST_LENGTH,
-  draftWaiting,
-  howTo,
-  stillPending,
-} from '@/lib/whatsapp-assistant/messages'
-import type { RequestReading } from '@/lib/whatsapp-assistant/request'
+  type RequestReading,
+} from '@/lib/whatsapp-assistant/request'
 import {
   sendConfirmation,
   templateFor,
 } from '@/lib/whatsapp-assistant/templates'
+import { TEXTS } from '@/lib/whatsapp-assistant/texts'
 import {
   todayInBrazil,
   understandRequest,
 } from '@/lib/whatsapp-assistant/understand'
 import { NonRetriableError } from 'inngest'
-
-const askAmount =
-  'Certo! Qual foi o valor, e com o quê? Por exemplo: “25 reais no almoço”.'
-
-const askPhoto =
-  'Certo! Envie aqui a foto do comprovante, em JPG, PNG ou WEBP, que eu leio e registro.'
-
-const oneAtATime =
-  'Percebi mais de um lançamento na mensagem. Envie um de cada vez, para você confirmar cada um.'
-
-const notBrl =
-  'Pelo WhatsApp só registro valores em reais (BRL), mas a moeda da sua conta é outra. Lance pelo app.'
-
-const processingFailed =
-  'Não consegui processar seu pedido agora. Tente de novo em alguns minutos.'
-
-const replaced = 'O lançamento anterior, ainda sem confirmação, foi descartado.'
 
 /** Pedido em texto, digitado ou transcrito de um áudio. */
 export type WhatsAppRequestEvent = {
@@ -72,7 +55,11 @@ export const registerWhatsAppRequest = inngest.createFunction(
       await step.run('reply-failure-on-whatsapp', async () => {
         const config = getWhatsAppConfig()
         if ((await findReceiptUserId(config, from)) !== userId) return
-        await sendWhatsAppMessage(config, from, processingFailed)
+        await sendWhatsAppMessage(
+          config,
+          from,
+          (await userTexts(userId)).requestFailed,
+        )
       })
     },
   },
@@ -96,13 +83,18 @@ export const registerWhatsAppRequest = inngest.createFunction(
         'Evento de pedido inválido ou remetente desvinculado',
       )
 
+    const chat = await step.run('find-language', () =>
+      userChatLanguage(userId),
+    )
+    const t = TEXTS[chat]
+
     const billingError = await step.run('check-plan-credits', async () => {
       try {
         if (source === 'audio') await requirePlanAccess(userId)
         else await spendCredits(userId, featureCredits.whatsappText, 'request:' + messageSid)
         return null
       } catch (error) {
-        if (error instanceof PlanAccessError) return error.message
+        if (error instanceof PlanAccessError) return planLimitReply(t, error.reason, config)
         throw error
       }
     })
@@ -144,13 +136,13 @@ export const registerWhatsAppRequest = inngest.createFunction(
 
     if (reading.action === 'question') {
       const answer = await step.run('answer-question', async () => {
-        const body = await answerQuestion(userId, reading.question, {
+        const body = await answerQuestion(t, userId, reading.question, {
           today: todayInBrazil(),
           currency,
         })
         // perguntar não descarta o que espera confirmação, só lembra dele
         const pending = await findPendingDraft(userId)
-        return pending ? `${body}\n\n${draftWaiting}` : body
+        return pending ? `${body}\n\n${t.draftWaiting}` : body
       })
       await reply('reply-question', answer)
       return { action: reading.action, question: reading.question.kind }
@@ -158,7 +150,7 @@ export const registerWhatsAppRequest = inngest.createFunction(
 
     // consultar vale para qualquer moeda; registrar, só em reais
     if (currency !== 'BRL') {
-      await reply('reply-currency', notBrl)
+      await reply('reply-currency', t.onlyBrl)
       return
     }
 
@@ -172,9 +164,9 @@ export const registerWhatsAppRequest = inngest.createFunction(
         Boolean(await findPendingDraft(userId)),
       )
       const answer = {
-        scan: pending ? stillPending : askPhoto,
-        multiple: oneAtATime,
-        other: pending ? stillPending : howTo,
+        scan: pending ? t.stillPending : t.askPhoto,
+        multiple: t.oneAtATime,
+        other: pending ? t.stillPending : t.howTo,
       }[reading.action]
       await reply('reply-without-draft', answer)
       return { action: reading.action }
@@ -192,7 +184,7 @@ export const registerWhatsAppRequest = inngest.createFunction(
         await saveIncompleteRequest({ userId, from, messageSid, requestText })
         return false
       })
-      await reply('ask-amount', pending ? stillPending : askAmount)
+      await reply('ask-amount', pending ? t.stillPending : t.askAmount)
       return { action: reading.action }
     }
 
@@ -206,8 +198,8 @@ export const registerWhatsAppRequest = inngest.createFunction(
         requestText,
       })
       return [
-        ...(draft.replaced && !continues ? [replaced, ''] : []),
-        draftSummary(draft.context),
+        ...(draft.replaced && !continues ? [t.replaced, ''] : []),
+        draftSummary(t, draft.context),
       ].join('\n')
     })
     await step.run('ask-confirmation', async () => {
@@ -216,6 +208,7 @@ export const registerWhatsAppRequest = inngest.createFunction(
         from,
         templateFor(analysis.kind, analysis.direction),
         heard + summary,
+        chat,
       )
     })
   },

@@ -31,9 +31,9 @@ export function getNextInvoiceDates(
   return { closing, due }
 }
 
-export function formatDayMonth(date: Date) {
+export function formatDayMonth(date: Date, locale: string) {
   return date
-    .toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })
+    .toLocaleDateString(locale, { day: '2-digit', month: 'short' })
     .replace('.', '')
 }
 

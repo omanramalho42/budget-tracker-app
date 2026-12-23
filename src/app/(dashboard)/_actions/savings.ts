@@ -1,5 +1,6 @@
 'use server'
 
+import { getTranslations } from 'next-intl/server'
 import { redirect } from 'next/navigation'
 
 import { currentUser } from '@clerk/nextjs/server'
@@ -18,13 +19,14 @@ import {
 } from '@/schema/savings'
 
 async function getUserDb() {
+  const t = await getTranslations('SavingsErrors')
   const user = await currentUser()
   if (!user) redirect('/sign-in')
 
   const userDb = await prisma.user.findFirst({
     where: { clerkUserId: user.id },
   })
-  if (!userDb) throw new Error('Usuário não encontrado')
+  if (!userDb) throw new Error(t('userNotFound'))
 
   return userDb
 }
@@ -45,8 +47,9 @@ async function lockGoalBalance(tx: Tx, goalId: string) {
 const toCents = (value: number) => Math.round(value * 100)
 
 async function getOwnedGoal(userId: string, id: string) {
+  const t = await getTranslations('SavingsErrors')
   const goal = await prisma.savingsGoal.findFirst({ where: { id, userId } })
-  if (!goal) throw new Error('Objetivo não encontrado')
+  if (!goal) throw new Error(t('goalNotFound'))
   return goal
 }
 
@@ -139,6 +142,7 @@ export async function DeleteSavingsGoal(form: { id: string }) {
 }
 
 export async function AddSavingsMovement(form: SavingsMovementSchemaType) {
+  const t = await getTranslations('SavingsErrors')
   const data = SavingsMovementSchema.parse(form)
   const userDb = await getUserDb()
   await getOwnedGoal(userDb.id, data.goalId)
@@ -148,7 +152,7 @@ export async function AddSavingsMovement(form: SavingsMovementSchemaType) {
     if (data.kind === 'withdraw') {
       // confere o saldo com a linha travada para não deixar o cofrinho negativo
       if (toCents(data.amount) > toCents(saved)) {
-        throw new Error('O valor é maior do que o guardado no cofrinho')
+        throw new Error(t('theAmountIsGreaterThanWhats'))
       }
     }
 
@@ -163,20 +167,21 @@ export async function AddSavingsMovement(form: SavingsMovementSchemaType) {
 }
 
 export async function DeleteSavingsMovement(form: { id: string }) {
+  const t = await getTranslations('SavingsErrors')
   const { id } = GoalIdSchema.parse(form)
   const userDb = await getUserDb()
 
   const movement = await prisma.savingsDeposit.findFirst({
     where: { id, goal: { userId: userDb.id } },
   })
-  if (!movement) throw new Error('Movimentação não encontrada')
+  if (!movement) throw new Error(t('movementNotFound'))
 
   return prisma.$transaction(async (tx) => {
     const saved = await lockGoalBalance(tx, movement.goalId)
     // desfazer um depósito não pode deixar o saldo negativo
     if (toCents(saved) - toCents(movement.amount) < 0) {
       throw new Error(
-        'Não dá para desfazer: o valor já foi retirado do cofrinho',
+        t('cantUndoTheAmountHasAlready'),
       )
     }
     return tx.savingsDeposit.delete({ where: { id } })

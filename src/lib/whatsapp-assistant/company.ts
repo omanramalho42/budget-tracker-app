@@ -17,6 +17,7 @@ import { recordCompanySearch, type SearchOutcome } from '@/lib/company-search'
 import { prisma } from '@/lib/prisma'
 import type { DocumentAnalysis } from './document'
 import type { CompanyAction } from './templates'
+import type { Texts } from './texts'
 
 /** Partes do rascunho que tratam da empresa. */
 export type CompanyContext = {
@@ -95,7 +96,11 @@ export async function companyContextFor(
  * Pergunta se a empresa do gasto confirmado deve ir para o catálogo. Devolve
  * null se ela já estiver lá ou se o usuário já tiver recusado.
  */
-export async function offerCompany(userId: string, context: CompanyContext) {
+export async function offerCompany(
+  t: Texts,
+  userId: string,
+  context: CompanyContext,
+) {
   const { company } = context
   if (!company) return null
   const [saved, declined] = await Promise.all([
@@ -113,10 +118,10 @@ export async function offerCompany(userId: string, context: CompanyContext) {
   ])
   if (saved || declined) return null
   return [
-    `🏪 *${company.name}* ainda não está no seu catálogo de empresas.`,
+    t.company.notInCatalog(company.name),
     `CNPJ ${formatCnpj(company.cnpj)}`,
-    ...(company.activity ? [`Ramo: ${company.activity}`] : []),
-    'Quer cadastrar para comparar os preços dela com as outras lojas do catálogo?',
+    ...(company.activity ? [t.company.activity(company.activity)] : []),
+    t.company.askSave,
   ].join('\n')
 }
 
@@ -142,6 +147,7 @@ export async function openCompanyOffer(draftId: string, sid: string) {
 
 /** Aplica a resposta à oferta. Devolve null se não houver oferta em aberto. */
 export async function answerCompanyOffer(
+  t: Texts,
   userId: string,
   action: CompanyAction,
   repliedSid: string | undefined,
@@ -163,11 +169,11 @@ export async function answerCompanyOffer(
   if (!draft || !company) return null
   // resposta repetida: não recria uma empresa que já foi removida no app
   if (context.companyOffer === 'saved')
-    return `Você já cadastrou ${company.name}. Para ver ou remover, abra Gerenciar > Empresas no app.`
+    return t.company.alreadySaved(company.name)
 
   // recusada continua recusada, mesmo se o botão antigo for tocado depois
   if (context.companyOffer !== 'pending')
-    return `Você já respondeu sobre ${company.name}. Para cadastrar, abra Gerenciar > Empresas no app.`
+    return t.company.alreadyAnswered(company.name)
 
   // só uma das respostas vale: a primeira a mudar o rascunho
   const { count } = await prisma.whatsAppDraft.updateMany({
@@ -180,7 +186,7 @@ export async function answerCompanyOffer(
     },
   })
   if (!count)
-    return `Já recebi uma resposta sobre ${company.name}. Confira em Gerenciar > Empresas no app.`
+    return t.company.answerReceived(company.name)
   if (action === 'save_company') {
     try {
       await addCompany(userId, company.cnpj, company.name)
@@ -191,10 +197,10 @@ export async function answerCompanyOffer(
         where: { id: draft.id },
         data: { data: draft.data as Prisma.InputJsonValue },
       })
-      return `Não consegui cadastrar ${company.name} agora. O gasto continua registrado. Responda “cadastrar empresa” para tentar de novo.`
+      return t.company.saveFailed(company.name)
     }
   }
   return action === 'save_company'
-    ? `🏪 ${company.name} está no seu catálogo. Veja em Gerenciar > Empresas no app.`
-    : `Tudo bem, não vou cadastrar ${company.name}. O gasto continua registrado.`
+    ? t.company.saved(company.name)
+    : t.company.declined(company.name)
 }

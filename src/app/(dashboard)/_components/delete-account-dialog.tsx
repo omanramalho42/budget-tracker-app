@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import React from 'react'
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -23,19 +24,20 @@ interface DeleteAccountDialogProps {
 }
 
 function DeleteAccountDialog({ account, trigger }: DeleteAccountDialogProps) {
+  const t = useTranslations('DeleteAccountDialog')
   const toastId = `delete-account-${account.id}`
   const queryClient = useQueryClient()
 
   const deleteMutation = useMutation({
     mutationFn: (values: { id: string }) => DeleteBankAccount(values),
     onSuccess: async () => {
-      toast.success('Cartão removido com sucesso', { id: toastId })
+      toast.success(t('cardRemoved'), { id: toastId })
 
       await queryClient.invalidateQueries({ queryKey: ['accounts'] })
       await queryClient.invalidateQueries({ queryKey: ['overview'] })
     },
     onError: () => {
-      toast.error('Aconteceu algo de errado', { id: toastId })
+      toast.error(t('somethingWentWrong'), { id: toastId })
     },
   })
 
@@ -44,21 +46,20 @@ function DeleteAccountDialog({ account, trigger }: DeleteAccountDialogProps) {
       <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Remover o cartão {account.name}?</AlertDialogTitle>
+          <AlertDialogTitle>{t('removeCardTitle', { name: account.name })}</AlertDialogTitle>
           <AlertDialogDescription>
-            As transações desse cartão não serão apagadas: elas ficam sem cartão
-            vinculado. Essa ação não poderá ser desfeita.
+            {t('thisCardsTransactionsWontBeDeleted')}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+          <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
           <AlertDialogAction
             onClick={() => {
-              toast.loading('Removendo cartão...', { id: toastId })
+              toast.loading(t('removingCard'), { id: toastId })
               deleteMutation.mutate({ id: account.id })
             }}
           >
-            Continuar
+            {t('continue')}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

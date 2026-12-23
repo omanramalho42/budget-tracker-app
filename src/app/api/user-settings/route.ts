@@ -1,3 +1,4 @@
+import { newUserSettings } from '@/i18n/region'
 import { prisma } from '@/lib/prisma'
 import { currentUser } from '@clerk/nextjs/server'
 import { revalidatePath } from 'next/cache'
@@ -31,7 +32,7 @@ export async function GET(request: Request) {
       userSettings = await prisma.userSettings.create({
         data: {
           userId: userDb.id,
-          currency: 'USD',
+          ...newUserSettings(),
         },
       })
     }

@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer'
+import type { Translate } from '@/i18n/types'
 import {
   WELCOME_EMAIL_TEMPLATE,
   NEWS_SUMMARY_EMAIL_TEMPLATE,
@@ -37,27 +38,30 @@ export const transporter = nodemailer.createTransport({
 })
 
 // Traduz os erros do nodemailer para algo que o usuário consiga resolver
-export function describeMailError(error: unknown) {
+export function describeMailError(
+  error: unknown,
+  t: Translate<'MailErrors'>,
+) {
   const err = error as { code?: string; responseCode?: number }
   if (err?.code === 'EAUTH' || err?.responseCode === 535) {
-    return 'O servidor de e-mail recusou o login. Confira NODEMAILER_EMAIL e NODEMAILER_PASSWORD (no Gmail, use uma senha de app).'
+    return t('login')
   }
   if (
     err?.code === 'EENVELOPE' ||
     err?.responseCode === 550 ||
     err?.responseCode === 553
   ) {
-    return 'O servidor de e-mail recusou um dos destinatários. Confira os endereços.'
+    return t('recipients')
   }
   if (err?.responseCode === 552) {
-    return 'Os anexos ficaram grandes demais para o servidor de e-mail. Exporte menos itens.'
+    return t('tooLarge')
   }
   if (
     ['ETIMEDOUT', 'ECONNECTION', 'ESOCKET', 'EDNS'].includes(err?.code || '')
   ) {
-    return 'Não foi possível conectar ao servidor de e-mail. Tente novamente em instantes.'
+    return t('connection')
   }
-  return 'Não foi possível enviar o e-mail agora'
+  return t('unknown')
 }
 
 export const sendWelcomeEmail = async ({

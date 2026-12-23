@@ -1,5 +1,6 @@
 'use client'
 
+import { useLocale, useTranslations } from 'next-intl'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 
 import { Category } from '@prisma/client'
@@ -37,6 +38,9 @@ import CreateCategoryDialog from './create-category-dialog'
 import ExportShareMenu from '@/components/export/export-share-menu'
 import { ExportRow } from '@/lib/export/share-export'
 
+import { useMoney } from '@/hooks/use-money'
+import { UNCATEGORIZED } from '@/lib/constants'
+import { useCategoryName } from '@/hooks/use-category-name'
 import { cn } from '@/lib/utils'
 import { prepareUploads } from '@/lib/compress-image'
 import { readPdf } from '@/lib/pdf-reader'
@@ -54,16 +58,6 @@ import {
   Sparkles,
 } from 'lucide-react'
 
-const moneyFormatter = new Intl.NumberFormat('pt-BR', {
-  style: 'currency',
-  currency: 'BRL',
-})
-
-const formatDate = (value: string) => {
-  const [y, m, d] = value.split('-')
-  return `${d}/${m}/${y}`
-}
-
 type RowState = { selected: boolean; category: string | null }
 
 type EntryFilter =
@@ -76,22 +70,22 @@ type EntryFilter =
   | 'imported'
   | 'duplicates'
 
-const FILTERS: { value: EntryFilter; label: string }[] = [
-  { value: 'all', label: 'Todos' },
-  { value: 'selected', label: 'Selecionados' },
-  { value: 'unselected', label: 'Não selecionados' },
-  { value: 'uncategorized', label: 'Sem categoria' },
-  { value: 'recurring', label: 'Recorrentes' },
-  { value: 'installments', label: 'Parcelados' },
-  { value: 'duplicates', label: 'Possíveis duplicadas' },
-  { value: 'imported', label: 'Já importados' },
-]
+const FILTERS = [
+  { value: 'all', label: 'all' as const },
+  { value: 'selected', label: 'selected' as const },
+  { value: 'unselected', label: 'notSelected' as const },
+  { value: 'uncategorized', label: 'noCategory' as const },
+  { value: 'recurring', label: 'recurring' as const },
+  { value: 'installments', label: 'inInstallments' as const },
+  { value: 'duplicates', label: 'possibleDuplicates' as const },
+  { value: 'imported', label: 'alreadyImported' as const },
+] satisfies { value: EntryFilter; label: string }[]
 
-const KIND_LABEL: Record<string, string> = {
-  purchase: 'Compra',
-  subscription: 'Assinatura',
-  fee: 'Tarifa / juros',
-  refund: 'Estorno',
+const KIND_LABEL = {
+  purchase: 'purchase' as const,
+  subscription: 'subscription' as const,
+  fee: 'feeInterest' as const,
+  refund: 'refund' as const,
 }
 
 interface ImportInvoiceDialogProps {
@@ -99,6 +93,22 @@ interface ImportInvoiceDialogProps {
 }
 
 function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
+  const t = useTranslations('ImportInvoiceDialog')
+  const tColumns = useTranslations('ExportColumns')
+  const tUploads = useTranslations('Uploads')
+  const tPdf = useTranslations('PdfReader')
+  const tScan = useTranslations('ScanDocument')
+  const locale = useLocale()
+  const moneyFormatter = useMoney()
+  const categoryName = useCategoryName()
+  // a fatura traz só o dia, sem hora nem fuso
+  const formatDate = (value: string) =>
+    new Date(value).toLocaleDateString(locale, {
+      timeZone: 'UTC',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    })
   const [open, setOpen] = useState(false)
   const [files, setFiles] = useState<File[]>([])
   const [accountId, setAccountId] = useState<string | null>(null)
@@ -106,7 +116,7 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
   const [rows, setRows] = useState<RowState[]>([])
   const [filter, setFilter] = useState<EntryFilter>('all')
   const [search, setSearch] = useState('')
-  const [aiStep, setAiStep] = useState('Preparando fatura…')
+  const [aiStep, setAiStep] = useState(t('preparingStatement'))
 
   const inputRef = useRef<HTMLInputElement | null>(null)
   // cada abertura/reset do diálogo é uma "sessão": resultados de uma análise
@@ -155,7 +165,7 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
   const extractMutation = useMutation({
     mutationFn: async () => {
       const session = sessionRef.current
-      setAiStep('Preparando fatura…')
+      setAiStep(t('preparingStatement'))
 
       // PDFs são lidos aqui no navegador: o texto (poucos KB) vai para a IA
       // em vez do arquivo, que pode ter dezenas de MB. Página escaneada vira
@@ -167,26 +177,26 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
           images.push(file)
           continue
         }
-        const pdf = await readPdf(file)
+        const pdf = await readPdf(file, tPdf)
         if (pdf.text) texts.push(`Arquivo: ${file.name}\n${pdf.text}`)
         images.push(...pdf.images)
       }
 
       if (images.length > MAX_INVOICE_IMAGES) {
         throw new Error(
-          `São ${images.length} imagens/páginas escaneadas; o limite é ${MAX_INVOICE_IMAGES} por envio. Envie a fatura em partes.`,
+          t('tooManyImages', { count: images.length, MAX_INVOICE_IMAGES }),
         )
       }
       const textLength = texts.reduce((acc, text) => acc + text.length, 0)
       if (textLength > MAX_INVOICE_TEXT_CHARS) {
         throw new Error(
-          'O texto da fatura é grande demais para uma análise. Envie em partes (menos páginas por vez).',
+          t('theStatementTextIsTooLong'),
         )
       }
 
       const formData = new FormData()
       if (images.length > 0) {
-        const prepared = await prepareUploads(images)
+        const prepared = await prepareUploads(images, tUploads)
         if ('error' in prepared) throw new Error(prepared.error)
         prepared.files.forEach((file) => formData.append('files', file))
       }
@@ -198,6 +208,7 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
         (message) => {
           if (session === sessionRef.current) setAiStep(message)
         },
+        tScan,
       )
       return { session, data }
     },
@@ -217,12 +228,12 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
         })),
       )
       if (data.entries.length === 0) {
-        toast.warning('Nenhum lançamento encontrado na fatura')
+        toast.warning(t('noEntriesFoundInTheStatement'))
       }
     },
     onError: (error) => {
       console.error(error)
-      toast.error(error.message || 'Não foi possível analisar a fatura')
+      toast.error(error.message || t('couldntAnalyzeTheStatement'))
     },
   })
 
@@ -234,7 +245,9 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
     },
     onSuccess: async ({ created, skipped }) => {
       toast.success(
-        `${created} despesa(s) criada(s)${skipped ? `, ${skipped} ignorada(s) por já existirem` : ''} 🎉`,
+        skipped
+          ? t('expensesCreatedSkipped', { created, skipped })
+          : t('expensesCreated', { created }),
         { id: 'import-invoice' },
       )
       await queryClient.invalidateQueries({ queryKey: ['overview'] })
@@ -244,7 +257,7 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
       setOpen(false)
     },
     onError: (error) => {
-      toast.error(error.message || 'Erro ao importar a fatura', {
+      toast.error(error.message || t('couldntImportTheStatement'), {
         id: 'import-invoice',
       })
     },
@@ -333,21 +346,24 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
 
   const exportRows = (): ExportRow[] =>
     selectedEntries.map(({ entry, row }) => ({
-      Data: formatDate(entry.date),
-      Descrição: entry.description,
-      Valor: entry.amount,
-      Tipo: KIND_LABEL[entry.kind] || entry.kind,
-      Parcela: entry.installmentTotal
+      [tColumns('date')]: formatDate(entry.date),
+      [tColumns('description')]: entry.description,
+      [tColumns('amount')]: entry.amount,
+      [tColumns('type')]:
+        entry.kind in KIND_LABEL
+          ? t(KIND_LABEL[entry.kind as keyof typeof KIND_LABEL])
+          : entry.kind,
+      [tColumns('installment')]: entry.installmentTotal
         ? `${entry.installmentCurrent}/${entry.installmentTotal}`
         : '',
-      Recorrente: entry.isRecurring ? 'Sim' : 'Não',
-      Categoria: row.category || '',
-      'Sugestão da IA': entry.suggestedCategory || '',
-      Situação: entry.alreadyImported
-        ? 'Já importada'
+      [tColumns('recurring')]: entry.isRecurring ? t('yes') : t('no'),
+      [tColumns('category')]: row.category || '',
+      [tColumns('aiSuggestion')]: entry.suggestedCategory || '',
+      [tColumns('situation')]: entry.alreadyImported
+        ? t('alreadyImported2')
         : entry.possibleDuplicate
-          ? 'Possível duplicada'
-          : 'Nova',
+          ? t('possibleDuplicate')
+          : t('new'),
     }))
 
   const updateRow = (index: number, patch: Partial<RowState>) =>
@@ -357,7 +373,7 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
 
   const handleImport = () => {
     if (!result) return
-    toast.loading('Criando despesas...', { id: 'import-invoice' })
+    toast.loading(t('creatingExpenses'), { id: 'import-invoice' })
     importMutation.mutate({
       // a conta da análise, não a selecionada depois
       accountId: result.accountId,
@@ -406,17 +422,16 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent className="max-h-[90vh] w-[95vw] max-w-lg overflow-y-auto sm:max-w-4xl">
         <DialogHeader>
-          <DialogTitle>Importar fatura do cartão 💳</DialogTitle>
+          <DialogTitle>{t('importCardStatement')}</DialogTitle>
           <DialogDescription>
-            Envie a fatura mensal (fotos ou PDF). A IA lista cada lançamento e
-            você revisa antes de criar as despesas.
+            {t('uploadTheMonthlyStatementPhotosOr')}
           </DialogDescription>
         </DialogHeader>
 
         {!result && (
           <div className="space-y-4">
             <div className="space-y-2">
-              <Label>Cartão / conta</Label>
+              <Label>{t('cardAccount')}</Label>
               <AccountPicker value={accountId} onChange={setAccountId} />
             </div>
 
@@ -441,17 +456,16 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
               {files.length === 0 ? (
                 <>
                   <span className="font-medium">
-                    Clique para escolher a fatura
+                    {t('clickToChooseTheStatement')}
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    Até 6 arquivos: fotos de cada página ou o PDF da fatura
-                    (qualquer tamanho, até 20 páginas)
+                    {t('upTo6FilesPhotosOf')}
                   </span>
                 </>
               ) : (
                 <>
                   <span className="font-medium text-emerald-500">
-                    {files.length} arquivo(s) selecionado(s)
+                    {t('filesSelected', { count: files.length })}
                   </span>
                   <span className="text-xs text-muted-foreground">
                     {files.map((f) => f.name).join(', ')}
@@ -482,37 +496,37 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
               )}
               {result.dueDate && (
                 <Badge variant="outline">
-                  Vencimento {formatDate(result.dueDate)}
+                  {t('dueOn', { dueDate: formatDate(result.dueDate) })}
                 </Badge>
               )}
               {result.totalAmount !== null && (
                 <Badge variant="outline">
-                  Total da fatura {moneyFormatter.format(result.totalAmount)}
+                  {t('statementTotal', { totalAmount: moneyFormatter.format(result.totalAmount) })}
                 </Badge>
               )}
               <Badge variant="outline">
-                {result.entries.length} lançamento(s)
+                {t('entryCount', { count: result.entries.length })}
               </Badge>
               {counts.recurring > 0 && (
                 <Badge variant="outline">
-                  {counts.recurring} recorrente(s)
+                  {t('recurringCount', { recurring: counts.recurring })}
                 </Badge>
               )}
               {counts.installments > 0 && (
                 <Badge variant="outline">
-                  {counts.installments} parcelado(s)
+                  {t('installmentCount', { installments: counts.installments })}
                 </Badge>
               )}
               {counts.imported > 0 && (
                 <Badge variant="secondary">
-                  {counts.imported} já importado(s)
+                  {t('importedCount', { imported: counts.imported })}
                 </Badge>
               )}
             </div>
 
             {result.pageCounts.length > 1 && (
               <p className="text-xs text-muted-foreground">
-                Lançamentos por parte: {result.pageCounts.join(' · ')}
+                {t('entriesPerPart')} {result.pageCounts.join(' · ')}
               </p>
             )}
             {result.totalAmount !== null &&
@@ -521,9 +535,8 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
                   role="alert"
                   className="text-sm text-amber-700 dark:text-amber-400"
                 >
-                  Os lançamentos lidos somam{' '}
-                  {moneyFormatter.format(extractedCents / 100)}. Confira
-                  possíveis omissões, repetições ou créditos antes de importar.
+                  {t('theEntriesReadAddUpTo')}{' '}
+                  {t('checkOmissions', { extractedCents: moneyFormatter.format(extractedCents / 100) })}
                 </p>
               )}
 
@@ -533,7 +546,7 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
                 <Input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Buscar pela descrição..."
+                  placeholder={t('searchByDescription')}
                   className="pl-8"
                 />
               </div>
@@ -547,7 +560,7 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
                     className="h-7 rounded-full px-3 text-xs"
                     onClick={() => setFilter(item.value)}
                   >
-                    {item.label}
+                    {t(item.label)}
                   </Button>
                 ))}
               </div>
@@ -566,10 +579,10 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
                   disabled={selectableVisible.length === 0}
                   onCheckedChange={(checked) => toggleVisible(checked === true)}
                 />
-                Selecionar{' '}
+                {t('select')}{' '}
                 {visibleIndexes.length === result.entries.length
-                  ? 'todos'
-                  : 'visíveis'}
+                  ? t('every')
+                  : t('visible')}
               </label>
               <div className="flex flex-1 flex-wrap items-center gap-2 sm:justify-end">
                 <Select
@@ -578,12 +591,12 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
                   onValueChange={(value) => applyCategoryToSelected(value)}
                 >
                   <SelectTrigger className="h-8 w-full text-xs sm:w-56">
-                    <SelectValue placeholder="Categoria para os selecionados" />
+                    <SelectValue placeholder={t('categoryForTheSelectedEntries')} />
                   </SelectTrigger>
                   <SelectContent>
                     {categories.map((category) => (
                       <SelectItem key={category.id} value={category.name}>
-                        {category.icon} {category.name}
+                        {category.icon} {categoryName(category.name)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -596,7 +609,7 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
                   disabled={selectedEntries.length === 0}
                   onClick={() => applyCategoryToSelected('suggested')}
                 >
-                  <Sparkles className="h-3 w-3" /> Usar sugestões da IA
+                  <Sparkles className="h-3 w-3" /> {t('useAiSuggestions')}
                 </Button>
                 <CreateCategoryDialog
                   type="expanse"
@@ -610,18 +623,20 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
                       type="button"
                       className="h-8 text-xs"
                     >
-                      Nova categoria
+                      {t('newCategory')}
                     </Button>
                   }
                 />
                 <ExportShareMenu
                   className="text-xs"
-                  label="Exportar selecionados"
+                  label={t('exportSelected')}
                   disabled={selectedEntries.length === 0}
-                  title={`Fatura${result?.issuer ? ` ${result.issuer}` : ''}`}
-                  subtitle={`${selectedEntries.length} lançamento(s) selecionado(s)`}
+                  title={t('exportTitle', { value: result?.issuer ? ` ${result.issuer}` : '' })}
+                  subtitle={t('entriesSelected', { count: selectedEntries.length })}
                   filename={`fatura-${result?.issuer ? `${result.issuer}-` : ''}${new Date().toISOString().slice(0, 10)}`}
-                  currencyColumns={['Valor']}
+                  currency={moneyFormatter.resolvedOptions().currency}
+                  locale={locale}
+                  currencyColumns={[tColumns('amount')]}
                   rows={exportRows}
                 />
               </div>
@@ -630,7 +645,7 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
             <div className="divide-y rounded-lg border">
               {visibleIndexes.length === 0 && (
                 <p className="p-6 text-center text-sm text-muted-foreground">
-                  Nenhum lançamento neste filtro
+                  {t('noEntriesInThisFilter')}
                 </p>
               )}
               {visibleIndexes.map((index) => {
@@ -664,19 +679,19 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
                             variant="outline"
                             className="h-5 gap-1 border-blue-500 text-[10px] text-blue-500"
                           >
-                            <Repeat className="h-3 w-3" /> Recorrente
+                            <Repeat className="h-3 w-3" /> {t('recurring2')}
                             {entry.installmentTotal &&
-                              ` · Parcela ${entry.installmentCurrent} de ${entry.installmentTotal}`}
+                              t('installmentOf', { installmentCurrent: entry.installmentCurrent ?? 0, installmentTotal: entry.installmentTotal })}
                           </Badge>
                         )}
                         {entry.kind === 'fee' && (
                           <Badge variant="outline" className="h-5 text-[10px]">
-                            Tarifa / juros
+                            {t('feeInterest')}
                           </Badge>
                         )}
                         {entry.kind === 'refund' && (
                           <Badge variant="outline" className="h-5 text-[10px]">
-                            Estorno (não importado)
+                            {t('refundNotImported')}
                           </Badge>
                         )}
                         {entry.alreadyImported && (
@@ -684,17 +699,16 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
                             variant="secondary"
                             className="h-5 gap-1 text-[10px]"
                           >
-                            <CheckCircle2 className="h-3 w-3" /> Já importada
+                            <CheckCircle2 className="h-3 w-3" /> {t('alreadyImported2')}
                           </Badge>
                         )}
                         {entry.possibleDuplicate && (
                           <Badge
                             variant="outline"
                             className="h-5 gap-1 border-amber-500 text-[10px] text-amber-500"
-                            title={`Parecida com "${entry.possibleDuplicate.description}" em ${formatDate(entry.possibleDuplicate.date)}`}
+                            title={t('similarTo', { description: entry.possibleDuplicate.description, date: formatDate(entry.possibleDuplicate.date) })}
                           >
-                            <AlertTriangle className="h-3 w-3" /> Possível
-                            duplicada
+                            <AlertTriangle className="h-3 w-3" /> {t('possibleDuplicate')}
                           </Badge>
                         )}
                       </div>
@@ -713,20 +727,20 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
                         }
                       >
                         <SelectTrigger className="h-8 text-xs">
-                          <SelectValue placeholder="Categoria opcional" />
+                          <SelectValue placeholder={t('optionalCategory')} />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="__none__">
-                            Sem categoria
+                            {t('noCategory')}
                           </SelectItem>
                           {categories
-                            .filter((c) => c.name !== 'Sem categoria')
+                            .filter((c) => c.name !== UNCATEGORIZED)
                             .map((category) => (
                               <SelectItem
                                 key={category.id}
                                 value={category.name}
                               >
-                                {category.icon} {category.name}
+                                {category.icon} {categoryName(category.name)}
                               </SelectItem>
                             ))}
                         </SelectContent>
@@ -743,7 +757,7 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
                               })
                             }
                           >
-                            <Sparkles className="h-3 w-3" /> Sugestão:{' '}
+                            <Sparkles className="h-3 w-3" /> {t('suggestion')}{' '}
                             {entry.suggestedCategory}
                           </button>
                         )}
@@ -759,12 +773,12 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
           {result ? (
             <>
               <span className="text-sm text-muted-foreground">
-                {selectedEntries.length} selecionada(s) ·{' '}
+                {t('selectedCount', { count: selectedEntries.length })}{' '}
                 {moneyFormatter.format(selectedTotal)}
               </span>
               <div className="flex gap-2">
                 <Button variant="secondary" type="button" onClick={reset}>
-                  Voltar
+                  {t('back')}
                 </Button>
                 <Button
                   type="button"
@@ -776,7 +790,7 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
                   {importMutation.isPending ? (
                     <Loader className="animate-spin" />
                   ) : (
-                    `Criar ${selectedEntries.length} despesa(s)`
+                    t('createExpenses', { count: selectedEntries.length })
                   )}
                 </Button>
               </div>
@@ -791,7 +805,7 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
               {extractMutation.isPending ? (
                 <Loader className="animate-spin" />
               ) : (
-                'Analisar fatura'
+                t('analyzeStatement')
               )}
             </Button>
           )}

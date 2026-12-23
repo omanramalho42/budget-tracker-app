@@ -1,3 +1,5 @@
+import type { Translate } from '@/i18n/types'
+
 // Regras de CNPJ e de ramo de atividade (CNAE). É cálculo puro, sem rede nem
 // banco, para poder ser testado.
 
@@ -30,14 +32,17 @@ export function formatCnpj(cnpj: string) {
 }
 
 /** Situação da Receita em texto. Null se for desconhecida. */
-export function describeStatus(status: string | null | undefined) {
+export function describeStatus(
+  status: string | null | undefined,
+  t: Translate<'CompanyStatus'>,
+) {
   if (!status) return null
   const active = status.toUpperCase() === 'ATIVA'
   return {
     active,
     label: active
-      ? 'Ativa na Receita'
-      : `${status.charAt(0).toUpperCase()}${status.slice(1).toLowerCase()} na Receita`,
+      ? t('activeInTheTaxRegistry')
+      : t('otherStatus', { value: status.charAt(0).toUpperCase(), value2: status.slice(1).toLowerCase() }),
   }
 }
 

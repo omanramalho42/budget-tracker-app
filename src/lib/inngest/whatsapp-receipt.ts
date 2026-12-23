@@ -1,6 +1,7 @@
 import { MAX_UPLOAD_BYTES } from '@/lib/compress-image'
 import { PlanAccessError, spendCredits } from '@/lib/billing-access'
 import { featureCredits } from '@/lib/plan-catalog'
+import { planLimitReply } from '@/lib/whatsapp-assistant/plan-limit'
 import { inngest } from '@/lib/inngest/client'
 import { prisma } from '@/lib/prisma'
 import {
@@ -17,36 +18,16 @@ import {
   companyContextFor,
   type CompanyContext,
 } from '@/lib/whatsapp-assistant/company'
-import type {
-  DocumentReading,
-  UnreadableReason,
-} from '@/lib/whatsapp-assistant/document'
+import { userChatLanguage, userTexts } from '@/lib/whatsapp-assistant/contact'
+import type { DocumentReading } from '@/lib/whatsapp-assistant/document'
 import { createDraft, draftSummary } from '@/lib/whatsapp-assistant/drafts'
 import { downloadMedia } from '@/lib/whatsapp-assistant/media'
 import {
   sendConfirmation,
   templateFor,
 } from '@/lib/whatsapp-assistant/templates'
+import { TEXTS } from '@/lib/whatsapp-assistant/texts'
 import { NonRetriableError } from 'inngest'
-
-const unreadable: Record<UnreadableReason, string> = {
-  image:
-    'Não consegui abrir essa imagem. Envie a foto em JPG, PNG ou WEBP, de até 10 MB.',
-  document:
-    'Não consegui identificar um cupom, nota fiscal, fatura de cartão ou comprovante nesta imagem. Envie uma foto mais nítida, com o documento inteiro.',
-  amount:
-    'Reconheci o documento, mas não consegui ler o valor total. Envie outra foto com o total visível, sem cortar as bordas.',
-  date: 'Reconheci o documento, mas não consegui ler a data. Envie outra foto em que a data apareça inteira.',
-}
-
-const processingFailed =
-  'Não consegui processar o documento agora. Tente enviar a foto de novo em alguns minutos.'
-
-const savedWithoutReply =
-  'Sua despesa foi registrada. Confira os dados no histórico do app.'
-
-const notBrl =
-  'A importação pelo WhatsApp só registra valores em reais (BRL), mas a moeda da sua conta é outra. Lance esta despesa pelo app.'
 
 export const registerWhatsAppReceipt = inngest.createFunction(
   {
@@ -73,10 +54,11 @@ export const registerWhatsAppReceipt = inngest.createFunction(
           },
           select: { id: true },
         })
+        const t = await userTexts(userId)
         await sendWhatsAppMessage(
           config,
           from,
-          saved ? savedWithoutReply : processingFailed,
+          saved ? t.savedWithoutReply : t.documentFailed,
         )
       })
     },
@@ -107,6 +89,11 @@ export const registerWhatsAppReceipt = inngest.createFunction(
     )
     if (registered) return
 
+    const chat = await step.run('find-language', () =>
+      userChatLanguage(userId),
+    )
+    const t = TEXTS[chat]
+
     // o extrator lê cupons em reais: não grava valores em BRL numa conta em outra moeda
     const currency = await step.run('find-currency', async () => {
       const settings = await prisma.userSettings.findUnique({
@@ -117,7 +104,7 @@ export const registerWhatsAppReceipt = inngest.createFunction(
     })
     if (currency !== 'BRL') {
       await step.run('reply-currency-on-whatsapp', async () => {
-        await sendWhatsAppMessage(config, from, notBrl)
+        await sendWhatsAppMessage(config, from, t.onlyBrl)
       })
       return
     }
@@ -127,7 +114,7 @@ export const registerWhatsAppReceipt = inngest.createFunction(
         await spendCredits(userId, featureCredits.whatsappReceipt, 'receipt:' + messageSid)
         return null
       } catch (error) {
-        if (error instanceof PlanAccessError) return error.message
+        if (error instanceof PlanAccessError) return planLimitReply(t, error.reason, config)
         throw error
       }
     })
@@ -194,7 +181,7 @@ export const registerWhatsAppReceipt = inngest.createFunction(
     if (!reading.ok) {
       const { reason } = reading
       await step.run('reply-unreadable', async () => {
-        await sendWhatsAppMessage(config, from, unreadable[reason])
+        await sendWhatsAppMessage(config, from, t.unreadable[reason])
       })
       // aparece na execução do Inngest, para investigar recusas
       return { unreadable: reason }
@@ -220,7 +207,7 @@ export const registerWhatsAppReceipt = inngest.createFunction(
         analysis,
         company,
       })
-      return draftSummary(context)
+      return draftSummary(t, context)
     })
 
     await step.run('ask-confirmation', async () => {
@@ -229,6 +216,7 @@ export const registerWhatsAppReceipt = inngest.createFunction(
         from,
         templateFor(analysis.kind, analysis.direction),
         summary,
+        chat,
       )
     })
   },

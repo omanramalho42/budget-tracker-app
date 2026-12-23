@@ -1,9 +1,12 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useEffect, useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
+
+import { GetFormatterForCurrency } from '@/lib/helpers'
 
 type Activity = {
   linked: boolean
@@ -22,6 +25,7 @@ const INTERVAL_MS = 8_000
  * confirmado na conversa, recarrega os dados da tela sem o usuário atualizar.
  */
 export function WhatsAppLiveSync() {
+  const t = useTranslations('WhatsAppLiveSync')
   const queryClient = useQueryClient()
   const router = useRouter()
   const lastSeen = useRef<string | null | undefined>(undefined)
@@ -45,12 +49,10 @@ export function WhatsAppLiveSync() {
           await queryClient.invalidateQueries()
           router.refresh()
           if (activity.last) {
-            const amount = new Intl.NumberFormat('pt-BR', {
-              style: 'currency',
-              currency: 'BRL',
-            }).format(activity.last.amount)
+            // o WhatsApp só lança documentos em reais
+            const amount = GetFormatterForCurrency('BRL').format(activity.last.amount)
             toast.success(
-              `${activity.last.type === 'income' ? 'Entrada' : 'Gasto'} de ${amount} chegou pelo WhatsApp`,
+              t('arrivedFromWhatsApp', { value: t(activity.last.type === 'income' ? 'income' : 'expense'), amount }),
               { description: activity.last.description },
             )
           }
@@ -80,7 +82,7 @@ export function WhatsAppLiveSync() {
       clearTimeout(timer)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [queryClient, router])
+  }, [queryClient, router, t])
 
   return null
 }

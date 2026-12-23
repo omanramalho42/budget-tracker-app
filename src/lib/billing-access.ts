@@ -1,14 +1,21 @@
 import 'server-only'
 import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
+import { PLAN_ERROR_DIGEST } from '@/lib/plan-error'
+import { nextRenewal, periodStart } from '@/lib/assistant/credit-period'
+import { PLAN_CONFIG } from '@/lib/plan-limit'
 import { paidCreditWindow, plans, trialCredits, trialDays } from '@/lib/plan-catalog'
 
 export class PlanAccessError extends Error {
+  // o Next esconde a mensagem do erro no navegador, mas mantém este código
+  digest: string
+
   constructor(public reason: 'expired' | 'credits') {
     super(reason === 'expired'
       ? 'Seu acesso às ferramentas pagas terminou. Escolha um plano em Ajustes.'
       : 'Você não tem créditos suficientes para esta operação.')
     this.name = 'PlanAccessError'
+    this.digest = PLAN_ERROR_DIGEST[reason]
   }
 }
 
@@ -39,15 +46,35 @@ export function entitlement(account: Account, now = new Date()) {
   return null
 }
 
+/**
+ * Acesso liberado pelo papel da conta (dono do app ou limite dado à mão), que
+ * não depende de assinatura. Os créditos renovam no dia 1º.
+ */
+async function grantedAccess(userId: string, now: Date, db: Prisma.TransactionClient) {
+  const usage = await db.userUsage.findUnique({
+    where: { userId }, select: { aiLimit: true, canUseVoice: true },
+  })
+  if (!usage || usage.aiLimit <= PLAN_CONFIG.USER.aiLimit) return null
+  return { plan: 'GRANT' as const, limit: usage.aiLimit, start: periodStart(now),
+    end: nextRenewal(now), scope: 'grant', voice: usage.canUseVoice }
+}
+
+/** Acesso em vigor: a assinatura paga, o acesso liberado ou o teste grátis. */
+export async function currentAccess(account: Account, now = new Date(), db: Prisma.TransactionClient = prisma) {
+  const access = entitlement(account, now)
+  if (access && access.plan !== 'TRIAL') return { ...access, voice: true }
+  return (await grantedAccess(account.userId, now, db)) ?? (access && { ...access, voice: false })
+}
+
 export async function requirePlanAccess(userId: string) {
-  const access = entitlement(await loadBillingAccount(userId))
+  const access = await currentAccess(await loadBillingAccount(userId))
   if (!access) throw new PlanAccessError('expired')
   return access
 }
 
 export async function billingOverview(userId: string) {
   const account = await loadBillingAccount(userId)
-  const access = entitlement(account)
+  const access = await currentAccess(account)
   const used = access ? await prisma.creditWindow.findUnique({
     where: { userId_scope_startsAt: { userId, scope: access.scope, startsAt: access.start } },
     select: { used: true },
@@ -62,7 +89,7 @@ export async function spendCredits(userId: string, cost: number, operationId?: s
     const billing = await loadBillingAccount(userId, tx)
     await tx.$queryRaw`SELECT "userId" FROM "BillingAccount" WHERE "userId" = ${userId} FOR UPDATE`
     const account = await tx.billingAccount.findUniqueOrThrow({ where: { userId: billing.userId } })
-    const access = entitlement(account)
+    const access = await currentAccess(account, new Date(), tx)
     if (!access) throw new PlanAccessError('expired')
     if (operationId && await tx.creditDebit.findUnique({
       where: { userId_operationId: { userId, operationId } },
@@ -78,5 +105,15 @@ export async function spendCredits(userId: string, cost: number, operationId?: s
     })
     if (debit.count === 0) throw new PlanAccessError('credits')
     if (operationId) await tx.creditDebit.create({ data: { userId, operationId } })
+  })
+}
+
+/** Devolve créditos gastos sem `operationId` em algo que falhou. */
+export async function refundCredits(userId: string, cost: number) {
+  const access = await currentAccess(await loadBillingAccount(userId))
+  if (!access) return
+  await prisma.creditWindow.updateMany({
+    where: { userId, scope: access.scope, startsAt: access.start, used: { gte: cost } },
+    data: { used: { decrement: cost } },
   })
 }

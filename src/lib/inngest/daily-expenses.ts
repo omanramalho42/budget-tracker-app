@@ -1,3 +1,5 @@
+import { toLocale } from '@/i18n/config'
+import { regionTranslator, savedRegion } from '@/i18n/region'
 import { inngest } from '@/lib/inngest/client'
 import { prisma } from '@/lib/prisma'
 
@@ -28,7 +30,10 @@ export const summarizeDailyExpenses = inngest.createFunction(
           where: { dailyExpensesEnabled: true, ...(after ? { userId: { gt: after } } : {}) },
           orderBy: { userId: 'asc' },
           take: 50,
-          select: { userId: true, user: { select: { settings: { select: { currency: true } } } } },
+          select: {
+            userId: true,
+            user: { select: { settings: { select: { currency: true, language: true, country: true } } } },
+          },
         })
         if (!recipients.length) return null
 
@@ -54,7 +59,6 @@ export const summarizeDailyExpenses = inngest.createFunction(
           select: { id: true, currency: true },
         })
         const currencies = new Map(accounts.map(({ id, currency }) => [id, currency]))
-        const labels = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeZone: 'America/Fortaleza' })
         await prisma.budgetNotification.createMany({
           skipDuplicates: true,
           data: recipients.map(({ userId, user }) => {
@@ -65,16 +69,20 @@ export const summarizeDailyExpenses = inngest.createFunction(
               amounts.set(currency, (amounts.get(currency) ?? 0) + (total._sum.amount ?? 0))
               count += total._count._all
             }
+            const region = savedRegion(user.settings ?? { language: null, country: null })
+            const locale = toLocale(region)
+            const t = regionTranslator(region)
+            const date = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeZone: 'America/Fortaleza' }).format(start)
             const formatted = Array.from(amounts.entries()).map(([currency, amount]) =>
-              new Intl.NumberFormat('pt-BR', { style: 'currency', currency }).format(amount),
+              new Intl.NumberFormat(locale, { style: 'currency', currency }).format(amount),
             )
             return {
               userId,
               dedupeKey: 'daily-expenses:' + userId + ':' + day,
-              title: 'Resumo diário de gastos',
+              title: t('BudgetNotices.dailySummary'),
               message: count
-                ? labels.format(start) + ' · ' + count + (count === 1 ? ' despesa · ' : ' despesas · ') + formatted.join(' + ')
-                : labels.format(start) + ' · Nenhuma despesa registrada.',
+                ? t('BudgetNotices.dailySummaryDetail', { date, count, total: formatted.join(' + ') })
+                : t('BudgetNotices.dailySummaryEmpty', { date }),
             }
           }),
         })
