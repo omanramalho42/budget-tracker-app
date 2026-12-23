@@ -2,29 +2,37 @@
 
 import 'maplibre-gl/dist/maplibre-gl.css'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Layer,
   Map,
   Marker,
   NavigationControl,
-  Source,
   type MapRef,
 } from '@vis.gl/react-maplibre'
-import { motion } from 'framer-motion'
-import { PersonStanding, Store } from 'lucide-react'
-import { useTheme } from 'next-themes'
+import { motion, useReducedMotion } from 'framer-motion'
+import { Box, Store } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import type { Point } from '@/services/microservice/prices'
 import type { StoreRoute } from '@/services/microservice/stores'
 
 import { money } from './format'
+import RouteTrip from './route-trip'
 import type { StoreValue } from './store-values'
+import Walker from './walker'
 
 // OpenFreeMap: sem chave nem cadastro. A atribuição aparece no próprio mapa
-const styleUrl = (theme?: string) =>
-  `https://tiles.openfreemap.org/styles/${theme === 'dark' ? 'dark' : 'liberty'}`
+const looks = {
+  liberty: 'Colorido',
+  positron: 'Claro',
+  fiord: 'Noite',
+} as const
+type Look = keyof typeof looks
+const lookNames = Object.keys(looks) as Look[]
+const LOOK_KEY = 'economizar:mapa'
+const PITCH = 50
+
 const locale = {
   'NavigationControl.ZoomIn': 'Aproximar',
   'NavigationControl.ZoomOut': 'Afastar',
@@ -64,9 +72,21 @@ export default function StoreMap({
   best: string | null
   onSelect: (cnpj: string) => void
 }) {
-  const { resolvedTheme } = useTheme()
+  const still = useReducedMotion()
+  // o mapa só existe no navegador
+  const [look, setLook] = useState<Look>(
+    () =>
+      lookNames.find((name) => name === localStorage.getItem(LOOK_KEY)) ??
+      'liberty',
+  )
+  const [tilted, setTilted] = useState(true)
   const map = useRef<MapRef>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
+
+  // enquanto o boneco vai até a loja, só um ponto marca onde a pessoa está
+  const [arrived, setArrived] = useState<StoreRoute | null>(null)
+  const finishTrip = useCallback(() => setArrived(route), [route])
+  const travelling = Boolean(route && arrived !== route)
 
   const target = stores.find((store) => store.cnpj === selected)
   const points: [number, number][] = route
@@ -78,17 +98,18 @@ export default function StoreMap({
   useEffect(() => {
     if (!view || state !== 'ready') return
     map.current?.fitBounds(JSON.parse(view), {
-      padding: { top: 72, bottom: 48, left: 56, right: 56 },
+      padding: { top: 88, bottom: 56, left: 72, right: 104 },
       maxZoom: 15,
-      duration: 700,
+      pitch: tilted ? PITCH : 0,
+      duration: still ? 0 : 1_000,
     })
-  }, [view, state])
+  }, [view, state, tilted, still])
 
   return (
     <div className="relative h-80 overflow-hidden rounded-lg border sm:h-[26rem]">
       <Map
         ref={map}
-        mapStyle={styleUrl(resolvedTheme)}
+        mapStyle={`https://tiles.openfreemap.org/styles/${look}`}
         initialViewState={
           view
             ? { bounds: JSON.parse(view), fitBoundsOptions: { padding: 56 } }
@@ -106,31 +127,34 @@ export default function StoreMap({
         }
       >
         <NavigationControl position="top-right" showCompass={false} />
-        {route && (
-          <Source
-            id="route"
-            type="geojson"
-            data={{
-              type: 'Feature',
-              properties: {},
-              geometry: { type: 'LineString', coordinates: route.line },
+        {/* o Colorido já vem com prédios */}
+        {look !== 'liberty' && tilted && (
+          <Layer
+            id="tall-buildings"
+            type="fill-extrusion"
+            source="openmaptiles"
+            source-layer="building"
+            minzoom={14}
+            paint={{
+              'fill-extrusion-color': look === 'fiord' ? '#5b6b8c' : '#d9dde3',
+              'fill-extrusion-height': [
+                'coalesce',
+                ['get', 'render_height'],
+                5,
+              ],
+              'fill-extrusion-base': [
+                'coalesce',
+                ['get', 'render_min_height'],
+                0,
+              ],
+              'fill-extrusion-opacity': 0.8,
             }}
-          >
-            <Layer
-              id="route-border"
-              type="line"
-              layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-              paint={{ 'line-color': '#ffffff', 'line-width': 8 }}
-            />
-            <Layer
-              id="route-line"
-              type="line"
-              layout={{ 'line-cap': 'round', 'line-join': 'round' }}
-              paint={{ 'line-color': '#2563eb', 'line-width': 5 }}
-            />
-          </Source>
+          />
         )}
-        {stores.map((store) => {
+        {route && (
+          <RouteTrip key={selected} route={route} onDone={finishTrip} />
+        )}
+        {stores.map((store, index) => {
           const cents = store.basketCents ?? store.match?.priceCents ?? null
           // sem isto, a loja com menos itens pareceria a mais barata
           const listed = store.foundItems + store.missingItems.length
@@ -147,8 +171,18 @@ export default function StoreMap({
               anchor="bottom"
               style={{ zIndex: active ? 3 : store.cnpj === best ? 2 : 1 }}
             >
-              <button
+              <motion.button
                 type="button"
+                initial={still ? false : { opacity: 0, y: -28 }}
+                animate={{ opacity: 1, y: 0, scale: active ? 1.15 : 1 }}
+                whileHover={{ scale: 1.15 }}
+                transition={{
+                  type: 'spring',
+                  stiffness: 380,
+                  damping: 16,
+                  delay: active ? 0 : Math.min(index, 10) * 0.05,
+                }}
+                style={{ originY: 1 }}
                 aria-pressed={active}
                 aria-label={[
                   store.name,
@@ -159,7 +193,7 @@ export default function StoreMap({
                   .join(', ')}
                 title={store.name}
                 onClick={() => onSelect(store.cnpj)}
-                className="flex flex-col items-center drop-shadow-md transition-transform hover:scale-105 focus-visible:scale-105"
+                className="flex flex-col items-center drop-shadow-md"
               >
                 <span
                   className={cn(
@@ -187,7 +221,7 @@ export default function StoreMap({
                         : 'border-t-zinc-700',
                   )}
                 />
-              </button>
+              </motion.button>
             </Marker>
           )
         })}
@@ -195,25 +229,78 @@ export default function StoreMap({
           <Marker
             longitude={origin.lng}
             latitude={origin.lat}
+            anchor="bottom"
+            offset={[0, 8]}
             style={{ zIndex: 4, pointerEvents: 'none' }}
           >
             <div
               role="img"
               aria-label="Você está aqui"
-              className="relative flex h-10 w-10 items-center justify-center"
+              className="relative flex h-14 w-10 items-end justify-center"
             >
-              <motion.span
-                className="absolute inset-0 rounded-full bg-amber-400"
-                animate={{ scale: [1, 1.7], opacity: [0.5, 0] }}
-                transition={{ duration: 2, repeat: Infinity, ease: 'easeOut' }}
-              />
-              <span className="relative flex h-9 w-9 items-center justify-center rounded-full border-2 border-white bg-amber-500 text-black shadow-md">
-                <PersonStanding className="h-6 w-6" strokeWidth={2.5} />
-              </span>
+              {/* sombra no chão, que pulsa onde a pessoa está */}
+              {!still && (
+                <motion.span
+                  className="absolute bottom-0 h-4 w-8 rounded-[50%] bg-blue-500"
+                  animate={{ scale: [1, 2.2], opacity: [0.6, 0] }}
+                  transition={{
+                    duration: 1.8,
+                    repeat: Infinity,
+                    ease: 'easeOut',
+                  }}
+                />
+              )}
+              <span className="absolute bottom-0.5 h-3 w-6 rounded-[50%] border-2 border-white bg-blue-500" />
+              {!travelling && (
+                <span className="relative mb-1.5">
+                  <Walker />
+                </span>
+              )}
             </div>
           </Marker>
         )}
       </Map>
+      {state === 'ready' && (
+        <div className="absolute left-2 top-2 flex flex-wrap gap-1 pr-14">
+          <div
+            role="group"
+            aria-label="Visual do mapa"
+            className="flex rounded-md border bg-background/90 p-0.5 shadow"
+          >
+            {lookNames.map((name) => (
+              <button
+                key={name}
+                type="button"
+                aria-pressed={look === name}
+                onClick={() => {
+                  setLook(name)
+                  localStorage.setItem(LOOK_KEY, name)
+                }}
+                className={cn(
+                  'rounded px-2 py-1 text-xs',
+                  look === name && 'bg-primary text-primary-foreground',
+                )}
+              >
+                {looks[name]}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            aria-pressed={tilted}
+            onClick={() => setTilted((value) => !value)}
+            className={cn(
+              'flex items-center gap-1 rounded-md border px-2 py-1 text-xs shadow',
+              tilted
+                ? 'bg-primary text-primary-foreground'
+                : 'bg-background/90',
+            )}
+          >
+            <Box className="h-3.5 w-3.5" />
+            3D
+          </button>
+        </div>
+      )}
       {state !== 'ready' && (
         <p
           role="status"
