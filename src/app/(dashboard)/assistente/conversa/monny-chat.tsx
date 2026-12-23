@@ -7,7 +7,7 @@ import { useTranslations } from 'next-intl'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
-import { Monny, TYPING_IMAGE } from '@/components/monny'
+import { Monny } from '@/components/monny'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { ChatEvent } from '@/lib/assistant/api'
@@ -15,6 +15,7 @@ import {
   ASSISTANT_PRESETS,
   type AssistantInput,
 } from '@/lib/financial-assistant-rules'
+import { monnyArt } from '@/lib/monny-art'
 import { cn } from '@/lib/utils'
 
 import { GetConversation } from '../../_actions/assistant-chat'
@@ -189,11 +190,13 @@ export function MonnyChat({
     })
   }
 
-  // baixada antes, para já estar pronta quando ele começar a pensar
+  // baixadas antes, para já estarem prontas quando ele pensar ou falar
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    new Image().src = TYPING_IMAGE
-  }, [])
+    const { thinking, listening, speaking } = monnyArt().moods
+    for (const animation of calling ? [listening, speaking] : [thinking])
+      if (animation) new Image().src = animation
+  }, [calling])
 
   // faz o que a pessoa pediu na página de análise
   const actions = useRef({ send, startCall })

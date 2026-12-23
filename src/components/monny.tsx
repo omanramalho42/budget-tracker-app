@@ -1,3 +1,4 @@
+import { monnyArt, type MonnyMood } from '@/lib/monny-art'
 import { cn } from '@/lib/utils'
 
 /** Rosto do Monny em um círculo, para avatares e atalhos. */
@@ -11,7 +12,7 @@ export function MonnyFace({ className }: { className?: string }) {
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/monny/rosto.webp"
+        src={monnyArt().face}
         alt=""
         width={160}
         height={160}
@@ -21,9 +22,6 @@ export function MonnyFace({ className }: { className?: string }) {
   )
 }
 
-/** Animação de "pensando": o Monny digita. */
-export const TYPING_IMAGE = '/monny/digitando.webp'
-
 /**
  * Monny de corpo inteiro. `--level`, de 0 a 1, é o volume da voz: ele estica e
  * encolhe enquanto fala. Quem usa define a variável em um elemento acima.
@@ -32,9 +30,11 @@ export function Monny({
   mood = 'idle',
   className,
 }: {
-  mood?: 'idle' | 'listening' | 'thinking' | 'speaking'
+  mood?: MonnyMood
   className?: string
 }) {
+  const art = monnyArt()
+  const animation = art.moods[mood]
   return (
     <span className={cn('relative block', className)}>
       <span
@@ -43,15 +43,15 @@ export function Monny({
         style={{ transform: 'scale(calc(1 + var(--level, 0) * 0.5))' }}
       />
       <picture>
-        {mood === 'thinking' && (
+        {animation && (
           <source
-            srcSet={TYPING_IMAGE}
+            srcSet={animation}
             media="(prefers-reduced-motion: no-preference)"
           />
         )}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/monny/monny.webp"
+          src={art.body}
           alt=""
           width={960}
           height={868}
