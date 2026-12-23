@@ -73,6 +73,11 @@ function normalize(text: string) {
     .trim()
 }
 
+// compra parcelada "(1/2)" tem fim: repetir não a torna um gasto fixo
+function isInstallment(t: AnalysisTransaction) {
+  return /\(\d+\/\d+\)\s*$/.test(t.description)
+}
+
 // Primeiro dia (UTC) do mês `offset` meses antes do mês de `now`
 export function analysisStart(now: Date, months = ANALYSIS_MONTHS) {
   return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - months, 1))
@@ -119,7 +124,8 @@ export function analyzeSpending(
     currentMonth,
   )
   const isFixed = (t: AnalysisTransaction) =>
-    t.isRecurring || recurringKeys.has(normalize(t.description))
+    t.isRecurring ||
+    (!isInstallment(t) && recurringKeys.has(normalize(t.description)))
   let currentFixed = 0
 
   for (const t of transactions) {
@@ -291,6 +297,7 @@ function detectRecurring(
     }
   >()
   for (const t of expenses) {
+    if (!t.isRecurring && isInstallment(t)) continue
     const key = normalize(t.description)
     if (key.length < 3) continue
     const group = groups.get(key) ?? {
