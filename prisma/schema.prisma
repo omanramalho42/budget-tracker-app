@@ -48,7 +48,6 @@ model User {
   invoiceImports       InvoiceImport[]
   savingsGoals         SavingsGoal[]
   whatsappDrafts       WhatsAppDraft[]
-  companies            Company[]
   financialAssistants  FinancialAssistant[]
   budgetNotifications  BudgetNotification[]
   budgetNotificationPreference BudgetNotificationPreference?
@@ -355,27 +354,6 @@ model WhatsAppDraft {
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, status, createdAt])
-}
-
-// Catálogo de empresas do usuário, usado para comparar os preços pagos em
-// lojas diferentes
-model Company {
-  id        String   @id @default(uuid())
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  // 14 posições sem pontuação, numérico ou alfanumérico
-  cnpj      String
-  name      String
-  legalName String?
-  // CNAE principal, com 7 dígitos, e a descrição dele
-  cnae      String?
-  activity  String?
-  city      String?
-  state     String?
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@unique([userId, cnpj])
 }
 
 model MonthHistory {

@@ -6,19 +6,20 @@ import {
   suggestCategory,
   type SuggestedCategory,
 } from '@/lib/cnpj'
-import { lookupCompany, type CompanyData } from '@/lib/company-lookup'
+import {
+  addCompany,
+  companiesEnabled,
+  findCompany,
+  getCompany,
+  type CatalogCompany,
+} from '@/lib/companies-client'
 import { prisma } from '@/lib/prisma'
 import type { DocumentAnalysis } from './document'
 import type { CompanyAction } from './templates'
 
-export type DraftCompany = Omit<CompanyData, 'name' | 'legalName'> & {
-  name: string
-  legalName: string | null
-}
-
 /** Partes do rascunho que tratam da empresa. */
 export type CompanyContext = {
-  company?: DraftCompany | null
+  company?: CatalogCompany | null
   /** Vale quando a IA não achou uma categoria do usuário para o gasto. */
   suggestedCategory?: SuggestedCategory | null
   companyOffer?: 'pending' | 'saved' | 'declined'
@@ -35,6 +36,7 @@ export async function companyContextFor(
 ): Promise<CompanyContext> {
   const { cnpj, kind, direction } = analysis
   if (
+    !companiesEnabled() ||
     !cnpj ||
     !isValidCnpj(cnpj) ||
     direction !== 'expanse' ||
@@ -42,14 +44,13 @@ export async function companyContextFor(
   )
     return {}
 
-  // quem já está no catálogo não precisa de outra consulta externa
-  const saved = await prisma.company.findUnique({
-    where: { userId_cnpj: { userId, cnpj } },
+  // sem o ramo, ainda dá para oferecer o cadastro pelo nome lido no cupom
+  const found = await getCompany(cnpj).catch(() => {
+    console.error('Falha ao consultar o serviço de empresas')
+    return null
   })
-  const found = saved?.cnae ? saved : await lookupCompany(cnpj)
-  const name =
-    saved?.name || analysis.counterparty || found?.name || found?.legalName
-  const company: DraftCompany | null = name
+  const name = analysis.counterparty || found?.name || found?.legalName
+  const company: CatalogCompany | null = name
     ? {
         cnpj,
         name,
@@ -81,10 +82,7 @@ export async function offerCompany(userId: string, context: CompanyContext) {
   const { company } = context
   if (!company) return null
   const [saved, declined] = await Promise.all([
-    prisma.company.findUnique({
-      where: { userId_cnpj: { userId, cnpj: company.cnpj } },
-      select: { id: true },
-    }),
+    findCompany(userId, company.cnpj),
     prisma.whatsAppDraft.findFirst({
       where: {
         userId,
@@ -150,27 +148,31 @@ export async function answerCompanyOffer(
   if (context.companyOffer === 'saved')
     return `Você já cadastrou ${company.name}. Para ver ou remover, abra Gerenciar > Empresas no app.`
 
-  // a decisão e o cadastro são gravados juntos, e só por uma das respostas
-  const applied = await prisma.$transaction(async (tx) => {
-    const { count } = await tx.whatsAppDraft.updateMany({
-      where: { id: draft.id, updatedAt: draft.updatedAt },
+  // só uma das respostas vale: a primeira a mudar o rascunho
+  const { count } = await prisma.whatsAppDraft.updateMany({
+    where: { id: draft.id, updatedAt: draft.updatedAt },
+    data: {
       data: {
-        data: {
-          ...context,
-          companyOffer: action === 'save_company' ? 'saved' : 'declined',
-        } as unknown as Prisma.InputJsonValue,
-      },
-    })
-    if (count && action === 'save_company')
-      await tx.company.upsert({
-        where: { userId_cnpj: { userId, cnpj: company.cnpj } },
-        create: { ...company, userId },
-        update: {},
-      })
-    return count > 0
+        ...context,
+        companyOffer: action === 'save_company' ? 'saved' : 'declined',
+      } as unknown as Prisma.InputJsonValue,
+    },
   })
-  if (!applied)
+  if (!count)
     return `Já recebi uma resposta sobre ${company.name}. Confira em Gerenciar > Empresas no app.`
+  if (action === 'save_company') {
+    try {
+      await addCompany(userId, company.cnpj, company.name)
+    } catch {
+      console.error('Falha ao cadastrar a empresa no serviço de empresas')
+      // o catálogo fica em outro banco: reabre a oferta para tentar de novo
+      await prisma.whatsAppDraft.update({
+        where: { id: draft.id },
+        data: { data: draft.data as Prisma.InputJsonValue },
+      })
+      return `Não consegui cadastrar ${company.name} agora. O gasto continua registrado. Responda “cadastrar empresa” para tentar de novo.`
+    }
+  }
   return action === 'save_company'
     ? `🏪 ${company.name} está no seu catálogo. Veja em Gerenciar > Empresas no app.`
     : `Tudo bem, não vou cadastrar ${company.name}. O gasto continua registrado.`

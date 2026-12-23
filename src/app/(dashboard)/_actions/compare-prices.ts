@@ -4,6 +4,7 @@ import { currentUser } from '@clerk/nextjs/server'
 import type { Prisma } from '@prisma/client'
 import OpenAI from 'openai'
 import { z } from 'zod'
+import { companiesEnabled, listCompanies } from '@/lib/companies-client'
 import { prisma } from '@/lib/prisma'
 
 const inputSchema = z.object({
@@ -70,6 +71,23 @@ async function matchPurchases<T extends PurchasedItem>(
   return { aiFailed, matches: matches.map((i) => rows[i] ?? null) }
 }
 
+/** As outras empresas do catálogo. Se o serviço falhar, compara só a loja. */
+async function otherCompanies(clerkUserId: string, cnpj: string) {
+  if (!companiesEnabled()) return []
+  try {
+    const user = await prisma.user.findUnique({
+      where: { clerkUserId },
+      select: { id: true },
+    })
+    if (!user) return []
+    const companies = await listCompanies(user.id)
+    return companies.filter((company) => company.cnpj !== cnpj)
+  } catch {
+    console.error('Falha ao listar as empresas para comparar preços')
+    return []
+  }
+}
+
 export async function comparePrices(input: z.infer<typeof inputSchema>) {
   const user = await currentUser()
   if (!user) throw new Error('Faça login')
@@ -89,10 +107,7 @@ export async function comparePrices(input: z.infer<typeof inputSchema>) {
     : null
   if (transactionId && !current) throw new Error('Compra não encontrada')
 
-  const companies = await prisma.company.findMany({
-    where: { user: { clerkUserId: user.id }, cnpj: { not: cnpj } },
-    select: { cnpj: true, name: true },
-  })
+  const companies = await otherCompanies(user.id, cnpj)
   const listItems = (where: Prisma.TransactionWhereInput) =>
     prisma.transactionItem.findMany({
       where: {

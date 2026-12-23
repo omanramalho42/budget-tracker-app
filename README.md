@@ -63,9 +63,11 @@ Pelo WhatsApp, depois dos botões de confirmação do gasto ou da entrada, a con
 
 ### Empresa e categoria pelo CNPJ
 
-Em cupons e notas de gastos com CNPJ legível, o app consulta a [BrasilAPI](https://brasilapi.com.br/docs#tag/CNPJ) (gratuita, sem chave) para saber o ramo da empresa. Se a IA não achar uma categoria adequada entre as do usuário, o ramo (CNAE) sugere uma existente ou uma nova, que só é criada quando o gasto é confirmado. Depois da confirmação, a conversa oferece cadastrar a empresa no catálogo do usuário, com os botões **Cadastrar empresa** e **Agora não**. O modelo desses botões é criado na conta Twilio no primeiro uso, ou definido em `TWILIO_CONTENT_SID_SAVE_COMPANY`. Se a consulta falhar, o lançamento segue sem a sugestão de categoria.
+Os dados de empresas ficam em um microsserviço com banco próprio, em [`services/empresas`](services/empresas/README.md). O Budget o consulta com `COMPANIES_API_URL` e `COMPANIES_API_KEY`. Sem essas variáveis, ou com o serviço fora do ar, os gastos continuam sendo registrados, só sem as sugestões.
 
-O catálogo fica em **Gerenciar → Empresas**, onde também é possível cadastrar pelo CNPJ e remover. **Comparar preços com IA** usa as compras do mesmo CNPJ e as das outras empresas do catálogo. Requer a migration `20261223040000_add_company`.
+Em cupons e notas de gastos com CNPJ legível, o serviço informa o ramo da empresa. Se a IA não achar uma categoria adequada entre as do usuário, o ramo (CNAE) sugere uma existente ou uma nova, que só é criada quando o gasto é confirmado. Depois da confirmação, a conversa oferece cadastrar a empresa no catálogo do usuário, com os botões **Cadastrar empresa** e **Agora não**. O modelo desses botões é criado na conta Twilio no primeiro uso, ou definido em `TWILIO_CONTENT_SID_SAVE_COMPANY`.
+
+O catálogo aparece em **Gerenciar → Empresas**, onde também é possível cadastrar pelo CNPJ e remover. **Comparar preços com IA** usa as compras do mesmo CNPJ e as das outras empresas do catálogo.
 
 Para receber alertas pelo WhatsApp, habilite o canal em **Configurações**, vincule o número em **Gerenciar → WhatsApp** e configure `TWILIO_CONTENT_SID_BUDGET_ALERT` com um template aprovado. O template recebe título e texto nas variáveis `{{1}}` e `{{2}}`. O número do WhatsApp e o remetente de SMS são configurações independentes.
 

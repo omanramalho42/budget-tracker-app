@@ -24,6 +24,7 @@ export default function CompaniesCard() {
     queryKey: ['companies'],
     queryFn: () => ListCompanies(),
   })
+  const { enabled = true, companies = [] } = query.data ?? {}
   const refresh = () =>
     queryClient.invalidateQueries({ queryKey: ['companies'] })
 
@@ -41,13 +42,16 @@ export default function CompaniesCard() {
     onError: () => toast.error('Não foi possível cadastrar a empresa'),
   })
   const remove = useMutation({
-    mutationFn: (id: string) => RemoveCompany(id),
+    mutationFn: (cnpj: string) => RemoveCompany(cnpj),
     onSuccess: async () => {
       toast.success('Empresa removida do catálogo')
       await refresh()
     },
     onError: () => toast.error('Não foi possível remover a empresa'),
   })
+
+  // servidor sem o serviço de empresas: não há o que mostrar
+  if (!enabled) return null
 
   return (
     <SkeletonWrapper isLoading={query.isLoading} fullWidth={false}>
@@ -88,15 +92,15 @@ export default function CompaniesCard() {
           {query.isError && (
             <p role="alert">Não foi possível carregar as empresas.</p>
           )}
-          {query.data?.length === 0 && (
+          {query.data && companies.length === 0 && (
             <p className="text-muted-foreground">
               Nenhuma empresa ainda. Cadastre pelo CNPJ ou aceite a sugestão que
               chega no WhatsApp depois de confirmar um gasto.
             </p>
           )}
-          {query.data?.map((company) => (
+          {companies.map((company) => (
             <div
-              key={company.id}
+              key={company.cnpj}
               className="flex items-center justify-between gap-3 border-t pt-3"
             >
               <div className="min-w-0">
@@ -116,7 +120,7 @@ export default function CompaniesCard() {
                 size="icon"
                 aria-label={`Remover ${company.name}`}
                 disabled={remove.isPending}
-                onClick={() => remove.mutate(company.id)}
+                onClick={() => remove.mutate(company.cnpj)}
               >
                 <TrashIcon className="h-4 w-4" />
               </Button>

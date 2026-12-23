@@ -3,7 +3,7 @@
 import { currentUser } from '@clerk/nextjs/server'
 
 import { isValidCnpj, normalizeCnpj } from '@/lib/cnpj'
-import { lookupCompany } from '@/lib/company-lookup'
+import * as catalog from '@/lib/companies-client'
 import { prisma } from '@/lib/prisma'
 
 async function getUserId() {
@@ -19,18 +19,8 @@ async function getUserId() {
 
 export async function ListCompanies() {
   const userId = await getUserId()
-  return prisma.company.findMany({
-    where: { userId },
-    select: {
-      id: true,
-      cnpj: true,
-      name: true,
-      activity: true,
-      city: true,
-      state: true,
-    },
-    orderBy: { name: 'asc' },
-  })
+  if (!catalog.companiesEnabled()) return { enabled: false, companies: [] }
+  return { enabled: true, companies: await catalog.listCompanies(userId) }
 }
 
 export type AddCompanyResult =
@@ -43,25 +33,25 @@ export async function AddCompany(input: string): Promise<AddCompanyResult> {
   const cnpj = normalizeCnpj(String(input))
   if (!isValidCnpj(cnpj))
     return { ok: false, message: 'CNPJ inválido. Confira os números.' }
-  const key = { userId_cnpj: { userId, cnpj } }
-  const saved = await prisma.company.findUnique({ where: key })
-  if (saved)
-    return { ok: false, message: `${saved.name} já está no seu catálogo.` }
-  const company = await lookupCompany(cnpj)
-  if (!company)
+  try {
+    const result = await catalog.addCompany(userId, cnpj)
+    if (!result)
+      return { ok: false, message: 'Não encontrei uma empresa com esse CNPJ.' }
+    const { company, created } = result
+    return created
+      ? { ok: true, name: company.name }
+      : { ok: false, message: `${company.name} já está no seu catálogo.` }
+  } catch {
+    console.error('Falha ao cadastrar a empresa no serviço de empresas')
     return {
       ok: false,
-      message: 'Não encontrei essa empresa agora. Tente de novo em instantes.',
+      message: 'A consulta de empresas está fora do ar. Tente em instantes.',
     }
-  const { name } = await prisma.company.upsert({
-    where: key,
-    create: { ...company, name: company.name || company.legalName, userId },
-    update: {},
-  })
-  return { ok: true, name }
+  }
 }
 
-export async function RemoveCompany(id: string) {
+export async function RemoveCompany(input: string) {
   const userId = await getUserId()
-  await prisma.company.deleteMany({ where: { id: String(id), userId } })
+  const cnpj = normalizeCnpj(String(input))
+  if (isValidCnpj(cnpj)) await catalog.removeCompany(userId, cnpj)
 }
