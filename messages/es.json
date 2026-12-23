@@ -1626,7 +1626,8 @@
   },
   "PlanErrors": {
     "expired": "Tu acceso a las herramientas de pago terminó. Elige un plan en Configuración.",
-    "credits": "No tienes créditos suficientes para esta operación. Consulta los planes en Configuración."
+    "credits": "No tienes créditos suficientes para esta operación. Consulta los planes en Configuración.",
+    "seePlans": "Ver planes"
   },
   "Plans": {
     "title": "Planes y créditos",

@@ -2,7 +2,6 @@ import 'server-only'
 import {
   billingOverview,
   PlanAccessError,
-  refundCredits,
   spendCredits,
 } from '@/lib/billing-access'
 import { featureCredits } from '@/lib/plan-catalog'
@@ -29,17 +28,12 @@ export async function getCredits(userId: string): Promise<Credits> {
   }
 }
 
-/** Gasta um crédito. Devolve false, sem gastar, se eles acabaram. */
+/** Gasta um crédito. Devolve null, sem gastar, se eles acabaram. */
 export async function spendCredit(userId: string) {
   try {
-    await spendCredits(userId, featureCredits.chat)
-    return true
+    return (await spendCredits(userId, featureCredits.chat)) ?? null
   } catch (error) {
-    if (error instanceof PlanAccessError) return false
+    if (error instanceof PlanAccessError) return null
     throw error
   }
 }
-
-/** Devolve o crédito de uma resposta que falhou. */
-export const refundCredit = (userId: string) =>
-  refundCredits(userId, featureCredits.chat)

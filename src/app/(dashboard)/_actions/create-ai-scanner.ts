@@ -1,6 +1,6 @@
 "use server"
 
-import { spendCredits } from '@/lib/billing-access'
+import { refundCredits, spendCredits } from '@/lib/billing-access'
 import { featureCredits } from '@/lib/plan-catalog'
 import { getNotificationUserId } from '@/lib/notifications'
 import OpenAI from "openai"
@@ -19,7 +19,7 @@ export async function createAIScanner(input: Input) {
   const userId = await getNotificationUserId()
   if (!userId) throw new Error('Faça login novamente.')
   if (!input.base64 || input.base64.length > 10_000_000 || !/^image\/(jpeg|png|webp)$/.test(input.type)) throw new Error('Imagem inválida.')
-  await spendCredits(userId, featureCredits.scan)
+  const charge = await spendCredits(userId, featureCredits.scan)
   try {
     const buffer = Buffer.from(input.base64, "base64")
 
@@ -97,6 +97,7 @@ Retorne JSON:
     }
 
   } catch (error) {
+    await refundCredits(charge)
     console.error(error)
     throw error
   }

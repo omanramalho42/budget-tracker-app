@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server'
 import 'server-only'
-import { PlanAccessError, spendCredits } from '@/lib/billing-access'
+import { type Charge, PlanAccessError, refundCredits, spendCredits } from '@/lib/billing-access'
 import { featureCredits } from '@/lib/plan-catalog'
 import { scanReceiptImage } from '@/lib/scan-receipt-image'
 import { MAX_UPLOAD_BYTES } from '@/lib/compress-image'
@@ -42,6 +42,7 @@ export async function uploadAndScanReceipt(
   report: (message: string) => void,
 ) {
   const t = await getTranslations('UploadFileErrors')
+  let charge: Charge | undefined
   try {
     // 1. Validação de Usuário
     const user = await currentUser()
@@ -61,7 +62,7 @@ export async function uploadAndScanReceipt(
     )
       throw new Error(t('fileNotFound'))
 
-    await spendCredits(userDb.id, featureCredits.scan)
+    charge = await spendCredits(userDb.id, featureCredits.scan)
     const uploaded = await uploadToCloudinary(file)
     return {
       ...(await scanReceiptImage(uploaded.url, report, userDb.id)),
@@ -69,6 +70,7 @@ export async function uploadAndScanReceipt(
     }
   } catch (error) {
     if (error instanceof PlanAccessError) throw error
+    await refundCredits(charge)
     console.error('uploadAndScanReceipt error:', error)
     throw new Error(t('couldntProcessTheReceipt'))
   }

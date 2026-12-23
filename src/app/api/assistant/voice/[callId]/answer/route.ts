@@ -2,7 +2,8 @@ import { getTranslations } from 'next-intl/server'
 import { answer } from '@/lib/assistant/answer'
 import { turnsInput } from '@/lib/assistant/api'
 import { saveTurns } from '@/lib/assistant/conversations'
-import { refundCredit, spendCredit } from '@/lib/assistant/credits'
+import { spendCredit } from '@/lib/assistant/credits'
+import { refundCredits } from '@/lib/billing-access'
 import { sessionUserId } from '@/lib/assistant/session'
 import { prisma } from '@/lib/prisma'
 
@@ -32,7 +33,8 @@ export async function POST(
   if (!call) return fail(t('conversationNotFound'), 404)
 
   await saveTurns(call.conversation.id, input.data.turns, true)
-  if (!(await spendCredit(userId))) return fail(t('outOfCredits'), 402)
+  const charge = await spendCredit(userId)
+  if (!charge) return fail(t('outOfCredits'), 402)
   try {
     let text = ''
     // a fala do Monny é gravada como foi dita, pela transcrição
@@ -41,7 +43,7 @@ export async function POST(
     return Response.json({ text })
   } catch (error) {
     console.error('Falha ao responder na chamada de voz.', error)
-    await refundCredit(userId)
+    await refundCredits(charge)
     return fail(t('couldntReachTheAssistantRightNow'), 502)
   }
 }

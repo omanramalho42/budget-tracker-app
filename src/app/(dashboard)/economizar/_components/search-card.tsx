@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { planErrorReason } from '@/lib/plan-error'
 import { useTranslations } from 'next-intl'
 import { useEffect } from 'react'
@@ -146,7 +147,8 @@ export default function SearchCard({
     retry: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
-    staleTime: 5 * 60 * 1000,
+    staleTime: Infinity,
+    gcTime: Infinity,
   })
   const searchProblem = planErrorReason(search.error)
   const {
@@ -205,7 +207,12 @@ export default function SearchCard({
         {search.isError && (
           <p role="alert">
             {searchProblem
-              ? tPlan(searchProblem)
+              ? <>
+                  {tPlan(searchProblem)}{' '}
+                  <Link href="/planos" className="font-semibold underline">
+                    {tPlan('seePlans')}
+                  </Link>
+                </>
               : t('couldntSearchRightNowTryAgain')}
           </p>
         )}

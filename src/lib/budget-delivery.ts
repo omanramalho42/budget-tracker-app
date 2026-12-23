@@ -250,8 +250,8 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
           channel === 'whatsapp'
             ? await whatsappSender(language, ownText?.(language))
             : null
-        // sem o template geral, o aviso falaria de orçamento, e não de créditos
-        const wrongText = creditsRenewed && !whatsapp?.template.contentVariables
+        // sem o template geral, o aviso falaria de orçamento, um assunto errado
+        const wrongText = ownText && !whatsapp?.template.contentVariables
         if (whatsapp && destination.whatsapp && !wrongText) {
           await twilio(whatsapp.accountSid, whatsapp.authToken, { timeout: 8000 }).messages.create({
             from: whatsapp.from,

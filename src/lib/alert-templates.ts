@@ -107,7 +107,8 @@ export async function submitAlertTemplate(
  * Template a usar para um idioma. Sem o dele aprovado, o template geral
  * (TWILIO_CONTENT_SID_BUDGET_ALERT) ainda leva o texto certo nas variáveis;
  * depois disso, resta o inglês ou o português. O resumo diário tem outro
- * assunto, então só o geral leva o texto dele; sem o geral, vai o aviso.
+ * assunto, então só o geral leva o texto dele; sem o geral, quem envia
+ * deve pular o WhatsApp.
  */
 export function chooseAlertTemplate(
   templates: ReadonlyMap<AlertLanguage, AlertTemplate>,

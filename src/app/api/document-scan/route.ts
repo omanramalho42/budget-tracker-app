@@ -37,6 +37,7 @@ export async function POST(request: Request) {
         }
       } catch (error) {
         send({
+          plan: error instanceof PlanAccessError ? error.digest : undefined,
           error:
             error instanceof PlanAccessError
               ? (await getTranslations('PlanErrors'))(error.reason)

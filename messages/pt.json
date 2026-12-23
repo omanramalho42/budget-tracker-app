@@ -1626,7 +1626,8 @@
   },
   "PlanErrors": {
     "expired": "Seu acesso às ferramentas pagas terminou. Escolha um plano em Configurações.",
-    "credits": "Você não tem créditos suficientes para esta operação. Veja os planos em Configurações."
+    "credits": "Você não tem créditos suficientes para esta operação. Veja os planos em Configurações.",
+    "seePlans": "Ver planos"
   },
   "Plans": {
     "title": "Planos e créditos",

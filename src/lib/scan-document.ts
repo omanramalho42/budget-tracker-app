@@ -23,7 +23,8 @@ export async function scanDocument<T>(
     pending = lines.pop() || ''
     for (const line of lines) {
       const event = JSON.parse(line)
-      if (event.error) throw new Error(event.error)
+      if (event.error)
+        throw Object.assign(new Error(event.error), { digest: event.plan })
       if (event.data) return event.data as T
       if (event.message) report(event.message)
     }

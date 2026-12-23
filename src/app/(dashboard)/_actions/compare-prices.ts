@@ -126,7 +126,6 @@ export async function comparePrices(input: z.infer<typeof inputSchema>) {
     : null
   if (transactionId && !current) throw new Error(t('purchaseNotFound'))
 
-  await spendCredits(userDb.id, featureCredits.savings)
   const companies = await otherCompanies(userDb.id, cnpj)
   const listItems = (where: Prisma.TransactionWhereInput) =>
     prisma.transactionItem.findMany({
@@ -161,6 +160,7 @@ export async function comparePrices(input: z.infer<typeof inputSchema>) {
         })
       : [],
   ])
+  await spendCredits(userDb.id, featureCredits.savings)
   const nameOf = new Map(companies.map(({ cnpj, name }) => [cnpj, name]))
   const [previous, others] = await Promise.all([
     matchPurchases(userDb.id, names, sameStore),

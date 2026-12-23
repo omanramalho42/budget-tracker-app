@@ -1,6 +1,6 @@
 'use client'
 
-import { planErrorReason } from '@/lib/plan-error'
+import { usePlanErrorToast } from '@/lib/use-plan-error'
 import { useLocale, useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { MessageCircle } from 'lucide-react'
@@ -30,7 +30,7 @@ function formatPhone(digits: string) {
 
 export default function WhatsAppLinkCard() {
   const t = useTranslations('WhatsAppLinkCard')
-  const tPlan = useTranslations('PlanErrors')
+  const showError = usePlanErrorToast()
   const locale = useLocale()
   const queryClient = useQueryClient()
   const query = useQuery({
@@ -44,12 +44,7 @@ export default function WhatsAppLinkCard() {
   const start = useMutation({
     mutationFn: () => StartWhatsAppLink(),
     onSuccess,
-    onError: (error) => {
-      const reason = planErrorReason(error)
-      toast.error(
-        reason ? tPlan(reason) : t('couldntGenerateTheCode'),
-      )
-    },
+    onError: (error) => showError(error, t('couldntGenerateTheCode')),
   })
   const unlink = useMutation({
     mutationFn: () => UnlinkWhatsApp(),

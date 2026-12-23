@@ -2,7 +2,8 @@ import { getTranslations } from 'next-intl/server'
 import { answer } from '@/lib/assistant/answer'
 import { chatInput, type ChatEvent } from '@/lib/assistant/api'
 import { openConversation, saveTurns } from '@/lib/assistant/conversations'
-import { refundCredit, spendCredit } from '@/lib/assistant/credits'
+import { spendCredit } from '@/lib/assistant/credits'
+import { refundCredits } from '@/lib/billing-access'
 import { sessionUserId } from '@/lib/assistant/session'
 
 export const dynamic = 'force-dynamic'
@@ -23,7 +24,8 @@ export async function POST(request: Request) {
   }
 
   const { text } = input.data
-  if (!(await spendCredit(userId))) return fail(t('outOfCredits'), 402)
+  const charge = await spendCredit(userId)
+  if (!charge) return fail(t('outOfCredits'), 402)
 
   let conversation
   try {
@@ -31,11 +33,11 @@ export async function POST(request: Request) {
     if (conversation)
       await saveTurns(conversation.id, [{ role: 'user', content: text }], false)
   } catch (error) {
-    await refundCredit(userId)
+    await refundCredits(charge)
     throw error
   }
   if (!conversation) {
-    await refundCredit(userId)
+    await refundCredits(charge)
     return fail(t('conversationNotFound'), 404)
   }
   const { id: conversationId, assistantId } = conversation
@@ -64,7 +66,7 @@ export async function POST(request: Request) {
         send({ type: 'done' })
       } catch (error) {
         console.error('Falha ao responder no chat do assistente.', error)
-        await refundCredit(userId)
+        await refundCredits(charge)
         send({ type: 'error', error: t('couldntReachTheAssistantRightNow') })
       }
       try {

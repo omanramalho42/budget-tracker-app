@@ -6,7 +6,7 @@ import { uncategorized } from '@/lib/uncategorized'
 
 import { createHash } from 'crypto'
 
-import { PlanAccessError, requirePlanAccess, spendCredits } from '@/lib/billing-access'
+import { PlanAccessError, refundCredits, requirePlanAccess, spendCredits } from '@/lib/billing-access'
 import { featureCredits } from '@/lib/plan-catalog'
 import OpenAI from 'openai'
 import { recordAiUsage } from '@/lib/ai-usage'
@@ -338,7 +338,10 @@ async function extractCardInvoiceImpl(
   if (pages.length > MAX_INVOICE_IMAGES + MAX_PDF_PAGES) {
     throw new InvoiceError(t('sendTheStatementInSmallerParts'))
   }
-  await spendCredits(userDb.id, featureCredits.invoicePage * pages.length)
+  const charge = await spendCredits(
+    userDb.id,
+    featureCredits.invoicePage * pages.length,
+  )
   const parsed: Record<string, any> = {}
   const rawEntries: any[] = []
   const boundaries: number[] = []
@@ -375,6 +378,9 @@ async function extractCardInvoiceImpl(
         },
       ],
       response_format: { type: 'json_object' },
+    }).catch(async (error) => {
+      await refundCredits(charge)
+      throw error
     })
 
     let usage: OpenAI.CompletionUsage | undefined
@@ -398,6 +404,7 @@ async function extractCardInvoiceImpl(
         ...data.entries.map((entry: any) => ({ ...entry, pageIndex: index })),
       )
     } catch {
+      await refundCredits(charge)
       throw new InvoiceError(
         t('incompletePart', { index: index + 1 }),
       )

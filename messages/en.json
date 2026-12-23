@@ -1626,7 +1626,8 @@
   },
   "PlanErrors": {
     "expired": "Your access to the paid tools has ended. Choose a plan in Settings.",
-    "credits": "You don't have enough credits for this. See the plans in Settings."
+    "credits": "You don't have enough credits for this. See the plans in Settings.",
+    "seePlans": "See plans"
   },
   "Plans": {
     "title": "Plans and credits",

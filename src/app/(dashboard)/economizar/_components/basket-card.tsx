@@ -1,6 +1,6 @@
 'use client'
 
-import { planErrorReason } from '@/lib/plan-error'
+import { usePlanErrorToast } from '@/lib/use-plan-error'
 import { useTranslations } from 'next-intl'
 import { useEffect } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -228,7 +228,7 @@ export default function BasketCard({
   radiusKm: number
 }) {
   const t = useTranslations('BasketCard')
-  const tPlan = useTranslations('PlanErrors')
+  const showError = usePlanErrorToast()
   const addForm = useForm<z.infer<typeof addSchema>>({
     resolver: zodResolver(addSchema),
     defaultValues: { name: '' },
@@ -242,12 +242,7 @@ export default function BasketCard({
     // o React Query passa um segundo argumento, que não cabe em uma server action
     mutationFn: (input: Parameters<typeof PlanPurchase>[0]) =>
       PlanPurchase(input),
-    onError: (error) => {
-      const reason = planErrorReason(error)
-      toast.error(
-        reason ? tPlan(reason) : t('couldntCompareThePurchaseRightNow'),
-      )
-    },
+    onError: (error) => showError(error, t('couldntCompareThePurchaseRightNow')),
   })
   // mudou a lista, o lugar ou o trajeto: o resultado antigo não vale mais,
   // nem o que ainda estiver a caminho

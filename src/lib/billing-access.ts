@@ -82,9 +82,17 @@ export async function billingOverview(userId: string) {
   return { account, access, remaining: access ? Math.max(0, access.limit - (used?.used ?? 0)) : 0 }
 }
 
-export async function spendCredits(userId: string, cost: number, operationId?: string) {
+/** Cobrança feita, para devolver ao mesmo mês que a pagou. */
+export type Charge = { userId: string; scope: string; startsAt: Date; cost: number }
+
+/** Não devolve cobrança quando `operationId` já tinha sido cobrado. */
+export async function spendCredits(
+  userId: string,
+  cost: number,
+  operationId?: string,
+): Promise<Charge | undefined> {
   if (!Number.isSafeInteger(cost) || cost <= 0) throw new Error('Quantidade de créditos inválida.')
-  await prisma.$transaction(async (tx) => {
+  return prisma.$transaction(async (tx) => {
     // Serialize charges for the same account, including retries from queued jobs.
     const billing = await loadBillingAccount(userId, tx)
     await tx.$queryRaw`SELECT "userId" FROM "BillingAccount" WHERE "userId" = ${userId} FOR UPDATE`
@@ -105,15 +113,23 @@ export async function spendCredits(userId: string, cost: number, operationId?: s
     })
     if (debit.count === 0) throw new PlanAccessError('credits')
     if (operationId) await tx.creditDebit.create({ data: { userId, operationId } })
+    return { ...key, cost }
   })
 }
 
-/** Devolve créditos gastos sem `operationId` em algo que falhou. */
-export async function refundCredits(userId: string, cost: number) {
-  const access = await currentAccess(await loadBillingAccount(userId))
-  if (!access) return
-  await prisma.creditWindow.updateMany({
-    where: { userId, scope: access.scope, startsAt: access.start, used: { gte: cost } },
-    data: { used: { decrement: cost } },
-  })
+/**
+ * Devolve os créditos de algo que falhou. Nunca lança, para não esconder o erro
+ * que levou à devolução.
+ */
+export async function refundCredits(charge: Charge | undefined) {
+  if (!charge) return
+  const { cost, ...window } = charge
+  try {
+    await prisma.creditWindow.updateMany({
+      where: { ...window, used: { gte: cost } },
+      data: { used: { decrement: cost } },
+    })
+  } catch (error) {
+    console.error('Falha ao devolver créditos', error)
+  }
 }

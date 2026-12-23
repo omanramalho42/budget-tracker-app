@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getTranslations } from 'next-intl/server'
-import { PlanAccessError, spendCredits } from '@/lib/billing-access'
+import { type Charge, PlanAccessError, refundCredits, spendCredits } from '@/lib/billing-access'
 import { featureCredits } from '@/lib/plan-catalog'
 import { getNotificationUserId } from '@/lib/notifications'
 import OpenAI from 'openai'
@@ -17,8 +17,9 @@ export async function POST(req: NextRequest) {
   if (!(file instanceof File) || !/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 7_500_000) {
     return NextResponse.json({ error: 'Imagem inválida.' }, { status: 400 })
   }
+  let charge: Charge | undefined
   try {
-    await spendCredits(userId, featureCredits.scan)
+    charge = await spendCredits(userId, featureCredits.scan)
   } catch (error) {
     if (error instanceof PlanAccessError) {
       const t = await getTranslations('PlanErrors')
@@ -63,6 +64,9 @@ export async function POST(req: NextRequest) {
         ],
       },
     ],
+  }).catch(async (error) => {
+    await refundCredits(charge)
+    throw error
   })
 
   let text = response.choices[0].message.content || '{}'
