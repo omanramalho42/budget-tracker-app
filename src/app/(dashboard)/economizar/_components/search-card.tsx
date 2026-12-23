@@ -122,12 +122,12 @@ export default function SearchCard({
   const { query, kind } = filter
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues: { query: '' },
+    defaultValues: { query },
   })
   // o mapa também limpa a busca
   const { reset } = form
   useEffect(() => {
-    if (!query) reset()
+    if (!query) reset({ query: '' })
   }, [query, reset])
   const search = useQuery({
     queryKey: ['shared-prices', 'search', query, origin, radiusKm, kind],

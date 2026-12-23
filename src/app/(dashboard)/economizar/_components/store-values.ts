@@ -11,6 +11,9 @@ export type StoreValue = MapStore & {
   missingItems: string[]
 }
 
+export const validQuantity = (quantity: number) =>
+  quantity > 0 && quantity <= 1000
+
 /** Quanto a lista custa em cada loja, da melhor opção para a pior. */
 export function valueStores(
   { items: names, stores }: Pick<MapStores, 'items' | 'stores'>,
@@ -21,13 +24,16 @@ export function valueStores(
     .map((store) => {
       let basketCents = 0
       let foundItems = 0
-      const missingItems: string[] = []
+      // item novo na lista, com a consulta dele ainda a caminho
+      const missingItems = basket
+        .map((item) => item.name)
+        .filter((name) => !names.includes(name))
       names.forEach((name, index) => {
         const quantity = quantities.get(name)
         // item já tirado da lista, com a consulta nova ainda a caminho
         if (quantity === undefined) return
         const offer = store.offers[index]
-        if (!offer) {
+        if (!offer || !validQuantity(quantity)) {
           missingItems.push(name)
           return
         }

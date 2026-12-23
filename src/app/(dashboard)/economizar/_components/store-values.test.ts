@@ -54,7 +54,10 @@ test('ignora item já tirado da lista e, sem lista, ordena por distância', () =
     items: ['leite', 'arroz'],
     stores: [store('longe', [500, 900], 5), store('perto', [500, 100], 1)],
   }
-  assert.equal(valueStores(data, basket)[0].basketCents, 1000)
+  const [first] = valueStores(data, basket)
+  assert.equal(first.basketCents, 1000)
+  // ovos ainda não foi consultado: a lista não está completa
+  assert.deepEqual(first.missingItems, ['ovos'])
   assert.deepEqual(
     valueStores(data, []).map((value) => [value.cnpj, value.basketCents]),
     [
@@ -62,4 +65,13 @@ test('ignora item já tirado da lista e, sem lista, ordena por distância', () =
       ['longe', null],
     ],
   )
+})
+
+test('quantidade apagada ou negativa não entra no total', () => {
+  const data = { items: ['leite', 'ovos'], stores: [store('a', [500, 2000])] }
+  for (const quantity of [0, -1]) {
+    const [value] = valueStores(data, [{ name: 'leite', quantity }, basket[1]])
+    assert.equal(value.basketCents, 2000)
+    assert.deepEqual(value.missingItems, ['leite'])
+  }
 })

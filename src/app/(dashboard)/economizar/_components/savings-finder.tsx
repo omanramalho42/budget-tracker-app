@@ -239,8 +239,9 @@ export default function SavingsFinder() {
             estimadas, os tempos são de carro, sem contar o trânsito, e a
             marcação de uma loja pode ser só aproximada. Para calcular o
             trajeto, o serviço de rotas recebe e registra a sua posição
-            aproximada, sem saber quem você é. Mapa, rotas e localização das
-            lojas: ©{' '}
+            aproximada, sem saber quem você é. O OpenFreeMap, que desenha o
+            mapa, sabe qual região você está vendo. Mapa, rotas e localização
+            das lojas: ©{' '}
             <a
               href="https://www.openstreetmap.org/copyright"
               target="_blank"

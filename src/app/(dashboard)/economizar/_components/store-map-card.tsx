@@ -21,7 +21,7 @@ import type { Travel } from '@/services/microservice/stores'
 import type { BasketItem } from './basket-card'
 import { day, distance, duration, money, place } from './format'
 import type { SearchFilter } from './search-card'
-import { valueStores, type StoreValue } from './store-values'
+import { validQuantity, valueStores, type StoreValue } from './store-values'
 
 // o MapLibre só funciona no navegador
 const StoreMap = dynamic(() => import('./store-map'), {
@@ -245,11 +245,13 @@ export default function StoreMapCard({
                             : name}
                         </span>
                         <span>
-                          {offer
-                            ? money(
-                                Math.round(offer.priceCents * item.quantity),
-                              )
-                            : 'Sem preço'}
+                          {!offer
+                            ? 'Sem preço'
+                            : validQuantity(item.quantity)
+                              ? money(
+                                  Math.round(offer.priceCents * item.quantity),
+                                )
+                              : 'Confira a quantidade'}
                         </span>
                       </li>
                     )
