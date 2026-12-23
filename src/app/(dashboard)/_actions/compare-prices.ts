@@ -4,8 +4,9 @@ import { currentUser } from '@clerk/nextjs/server'
 import type { Prisma } from '@prisma/client'
 import OpenAI from 'openai'
 import { z } from 'zod'
-import { companiesEnabled, listCompanies } from '@/lib/companies-client'
 import { prisma } from '@/lib/prisma'
+import { listCompanies } from '@/services/microservice/companies'
+import { microserviceEnabled } from '@/services/microservice/request'
 
 const inputSchema = z.object({
   cnpj: z.string().regex(/^[A-Z0-9]{12}\d{2}$/),
@@ -73,7 +74,7 @@ async function matchPurchases<T extends PurchasedItem>(
 
 /** As outras empresas do catálogo. Se o serviço falhar, compara só a loja. */
 async function otherCompanies(clerkUserId: string, cnpj: string) {
-  if (!companiesEnabled()) return []
+  if (!microserviceEnabled()) return []
   try {
     const user = await prisma.user.findUnique({
       where: { clerkUserId },

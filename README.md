@@ -63,11 +63,17 @@ Pelo WhatsApp, depois dos botões de confirmação do gasto ou da entrada, a con
 
 ### Empresa e categoria pelo CNPJ
 
-Os dados de empresas ficam em um microsserviço com banco próprio, em [`services/empresas`](services/empresas/README.md). O Budget o consulta com `COMPANIES_API_URL` e `COMPANIES_API_KEY`. Sem essas variáveis, ou com o serviço fora do ar, os gastos continuam sendo registrados, só sem as sugestões.
+Os dados de empresas ficam em um microsserviço com banco próprio, em [`services/microservice-budget-tracker`](services/microservice-budget-tracker/README.md). Os clientes dele ficam em `src/services/microservice`. O Budget o consulta com `MICROSERVICE_API_URL` e `MICROSERVICE_API_KEY`. Sem essas variáveis, ou com o serviço fora do ar, os gastos continuam sendo registrados, só sem as sugestões.
 
 Em cupons e notas de gastos com CNPJ legível, o serviço informa o ramo da empresa. Se a IA não achar uma categoria adequada entre as do usuário, o ramo (CNAE) sugere uma existente ou uma nova, que só é criada quando o gasto é confirmado. Depois da confirmação, a conversa oferece cadastrar a empresa no catálogo do usuário, com os botões **Cadastrar empresa** e **Agora não**. O modelo desses botões é criado na conta Twilio no primeiro uso, ou definido em `TWILIO_CONTENT_SID_SAVE_COMPANY`.
 
 O catálogo aparece em **Gerenciar → Empresas**, onde também é possível cadastrar pelo CNPJ e remover. **Comparar preços com IA** usa as compras do mesmo CNPJ e as das outras empresas do catálogo.
+
+### Economizar
+
+Em **Economizar**, quem autoriza compartilha os preços dos próprios cupons com CNPJ (loja, produto, preço unitário e data) e pode consultar os de todos, sem identificação de quem comprou. Desativar apaga o que foi compartilhado. A tela busca produtos por loja e cidade, mostra quanto o preço mudou, e monta a compra mais barata em uma ou duas lojas, contando o combustível. Também indica um posto.
+
+As compras são enviadas ao abrir a tela e, com o Inngest configurado, depois de cada mudança nos gastos. A localização vem do navegador, é arredondada para cerca de 100 m e não é guardada.
 
 Para receber alertas pelo WhatsApp, habilite o canal em **Configurações**, vincule o número em **Gerenciar → WhatsApp** e configure `TWILIO_CONTENT_SID_BUDGET_ALERT` com um template aprovado. O template recebe título e texto nas variáveis `{{1}}` e `{{2}}`. O número do WhatsApp e o remetente de SMS são configurações independentes.
 

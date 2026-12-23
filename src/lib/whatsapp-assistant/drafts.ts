@@ -14,6 +14,7 @@ import {
   type CompanyContext,
 } from './company'
 import { notifyBudgetAfterExpense } from '@/lib/budget-after-write'
+import { requestPriceSync } from '@/lib/shared-prices'
 
 export const DRAFT_TTL_MS = 24 * 60 * 60 * 1000
 
@@ -552,6 +553,7 @@ export async function applyDraftAction(
     (draft.direction === 'expanse' || analysis.kind === 'card_statement')
   ) {
     await notifyBudgetAfterExpense(userId, { enqueueOnly: true })
+    await requestPriceSync(userId)
   }
   let companyOffer: string | null = null
   if (created && draft.direction === 'expanse') {

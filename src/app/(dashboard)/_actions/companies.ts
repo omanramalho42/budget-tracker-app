@@ -3,8 +3,9 @@
 import { currentUser } from '@clerk/nextjs/server'
 
 import { isValidCnpj, normalizeCnpj } from '@/lib/cnpj'
-import * as catalog from '@/lib/companies-client'
 import { prisma } from '@/lib/prisma'
+import * as catalog from '@/services/microservice/companies'
+import { microserviceEnabled } from '@/services/microservice/request'
 
 async function getUserId() {
   const user = await currentUser()
@@ -19,7 +20,7 @@ async function getUserId() {
 
 export async function ListCompanies() {
   const userId = await getUserId()
-  if (!catalog.companiesEnabled()) return { enabled: false, companies: [] }
+  if (!microserviceEnabled()) return { enabled: false, companies: [] }
   return { enabled: true, companies: await catalog.listCompanies(userId) }
 }
 

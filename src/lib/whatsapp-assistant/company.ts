@@ -8,11 +8,11 @@ import {
 } from '@/lib/cnpj'
 import {
   addCompany,
-  companiesEnabled,
   findCompany,
   getCompany,
   type CatalogCompany,
-} from '@/lib/companies-client'
+} from '@/services/microservice/companies'
+import { microserviceEnabled } from '@/services/microservice/request'
 import { prisma } from '@/lib/prisma'
 import type { DocumentAnalysis } from './document'
 import type { CompanyAction } from './templates'
@@ -36,7 +36,7 @@ export async function companyContextFor(
 ): Promise<CompanyContext> {
   const { cnpj, kind, direction } = analysis
   if (
-    !companiesEnabled() ||
+    !microserviceEnabled() ||
     !cnpj ||
     !isValidCnpj(cnpj) ||
     direction !== 'expanse' ||
@@ -59,6 +59,9 @@ export async function companyContextFor(
         activity: found?.activity ?? null,
         city: found?.city ?? null,
         state: found?.state ?? null,
+        status: found?.status ?? null,
+        statusSince: found?.statusSince ?? null,
+        checkedAt: found?.checkedAt ?? null,
       }
     : null
   if (analysis.category) return { company }
