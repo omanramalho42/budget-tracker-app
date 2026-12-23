@@ -3,6 +3,8 @@
 // valores da resposta vêm sempre do banco (ver answer.ts).
 import { z } from 'zod'
 import { nullable, parseDocumentDate } from './document'
+import { formatDate, formatShortDate } from './format'
+import type { Texts } from './texts'
 
 export const questionKinds = [
   'summary', // quanto gastou, recebeu ou sobrou, e em quê
@@ -101,8 +103,6 @@ export function looksLikeQuestion(value: string | undefined) {
 
 export type Money = (value: number, currency?: string) => string
 
-const brDate = (iso: string) => iso.split('-').reverse().join('/')
-
 /** Dia seguinte (ou anterior) no calendário. */
 export function shiftDay(iso: string, days: number) {
   const day = new Date(`${iso}T00:00:00Z`)
@@ -110,31 +110,27 @@ export function shiftDay(iso: string, days: number) {
   return day.toISOString().slice(0, 10)
 }
 
-function periodText({ from, to }: Question, today: string) {
-  if (!from) return `Até ${brDate(to)}`
-  if (from !== to) return `De ${brDate(from)} a ${brDate(to)}`
-  if (from === today) return `Hoje (${brDate(from)})`
-  if (from === shiftDay(today, -1)) return `Ontem (${brDate(from)})`
-  return `Em ${brDate(from)}`
+function periodText(t: Texts, { from, to }: Question, today: string) {
+  if (!from) return t.upTo(formatDate(t, to))
+  if (from !== to) return t.between(formatDate(t, from), formatDate(t, to))
+  if (from === today) return t.today(formatDate(t, from))
+  if (from === shiftDay(today, -1)) return t.yesterday(formatDate(t, from))
+  return t.onDate(formatDate(t, from))
 }
 
 /** Primeira linha: período e filtros, para a pessoa conferir o que foi lido. */
-function heading(question: Question, today: string, accounts: string[]) {
+function heading(
+  t: Texts,
+  question: Question,
+  today: string,
+  accounts: string[],
+) {
   return [
-    `📊 ${periodText(question, today)}`,
+    `📊 ${periodText(t, question, today)}`,
     ...(question.category ? [question.category] : []),
     ...(question.search ? [`“${question.search}”`] : []),
     ...(accounts.length ? [accounts.join(', ').slice(0, 120)] : []),
   ].join(' • ')
-}
-
-const counted = (count: number) =>
-  `${count} ${count === 1 ? 'lançamento' : 'lançamentos'}`
-
-const nothingFound = {
-  expanse: 'Não encontrei gastos registrados.',
-  income: 'Não encontrei entradas registradas.',
-  both: 'Não encontrei lançamentos registrados.',
 }
 
 export type CategoryTotal = {
@@ -145,15 +141,16 @@ export type CategoryTotal = {
 }
 
 export function summaryReply(
+  t: Texts,
   question: Question,
   today: string,
   rows: CategoryTotal[],
   money: Money,
   accounts: string[] = [],
 ) {
-  const title = heading(question, today, accounts)
+  const title = heading(t, question, today, accounts)
   const { direction } = question
-  if (!rows.length) return `${title}\n${nothingFound[direction]}`
+  if (!rows.length) return `${title}\n${t.nothingFound[direction]}`
 
   const totalOf = (type: string) => {
     const matching = rows.filter((row) => row.type === type)
@@ -169,14 +166,14 @@ export function summaryReply(
   const lines = [title]
   if (direction !== 'income')
     lines.push(
-      `${future ? 'Gastos previstos:' : 'Você gastou'} *${money(spent.amount)}* (${counted(spent.count)})`,
+      `${future ? t.expectedExpenses : t.spent} *${money(spent.amount)}* (${t.entries(spent.count)})`,
     )
   if (direction !== 'expanse')
     lines.push(
-      `${future ? 'Entradas previstas:' : 'Você recebeu'} *${money(received.amount)}* (${counted(received.count)})`,
+      `${future ? t.expectedIncome : t.received} *${money(received.amount)}* (${t.entries(received.count)})`,
     )
   if (direction === 'both')
-    lines.push(`Diferença: *${money(received.amount - spent.amount)}*`)
+    lines.push(`${t.difference} *${money(received.amount - spent.amount)}*`)
 
   // o detalhe por categoria só ajuda quando há mais de uma
   const detailed = direction === 'income' ? 'income' : 'expanse'
@@ -187,14 +184,14 @@ export function summaryReply(
     const rest = categories.slice(MAX_CATEGORIES)
     lines.push(
       '',
-      detailed === 'income' ? 'De onde veio:' : 'Onde foi mais:',
+      detailed === 'income' ? t.incomeBy : t.expensesBy,
       ...categories
         .slice(0, MAX_CATEGORIES)
         .map((row) => `• ${row.name.slice(0, 60)}: ${money(row.amount)}`),
     )
     if (rest.length)
       lines.push(
-        `• Outras: ${money(rest.reduce((sum, row) => sum + row.amount, 0))}`,
+        `• ${t.otherCategories}: ${money(rest.reduce((sum, row) => sum + row.amount, 0))}`,
       )
   }
   return lines.join('\n')
@@ -211,6 +208,7 @@ export type ListedTransaction = {
 
 /** `rows` são os mais recentes; `total` conta todos os que combinam. */
 export function listReply(
+  t: Texts,
   question: Question,
   today: string,
   rows: ListedTransaction[],
@@ -218,18 +216,18 @@ export function listReply(
   money: Money,
   accounts: string[] = [],
 ) {
-  const title = heading(question, today, accounts)
-  if (!rows.length) return `${title}\n${nothingFound[question.direction]}`
+  const title = heading(t, question, today, accounts)
+  if (!rows.length) return `${title}\n${t.nothingFound[question.direction]}`
   return [
     title,
     ...rows
       .slice(0, LIST_LIMIT)
       .map(
         (row) =>
-          `• ${brDate(row.date).slice(0, 5)} ${(row.description || row.category).slice(0, 60)}: ${row.type === 'income' ? '+' : '-'}${money(row.amount)}`,
+          `• ${formatShortDate(t, row.date)} ${(row.description || row.category).slice(0, 60)}: ${row.type === 'income' ? '+' : '-'}${money(row.amount)}`,
       ),
     ...(total > LIST_LIMIT
-      ? ['', `Mostrei os ${LIST_LIMIT} mais recentes de ${total}. Veja todos no app.`]
+      ? ['', t.latestOf(LIST_LIMIT, total)]
       : []),
   ].join('\n')
 }
@@ -241,18 +239,22 @@ export type AccountBalance = {
   isCard: boolean
 }
 
-export function balanceReply(accounts: AccountBalance[], money: Money) {
+export function balanceReply(
+  t: Texts,
+  accounts: AccountBalance[],
+  money: Money,
+) {
   if (!accounts.length)
-    return 'Você ainda não tem contas cadastradas. Cadastre no app para acompanhar o saldo por aqui.'
+    return t.noAccounts
   const rest = accounts.length - MAX_ACCOUNTS
   return [
-    '🏦 Saldo atual, pelos lançamentos do app',
+    t.balanceTitle,
     ...accounts
       .slice(0, MAX_ACCOUNTS)
       .map(
         (account) =>
-          `• ${account.name.slice(0, 50)}${account.isCard ? ' (cartão)' : ''}: ${money(account.balance, account.currency)}`,
+          `• ${account.name.slice(0, 50)}${account.isCard ? ` ${t.cardMark}` : ''}: ${money(account.balance, account.currency)}`,
       ),
-    ...(rest > 0 ? [`E mais ${rest}. Veja todas no app.`] : []),
+    ...(rest > 0 ? [t.otherAccounts(rest)] : []),
   ].join('\n')
 }

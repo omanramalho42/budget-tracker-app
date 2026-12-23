@@ -818,7 +818,7 @@
     "couldntGenerateTheCode": "No se pudo generar el código",
     "whatsappUnlinked": "WhatsApp desvinculado",
     "somethingWentWrong": "Algo salió mal",
-    "askByTextOrAudioIn": "Pide por texto o audio en portugués, como “almocei e gastei 25 reais”, o envía la foto de un recibo, y confirma el movimiento en la conversación",
+    "askByTextOrAudioIn": "Pide por texto o audio, como “almorcé y gasté 25 reales”, o envía la foto de un recibo, y confirma el movimiento en la conversación",
     "theWhatsappIntegrationIsntSetUp": "La integración con WhatsApp todavía no está configurada en este servidor.",
     "linkedByTheAdministrator": "Vinculado por el administrador",
     "toRemoveItAskTheServer": "· para quitarlo, pídeselo al administrador del servidor",

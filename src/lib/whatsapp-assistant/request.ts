@@ -15,6 +15,8 @@ import {
   type Question,
 } from './question'
 
+export const MAX_REQUEST_LENGTH = 1000
+
 /** O que a pessoa quer. */
 export const requestActions = [
   'create', // registrar um gasto ou uma entrada

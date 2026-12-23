@@ -818,7 +818,7 @@
     "couldntGenerateTheCode": "Couldn't generate the code",
     "whatsappUnlinked": "WhatsApp unlinked",
     "somethingWentWrong": "Something went wrong",
-    "askByTextOrAudioIn": "Ask by text or audio in Portuguese, like “almocei e gastei 25 reais”, or send a photo of a receipt, and confirm the entry in the chat",
+    "askByTextOrAudioIn": "Ask by text or audio, like “I had lunch and spent 25 reais”, or send a photo of a receipt, and confirm the entry in the chat",
     "theWhatsappIntegrationIsntSetUp": "The WhatsApp integration isn't set up on this server yet.",
     "linkedByTheAdministrator": "Linked by the administrator",
     "toRemoveItAskTheServer": "· to remove it, ask the server administrator",

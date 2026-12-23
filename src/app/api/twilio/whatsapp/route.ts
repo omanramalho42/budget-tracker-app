@@ -13,6 +13,12 @@ import {
 } from '@/lib/twilio-whatsapp'
 import { audioTypes, baseMediaType } from '@/lib/whatsapp-assistant/audio'
 import {
+  getContact,
+  markLanguageAsked,
+  saveLanguage,
+} from '@/lib/whatsapp-assistant/contact'
+import {
+  answersAccountList,
   applyDraftAction,
   findPendingDraft,
 } from '@/lib/whatsapp-assistant/drafts'
@@ -20,34 +26,31 @@ import {
   answerCompanyOffer,
   openCompanyOffer,
 } from '@/lib/whatsapp-assistant/company'
-import { howTo, stillPending } from '@/lib/whatsapp-assistant/messages'
+import {
+  asksForLanguage,
+  chatLanguageOf,
+  isGreeting,
+  normalizeReply,
+  pickedLanguage,
+  speaks,
+  typedLanguage,
+} from '@/lib/whatsapp-assistant/languages'
 import { looksLikeQuestion } from '@/lib/whatsapp-assistant/question'
 import { looksLikeRequest } from '@/lib/whatsapp-assistant/request'
 import {
   parseCompanyReply,
   parseReply,
   sendConfirmation,
+  sendLanguageQuestion,
   templateFor,
 } from '@/lib/whatsapp-assistant/templates'
+import { TEXTS } from '@/lib/whatsapp-assistant/texts'
 
 export const runtime = 'nodejs'
 
-const cancelled = 'Tudo bem, descartei esse lançamento. Nada foi registrado.'
-
-const offerExpired =
-  'Essa oferta de cadastro expirou. Você pode cadastrar a empresa pelo CNPJ em Gerenciar > Empresas no app.'
-
-const notLinked =
-  'Este número ainda não está vinculado a uma conta. No app, abra Gerenciar > WhatsApp, gere um código e envie "VINCULAR <código>" para cá.'
-
-const linkReplies = {
-  linked:
-    'Número vinculado! Agora é só contar por texto ou áudio o que gastou ou recebeu, como “almocei e gastei 25 reais”, ou enviar a foto do cupom ou da nota fiscal. Também pode perguntar “quanto gastei ontem?”.',
-  invalid:
-    'Código inválido ou expirado. Gere um novo em Gerenciar > WhatsApp no app.',
-  taken:
-    'Este número já está vinculado a outra conta. Desvincule-o por lá antes de usar este código.',
-}
+// o idioma existe só nos avisos: a conversa segue em inglês
+const onlyAlerts =
+  'Done! Your alerts will arrive in the language you chose. I don’t speak it in this chat yet, so I’ll use English here. To change it, send “language”.'
 
 export async function POST(request: Request) {
   const signature = request.headers.get('x-twilio-signature')
@@ -78,18 +81,81 @@ export async function POST(request: Request) {
     } = params
     if (!whatsappAddress.test(from)) return whatsappReply()
 
+    const askLanguage = async (intro?: string) => {
+      await sendLanguageQuestion(config, from, intro)
+      await markLanguageAsked(from)
+    }
+
     const command = params.NumMedia === '0' && linkCommand.exec(params.Body)
     if (command) {
       const result = await linkSenderWithCode(config, from, command[1])
-      return whatsappReply(linkReplies[result])
+      const userId = await findReceiptUserId(config, from)
+      const contact = await getContact(from, userId)
+      if (result !== 'linked')
+        return whatsappReply(
+          result === 'taken' ? contact.t.linkTaken : contact.t.linkInvalid,
+        )
+      if (contact.chosen)
+        return whatsappReply(`${contact.t.linked}\n\n${contact.t.howTo}`)
+      // o idioma escolhido antes de vincular passa a valer para a conta
+      if (contact.saved) {
+        await saveLanguage(from, userId, contact.saved)
+        const t = TEXTS[chatLanguageOf(contact.saved)]
+        return whatsappReply(`${t.linked}\n\n${t.howTo}`)
+      }
+      await askLanguage(contact.t.linked)
+      return whatsappReply()
     }
 
     const userId = await findReceiptUserId(config, from)
-    if (!userId) return whatsappReply(notLinked)
+    const contact = await getContact(from, userId)
+    const { t, chat } = contact
+    const isText = params.NumMedia === '0'
+    const pending = userId && isText ? await findPendingDraft(userId) : null
+
+    if (isText) {
+      // com um lançamento em aberto, números e nomes respondem a ele
+      const language =
+        pickedLanguage(params.ListId, params.ButtonPayload, params.Body) ??
+        (contact.waiting && !pending
+          ? typedLanguage(params.Body, { numbers: true })
+          : null)
+      if (language) {
+        await saveLanguage(from, userId, language)
+        const chosen = TEXTS[chatLanguageOf(language)]
+        return whatsappReply(
+          [
+            speaks(language) ? chosen.languageSaved : onlyAlerts,
+            userId ? chosen.howTo : chosen.notLinked,
+          ].join('\n\n'),
+        )
+      }
+      if (asksForLanguage(params.Body)) {
+        await askLanguage()
+        return whatsappReply()
+      }
+    }
+
+    // a primeira resposta a um número é a pergunta sobre o idioma. Quem só
+    // cumprimentar de novo, sem ter escolhido, recebe a pergunta outra vez
+    const firstContact = !contact.asked && !pending && !params.ButtonPayload
+    if (
+      !contact.chosen &&
+      (firstContact || (contact.waiting && isText && isGreeting(params.Body)))
+    ) {
+      await askLanguage()
+      // um pedido que já veio na primeira mensagem não pode se perder
+      const hasRequest =
+        !isText ||
+        /\d/.test(params.Body ?? '') ||
+        looksLikeRequest(params.Body) ||
+        looksLikeQuestion(params.Body)
+      if (!userId || !hasRequest) return whatsappReply()
+    }
+    if (!userId) return whatsappReply(t.notLinked)
 
     // resposta aos botões (ou o mesmo texto digitado), ou um pedido em texto
-    if (params.NumMedia === '0') {
-      const pending = await findPendingDraft(userId)
+    if (isText) {
       const text = params.Body?.trim()
       const requestTransaction = async () => {
         if (!messageSidPattern.test(messageSid))
@@ -111,42 +177,57 @@ export async function POST(request: Request) {
         return await requestTransaction()
       // cadastro da empresa, oferecido depois de um gasto confirmado
       const companyAction = parseCompanyReply(
+        t,
         params.ButtonPayload,
         params.Body,
         Boolean(pending),
       )
       if (companyAction) {
         const answer = await answerCompanyOffer(
+          t,
           userId,
           companyAction,
           params.OriginalRepliedMessageSid,
         )
         if (answer) return whatsappReply(answer)
-        if (params.ButtonPayload) return whatsappReply(offerExpired)
+        if (params.ButtonPayload) return whatsappReply(t.company.offerExpired)
       }
       const template = pending
         ? templateFor(pending.kind, pending.direction)
         : null
-      const action = parseReply(template, params.ButtonPayload, params.Body)
+      const action = parseReply(t, template, params.ButtonPayload, params.Body)
       if (!pending) {
         // botão antigo ou resposta solta ("ok"): não há o que confirmar
-        if (params.ButtonPayload || action || !text) return whatsappReply(howTo)
+        if (params.ButtonPayload || action || !text) return whatsappReply(t.howTo)
         return await requestTransaction()
       }
       const choosingAccount = Boolean(
         (pending.data as { accountChoices?: unknown }).accountChoices,
       )
-      if (!action && !choosingAccount) return whatsappReply(stillPending)
+      // as buscas por palavras acima só conhecem o português. Nos outros
+      // idiomas a IA decide se é um pedido novo; se não for, ela lembra que o
+      // lançamento ainda espera resposta
+      if (!action && chat !== 'pt' && text) {
+        const normalized = normalizeReply(text)
+        const isNewRequest =
+          !choosingAccount ||
+          (!answersAccountList(t, pending, text) &&
+            (/[?？؟]/.test(text) ||
+              (/\d/.test(normalized) && /[^\d\s]/.test(normalized))))
+        if (isNewRequest) return await requestTransaction()
+      }
+      if (!action && !choosingAccount) return whatsappReply(t.stillPending)
 
       const outcome = await applyDraftAction(
+        t,
         userId,
         pending,
         action,
         params.ButtonPayload ? undefined : params.Body,
         messageSid,
       )
-      if (outcome.status === 'none') return whatsappReply(howTo)
-      if (outcome.status === 'cancelled') return whatsappReply(cancelled)
+      if (outcome.status === 'none') return whatsappReply(t.howTo)
+      if (outcome.status === 'cancelled') return whatsappReply(t.cancelled)
       if (outcome.status === 'choose_account')
         return whatsappReply(outcome.reply)
       if (outcome.status === 'confirmed') {
@@ -158,6 +239,7 @@ export async function POST(request: Request) {
             from,
             'save_company',
             `${outcome.reply}\n\n${outcome.companyOffer}`,
+            chat,
           )
           const open = () => openCompanyOffer(pending.id, sent.sid)
           // sem abrir a oferta, os botões já enviados não valeriam
@@ -175,6 +257,7 @@ export async function POST(request: Request) {
         from,
         templateFor(outcome.kind, outcome.direction),
         outcome.summary,
+        chat,
       )
       return whatsappReply()
     }
@@ -192,9 +275,7 @@ export async function POST(request: Request) {
       !(isAudio || receiptImageTypes.has(type)) ||
       !mediaSidPattern.test(mediaSid)
     )
-      return whatsappReply(
-        'Envie um áudio dizendo o que você gastou ou recebeu, ou uma foto legível do documento (cupom, nota fiscal, fatura ou comprovante) em JPG, PNG ou WEBP.',
-      )
+      return whatsappReply(t.unsupportedMedia)
 
     if (isAudio) {
       await inngest.send({
