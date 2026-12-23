@@ -6,14 +6,25 @@ import type { WhatsAppConfig } from '@/lib/twilio-whatsapp'
 export const buttonActions = ['confirm', 'flip', 'cancel'] as const
 export type ButtonAction = (typeof buttonActions)[number]
 
-type TemplateName = 'confirm_expense' | 'confirm_income' | 'confirm_statement'
+// Respostas da oferta de cadastro da empresa, feita depois do gasto confirmado
+export const companyActions = ['save_company', 'skip_company'] as const
+export type CompanyAction = (typeof companyActions)[number]
+
+type DraftTemplateName =
+  | 'confirm_expense'
+  | 'confirm_income'
+  | 'confirm_statement'
+type TemplateName = DraftTemplateName | 'save_company'
 
 // Modelos de botões de resposta rápida (Content API da Twilio). Dentro da
 // janela de 24 h da conversa eles não precisam de aprovação da Meta. O texto
 // vai inteiro na variável {{1}}; os botões são fixos.
 const templates: Record<
   TemplateName,
-  { env: string; actions: { id: ButtonAction; title: string }[] }
+  {
+    env: string
+    actions: { id: ButtonAction | CompanyAction; title: string }[]
+  }
 > = {
   confirm_expense: {
     env: 'TWILIO_CONTENT_SID_CONFIRM_EXPENSE',
@@ -36,6 +47,13 @@ const templates: Record<
     actions: [
       { id: 'confirm', title: 'Importar tudo' },
       { id: 'cancel', title: 'Cancelar' },
+    ],
+  },
+  save_company: {
+    env: 'TWILIO_CONTENT_SID_SAVE_COMPANY',
+    actions: [
+      { id: 'save_company', title: 'Cadastrar empresa' },
+      { id: 'skip_company', title: 'Agora não' },
     ],
   },
 }
@@ -102,14 +120,18 @@ export async function templateSid(config: WhatsAppConfig, name: TemplateName) {
 
 /** Texto equivalente aos botões, para quando o modelo não puder ser usado. */
 export function buttonsAsText(name: TemplateName) {
-  return templates[name].actions
+  // sem números aqui: um "1" poderia confirmar outro documento pendente
+  if (name === 'save_company')
+    return 'Responda “cadastrar empresa” ou “agora não”.'
+  const options = templates[name].actions
     .map((action, index) => `${index + 1}. ${action.title}`)
     .join('\n')
+  return `Responda com o número:\n${options}`
 }
 
 /** Interpreta o botão tocado, ou o texto que o usuário digitou no lugar. */
 export function parseReply(
-  name: TemplateName | null,
+  name: DraftTemplateName | null,
   payload: string | undefined,
   text: string | undefined,
 ): ButtonAction | null {
@@ -122,7 +144,10 @@ export function parseReply(
     .toLowerCase()
   if (!normalized) return null
   if (name && /^\d$/.test(normalized))
-    return templates[name].actions[Number(normalized) - 1]?.id ?? null
+    return (
+      (templates[name].actions[Number(normalized) - 1]?.id as ButtonAction) ??
+      null
+    )
   if (
     /^(sim|s|ok|confirm|confirmar|confirma|importar|importar tudo|pode|isso)\b/.test(
       normalized,
@@ -138,7 +163,39 @@ export function parseReply(
   return null
 }
 
-export function templateFor(kind: string, direction: string): TemplateName {
+/**
+ * Interpreta a resposta à oferta de cadastro. Com um documento aguardando
+ * confirmação, "sim" é sobre ele: aí só valem o botão ou o pedido
+ * escrito por inteiro.
+ */
+export function parseCompanyReply(
+  payload: string | undefined,
+  text: string | undefined,
+  hasPendingDraft: boolean,
+): CompanyAction | null {
+  if (payload)
+    return (companyActions as readonly string[]).includes(payload)
+      ? (payload as CompanyAction)
+      : null
+  const normalized = (text ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase()
+  if (/^(cadastrar|cadastra|salvar) (a )?empresa$/.test(normalized))
+    return 'save_company'
+  if (normalized === 'agora nao') return 'skip_company'
+  if (hasPendingDraft) return null
+  if (/^(sim|s|ok|quero|pode|cadastrar|cadastra|salvar)$/.test(normalized))
+    return 'save_company'
+  if (/^(nao|n|nao quero)$/.test(normalized)) return 'skip_company'
+  return null
+}
+
+export function templateFor(
+  kind: string,
+  direction: string,
+): DraftTemplateName {
   if (kind === 'card_statement') return 'confirm_statement'
   return direction === 'income' ? 'confirm_income' : 'confirm_expense'
 }
@@ -167,7 +224,7 @@ export async function sendConfirmation(
     return client.messages.create({
       from: config.from,
       to,
-      body: `${summary}\n\nResponda com o número:\n${buttonsAsText(name)}`,
+      body: `${summary}\n\n${buttonsAsText(name)}`,
     })
   }
 }

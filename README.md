@@ -37,7 +37,7 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 
 ## Importar cupons e notas fiscais pelo WhatsApp
 
-A integração cadastra uma despesa em reais (só para contas com moeda BRL) a partir de uma foto em JPG, PNG ou WEBP de até 10 MB. Envie uma foto por mensagem. A leitura usa a OpenAI com o modelo `gpt-6-luna`, então a chave precisa ter acesso a ele. Compras parceladas viram um lançamento por mês. A imagem original permanece sujeita à retenção do Twilio e não é anexada à despesa. O lançamento fica em **Sem categoria**, sem conta bancária associada, com os itens, o estabelecimento e o CNPJ quando identificados. Revise o lançamento no histórico.
+A integração cadastra uma despesa em reais (só para contas com moeda BRL) a partir de uma foto em JPG, PNG ou WEBP de até 10 MB. Envie uma foto por mensagem. A leitura usa a OpenAI com o modelo `gpt-6-luna`, então a chave precisa ter acesso a ele. Compras parceladas viram um lançamento por mês. A imagem original permanece sujeita à retenção do Twilio e não é anexada à despesa. O lançamento registra os itens, o estabelecimento e o CNPJ quando identificados. Revise o lançamento no histórico.
 
 1. Configure as variáveis `TWILIO_*` de [.env.example](.env.example) e a chave `OPENAI_API_KEY` no servidor. `TWILIO_WHATSAPP_RECEIPT_USERS` é opcional: use só para vínculos fixos de administrador (remetente → `User.id`).
 2. Rode as migrations (`prisma migrate deploy`) para criar as colunas de vínculo do WhatsApp no usuário.
@@ -60,6 +60,22 @@ O painel mostra o alerta atual do assistente. Ao salvar uma despesa manual, o ap
 Em **Configurações**, cada pessoa pode ativar e-mail e SMS separadamente. O e-mail usa as variáveis SMTP existentes e o endereço principal verificado. O SMS exige `TWILIO_SMS_FROM` ou `TWILIO_MESSAGING_SERVICE_SID` e um telefone verificado no Clerk ou vinculado em **Gerenciar → WhatsApp**. Os avisos externos são genéricos. Os valores ficam no app autenticado.
 
 Pelo WhatsApp, depois dos botões de confirmação do gasto ou da entrada, a conversa oferece as contas em reais cadastradas no app. Para faturas, lista cartões de crédito. A instituição identificada pode aparecer como sugestão. A resposta do usuário determina a conta registrada e a opção `0` salva sem vínculo.
+
+### Empresa e categoria pelo CNPJ
+
+Os dados de empresas ficam em um microsserviço com banco próprio, o [`microservice-budget-tracker`](https://github.com/omanramalho42/microservice-budget-tracker). Os clientes dele ficam em `src/services/microservice`. O Budget o consulta com `MICROSERVICE_API_URL` e `MICROSERVICE_API_KEY`. Sem essas variáveis, ou com o serviço fora do ar, os gastos continuam sendo registrados, só sem as sugestões.
+
+Em cupons e notas de gastos com CNPJ legível, o serviço informa o ramo da empresa. Se a IA não achar uma categoria adequada entre as do usuário, o ramo (CNAE) sugere uma existente ou uma nova, que só é criada quando o gasto é confirmado. Depois da confirmação, a conversa oferece cadastrar a empresa no catálogo do usuário, com os botões **Cadastrar empresa** e **Agora não**. O modelo desses botões é criado na conta Twilio no primeiro uso, ou definido em `TWILIO_CONTENT_SID_SAVE_COMPANY`.
+
+O catálogo aparece em **Gerenciar → Empresas**, onde também é possível cadastrar pelo CNPJ e remover. **Comparar preços com IA** usa as compras do mesmo CNPJ e as das outras empresas do catálogo.
+
+### Economizar
+
+Em **Economizar**, quem autoriza compartilha os preços dos próprios cupons com CNPJ (loja, item e seu tipo, preço unitário e data; em serviços, também o detalhe, sem placa de carro) e pode consultar os de todos, sem identificação de quem comprou. Desativar apaga o que foi compartilhado. A tela busca produtos por loja e cidade, mostra quanto o preço mudou, e monta a compra mais barata em uma ou duas lojas, contando o combustível. Também indica um posto.
+
+Cada item é uma **compra recorrente** (mercado, farmácia, posto), um **serviço** (oficina, salão) ou uma **compra avulsa** (abajur, móvel, peça). A IA identifica o tipo ao ler o cupom, e dá para corrigir no formulário ou nos itens do histórico. Sem o tipo, o microsserviço o deduz pelo nome e pelo ramo da loja. Serviços e compras avulsas mostram a faixa de preço e lojas próximas do mesmo ramo, e não entram na lista de compras.
+
+As compras são enviadas ao abrir a tela e, com o Inngest configurado, depois de cada mudança nos gastos. A localização vem do navegador, é arredondada para cerca de 100 m e não é guardada.
 
 Para receber alertas pelo WhatsApp, habilite o canal em **Configurações**, vincule o número em **Gerenciar → WhatsApp** e configure `TWILIO_CONTENT_SID_BUDGET_ALERT` com um template aprovado. O template recebe título e texto nas variáveis `{{1}}` e `{{2}}`. O número do WhatsApp e o remetente de SMS são configurações independentes.
 

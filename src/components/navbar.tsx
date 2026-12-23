@@ -20,6 +20,7 @@ type NavbarLabel =
   | 'Transações'
   | 'Assistente'
   | 'Cofrinho'
+  | 'Economizar'
   | 'Gerenciar'
 
 interface ItemsProps {
@@ -32,6 +33,7 @@ const items: ItemsProps[] = [
   { label: 'Transações', link: '/transactions' },
   { label: 'Assistente', link: '/assistente' },
   { label: 'Cofrinho', link: '/cofrinho' },
+  { label: 'Economizar', link: '/economizar' },
   { label: 'Gerenciar', link: '/manage' },
 ]
 

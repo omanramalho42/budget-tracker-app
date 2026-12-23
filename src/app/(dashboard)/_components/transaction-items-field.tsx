@@ -17,6 +17,8 @@ import {
 import { cn } from '@/lib/utils'
 import { ChevronDown, ListPlus, Trash2 } from 'lucide-react'
 
+import ItemKindSelect from './item-kind-select'
+
 const moneyFormatter = new Intl.NumberFormat('pt-BR', {
   style: 'currency',
   currency: 'BRL',
@@ -176,6 +178,22 @@ export default function TransactionItemsField({
             >
               <Trash2 className="h-4 w-4" />
             </Button>
+            <div className="col-span-full grid gap-2 sm:grid-cols-2">
+              <ItemKindSelect
+                value={items[index]?.kind ?? null}
+                itemName={items[index]?.name ?? ''}
+                onChange={(kind) => form.setValue(`items.${index}.kind`, kind)}
+              />
+              {items[index]?.kind === 'service' && (
+                <Input
+                  className="h-8 text-xs"
+                  placeholder="Detalhe, ex.: Gol 1.0 2015"
+                  aria-label="Detalhe do serviço"
+                  maxLength={120}
+                  {...form.register(`items.${index}.detail`)}
+                />
+              )}
+            </div>
           </div>
         ))}
 

@@ -1,6 +1,7 @@
 // Interpretação da resposta da IA. É cálculo puro (sem rede nem banco), para
 // poder ser testado sem enviar imagens de verdade.
 import { z } from 'zod'
+import { itemDetailSchema, itemKindSchema, itemKinds } from '../item-kinds'
 
 // Tipos de documento que o assistente do WhatsApp reconhece
 export const documentKinds = [
@@ -44,6 +45,8 @@ const ItemSchema = z.object({
   quantity: z.coerce.number().positive().catch(1),
   unitPrice: money.nonnegative(),
   totalPrice: money.nonnegative(),
+  kind: itemKindSchema,
+  detail: itemDetailSchema,
 })
 
 const EntrySchema = z.object({
@@ -145,6 +148,8 @@ export const documentJsonSchema = object({
       quantity: { type: 'number' },
       unitPrice: { type: 'number' },
       totalPrice: { type: 'number' },
+      kind: { type: 'string', enum: [...itemKinds] },
+      detail: nullable('string', 'Só em serviços, ex.: modelo do carro'),
     }),
   },
   issuer: nullable(

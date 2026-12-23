@@ -8,6 +8,7 @@ import { currentUser } from '@clerk/nextjs/server'
 
 import { prisma } from '@/lib/prisma'
 import { notifyBudgetAfterExpense } from '@/lib/budget-after-write'
+import { requestPriceSync } from '@/lib/shared-prices'
 
 import {
   CreateTransactionSchemaType,
@@ -210,6 +211,8 @@ export async function CreateTransaction(form: CreateTransactionSchemaType) {
               quantity: item.quantity,
               unitPrice: item.unitPrice,
               totalPrice: item.totalPrice,
+              kind: item.kind,
+              detail: item.kind === 'service' ? item.detail : null,
             })),
           },
         }),
@@ -280,7 +283,10 @@ export async function CreateTransaction(form: CreateTransactionSchemaType) {
       }),
     ])
 
-    if (type === 'expanse') await notifyBudgetAfterExpense(userDb.id)
+    if (type === 'expanse') {
+      await notifyBudgetAfterExpense(userDb.id)
+      await requestPriceSync(userDb.id)
+    }
     return result
   } catch (error) {
     throw error

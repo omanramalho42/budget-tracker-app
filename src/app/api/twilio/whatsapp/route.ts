@@ -15,6 +15,11 @@ import {
   findPendingDraft,
 } from '@/lib/whatsapp-assistant/drafts'
 import {
+  answerCompanyOffer,
+  openCompanyOffer,
+} from '@/lib/whatsapp-assistant/company'
+import {
+  parseCompanyReply,
   parseReply,
   sendConfirmation,
   templateFor,
@@ -29,6 +34,9 @@ const stillPending =
   'Ainda aguardo sua resposta sobre o último documento. Toque em um dos botões, ou responda "sim" para confirmar ou "cancelar" para descartar.'
 
 const cancelled = 'Tudo bem, descartei esse documento. Nada foi registrado.'
+
+const offerExpired =
+  'Essa oferta de cadastro expirou. Você pode cadastrar a empresa pelo CNPJ em Gerenciar > Empresas no app.'
 
 const notLinked =
   'Este número ainda não está vinculado a uma conta. No app, abra Gerenciar > WhatsApp, gere um código e envie "VINCULAR <código>" para cá.'
@@ -83,6 +91,21 @@ export async function POST(request: Request) {
     // resposta aos botões (ou o mesmo texto digitado) de um documento lido
     if (params.NumMedia === '0') {
       const pending = await findPendingDraft(userId)
+      // cadastro da empresa, oferecido depois de um gasto confirmado
+      const companyAction = parseCompanyReply(
+        params.ButtonPayload,
+        params.Body,
+        Boolean(pending),
+      )
+      if (companyAction) {
+        const answer = await answerCompanyOffer(
+          userId,
+          companyAction,
+          params.OriginalRepliedMessageSid,
+        )
+        if (answer) return whatsappReply(answer)
+        if (params.ButtonPayload) return whatsappReply(offerExpired)
+      }
       const template = pending
         ? templateFor(pending.kind, pending.direction)
         : null
@@ -104,7 +127,26 @@ export async function POST(request: Request) {
       if (outcome.status === 'cancelled') return whatsappReply(cancelled)
       if (outcome.status === 'choose_account')
         return whatsappReply(outcome.reply)
-      if (outcome.status === 'confirmed') return whatsappReply(outcome.reply)
+      if (outcome.status === 'confirmed') {
+        if (!outcome.companyOffer) return whatsappReply(outcome.reply)
+        // o gasto já foi salvo: se os botões falharem, responde só com isso
+        try {
+          const sent = await sendConfirmation(
+            config,
+            from,
+            'save_company',
+            `${outcome.reply}\n\n${outcome.companyOffer}`,
+          )
+          const open = () => openCompanyOffer(pending.id, sent.sid)
+          // sem abrir a oferta, os botões já enviados não valeriam
+          await open().catch(open).catch(() =>
+            console.error('Falha ao abrir a oferta de cadastro da empresa'),
+          )
+          return whatsappReply()
+        } catch {
+          return whatsappReply(outcome.reply)
+        }
+      }
       // inverteu gasto/entrada: reenvia o resumo com os botões do outro tipo
       await sendConfirmation(
         config,
