@@ -88,7 +88,7 @@ function LoadingField({
     <div className="relative" aria-busy={loading}>
       {children}
       {loading && (
-        <Loader2 className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-muted-foreground" />
+        <Loader2 className="pointer-events-none absolute inset-y-0 right-3 my-auto h-4 w-4 animate-spin text-muted-foreground" />
       )}
     </div>
   )

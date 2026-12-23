@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { itemDetailSchema, itemKindSchema } from '@/lib/item-kinds'
 
 import { isValidCnpj, normalizeCnpj } from '@/lib/cnpj'
 
@@ -8,6 +9,8 @@ export const TransactionItemSchema = z.object({
   quantity: z.coerce.number().positive().default(1),
   unitPrice: z.coerce.number().min(0),
   totalPrice: z.coerce.number().min(0),
+  kind: itemKindSchema.optional(),
+  detail: itemDetailSchema.optional(),
 })
 
 export type TransactionItemSchemaType = z.infer<typeof TransactionItemSchema>

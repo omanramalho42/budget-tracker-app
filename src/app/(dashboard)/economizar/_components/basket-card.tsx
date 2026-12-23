@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -234,11 +235,11 @@ export default function BasketCard({
       PlanPurchase(input),
     onError: () => toast.error('Não foi possível comparar a compra agora'),
   })
-  // mudou a lista: o resultado antigo não vale mais
-  const change = (next: BasketItem[]) => {
-    plan.reset()
-    onChange(next)
-  }
+  // mudou a lista, o lugar ou o trajeto: o resultado antigo não vale mais,
+  // nem o que ainda estiver a caminho
+  const trip = JSON.stringify(tripForm.watch())
+  const { reset } = plan
+  useEffect(() => reset(), [items, origin, radiusKm, trip, reset])
 
   const add = addForm.handleSubmit(({ name }) => {
     if (items.length >= 30) {
@@ -246,7 +247,7 @@ export default function BasketCard({
       return
     }
     if (!items.some((item) => item.name === name))
-      change([...items, { name, quantity: 1 }])
+      onChange([...items, { name, quantity: 1 }])
     addForm.reset()
   })
   const compare = tripForm.handleSubmit(({ fuel, kmPerLiter, fuelPrice }) => {
@@ -310,7 +311,7 @@ export default function BasketCard({
                 aria-label={`Quantidade de ${item.name}`}
                 value={item.quantity || ''}
                 onChange={(event) =>
-                  change(
+                  onChange(
                     items.map((other, position) =>
                       position === index
                         ? { ...other, quantity: Number(event.target.value) }
@@ -324,7 +325,7 @@ export default function BasketCard({
                 size="icon"
                 aria-label={`Tirar ${item.name}`}
                 onClick={() =>
-                  change(items.filter((_, position) => position !== index))
+                  onChange(items.filter((_, position) => position !== index))
                 }
               >
                 <TrashIcon className="h-4 w-4" />

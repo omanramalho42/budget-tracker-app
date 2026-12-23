@@ -165,6 +165,10 @@ export async function answerCompanyOffer(
   if (context.companyOffer === 'saved')
     return `Você já cadastrou ${company.name}. Para ver ou remover, abra Gerenciar > Empresas no app.`
 
+  // recusada continua recusada, mesmo se o botão antigo for tocado depois
+  if (context.companyOffer !== 'pending')
+    return `Você já respondeu sobre ${company.name}. Para cadastrar, abra Gerenciar > Empresas no app.`
+
   // só uma das respostas vale: a primeira a mudar o rascunho
   const { count } = await prisma.whatsAppDraft.updateMany({
     where: { id: draft.id, updatedAt: draft.updatedAt },

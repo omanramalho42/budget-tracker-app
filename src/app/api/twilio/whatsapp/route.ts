@@ -137,7 +137,9 @@ export async function POST(request: Request) {
             'save_company',
             `${outcome.reply}\n\n${outcome.companyOffer}`,
           )
-          await openCompanyOffer(pending.id, sent.sid).catch(() =>
+          const open = () => openCompanyOffer(pending.id, sent.sid)
+          // sem abrir a oferta, os botões já enviados não valeriam
+          await open().catch(open).catch(() =>
             console.error('Falha ao abrir a oferta de cadastro da empresa'),
           )
           return whatsappReply()

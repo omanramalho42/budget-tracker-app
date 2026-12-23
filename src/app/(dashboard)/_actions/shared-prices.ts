@@ -4,6 +4,7 @@ import { currentUser } from '@clerk/nextjs/server'
 import { z } from 'zod'
 
 import { recordPriceSearch } from '@/lib/company-search'
+import { itemKinds } from '@/lib/item-kinds'
 import { prisma } from '@/lib/prisma'
 import {
   locateStores,
@@ -35,6 +36,7 @@ const searchSchema = z.object({
   query: z.string().trim().min(2).max(120),
   origin,
   radiusKm,
+  kind: z.enum(itemKinds).nullable(),
 })
 const basketSchema = z.object({
   items: z
@@ -51,6 +53,11 @@ const basketSchema = z.object({
   kmPerLiter: z.number().min(2).max(60),
   fuel: z.enum(['gasolina', 'etanol', 'diesel']),
   fuelPriceCents: z.number().int().min(100).max(2000).nullable(),
+})
+
+const itemKindInput = z.object({
+  itemId: z.string().uuid(),
+  kind: z.enum(itemKinds),
 })
 
 export type SharedPricesStatus = 'unavailable' | 'off' | 'on'
@@ -110,6 +117,19 @@ export async function SearchSharedPrices(input: z.infer<typeof searchSchema>) {
     await recordPriceSearch({ ...record, failed: true, matched: 0, pairs: [] })
     throw error
   }
+}
+
+/** Corrige o tipo de um item já registrado. */
+export async function SetItemKind(input: z.infer<typeof itemKindInput>) {
+  const { itemId, kind } = itemKindInput.parse(input)
+  const userId = await getUserId()
+  const { count } = await prisma.transactionItem.updateMany({
+    where: { id: itemId, transaction: { userId } },
+    // o detalhe só faz sentido em serviços
+    data: { kind, ...(kind !== 'service' && { detail: null }) },
+  })
+  if (!count) throw new Error('Item não encontrado')
+  await requestPriceSync(userId)
 }
 
 export async function PlanPurchase(input: z.infer<typeof basketSchema>) {

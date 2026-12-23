@@ -294,6 +294,10 @@ model TransactionItem {
   quantity      Float       @default(1)
   unitPrice     Float
   totalPrice    Float
+  // recurring, service ou one_off; vazio, a tela Economizar deduz pelo nome
+  kind          String?
+  // o que muda o preço de um serviço, como o modelo do carro
+  detail        String?
   transactionId String
   transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
 

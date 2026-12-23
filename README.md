@@ -77,7 +77,9 @@ O catálogo aparece em **Gerenciar → Empresas**, onde também é possível cad
 
 ### Economizar
 
-Em **Economizar**, quem autoriza compartilha os preços dos próprios cupons com CNPJ (loja, produto, preço unitário e data) e pode consultar os de todos, sem identificação de quem comprou. Desativar apaga o que foi compartilhado. A tela busca produtos por loja e cidade, mostra quanto o preço mudou, e monta a compra mais barata em uma ou duas lojas, contando o combustível. Também indica um posto.
+Em **Economizar**, quem autoriza compartilha os preços dos próprios cupons com CNPJ (loja, item e seu tipo, preço unitário e data; em serviços, também o detalhe, sem placa de carro) e pode consultar os de todos, sem identificação de quem comprou. Desativar apaga o que foi compartilhado. A tela busca produtos por loja e cidade, mostra quanto o preço mudou, e monta a compra mais barata em uma ou duas lojas, contando o combustível. Também indica um posto.
+
+Cada item é uma **compra recorrente** (mercado, farmácia, posto), um **serviço** (oficina, salão) ou uma **compra avulsa** (abajur, móvel, peça). A IA identifica o tipo ao ler o cupom, e dá para corrigir no formulário ou nos itens do histórico. Sem o tipo, o microsserviço o deduz pelo nome e pelo ramo da loja. Serviços e compras avulsas mostram a faixa de preço e lojas próximas do mesmo ramo, e não entram na lista de compras.
 
 As compras são enviadas ao abrir a tela e, com o Inngest configurado, depois de cada mudança nos gastos. A localização vem do navegador, é arredondada para cerca de 100 m e não é guardada.
 

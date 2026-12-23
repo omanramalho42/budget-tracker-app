@@ -1,6 +1,7 @@
 import 'server-only'
 import { isValidCnpj } from '@/lib/cnpj'
 import { inngest } from '@/lib/inngest/client'
+import { itemKindSchema, withoutPlates } from '@/lib/item-kinds'
 import { prisma } from '@/lib/prisma'
 import {
   getPriceConsent,
@@ -14,7 +15,8 @@ const MONTHS = 24
 
 /**
  * Envia os preços dos cupons de quem autorizou. Sem autorização, nada sai do
- * Budget. Só vão loja, produto, preço e data da compra.
+ * Budget. Só vão loja, produto e seu tipo, preço e data da compra.
+ * Em serviços, também o detalhe, sem placa de carro.
  */
 export async function syncSharedPrices(userId: string) {
   const { enabled } = await getPriceConsent(userId)
@@ -37,6 +39,8 @@ export async function syncSharedPrices(userId: string) {
       id: true,
       name: true,
       unitPrice: true,
+      kind: true,
+      detail: true,
       transaction: {
         select: { date: true, sourceRefId: true, sourceRefLabel: true },
       },
@@ -46,9 +50,14 @@ export async function syncSharedPrices(userId: string) {
   })
   await replaceSharedPrices(
     userId,
-    items.flatMap(({ id, name, unitPrice, transaction }) => {
+    items.flatMap(({ id, name, unitPrice, detail, transaction, ...item }) => {
       const cnpj = transaction.sourceRefId!
-      const product = name.trim().slice(0, 250)
+      const kind = itemKindSchema.parse(item.kind)
+      const service = kind === 'service'
+      const product = (service ? withoutPlates(name) : name.trim()).slice(
+        0,
+        250,
+      )
       const priceCents = Math.round(unitPrice * 100)
       if (!isValidCnpj(cnpj) || !product || priceCents < 1) return []
       return [
@@ -59,6 +68,8 @@ export async function syncSharedPrices(userId: string) {
           product,
           priceCents,
           date: transaction.date.toISOString().slice(0, 10),
+          kind,
+          detail: (service && detail && withoutPlates(detail)) || null,
         },
       ]
     }),
