@@ -24,8 +24,15 @@ export async function POST(request: Request) {
   const input = voiceInput.safeParse(await request.json().catch(() => null))
   if (!input.success) return fail(t('invalidMessage'), 400)
   // a voz é da OpenAI, e as respostas são do Claude
-  if (!process.env.OPENAI_API_KEY || !process.env.ANTHROPIC_API_KEY)
+  if (!process.env.ANTHROPIC_API_KEY) {
+    console.error('Voz indisponível: falta ANTHROPIC_API_KEY no servidor.')
+    // sem ela o chat escrito também não responde
+    return fail(t('aiChatIsUnavailableYouCan'), 503)
+  }
+  if (!process.env.OPENAI_API_KEY) {
+    console.error('Voz indisponível: falta OPENAI_API_KEY no servidor.')
     return fail(t('voiceUnavailable'), 503)
+  }
   if (!(await getCredits(userId)).canUseVoice)
     return fail(t('voiceNotInPlan'), 403)
 
