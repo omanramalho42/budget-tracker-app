@@ -47,6 +47,42 @@ export type LookupCompanyResult =
       saved: boolean
       suggestion: SuggestedCategory | null
     }
+  | {
+      /** A consulta não trouxe a empresa, mas o usuário já a usou antes. */
+      result: 'known'
+      reason: 'not_found' | 'unavailable'
+      name: string
+      saved: boolean
+      suggestion: SuggestedCategory | null
+    }
+
+// menor que o limite do formulário, para sobrar tempo de responder com o que o
+// usuário já usou
+const LOOKUP_TIMEOUT_MS = 6_500
+
+/** Nome e categoria da última transação do usuário com esse CNPJ. */
+async function lastPurchase(
+  userId: string,
+  cnpj: string,
+  type: 'income' | 'expanse',
+) {
+  const last = await prisma.transaction.findFirst({
+    where: {
+      userId,
+      type,
+      isActive: true,
+      sourceApp: 'receipt',
+      sourceRefId: cnpj,
+      sourceRefLabel: { not: null },
+    },
+    orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+    select: {
+      sourceRefLabel: true,
+      category: { select: { name: true, icon: true } },
+    },
+  })
+  return last && { name: last.sourceRefLabel?.trim(), category: last.category }
+}
 
 /** Confere o CNPJ na Receita e sugere a categoria pelo ramo da empresa. */
 export async function LookupCompany(
@@ -57,47 +93,68 @@ export async function LookupCompany(
   if (!microserviceEnabled()) return { result: 'disabled' }
   const cnpj = normalizeCnpj(String(input))
   if (!isValidCnpj(cnpj)) return { result: 'invalid' }
-  try {
-    const [company, entry, categories] = await Promise.all([
-      catalog.getCompany(cnpj),
-      catalog.findCompany(userId, cnpj),
-      type === 'expanse'
-        ? prisma.category.findMany({
-            where: { userId, type },
-            select: { name: true, icon: true },
-            orderBy: { createdAt: 'asc' },
-          })
-        : null,
-    ])
-    const suggestion =
-      company && categories ? suggestCategory(company.cnae, categories) : null
-    await recordCompanySearch({
-      userId,
-      cnpj,
-      outcome: company ? 'found' : 'not_found',
-      suggestedCategory: suggestion?.name,
-    })
-    if (!company) return { result: 'not_found' }
-    return { result: 'found', company, saved: Boolean(entry), suggestion }
-  } catch {
-    console.error('Falha ao consultar o serviço de empresas')
-    await recordCompanySearch({ userId, cnpj, outcome: 'unavailable' })
-    return { result: 'unavailable' }
+  const [lookup, entry, categories, last] = await Promise.all([
+    catalog.getCompany(cnpj, LOOKUP_TIMEOUT_MS).then(
+      (company) => company ?? ('not_found' as const),
+      () => {
+        console.error('Falha ao consultar o serviço de empresas')
+        return 'unavailable' as const
+      },
+    ),
+    catalog.findCompany(userId, cnpj, LOOKUP_TIMEOUT_MS).catch(() => null),
+    type === 'expanse'
+      ? prisma.category.findMany({
+          where: { userId, type },
+          select: { name: true, icon: true },
+          orderBy: { createdAt: 'asc' },
+        })
+      : null,
+    lastPurchase(userId, cnpj, type),
+  ])
+  if (typeof lookup === 'string') {
+    await recordCompanySearch({ userId, cnpj, outcome: lookup })
+    const name = last?.name || entry?.name
+    if (!name) return { result: lookup }
+    return {
+      result: 'known',
+      reason: lookup,
+      name,
+      saved: Boolean(entry),
+      suggestion: last && { ...last.category, isNew: false },
+    }
   }
+  const suggestion = categories && suggestCategory(lookup.cnae, categories)
+  await recordCompanySearch({
+    userId,
+    cnpj,
+    outcome: 'found',
+    suggestedCategory: suggestion?.name,
+  })
+  return { result: 'found', company: lookup, saved: Boolean(entry), suggestion }
 }
 
 export type AddCompanyResult =
   | { ok: true; name: string }
   | { ok: false; message: string }
 
-/** Cadastra pelo CNPJ. O erro volta como texto: em produção, o Next oculta a mensagem de exceções. */
-export async function AddCompany(input: string): Promise<AddCompanyResult> {
+/**
+ * Cadastra pelo CNPJ. `name` serve para a empresa que a consulta não encontra.
+ * O erro volta como texto: em produção, o Next oculta a mensagem de exceções.
+ */
+export async function AddCompany(
+  input: string,
+  name?: string,
+): Promise<AddCompanyResult> {
   const userId = await getUserId()
   const cnpj = normalizeCnpj(String(input))
   if (!isValidCnpj(cnpj))
     return { ok: false, message: 'CNPJ inválido. Confira os números.' }
   try {
-    const result = await catalog.addCompany(userId, cnpj)
+    const result = await catalog.addCompany(
+      userId,
+      cnpj,
+      name ? String(name).trim().slice(0, 250) || undefined : undefined,
+    )
     if (!result)
       return { ok: false, message: 'Não encontrei uma empresa com esse CNPJ.' }
     const { company, created } = result

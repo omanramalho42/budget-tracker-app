@@ -83,6 +83,8 @@ Cada item é uma **compra recorrente** (mercado, farmácia, posto), um **serviç
 
 As compras são enviadas ao abrir a tela e, com o Inngest configurado, depois de cada mudança nos gastos. A localização vem do navegador, é arredondada para cerca de 100 m e não é guardada.
 
+O mapa mostra as lojas com preço compartilhado, a posição da pessoa, o trajeto até a loja escolhida e o tempo de carro, sem trânsito. Com uma busca, ficam só as lojas que têm o item, e cada uma mostra quanto custa a lista de compras. O boneco percorre o trajeto até a loja, e a pessoa escolhe o visual do mapa e se os prédios aparecem em 3D. O desenho do mapa vem do [OpenFreeMap](https://openfreemap.org), sem chave, e o trajeto, do microsserviço, que precisa ser publicado antes do Budget. O serviço de rotas recebe e registra a posição aproximada, sem identificar a pessoa.
+
 Para receber alertas pelo WhatsApp, habilite o canal em **Configurações**, vincule o número em **Gerenciar → WhatsApp** e configure `TWILIO_CONTENT_SID_BUDGET_ALERT` com um template aprovado. O template recebe título e texto nas variáveis `{{1}}` e `{{2}}`. O número do WhatsApp e o remetente de SMS são configurações independentes.
 
 **Gerenciar → Orçamentos por categoria** abre o cadastro de assistentes. O sino abre a mesma caixa sem sair da página. Ocultar um aviso preserva sua chave de deduplicação.

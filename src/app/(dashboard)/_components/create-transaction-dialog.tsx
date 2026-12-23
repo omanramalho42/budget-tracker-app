@@ -144,9 +144,10 @@ function CreateTransactionDialog({
   )
 
   const lookup = useCompanyLookup(form.watch('cnpj'), type, open)
-  const { found, filling, sharing } = lookup
+  const { found, filling, sharing, suggestion, saved } = lookup
   const companyName = lookup.name
-  const newCategory = found?.suggestion?.isNew ? found.suggestion : null
+  const companyCnpj = lookup.cnpj
+  const newCategory = suggestion?.isNew ? suggestion : null
 
   // o que veio da última consulta, para nunca trocar o que a pessoa digitou
   const filled = React.useRef({
@@ -156,21 +157,21 @@ function CreateTransactionDialog({
     category: '',
   })
   React.useEffect(() => {
-    if (!open || !sharing || !found || !companyName) return
+    if (!open || !sharing || !companyName) return
     const last = filled.current
-    if (last.cnpj === found.company.cnpj) return
+    if (last.cnpj === companyCnpj) return
     const next = {
-      cnpj: found.company.cnpj,
+      cnpj: companyCnpj,
       merchant: companyName.slice(0, 180),
       description: `${type === 'expanse' ? 'Compra em' : 'Recebido de'} ${companyName}`,
-      category: found.suggestion?.name ?? '',
+      category: suggestion?.name ?? '',
     }
     for (const field of ['merchant', 'description', 'category'] as const) {
       const current = form.getValues(field)
       if (!current || current === last[field]) form.setValue(field, next[field])
     }
     filled.current = next
-  }, [open, sharing, found, companyName, type, form])
+  }, [open, sharing, companyCnpj, companyName, suggestion, type, form])
   const clearFilled = () => {
     filled.current = { cnpj: '', merchant: '', description: '', category: '' }
   }
@@ -211,6 +212,9 @@ function CreateTransactionDialog({
       await queryClient.invalidateQueries({ queryKey: ['budget-notifications'] })
       if (values.newCategoryIcon) {
         await queryClient.invalidateQueries({ queryKey: ['categories'] })
+      }
+      // a próxima consulta já pode sugerir por esta transação
+      if (values.cnpj) {
         queryClient.removeQueries({ queryKey: ['company-lookup'] })
       }
 
@@ -218,8 +222,8 @@ function CreateTransactionDialog({
 
       // quem compartilha preços não precisa salvar a empresa à parte. Se
       // falhar, a transação já está salva e a próxima compra tenta de novo
-      if (type === 'expanse' && sharing && values.cnpj && !found?.saved) {
-        AddCompany(values.cnpj)
+      if (type === 'expanse' && sharing && values.cnpj && !saved) {
+        AddCompany(values.cnpj, found ? undefined : values.merchant)
           .then(() => {
             queryClient.removeQueries({ queryKey: ['company-lookup'] })
             return queryClient.invalidateQueries({ queryKey: ['companies'] })

@@ -28,8 +28,10 @@ const catalogPath = (userId: string, cnpj?: string) =>
   `/users/${encodeURIComponent(userId)}/companies${cnpj ? `/${encodeURIComponent(cnpj)}` : ''}`
 
 /** Dados públicos do CNPJ, ou null se ele não existir. */
-export async function getCompany(cnpj: string) {
-  const result = await request(`/companies/${encodeURIComponent(cnpj)}`)
+export async function getCompany(cnpj: string, timeoutMs?: number) {
+  const result = await request(`/companies/${encodeURIComponent(cnpj)}`, {
+    timeoutMs,
+  })
   return result && companySchema.parse(result.data)
 }
 
@@ -38,8 +40,12 @@ export async function listCompanies(userId: string) {
   return z.array(entrySchema).parse(result?.data ?? [])
 }
 
-export async function findCompany(userId: string, cnpj: string) {
-  const result = await request(catalogPath(userId, cnpj))
+export async function findCompany(
+  userId: string,
+  cnpj: string,
+  timeoutMs?: number,
+) {
+  const result = await request(catalogPath(userId, cnpj), { timeoutMs })
   return result && entrySchema.parse(result.data)
 }
 
