@@ -135,12 +135,14 @@ export default function AuthForm({ mode, destination = '/', termsUrl }: {
           setError('Leia e aceite os Termos de Serviço para criar sua conta.')
           return
         }
-        await signUp.create({
-          firstName: value('firstName').trim(),
-          emailAddress: email,
-          password,
-          legalAccepted: true,
-        })
+        const details = { emailAddress: email, password, legalAccepted: true }
+        try {
+          await signUp.create({ ...details, firstName: value('firstName').trim() })
+        } catch (cause) {
+          const failure = (cause as { errors?: { code?: string; meta?: { paramName?: string } }[] })?.errors?.[0]
+          if (failure?.code !== 'form_param_unknown' || failure.meta?.paramName !== 'first_name') throw cause
+          await signUp.create(details)
+        }
         await sendCode()
         setStep('code')
       } else if (mode === 'reset' && !secondFactor) {
