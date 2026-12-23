@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { LocateFixed, MapPinOff } from 'lucide-react'
 import { toast } from 'sonner'
@@ -53,7 +53,11 @@ export default function SavingsFinder() {
     refetchOnWindowFocus: false,
   })
   const consent = useMutation({
-    mutationFn: (enabled: boolean) => SetSharedPrices(enabled),
+    mutationFn: async (enabled: boolean) => {
+      // uma consulta antiga não pode desfazer a escolha na tela
+      await queryClient.cancelQueries({ queryKey: ['shared-prices'] })
+      return SetSharedPrices(enabled)
+    },
     onSuccess: (result) => {
       queryClient.setQueryData(['shared-prices'], result)
       toast.success(
@@ -65,14 +69,23 @@ export default function SavingsFinder() {
     onError: () => toast.error('Não foi possível mudar a autorização'),
   })
 
+  // cada pedido tem um número: só o último pode mudar a localização
+  const locateRequest = useRef(0)
+  const forgetLocation = () => {
+    locateRequest.current++
+    setLocating(false)
+    setOrigin(null)
+  }
   const locate = () => {
     if (!navigator.geolocation) {
       toast.error('Este navegador não informa a localização')
       return
     }
+    const requestId = ++locateRequest.current
     setLocating(true)
     navigator.geolocation.getCurrentPosition(
       ({ coords }) => {
+        if (requestId !== locateRequest.current) return
         // três casas decimais: cerca de 100 m, sem indicar a porta de casa
         const round = (value: number) => Math.round(value * 1000) / 1000
         setOrigin({
@@ -82,6 +95,7 @@ export default function SavingsFinder() {
         setLocating(false)
       },
       () => {
+        if (requestId !== locateRequest.current) return
         setLocating(false)
         toast.error('Não consegui sua localização. Confira a permissão.')
       },
@@ -95,7 +109,7 @@ export default function SavingsFinder() {
       <div>
         <h1 className="text-3xl font-bold">Economizar</h1>
         <p className="text-muted-foreground">
-          Compare preços de compras reais e descubra onde a sua sai mais barata
+          Compare preços reais de compras e serviços perto de você
         </p>
       </div>
 
@@ -133,9 +147,10 @@ export default function SavingsFinder() {
             <CardContent className="space-y-2 text-sm text-muted-foreground">
               <p>
                 Quem compartilha pode consultar os preços de todos. Dos seus
-                cupons com CNPJ, vão só a loja, o produto, o preço unitário e a
-                data. Os outros veem esses dados sem o seu nome, e nunca o total
-                da compra.
+                cupons com CNPJ, vão só a loja, o item e seu tipo, o preço
+                unitário e a data. Em serviços, vai também o detalhe, como o
+                modelo do carro, sem a placa. Os outros veem esses dados sem o
+                seu nome, e nunca o total da compra.
               </p>
               <p>
                 Você pode desativar quando quiser, e tudo o que compartilhou é
@@ -174,7 +189,7 @@ export default function SavingsFinder() {
                     ))}
                   </SelectContent>
                 </Select>
-                <Button variant="ghost" onClick={() => setOrigin(null)}>
+                <Button variant="ghost" onClick={forgetLocation}>
                   <MapPinOff className="mr-2 h-4 w-4" />
                   Não usar
                 </Button>

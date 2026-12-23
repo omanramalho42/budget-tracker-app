@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { itemDetailSchema, itemKindSchema } from '@/lib/item-kinds'
 
 // Item opcional que compõe uma nota/cupom fiscal (ex.: itens do supermercado)
 export const TransactionItemSchema = z.object({
@@ -6,6 +7,8 @@ export const TransactionItemSchema = z.object({
   quantity: z.coerce.number().positive().default(1),
   unitPrice: z.coerce.number().min(0),
   totalPrice: z.coerce.number().min(0),
+  kind: itemKindSchema.optional(),
+  detail: itemDetailSchema.optional(),
 })
 
 export type TransactionItemSchemaType = z.infer<typeof TransactionItemSchema>

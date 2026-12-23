@@ -1,5 +1,6 @@
 import 'server-only'
 import OpenAI from 'openai'
+import { itemKindPrompt } from '@/lib/item-kinds'
 import {
   documentJsonSchema,
   interpretDocument,
@@ -45,6 +46,7 @@ Datas:
 - Se o dia ou o mês não estiver visível, use null.
 Regras:
 - "items": em cupons e notas, liste TODOS os produtos e serviços com quantidade, preço unitário e total líquidos. Em outros tipos, [].
+${itemKindPrompt}
 - "entries": só em "card_statement", um por lançamento de compra da fatura (ignore pagamentos, estornos, juros de pagamento anterior e o total). Em outros tipos, [].
 - Em "card_statement", "amount" é o total da fatura e "date" o vencimento.
 - Em "transfer", use "issuer" apenas quando a instituição do próprio titular estiver identificada. Ignore o banco da contraparte. A empresa da maquininha e a bandeira do cartão não são "issuer". Se não estiver claro, use null.

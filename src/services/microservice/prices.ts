@@ -1,5 +1,6 @@
 import 'server-only'
 import { z } from 'zod'
+import { itemKinds, type ItemKind } from '@/lib/item-kinds'
 import { request } from './request'
 
 const text = z.string()
@@ -25,12 +26,34 @@ const offerSchema = z.object({
   mine: z.boolean(),
 })
 
+// os padrões valem para uma versão do serviço anterior aos tipos de gasto
+const kind = z.enum(itemKinds)
 const searchSchema = z.object({
+  kind: kind.default('recurring'),
+  /** Tipos encontrados, do mais comum para o menos comum. */
+  kinds: z.array(z.object({ kind, count: z.number() })).default([]),
+  /** Só em serviços e compras avulsas. */
+  range: z
+    .object({
+      lowCents: cents,
+      medianCents: cents,
+      highCents: cents,
+      stores: z.number(),
+      /** false: são itens parecidos, e não o mesmo. */
+      sameProduct: z.boolean(),
+    })
+    .nullable()
+    .default(null),
+  /** Lojas próximas do mesmo ramo, sem preço para o que foi buscado. */
+  relatedStores: z
+    .array(storeSchema.extend({ cnpj: text, activity: nullableText }))
+    .default([]),
   results: z.array(
     offerSchema.extend({
       cnpj: text,
       store: storeSchema,
       size: nullableText,
+      detail: nullableText.default(null),
       previous: offerSchema.nullable(),
     }),
   ),
@@ -82,13 +105,15 @@ export type SharedPrice = {
   product: string
   priceCents: number
   date: string
+  kind: ItemKind | null
+  detail: string | null
 }
 
 const userPath = (userId: string, action: string) =>
   `/users/${encodeURIComponent(userId)}/${action}`
 
 async function send<T>(
-  schema: z.ZodType<T>,
+  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
   path: string,
   init?: Parameters<typeof request>[1],
 ) {
@@ -119,7 +144,12 @@ export const replaceSharedPrices = (
 
 export const searchSharedPrices = (
   userId: string,
-  input: { query: string; origin: Point | null; radiusKm: number },
+  input: {
+    query: string
+    origin: Point | null
+    radiusKm: number
+    kind: ItemKind | null
+  },
 ) =>
   send(searchSchema, userPath(userId, 'prices'), {
     method: 'POST',

@@ -12,6 +12,7 @@ import { Transaction } from '@prisma/client'
 
 import { toast } from 'sonner'
 import { Switch } from '@/components/ui/switch'
+import { SetItemKind } from '../../_actions/shared-prices'
 import { SetTransactionStatus } from '../_actions/delete-transaction'
 import DeleteTransactionDialog from './delete-transaction-dialog'
 
@@ -59,9 +60,11 @@ import {
 } from '@/components/ui/dropdown-menu'
 
 import ComparePrices from '../../_components/compare-prices'
+import ItemKindSelect from '../../_components/item-kind-select'
 import { translate } from '../../_components/create-transaction-dialog'
 
 import { DateToUTCDate, GetFormatterForCurrency } from '@/lib/helpers'
+import { itemKindSchema, type ItemKind } from '@/lib/item-kinds'
 import { cn } from '@/lib/utils'
 import { TransactionType } from '@/lib/types'
 
@@ -583,6 +586,20 @@ function RowActions({ transaction }: { transaction: Transaction }) {
 
 function TransactionItemsHover({ row }: { row: TransactionHistoryRow }) {
   const items = row.items
+  const queryClient = useQueryClient()
+  const setKind = useMutation({
+    mutationFn: (input: { itemId: string; kind: ItemKind }) =>
+      SetItemKind(input),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['transactions'] }),
+        // as buscas de preço separam os itens por tipo
+        queryClient.invalidateQueries({ queryKey: ['shared-prices'] }),
+      ]),
+    onError: () => toast.error('Não foi possível mudar o tipo'),
+  })
+  // o tipo só é usado para comparar gastos com CNPJ
+  const canSetKind = row.type === 'expanse' && Boolean(row.sourceRefId)
   // mesma moeda usada no total da linha
   const settingsQuery = useQuery<{ currency?: string }>({
     queryKey: ['userSettings'],
@@ -624,16 +641,29 @@ function TransactionItemsHover({ row }: { row: TransactionHistoryRow }) {
         )}
         <div className="max-h-64 space-y-1 overflow-y-auto text-xs">
           {items.map((item) => (
-            <div key={item.id} className="flex justify-between gap-2">
-              <span className="break-words">
-                {item.name}
-                <span className="block text-muted-foreground">
-                  {item.quantity} × {formatter.format(item.unitPrice)}
+            <div key={item.id} className="space-y-1">
+              <div className="flex justify-between gap-2">
+                <span className="break-words">
+                  {item.name}
+                  {item.detail && ` (${item.detail})`}
+                  <span className="block text-muted-foreground">
+                    {item.quantity} × {formatter.format(item.unitPrice)}
+                  </span>
                 </span>
-              </span>
-              <span className="shrink-0">
-                {formatter.format(item.totalPrice)}
-              </span>
+                <span className="shrink-0">
+                  {formatter.format(item.totalPrice)}
+                </span>
+              </div>
+              {canSetKind && (
+                <ItemKindSelect
+                  value={itemKindSchema.parse(item.kind)}
+                  itemName={item.name}
+                  disabled={setKind.isPending}
+                  onChange={(kind) =>
+                    setKind.mutate({ itemId: item.id, kind })
+                  }
+                />
+              )}
             </div>
           ))}
         </div>
