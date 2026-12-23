@@ -21,6 +21,7 @@ import {
   openCompanyOffer,
 } from '@/lib/whatsapp-assistant/company'
 import { howTo, stillPending } from '@/lib/whatsapp-assistant/messages'
+import { looksLikeQuestion } from '@/lib/whatsapp-assistant/question'
 import { looksLikeRequest } from '@/lib/whatsapp-assistant/request'
 import {
   parseCompanyReply,
@@ -41,7 +42,7 @@ const notLinked =
 
 const linkReplies = {
   linked:
-    'Número vinculado! Agora é só contar por texto ou áudio o que gastou ou recebeu, como “almocei e gastei 25 reais”, ou enviar a foto do cupom ou da nota fiscal.',
+    'Número vinculado! Agora é só contar por texto ou áudio o que gastou ou recebeu, como “almocei e gastei 25 reais”, ou enviar a foto do cupom ou da nota fiscal. Também pode perguntar “quanto gastei ontem?”.',
   invalid:
     'Código inválido ou expirado. Gere um novo em Gerenciar > WhatsApp no app.',
   taken:
@@ -101,8 +102,12 @@ export async function POST(request: Request) {
         return whatsappReply()
       }
       // antes das respostas: "paguei 30 no uber" não é "paguei", nem
-      // "pode registrar 20 reais" é um "pode"
-      if (!params.ButtonPayload && looksLikeRequest(text))
+      // "pode registrar 20 reais" é um "pode". Perguntas também passam na
+      // frente, sem descartar o lançamento que aguarda confirmação
+      if (
+        !params.ButtonPayload &&
+        (looksLikeRequest(text) || looksLikeQuestion(text))
+      )
         return await requestTransaction()
       // cadastro da empresa, oferecido depois de um gasto confirmado
       const companyAction = parseCompanyReply(

@@ -7,6 +7,7 @@ import {
   sendWhatsAppMessage,
   whatsappAddress,
 } from '@/lib/twilio-whatsapp'
+import { answerQuestion } from '@/lib/whatsapp-assistant/answer'
 import {
   createDraft,
   draftSummary,
@@ -16,6 +17,7 @@ import {
 } from '@/lib/whatsapp-assistant/drafts'
 import {
   MAX_REQUEST_LENGTH,
+  draftWaiting,
   howTo,
   stillPending,
 } from '@/lib/whatsapp-assistant/messages'
@@ -24,7 +26,10 @@ import {
   sendConfirmation,
   templateFor,
 } from '@/lib/whatsapp-assistant/templates'
-import { understandRequest } from '@/lib/whatsapp-assistant/understand'
+import {
+  todayInBrazil,
+  understandRequest,
+} from '@/lib/whatsapp-assistant/understand'
 import { NonRetriableError } from 'inngest'
 
 const askAmount =
@@ -102,10 +107,6 @@ export const registerWhatsAppRequest = inngest.createFunction(
       })
       return settings?.currency ?? 'BRL'
     })
-    if (currency !== 'BRL') {
-      await reply('reply-currency', notBrl)
-      return
-    }
 
     const previous = await step.run('find-previous', () =>
       findPreviousRequest(userId),
@@ -123,6 +124,26 @@ export const registerWhatsAppRequest = inngest.createFunction(
         previous,
       })
     })) as RequestReading
+
+    if (reading.action === 'question') {
+      const answer = await step.run('answer-question', async () => {
+        const body = await answerQuestion(userId, reading.question, {
+          today: todayInBrazil(),
+          currency,
+        })
+        // perguntar não descarta o que espera confirmação, só lembra dele
+        const pending = await findPendingDraft(userId)
+        return pending ? `${body}\n\n${draftWaiting}` : body
+      })
+      await reply('reply-question', answer)
+      return { action: reading.action, question: reading.question.kind }
+    }
+
+    // consultar vale para qualquer moeda; registrar, só em reais
+    if (currency !== 'BRL') {
+      await reply('reply-currency', notBrl)
+      return
+    }
 
     if (
       reading.action === 'scan' ||

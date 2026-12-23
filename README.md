@@ -50,6 +50,8 @@ Também dá para pedir por áudio, com uma mensagem de voz de até 2 MB (mais de
 
 Também dá para criar o lançamento por texto, sem foto: “almocei hoje e gastei 25 reais” ou “recebi 500 de salário ontem”. O pedido passa pelos mesmos botões e pela escolha da conta antes de ser gravado. Sem o valor, o assistente pergunta e espera a resposta por 15 minutos. Enquanto o lançamento não é confirmado, uma nova mensagem pode corrigi-lo (“na verdade foram 30 reais”). Cada mensagem cria um lançamento. A execução no Inngest é `register-whatsapp-request`, que recebe o evento `app/whatsapp.request.received`.
 
+Perguntas do dia a dia também são respondidas, por texto ou áudio: “quanto gastei ontem?”, “onde gastei mais este mês?”, “quanto gastei no uber na semana passada?”, “quais foram meus últimos gastos?” ou “qual o saldo do Bradesco?”. A IA só interpreta a pergunta. Os valores vêm do banco, sempre da conta vinculada ao remetente, e nada é gravado. Sem período dito, os totais são do mês atual até hoje. Perguntar não descarta um lançamento que aguarda confirmação.
+
 Consulte a [configuração de mensagens recebidas do WhatsApp no Twilio](https://help.twilio.com/articles/55716185417627).
 
 ## Notificações de orçamento e PWA

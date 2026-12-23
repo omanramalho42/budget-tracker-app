@@ -9,13 +9,19 @@ import {
   parseDocumentDate,
   type DocumentAnalysis,
 } from './document'
+import {
+  interpretQuestion,
+  questionJsonFields,
+  type Question,
+} from './question'
 
 /** O que a pessoa quer. */
 export const requestActions = [
   'create', // registrar um gasto ou uma entrada
   'scan', // ler um comprovante, que vem em outra mensagem
   'multiple', // mais de um lançamento na mesma mensagem
-  'other', // conversa, pergunta ou pedido que o assistente não atende
+  'question', // consultar o que já foi registrado
+  'other', // conversa ou pedido que o assistente não atende
 ] as const
 
 const nullableText = (max: number) =>
@@ -54,6 +60,7 @@ export const requestJsonSchema = object({
   issuer: nullable('string', 'Banco, conta ou cartão citado, ou null'),
   paidByCard: { type: 'boolean', description: 'true se disse que foi cartão' },
   installments: nullable('integer', 'Número de parcelas, ou null'),
+  ...questionJsonFields,
 })
 
 export type RequestReading =
@@ -61,6 +68,7 @@ export type RequestReading =
   | { action: 'missing_amount'; continuesPrevious: boolean }
   | { action: 'scan' }
   | { action: 'multiple' }
+  | { action: 'question'; question: Question }
   | { action: 'other' }
 
 /** Valida o JSON da IA. `today` é a data atual em AAAA-MM-DD. */
@@ -68,6 +76,10 @@ export function interpretRequest(raw: unknown, today: string): RequestReading {
   const parsed = RequestSchema.safeParse(raw)
   if (!parsed.success) return { action: 'other' }
   const { action, continuesPrevious, amount, ...data } = parsed.data
+  if (action === 'question') {
+    const question = interpretQuestion(raw, today)
+    return question ? { action, question } : { action: 'other' }
+  }
   if (action !== 'create') return { action }
 
   const rounded = Math.round((amount ?? 0) * 100) / 100
