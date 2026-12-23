@@ -1,4 +1,4 @@
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { PageContainer, PageHeader } from "@/components/page-layout";
 import { getNotificationUserId } from "@/lib/notifications";
@@ -6,9 +6,11 @@ import { getVapidConfig } from "@/lib/push-config";
 import { prisma } from "@/lib/prisma";
 import AccountSettings from "./account-settings";
 import { NotificationChannels } from "./notification-channels";
+import { alertLanguageOptions } from "@/lib/alert-languages";
 import {
   smsSender,
   storedChannelPreferences,
+  userAlertLanguage,
   verifiedNotificationContact,
   whatsappSender,
 } from "@/lib/budget-delivery";
@@ -22,8 +24,9 @@ export default async function SettingsPage() {
     where: { id },
     select: { firstName: true, lastName: true, clerkUserId: true },
   });
-  const [preferences, contacts] = await Promise.all([
+  const [preferences, alertLanguage, contacts] = await Promise.all([
     storedChannelPreferences(id),
+    userAlertLanguage(id),
     verifiedNotificationContact(profile.clerkUserId).catch(() => ({
       email: undefined,
       phone: undefined,
@@ -31,7 +34,9 @@ export default async function SettingsPage() {
     })),
   ]);
   const smsConfigured = Boolean(smsSender());
-  const whatsappConfigured = Boolean(whatsappSender());
+  const whatsappConfigured = Boolean(
+    await whatsappSender(alertLanguage.language),
+  );
   return (
     <PageContainer>
       <div className="rounded-3xl border border-violet-500/20 bg-gradient-to-br from-violet-50 via-background to-blue-50 p-4 [--primary-foreground:0_0%_100%] [--primary:258_73%_49%] [--ring:256_80%_65%] dark:from-[#17122c] dark:to-[#101c31] sm:p-6 [&_.bg-card]:border-violet-500/25 dark:[&_.bg-card]:bg-[#16152b] [&_input[type=checkbox]]:accent-violet-600">
@@ -64,6 +69,9 @@ export default async function SettingsPage() {
           publicKey={getVapidConfig()?.publicKey}
           channels={
             <NotificationChannels
+              language={alertLanguage.chosen}
+              appLanguage={alertLanguage.appLanguage}
+              languages={alertLanguageOptions(await getLocale())}
               email={{
                 enabled: Boolean(preferences?.emailEnabledAt),
                 ready: Boolean(isMailConfigured && contacts.email),

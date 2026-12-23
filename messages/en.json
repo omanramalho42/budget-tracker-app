@@ -623,7 +623,12 @@
     "couldntSaveCheckYourVerifiedContacts": "Couldn't save. Check your verified contacts and the channel settings.",
     "saving": "Saving…",
     "savePreferences": "Save preferences",
-    "email": "Email"
+    "email": "Email",
+    "alertLanguage": "Alert language",
+    "alertLanguageHint": "Applies to WhatsApp, SMS, email and push.",
+    "sameAsApp": "Same as the app: {language}",
+    "searchLanguage": "Search language…",
+    "noLanguage": "No language found."
   },
   "SettingsPage": {
     "settings": "Settings",
@@ -1232,11 +1237,6 @@
     "whatsappRequest": "WhatsApp request",
     "savingsAssistant": "Savings assistant",
     "priceComparison": "Price comparison"
-  },
-  "BudgetDelivery": {
-    "message": "Budget Tracker: you have a new budget alert. Open the app to see the details.",
-    "title": "Budget alert",
-    "push": "You have a new notification."
   },
   "CompanyStatus": {
     "activeInTheTaxRegistry": "Active in the tax registry",

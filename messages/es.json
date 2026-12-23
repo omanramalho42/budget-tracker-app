@@ -623,7 +623,12 @@
     "couldntSaveCheckYourVerifiedContacts": "No se pudo guardar. Revisa los contactos verificados y la configuración de los canales.",
     "saving": "Guardando…",
     "savePreferences": "Guardar preferencias",
-    "email": "Correo"
+    "email": "Correo",
+    "alertLanguage": "Idioma de los avisos",
+    "alertLanguageHint": "Vale para WhatsApp, SMS, correo y push.",
+    "sameAsApp": "Igual que la app: {language}",
+    "searchLanguage": "Buscar idioma…",
+    "noLanguage": "No se encontró ningún idioma."
   },
   "SettingsPage": {
     "settings": "Configuración",
@@ -1232,11 +1237,6 @@
     "whatsappRequest": "Pedido por WhatsApp",
     "savingsAssistant": "Asistente de ahorro",
     "priceComparison": "Comparación de precios"
-  },
-  "BudgetDelivery": {
-    "message": "Budget Tracker: tienes una nueva alerta de presupuesto. Abre la app para ver los detalles.",
-    "title": "Aviso de presupuesto",
-    "push": "Tienes una nueva notificación."
   },
   "CompanyStatus": {
     "activeInTheTaxRegistry": "Activa en el registro fiscal",
