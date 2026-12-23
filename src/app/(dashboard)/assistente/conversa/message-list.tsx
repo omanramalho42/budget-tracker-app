@@ -86,7 +86,8 @@ export function MessageList({
           list.scrollHeight - list.scrollTop - list.clientHeight < 80
       }}
       className={cn(
-        'min-h-0 flex-1 overflow-y-auto overscroll-contain',
+        // as mensagens somem aos poucos na borda, em vez de cortadas
+        'min-h-0 flex-1 overflow-y-auto overscroll-contain [mask-image:linear-gradient(to_bottom,transparent,black_20px,black_calc(100%-20px),transparent)]',
         className,
       )}
     >
@@ -95,7 +96,7 @@ export function MessageList({
           message.role === 'user' ? (
             <div
               key={message.id}
-              className="ml-auto max-w-[85%] whitespace-pre-wrap break-words rounded-3xl rounded-br-md bg-violet-600 px-4 py-3 text-[15px] leading-relaxed text-white"
+              className="ml-auto max-w-[85%] whitespace-pre-wrap break-words rounded-3xl rounded-br-md bg-gradient-to-br from-violet-600 to-indigo-600 px-4 py-3 text-[15px] leading-relaxed text-white"
             >
               {message.voice && (
                 <span className="mb-1 flex items-center gap-1 text-xs text-violet-100">
@@ -106,7 +107,7 @@ export function MessageList({
               {message.content}
             </div>
           ) : (
-            <div key={message.id} className="max-w-[92%] space-y-2">
+            <div key={message.id} className="w-fit max-w-[92%] space-y-1.5">
               <AssistantName
                 voice={message.voice}
                 time={
@@ -117,7 +118,7 @@ export function MessageList({
                   })
                 }
               />
-              <div className="break-words text-[15px] leading-relaxed">
+              <div className="break-words rounded-3xl rounded-tl-md border bg-card px-4 py-3 text-[15px] leading-relaxed shadow-sm">
                 <FormattedText text={message.content} />
               </div>
             </div>
@@ -139,20 +140,23 @@ export function MessageList({
 function AssistantName({ voice, time }: { voice: boolean; time?: string }) {
   const t = useTranslations('Monny')
   return (
-    <div className="flex items-center gap-3">
-      <MonnyFace className="size-10" />
-      <div className="text-xs text-muted-foreground">
-        {time && <p suppressHydrationWarning>{time}</p>}
-        <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-          {ASSISTANT_NAME}
-          {voice && (
-            <Mic
-              aria-label={t('spoken')}
-              className="size-3 text-muted-foreground"
-            />
-          )}
-        </p>
-      </div>
+    <div className="flex items-center gap-2 text-sm">
+      <MonnyFace className="size-8" />
+      <span className="font-semibold">{ASSISTANT_NAME}</span>
+      {voice && (
+        <Mic
+          aria-label={t('spoken')}
+          className="size-3 text-muted-foreground"
+        />
+      )}
+      {time && (
+        <span
+          suppressHydrationWarning
+          className="text-xs text-muted-foreground"
+        >
+          {time}
+        </span>
+      )}
     </div>
   )
 }

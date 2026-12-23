@@ -30,7 +30,14 @@ export function useRenewalDate() {
 }
 
 /** Saldo de créditos. Ao tocar, explica o que gasta e quando renova. */
-export function CreditsPill({ className }: { className?: string }) {
+export function CreditsPill({
+  short = false,
+  className,
+}: {
+  /** Mostra só o número, para caber no cabeçalho. */
+  short?: boolean
+  className?: string
+}) {
   const t = useTranslations('Monny')
   const renewal = useRenewalDate()
   const { data } = useCredits()
@@ -38,6 +45,7 @@ export function CreditsPill({ className }: { className?: string }) {
   return (
     <Popover>
       <PopoverTrigger
+        aria-label={short ? t('credits', { count: data.remaining }) : undefined}
         className={cn(
           'inline-flex min-h-8 items-center gap-1.5 whitespace-nowrap rounded-full bg-violet-500/15 px-3 text-xs font-semibold text-violet-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500 dark:text-violet-200',
           data.remaining === 0 &&
@@ -46,9 +54,12 @@ export function CreditsPill({ className }: { className?: string }) {
         )}
       >
         <Sparkles aria-hidden className="size-3.5" />
-        {t('credits', { count: data.remaining })}
+        {short ? data.remaining : t('credits', { count: data.remaining })}
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-72 space-y-3 text-sm">
+      <PopoverContent
+        align="end"
+        className="w-72 space-y-3 rounded-3xl p-5 text-sm"
+      >
         <p className="font-semibold">{t('creditsTitle')}</p>
         <Progress
           aria-hidden

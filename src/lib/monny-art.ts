@@ -10,7 +10,11 @@ type MonnyArt = {
 const NORMAL: MonnyArt = {
   body: '/monny/monny.webp',
   face: '/monny/rosto.webp',
-  moods: { thinking: '/monny/digitando.webp' },
+  moods: {
+    listening: '/monny/ouvindo.webp',
+    thinking: '/monny/digitando.webp',
+    speaking: '/monny/falando.webp',
+  },
 }
 
 const CHRISTMAS: MonnyArt = {
@@ -24,8 +28,8 @@ const CHRISTMAS: MonnyArt = {
   },
 }
 
-/** O gorro sai sozinho depois do Dia de Reis (6 de janeiro de 2027). */
-const CHRISTMAS_ENDS = Date.parse('2027-01-07T00:00:00-03:00')
+/** O gorro sai sozinho depois de 1º de janeiro de 2027. */
+const CHRISTMAS_ENDS = Date.parse('2027-01-02T00:00:00-03:00')
 
 export const monnyArt = (now = Date.now()) =>
   now < CHRISTMAS_ENDS ? CHRISTMAS : NORMAL

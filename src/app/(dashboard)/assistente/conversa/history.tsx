@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Mic, Trash2 } from 'lucide-react'
+import { MessageCircle, Mic, Trash2 } from 'lucide-react'
 import { useFormatter, useNow, useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -70,7 +70,7 @@ export function History({
   return (
     <section className={cn('space-y-3', className)}>
       <h2 className="text-lg font-semibold">{t('history')}</h2>
-      <div className="flex gap-2">
+      <div className="grid grid-cols-3 rounded-full bg-muted p-1">
         {FILTERS.map((option) => (
           <button
             key={option}
@@ -78,9 +78,9 @@ export function History({
             aria-pressed={filter === option}
             onClick={() => setFilter(option)}
             className={cn(
-              'min-h-9 rounded-full border px-4 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500',
+              'min-h-9 rounded-full px-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500',
               filter === option
-                ? 'border-violet-600 bg-violet-600 text-white'
+                ? 'bg-background text-foreground shadow-sm'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
@@ -107,16 +107,18 @@ export function History({
         </div>
       )}
       {conversations?.length === 0 && (
-        <p className="text-sm text-muted-foreground">{t('noConversations')}</p>
+        <p className="rounded-3xl border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
+          {t('noConversations')}
+        </p>
       )}
-      <ul className="-mx-2 space-y-1">
+      <ul className="space-y-1">
         {conversations?.map((item) => {
           const [last] = item.messages
           return (
             <li
               key={item.id}
               className={cn(
-                'group flex items-center rounded-2xl hover:bg-muted/60',
+                'flex items-center rounded-2xl transition-colors hover:bg-muted/60',
                 item.id === activeId && 'bg-violet-500/10',
               )}
             >
@@ -124,31 +126,39 @@ export function History({
                 type="button"
                 aria-current={item.id === activeId || undefined}
                 onClick={() => onOpen(item.id)}
-                className="min-w-0 flex-1 rounded-2xl px-3 py-2.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500"
+                className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl p-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500"
               >
-                <span className="flex items-baseline gap-2">
-                  <span className="truncate text-sm font-semibold">
-                    {name(item)}
-                  </span>
-                  <span
-                    suppressHydrationWarning
-                    className="ml-auto shrink-0 text-xs text-muted-foreground"
-                  >
-                    {format.relativeTime(
-                      // `now` só anda de minuto em minuto
-                      Math.min(item.updatedAt.getTime(), now.getTime()),
-                      now,
-                    )}
-                  </span>
-                </span>
-                <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                  {last?.voice && (
-                    <Mic
-                      aria-label={t('filterVoice')}
-                      className="size-3 shrink-0"
-                    />
+                <span
+                  className={cn(
+                    'grid size-10 shrink-0 place-items-center rounded-full',
+                    last?.voice
+                      ? 'bg-fuchsia-500/15 text-fuchsia-700 dark:text-fuchsia-300'
+                      : 'bg-violet-500/15 text-violet-700 dark:text-violet-300',
                   )}
-                  <span className="truncate">
+                >
+                  {last?.voice ? (
+                    <Mic aria-label={t('filterVoice')} className="size-4" />
+                  ) : (
+                    <MessageCircle aria-hidden className="size-4" />
+                  )}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="flex items-baseline gap-2">
+                    <span className="truncate text-sm font-semibold">
+                      {name(item)}
+                    </span>
+                    <span
+                      suppressHydrationWarning
+                      className="ml-auto shrink-0 text-xs text-muted-foreground"
+                    >
+                      {format.relativeTime(
+                        // `now` só anda de minuto em minuto
+                        Math.min(item.updatedAt.getTime(), now.getTime()),
+                        { now, style: 'narrow' },
+                      )}
+                    </span>
+                  </span>
+                  <span className="block truncate text-xs text-muted-foreground">
                     {last?.content.replaceAll('**', '')}
                   </span>
                 </span>

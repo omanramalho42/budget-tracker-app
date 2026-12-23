@@ -1,13 +1,13 @@
 'use client'
 
 import { useLayoutEffect, useRef } from 'react'
-import { ArrowUp, Mic } from 'lucide-react'
+import { ArrowUp, AudioLines } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { Button } from '@/components/ui/button'
 import { MAX_QUESTION_LENGTH } from '@/lib/assistant/config'
 
-import { CreditsPill, useCredits, useRenewalDate } from '../credits-pill'
+import { useCredits, useRenewalDate } from '../credits-pill'
 
 export function Composer({
   value,
@@ -46,11 +46,11 @@ export function Composer({
         }}
       >
         {spent && (
-          <p className="pb-2 text-center text-sm text-rose-600 dark:text-rose-400">
+          <p className="mb-2 rounded-2xl bg-rose-500/10 px-4 py-2 text-center text-sm text-rose-700 dark:text-rose-300">
             {t('outOfCredits', { date: renewal(credits.renewsAt) })}
           </p>
         )}
-        <div className="flex items-end gap-2 rounded-[28px] border bg-card p-1.5 pl-4 shadow-lg shadow-violet-500/5 focus-within:border-violet-500">
+        <div className="flex items-end gap-2 rounded-[28px] border bg-card p-1.5 pl-5 shadow-lg shadow-violet-500/10 transition-colors focus-within:border-violet-500">
           {/* 16px no celular: abaixo disso o iPhone dá zoom ao focar */}
           <textarea
             ref={textRef}
@@ -72,17 +72,16 @@ export function Composer({
             }}
             className="min-w-0 flex-1 resize-none bg-transparent py-2.5 text-base leading-6 outline-none placeholder:text-muted-foreground"
           />
-          <CreditsPill className="mb-1.5" />
           <Button
             type={empty ? 'button' : 'submit'}
             size="icon"
             disabled={busy || spent}
             aria-label={empty ? t('talkLive') : t('send')}
             onClick={empty ? onCall : undefined}
-            className="size-11 shrink-0 rounded-full bg-violet-600 text-white hover:bg-violet-700"
+            className="size-11 shrink-0 rounded-full bg-gradient-to-br from-violet-600 to-indigo-600 text-white hover:from-violet-700 hover:to-indigo-700"
           >
             {empty ? (
-              <Mic aria-hidden className="size-5" />
+              <AudioLines aria-hidden className="size-5" />
             ) : (
               <ArrowUp aria-hidden className="size-5" />
             )}

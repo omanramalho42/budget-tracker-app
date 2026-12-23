@@ -58,7 +58,7 @@ Consulte a [configuração de mensagens recebidas do WhatsApp no Twilio](https:/
 
 ## Notificações de orçamento e PWA
 
-1. Aplique as migrações do Prisma com `pnpm exec prisma migrate deploy` no banco do ambiente.
+1. O build de produção na Vercel já aplica as migrações do Prisma. Nos outros ambientes, rode `pnpm exec prisma migrate deploy` no banco.
 2. Gere um par estável com `pnpm exec web-push generate-vapid-keys --json`. Configure `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` e `VAPID_SUBJECT` no servidor. Use como assunto um endereço de contato no formato `mailto:` ou uma URL HTTPS pública.
 3. Sincronize `/api/inngest` no Inngest com `INNGEST_EVENT_KEY` e `INNGEST_SIGNING_KEY`. As funções `scan-budget-notifications` e `deliver-budget-push` rodam a cada cinco minutos. No ambiente de desenvolvimento, o servidor local do Inngest pode sincronizar `http://localhost:3000/api/inngest` com `INNGEST_DEV=1` no app.
 4. Abra **Configurações → Notificações push** no navegador ou PWA e ative naquele dispositivo. Use HTTPS fora do localhost. Em iPhone e iPad compatíveis, adicione o app à Tela de Início e abra por esse ícone para conceder a permissão.

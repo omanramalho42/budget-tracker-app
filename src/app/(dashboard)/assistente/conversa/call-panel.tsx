@@ -56,62 +56,73 @@ export function CallPanel({
     status === 'speaking' || status === 'thinking' || status === 'listening'
       ? status
       : 'idle'
+  const talking = messages.length > 0
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div
         ref={levelRef}
         className={cn(
-          'flex shrink-0 flex-col items-center gap-3 px-4 pt-4 text-center',
-          !messages.length && 'flex-1 justify-center',
+          'relative flex shrink-0 flex-col items-center gap-3 px-4 pb-3 pt-2 text-center',
+          !talking && 'flex-1 justify-center',
         )}
       >
-        <Monny
-          mood={mood}
+        <div
           className={cn(
-            'transition-[height,width] duration-500',
-            messages.length ? 'size-32 sm:size-44' : 'size-56 sm:size-72',
+            'relative grid place-items-center transition-[height,width] duration-500',
+            talking ? 'size-40 sm:size-52' : 'size-64 sm:size-80',
           )}
-        />
-        <p aria-live="polite" className="text-lg font-semibold">
+        >
+          <span aria-hidden className="monny-ring" />
+          <span aria-hidden className="monny-ring" />
+          <Monny mood={mood} className="size-full" />
+        </div>
+        <p
+          aria-live="polite"
+          className={cn('font-semibold', talking ? 'text-lg' : 'text-2xl')}
+        >
           {muted && status === 'listening' ? t('muted') : t(LABEL[status])}
         </p>
-        <p className="text-xs text-muted-foreground">
+        <p className="flex items-center gap-2 rounded-full border bg-background/60 px-3 py-1.5 text-xs text-muted-foreground">
+          <span aria-hidden className="monny-bars">
+            <i />
+            <i />
+            <i />
+            <i />
+          </span>
           {t('aiVoice')}
-          {startedAt && (
-            <>
-              {' · '}
-              <Timer since={startedAt} />
-            </>
-          )}
+          {startedAt && <Timer since={startedAt} />}
         </p>
       </div>
-      {messages.length > 0 && (
-        <MessageList messages={messages} thinking={false} />
-      )}
-      <div className="flex shrink-0 items-center justify-center gap-6 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-4">
-        <Button
-          variant="outline"
-          size="icon"
-          disabled={status === 'connecting'}
-          aria-pressed={muted}
-          aria-label={muted ? t('unmute') : t('mute')}
-          onClick={onMute}
-          className="size-14 rounded-full"
-        >
-          {muted ? (
-            <MicOff aria-hidden className="size-6" />
-          ) : (
-            <Mic aria-hidden className="size-6" />
-          )}
-        </Button>
-        <Button
-          size="icon"
-          aria-label={t('endCall')}
-          onClick={onEnd}
-          className="size-16 rounded-full bg-rose-600 text-white hover:bg-rose-700"
-        >
-          <PhoneOff aria-hidden className="size-7" />
-        </Button>
+      {talking && <MessageList messages={messages} thinking={false} />}
+      <div className="flex shrink-0 justify-center px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3">
+        <div className="flex items-center gap-2 rounded-full border bg-card p-2 shadow-xl shadow-violet-500/10">
+          <Button
+            variant="secondary"
+            size="icon"
+            disabled={status === 'connecting'}
+            aria-pressed={muted}
+            aria-label={muted ? t('unmute') : t('mute')}
+            onClick={onMute}
+            className={cn(
+              'size-14 rounded-full',
+              muted &&
+                'bg-amber-500/20 text-amber-700 hover:bg-amber-500/30 dark:text-amber-300',
+            )}
+          >
+            {muted ? (
+              <MicOff aria-hidden className="size-6" />
+            ) : (
+              <Mic aria-hidden className="size-6" />
+            )}
+          </Button>
+          <Button
+            onClick={onEnd}
+            className="h-14 gap-2 rounded-full bg-rose-600 px-6 text-base font-semibold text-white hover:bg-rose-700"
+          >
+            <PhoneOff aria-hidden className="size-5" />
+            {t('endCall')}
+          </Button>
+        </div>
       </div>
     </div>
   )

@@ -2,12 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { ArrowLeft, Mic, SquarePen } from 'lucide-react'
+import { ArrowLeft, AudioLines, SquarePen } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
-import { Monny } from '@/components/monny'
+import { MonnyFace } from '@/components/monny'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import type { ChatEvent } from '@/lib/assistant/api'
@@ -21,6 +21,7 @@ import { cn } from '@/lib/utils'
 import { GetConversation } from '../../_actions/assistant-chat'
 import { creditsKey, CreditsPill, useCredits } from '../credits-pill'
 import { takeHandoff } from '../handoff'
+import { MonnyBanner } from '../monny-banner'
 import { SUGGESTIONS } from '../suggestions'
 import { CallPanel } from './call-panel'
 import { Composer } from './composer'
@@ -254,11 +255,18 @@ export function MonnyChat({
         {history()}
       </aside>
 
-      <section className="flex min-w-0 flex-1 flex-col">
-        <header className="flex shrink-0 items-center gap-3 px-4 py-3">
+      <section className="flex min-w-0 flex-1 flex-col bg-[radial-gradient(90%_45%_at_50%_0%,rgb(139_92_246/0.14),transparent)]">
+        <header
+          className={cn(
+            'flex shrink-0 items-center gap-2 px-4 py-3',
+            home
+              ? 'mx-auto w-full max-w-3xl'
+              : !calling && 'border-b bg-background/60',
+          )}
+        >
           {home ? (
             <div className="min-w-0 flex-1">
-              <h1 className="truncate text-2xl font-bold">
+              <h1 className="truncate text-2xl font-bold tracking-tight">
                 {firstName ? t('hiName', { name: firstName }) : t('hi')}
               </h1>
               <p className="text-sm text-muted-foreground">
@@ -268,21 +276,25 @@ export function MonnyChat({
           ) : (
             <>
               <Button
-                variant="outline"
+                variant="ghost"
                 size="icon"
                 aria-label={t('back')}
                 disabled={calling}
                 onClick={() => open()}
-                className="size-11 shrink-0 rounded-full"
+                className="-ml-2 size-11 shrink-0 rounded-full"
               >
                 <ArrowLeft aria-hidden className="size-5" />
               </Button>
-              <h1 className="min-w-0 flex-1 truncate text-center text-lg font-semibold">
+              {!calling && (
+                <MonnyFace className="hidden size-9 min-[360px]:block" />
+              )}
+              <h1 className="min-w-0 flex-1 truncate font-semibold">
                 {conversation.data?.title ||
                   (calling ? t('voiceConversation') : t('talkToMonny'))}
               </h1>
             </>
           )}
+          <CreditsPill short className="min-h-11 px-3.5 text-sm" />
           <MemoryDialog />
         </header>
 
@@ -297,11 +309,23 @@ export function MonnyChat({
             onEnd={call.stop}
           />
         ) : home ? (
-          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-            <div className="mx-auto w-full max-w-3xl space-y-6 px-4 pb-6 pt-2">
-              <Hero onCall={startCall} />
+          <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain [mask-image:linear-gradient(to_bottom,black_calc(100%-24px),transparent)]">
+            <div className="mx-auto w-full max-w-3xl space-y-5 px-4 pb-6 pt-1">
+              <MonnyBanner
+                title={t('heroTitle')}
+                description={t('heroDescription')}
+                greeting={t('hello')}
+              >
+                <Button
+                  onClick={startCall}
+                  className="mt-2 h-11 gap-2 rounded-full bg-white px-5 font-semibold text-violet-800 hover:bg-violet-50"
+                >
+                  <AudioLines aria-hidden className="size-4" />
+                  {t('talkLive')}
+                </Button>
+              </MonnyBanner>
               {focus && (
-                <p className="text-sm font-medium text-violet-700 dark:text-violet-300">
+                <p className="w-fit rounded-full bg-violet-500/15 px-3 py-1.5 text-sm font-medium text-violet-800 dark:text-violet-200">
                   {t('focus', { name: focus.name })}
                 </p>
               )}
@@ -352,37 +376,6 @@ export function MonnyChat({
   )
 }
 
-function Hero({ onCall }: { onCall: () => void }) {
-  const t = useTranslations('Monny')
-  return (
-    <div className="relative flex items-center gap-3 overflow-hidden rounded-[28px] border bg-gradient-to-br from-violet-500/15 via-fuchsia-500/10 to-orange-400/15 p-4 sm:gap-8 sm:p-8">
-      <div className="relative w-36 shrink-0 pt-6 sm:w-56">
-        <span className="absolute left-0 top-0 z-10 rounded-2xl rounded-bl-sm bg-background px-3 py-1 text-sm font-medium shadow-md">
-          {t('hello')}
-        </span>
-        <Monny className="aspect-[10/9] w-full" />
-      </div>
-      <div className="min-w-0 space-y-3">
-        <CreditsPill />
-        <h2 className="text-lg font-bold leading-snug sm:text-2xl">
-          {t('heroTitle')}
-        </h2>
-        <p className="text-xs text-muted-foreground sm:text-sm">
-          {t('heroDescription')}
-        </p>
-        <Button
-          variant="outline"
-          onClick={onCall}
-          className="h-11 gap-2 rounded-full border-violet-500 bg-background/70 text-violet-700 dark:text-violet-200"
-        >
-          <Mic aria-hidden className="size-4" />
-          {t('talkLive')}
-        </Button>
-      </div>
-    </div>
-  )
-}
-
 function Suggestions({
   focus,
   onPick,
@@ -400,15 +393,15 @@ function Suggestions({
         : t(text),
   }))
   return (
-    <ul className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-4 sm:px-0">
+    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       {cards.map(({ text, icon: Icon, color }) => (
-        <li key={text} className="w-36 shrink-0 snap-start sm:w-auto">
+        <li key={text}>
           <button
             type="button"
             onClick={() => onPick(text)}
-            className="flex h-full min-h-36 w-full flex-col justify-between gap-4 rounded-3xl border bg-card p-4 text-left text-sm font-medium transition-colors hover:border-violet-500/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500"
+            className="flex h-full w-full flex-col gap-3 rounded-3xl border bg-card p-3.5 text-left text-sm font-medium leading-snug shadow-sm transition hover:-translate-y-0.5 hover:border-violet-500/50 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500 active:scale-[0.98] motion-reduce:transform-none"
           >
-            <span className={cn('w-fit rounded-xl p-2.5', color)}>
+            <span className={cn('w-fit rounded-xl p-2', color)}>
               <Icon aria-hidden className="size-5" />
             </span>
             {text}
