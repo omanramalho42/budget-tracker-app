@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma'
 import {
   findReceiptUserId,
   getWhatsAppConfig,
+  mediaSidPattern,
   messageSidPattern,
   receiptImageTypes,
   sendWhatsAppMessage,
@@ -19,55 +20,12 @@ import type {
   UnreadableReason,
 } from '@/lib/whatsapp-assistant/document'
 import { createDraft, draftSummary } from '@/lib/whatsapp-assistant/drafts'
+import { downloadMedia } from '@/lib/whatsapp-assistant/media'
 import {
   sendConfirmation,
   templateFor,
 } from '@/lib/whatsapp-assistant/templates'
 import { NonRetriableError } from 'inngest'
-
-async function downloadImage(
-  config: ReturnType<typeof getWhatsAppConfig>,
-  messageSid: string,
-  mediaSid: string,
-) {
-  const url = `https://api.twilio.com/2010-04-01/Accounts/${config.accountSid}/Messages/${messageSid}/Media/${mediaSid}`
-  const response = await fetch(url, {
-    headers: {
-      Authorization: `Basic ${Buffer.from(`${config.accountSid}:${config.authToken}`).toString('base64')}`,
-    },
-    signal: AbortSignal.timeout(15_000),
-    cache: 'no-store',
-  })
-  if (!response.ok) throw new Error('Falha no download da mídia do Twilio')
-
-  const contentType = response.headers.get('content-type')?.split(';')[0]
-  if (!response.body || !contentType || !receiptImageTypes.has(contentType)) {
-    await response.body?.cancel()
-    return null
-  }
-
-  const chunks: Uint8Array[] = []
-  const reader = response.body.getReader()
-  let size = 0
-  try {
-    for (;;) {
-      const { done, value } = await reader.read()
-      if (done) break
-      size += value.byteLength
-      if (size > MAX_UPLOAD_BYTES) {
-        await reader.cancel()
-        return null
-      }
-      chunks.push(value)
-    }
-  } finally {
-    reader.releaseLock()
-  }
-
-  return size
-    ? `data:${contentType};base64,${Buffer.concat(chunks).toString('base64')}`
-    : null
-}
 
 const unreadable: Record<UnreadableReason, string> = {
   image:
@@ -131,7 +89,7 @@ export const registerWhatsAppReceipt = inngest.createFunction(
       !whatsappAddress.test(from) ||
       linkedUserId !== userId ||
       !messageSidPattern.test(messageSid) ||
-      !/^ME[a-fA-F0-9]{32}$/.test(mediaSid) ||
+      !mediaSidPattern.test(mediaSid) ||
       !receiptImageTypes.has(mediaType)
     )
       throw new NonRetriableError(
@@ -166,8 +124,12 @@ export const registerWhatsAppReceipt = inngest.createFunction(
     const readDocument = async (
       effort: 'low' | 'medium',
     ): Promise<DocumentReading> => {
-      const image = await downloadImage(config, messageSid, mediaSid)
-      if (!image) return { ok: false, reason: 'image' }
+      const media = await downloadMedia(config, messageSid, mediaSid, {
+        types: receiptImageTypes,
+        maxBytes: MAX_UPLOAD_BYTES,
+      })
+      if (!media) return { ok: false, reason: 'image' }
+      const image = `data:${media.type};base64,${media.bytes.toString('base64')}`
       const [user, categories] = await Promise.all([
         prisma.user.findUnique({
           where: { id: userId },

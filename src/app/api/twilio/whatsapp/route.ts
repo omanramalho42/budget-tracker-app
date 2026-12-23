@@ -4,12 +4,14 @@ import {
   getWhatsAppConfig,
   linkCommand,
   linkSenderWithCode,
+  mediaSidPattern,
   messageSidPattern,
   receiptImageTypes,
   verifyWhatsAppSignature,
   whatsappAddress,
   whatsappReply,
 } from '@/lib/twilio-whatsapp'
+import { audioTypes, baseMediaType } from '@/lib/whatsapp-assistant/audio'
 import {
   applyDraftAction,
   findPendingDraft,
@@ -163,14 +165,25 @@ export async function POST(request: Request) {
     const mediaSid = mediaUrl?.startsWith(mediaPath)
       ? mediaUrl.slice(mediaPath.length)
       : ''
+    const type = baseMediaType(mediaType)
+    const isAudio = audioTypes.has(type)
     if (
       params.NumMedia !== '1' ||
-      !receiptImageTypes.has(mediaType) ||
-      !/^ME[a-fA-F0-9]{32}$/.test(mediaSid)
+      !(isAudio || receiptImageTypes.has(type)) ||
+      !mediaSidPattern.test(mediaSid)
     )
       return whatsappReply(
-        'Envie uma foto legível do documento (cupom, nota fiscal, fatura ou comprovante) em JPG, PNG ou WEBP.',
+        'Envie um áudio dizendo o que você gastou ou recebeu, ou uma foto legível do documento (cupom, nota fiscal, fatura ou comprovante) em JPG, PNG ou WEBP.',
       )
+
+    if (isAudio) {
+      await inngest.send({
+        id: `twilio-audio-${messageSid}`,
+        name: 'app/whatsapp.audio.received',
+        data: { from, userId, messageSid, mediaSid },
+      })
+      return whatsappReply()
+    }
 
     await inngest.send({
       id: `twilio-receipt-${messageSid}`,
@@ -180,7 +193,7 @@ export async function POST(request: Request) {
         userId,
         messageSid,
         mediaSid,
-        mediaType,
+        mediaType: type,
       },
     })
     return whatsappReply()
