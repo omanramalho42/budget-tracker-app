@@ -4,7 +4,7 @@ import { usePlanGate } from '@/components/plans/plans-dialog'
 import { featureCredits } from '@/lib/plan-catalog'
 import { usePlanErrorToast } from '@/lib/use-plan-error'
 import { useTranslations } from 'next-intl'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -251,7 +251,11 @@ export default function BasketCard({
   // nem o que ainda estiver a caminho
   const trip = JSON.stringify(tripForm.watch())
   const { reset } = plan
-  useEffect(() => reset(), [items, origin, radiusKm, trip, reset])
+  const revision = useRef(0)
+  useEffect(() => {
+    revision.current++
+    reset()
+  }, [items, origin, radiusKm, trip, reset])
 
   const add = addForm.handleSubmit(({ name }) => {
     if (items.length >= 30) {
@@ -267,7 +271,9 @@ export default function BasketCard({
       toast.error(t('checkTheQuantitiesInTheList'))
       return
     }
+    const submitted = revision.current
     if (!(await allowed(featureCredits.savings))) return
+    if (submitted !== revision.current) return
     plan.mutate({
       items,
       origin,

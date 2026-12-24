@@ -125,7 +125,8 @@ export function MonnyChat({
     const question = value.trim()
     if (!question || pending || calling) return
     if (!(await allowed(featureCredits.chat))) return
-    setText('')
+    // o que foi digitado durante a conferência continua no campo
+    setText((typed) => (typed.trim() === question ? '' : typed))
     let id = conversationId
     let answer = ''
     let failure: string | undefined
