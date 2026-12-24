@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { CreateSavingsGoal } from '@/app/(dashboard)/_actions/savings'
 import { runDiagnosis, type DiagnosisAnswers } from '../_actions/diagnosis'
+import { playUiSound } from '@/lib/ui-sounds'
 
 const initialAnswers: DiagnosisAnswers = {
   income: 'regular', monthlyIncome: null, fixedExpenses: '', monthlyExpenses: null,
@@ -32,6 +33,7 @@ export default function DiagnosisQuiz({ initialCredits, initialSummary, previous
     try {
       const result = await runDiagnosis(answers)
       setSummary(result.summary)
+      playUiSound('ai-reply')
       setCredits(result.remaining)
       setGoalCreated(false)
       toast.success('Diagnóstico concluído.')

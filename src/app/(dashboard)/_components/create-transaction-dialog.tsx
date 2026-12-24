@@ -7,6 +7,7 @@ import { format } from 'date-fns'
 import { zodResolver } from '@hookform/resolvers/zod'
 
 import { TransactionType } from '@/lib/types'
+import { playUiSound } from '@/lib/ui-sounds'
 import { cn, fileToBase64 } from '@/lib/utils'
 import { prepareUploads } from '@/lib/compress-image'
 
@@ -181,6 +182,7 @@ function CreateTransactionDialog({
       return await CreateTransaction(values)
     },
     onSuccess: async (_, values) => {
+      playUiSound(type === 'income' ? 'money-in' : 'money-out')
       toast.success('Transação criada com sucesso! 🎉', {
         id: 'create-transaction',
       })

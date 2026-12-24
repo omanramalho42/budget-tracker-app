@@ -20,6 +20,7 @@ import { Textarea } from '@/components/ui/textarea'
 import SkeletonWrapper from '@/components/skeleton-wrapper'
 
 import { GetFormatterForCurrency } from '@/lib/helpers'
+import { playUiSound } from '@/lib/ui-sounds'
 import { cn } from '@/lib/utils'
 import type { SpendingTip } from '@/lib/expense-analysis'
 
@@ -473,6 +474,7 @@ function AssistantChat({ className, profile, onGeneral }: {
     mutationFn: (text: string) =>
       AskSavingsAssistant({ question: text, history: messages.slice(-10), assistantId: profile?.id }),
     onSuccess: ({ answer }) => {
+      playUiSound('ai-reply')
       setMessages((prev) => [...prev, { role: 'assistant', content: answer }])
     },
     onError: () => {

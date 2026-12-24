@@ -2,10 +2,9 @@ import { Webhook } from 'svix'
 import { headers } from 'next/headers'
 import { WebhookEvent } from '@clerk/nextjs/server'
 import { prisma } from '@/lib/prisma'
-import { inngest } from '@/lib/inngest/client';
+import { sendWelcomeOnce } from '@/lib/welcome-email';
 
 export async function POST(req: Request) {
-  console.log("passei aqui");
   const SIGNING_SECRET = process.env.CLERK_WEBHOOK_SIGNING_SECRET
 
   if (!SIGNING_SECRET) {
@@ -57,26 +56,20 @@ export async function POST(req: Request) {
   if(evt.type === 'user.created') {
     const { id, email_addresses, first_name, image_url } = evt.data
     try {
-      const newUser = await prisma.user.create({
-        data: {
+      const email = email_addresses[0]?.email_address
+      if (!email) return new Response('Missing email', { status: 400 })
+      const newUser = await prisma.user.upsert({
+        where: { clerkUserId: id },
+        update: { email, firstName: first_name, imageUrl: image_url },
+        create: {
           clerkUserId: id,
-          email: email_addresses[0].email_address,
+          email,
           firstName: first_name,
           // lastName: last_name,
           imageUrl: image_url,
         }
       });
-       await inngest.send({
-        name: 'app/user.created',
-        data: {
-          email: email_addresses[0].email_address,
-          name: first_name,
-          // country,
-          // investmentGoals,
-          // riskTolerance,
-          // preferredIndustry
-        }
-      })
+      await sendWelcomeOnce(id, email, first_name ?? '')
       return new Response(JSON.stringify(newUser), {
         status: 201,
       })

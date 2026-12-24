@@ -1,6 +1,6 @@
 "use client";
 
-import { SignIn, useAuth, useClerk, useSignIn, useSignUp } from "@clerk/nextjs";
+import { useAuth, useClerk, useSignIn, useSignUp } from "@clerk/nextjs";
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 
@@ -24,10 +24,11 @@ const errors: Record<string, string> = {
 };
 
 function translatedError(error: unknown) {
-  const code = (error as { errors?: { code?: string }[] } | null)?.errors?.[0]
-    ?.code;
+  const detail = (error as { errors?: { code?: string; longMessage?: string; message?: string }[] } | null)?.errors?.[0];
+  const code = detail?.code;
   return (
     (code && errors[code]) ||
+    detail?.longMessage || detail?.message ||
     "Não foi possível concluir esta etapa. Tente novamente."
   );
 }
@@ -51,7 +52,6 @@ export default function AuthForm({
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
-  const [alternative, setAlternative] = useState(false);
   const busy = useRef(false);
   const loaded = login.isLoaded && registration.isLoaded;
   const signIn = login.signIn;
@@ -59,8 +59,9 @@ export default function AuthForm({
 
   async function socialLogin(strategy: 'oauth_google' | 'oauth_apple') {
     await run(async () => {
-      if (!signIn) return;
-      await signIn.authenticateWithRedirect({
+      const resource = mode === 'register' ? signUp : signIn;
+      if (!resource) return;
+      await resource.authenticateWithRedirect({
         strategy,
         redirectUrl: '/sso-callback',
         redirectUrlComplete: destination,
@@ -247,16 +248,6 @@ export default function AuthForm({
       </section>
     );
 
-  if (alternative)
-    return (
-      <div className="space-y-4">
-        <SignIn routing="virtual" fallbackRedirectUrl={destination} />
-        <button className={linkStyle} onClick={() => setAlternative(false)}>
-          Voltar ao login por e-mail
-        </button>
-      </div>
-    );
-
   const title =
     step === "code"
       ? "Verifique seu e-mail"
@@ -394,11 +385,14 @@ export default function AuthForm({
                   }[mode]}
         </button>
       </form>
-      {step === 'details' && mode === 'login' && (
-        <div className="mt-4 grid gap-2 sm:grid-cols-2">
+      {step === 'details' && mode !== 'reset' && (
+        <div className="mt-4 grid gap-2 sm:grid-cols-2" aria-label="Acesso com conta social">
           <button type="button" disabled={!loaded || pending} onClick={() => void socialLogin('oauth_google')} className="min-h-11 rounded-xl border border-[#4e4878] px-4 text-sm font-semibold text-white hover:bg-violet-500/10 disabled:opacity-50">Continuar com Google</button>
           <button type="button" disabled={!loaded || pending} onClick={() => void socialLogin('oauth_apple')} className="min-h-11 rounded-xl border border-[#4e4878] px-4 text-sm font-semibold text-white hover:bg-violet-500/10 disabled:opacity-50">Continuar com Apple</button>
         </div>
+      )}
+      {step === 'details' && mode === 'register' && termsUrl && (
+        <p className="mt-3 text-xs text-[#c4badb]">Ao continuar com uma conta social, você aceita os <a className={linkStyle} href={termsUrl} target="_blank" rel="noopener noreferrer">Termos de Serviço</a>.</p>
       )}
       {error && (
         <p role="alert" className="mt-3 text-sm text-rose-300">
@@ -436,9 +430,6 @@ export default function AuthForm({
             <Link className={linkStyle} href={"/sign-up" + next}>
               Criar conta
             </Link>
-            <button className={linkStyle} onClick={() => setAlternative(true)}>
-              Outros métodos de acesso
-            </button>
           </>
         ) : (
           <Link className={linkStyle} href={"/sign-in" + next}>

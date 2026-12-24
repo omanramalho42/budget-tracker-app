@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer'
+import path from 'node:path'
 import {
   WELCOME_EMAIL_TEMPLATE,
   NEWS_SUMMARY_EMAIL_TEMPLATE,
@@ -65,17 +66,19 @@ export const sendWelcomeEmail = async ({
   name,
   intro,
 }: WelcomeEmailData) => {
-  const htmlTemplate = WELCOME_EMAIL_TEMPLATE.replace('{{name}}', name).replace(
-    '{{intro}}',
-    intro,
-  )
+  const safeName = (name.trim() || 'amigo').replace(/[&<>"']/g, (character) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[character]!)
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000')
+  const htmlTemplate = WELCOME_EMAIL_TEMPLATE.replace('{{name}}', safeName).replace('{{appUrl}}', appUrl)
 
   const mailOptions = {
-    from: "'Budget Tracker <budgetTracker@example.com>'",
+    from: `"Budget Tracker" <${mailSender}>`,
     to: email,
-    subject: `Welcome to budget tracker - your finance toolkit is ready!`,
-    text: 'Thanks for joining budget tracker',
+    subject: 'Boas-vindas ao Budget Tracker',
+    text: `Boas-vindas, ${name || 'amigo'}! Sua conta está pronta. Acesse ${appUrl}`,
     html: htmlTemplate,
+    attachments: [{ filename: 'budget-tracker-logo.png', path: path.join(process.cwd(), 'public', 'budget-tracker-brand.png'), cid: 'budget-tracker-logo' }],
   }
 
   await transporter.sendMail(mailOptions)
