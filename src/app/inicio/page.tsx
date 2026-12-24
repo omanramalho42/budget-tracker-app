@@ -130,8 +130,6 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      <MonnyEats />
-
       <section className="overflow-hidden bg-[#3a1899] px-5 py-20 sm:px-8 sm:py-28">
         <div className="mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-2 lg:gap-16">
           <Parallax
@@ -251,6 +249,8 @@ export default async function LandingPage() {
           </Parallax>
         </div>
       </section>
+
+      <MonnyEats />
 
       <footer className="px-5 py-8 text-sm text-violet-100 sm:px-8">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2">
