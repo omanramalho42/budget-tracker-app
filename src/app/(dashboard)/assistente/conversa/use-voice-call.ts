@@ -83,6 +83,7 @@ export function useVoiceCall({
   const levelRef = useRef<HTMLDivElement>(null)
   const current = useRef<Call>()
   const starting = useRef(false)
+  const mounted = useRef(false)
   const handlers = useRef({
     onStarted,
     onCredits,
@@ -183,7 +184,7 @@ export function useVoiceCall({
 
   const start = useCallback(
     async (target: { conversationId?: string; assistantId?: string }) => {
-      if (current.current || starting.current) return
+      if (!mounted.current || current.current || starting.current) return
       starting.current = true
       setTurns([])
       setStatus('connecting')
@@ -211,6 +212,13 @@ export function useVoiceCall({
                 ? 'noMicrophone'
                 : 'callFailed',
         })
+        return
+      }
+      // saiu da conversa enquanto o microfone abria: não pode ficar ligado
+      if (!mounted.current) {
+        starting.current = false
+        microphone.getTracks().forEach((track) => track.stop())
+        void context.close()
         return
       }
 
@@ -367,6 +375,7 @@ export function useVoiceCall({
   }, [])
 
   useEffect(() => {
+    mounted.current = true
     // ao fechar a página não dá tempo de esperar um fetch
     const leave = () => {
       const call = current.current
@@ -381,6 +390,7 @@ export function useVoiceCall({
     }
     window.addEventListener('pagehide', leave)
     return () => {
+      mounted.current = false
       window.removeEventListener('pagehide', leave)
       if (current.current) finish(current.current)
     }

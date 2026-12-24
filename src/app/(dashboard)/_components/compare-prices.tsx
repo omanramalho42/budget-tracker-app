@@ -1,5 +1,7 @@
 'use client'
 
+import { usePlanGate, usePlansDialog } from '@/components/plans/plans-dialog'
+import { featureCredits } from '@/lib/plan-catalog'
 import { planErrorReason } from '@/lib/plan-error'
 import { useLocale, useTranslations } from 'next-intl'
 import { useState } from 'react'
@@ -19,7 +21,8 @@ export default function ComparePrices({
   transactionId?: string
 }) {
   const t = useTranslations('ComparePrices')
-  const tPlan = useTranslations('PlanErrors')
+  const allowed = usePlanGate()
+  const showPlans = usePlansDialog()
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<{
@@ -51,17 +54,15 @@ export default function ComparePrices({
         variant="outline"
         disabled={pending || items.some((item) => !item.name.trim())}
         onClick={async () => {
+          if (!(await allowed(featureCredits.savings))) return
           setPending(true)
           setError(null)
           try {
             setResult({ key, data: await comparePrices(input) })
           } catch (cause) {
             const reason = planErrorReason(cause)
-            setError(
-              reason
-                ? tPlan(reason)
-                : t('couldntLoadYourPurchasesTryAgain'),
-            )
+            if (reason) showPlans(reason)
+            else setError(t('couldntLoadYourPurchasesTryAgain'))
           } finally {
             setPending(false)
           }

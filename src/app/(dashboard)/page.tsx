@@ -13,6 +13,7 @@ import ImportInvoiceButton from './_components/import-invoice-button'
 import { AssistantAlerts } from './assistente/custom-assistants'
 
 import { prisma } from '@/lib/prisma'
+import { syncCurrentUser } from '@/lib/sync-user'
 
 export default async function page() {
   const t = await getTranslations('DashboardPage')
@@ -22,11 +23,14 @@ export default async function page() {
     redirect('/sign-in')
   }
 
-  const userDb = await prisma.user.findFirst({
-    where: {
-      clerkUserId: user.id,
-    },
-  })
+  const findUser = () =>
+    prisma.user.findUnique({ where: { clerkUserId: user.id } })
+  let userDb = await findUser()
+  if (!userDb) {
+    // logo depois do cadastro, a conta ainda pode não existir no banco
+    await syncCurrentUser()
+    userDb = await findUser()
+  }
 
   if (!userDb) {
     redirect('/sign-in')

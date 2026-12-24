@@ -4,10 +4,11 @@ import { useUser } from "@clerk/nextjs";
 import { Menu, Settings, ShieldCheck, UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
+import { usePlanGate } from "./plans/plans-dialog";
 import { Logo } from "./logo";
 import { NotificationDialog } from "./notification-dialog";
 import { ThemeSwitch } from "./theme-switch";
@@ -33,6 +34,9 @@ const items = [
 function NavigationLinks({ onSelect }: { onSelect?: () => void }) {
   const t = useTranslations("Navbar");
   const pathname = usePathname();
+  const router = useRouter();
+  const allowed = usePlanGate();
+  const selected = useRef<string>();
   return items.map(({ label, link }) => {
     const active =
       pathname === link || (link !== "/" && pathname.startsWith(link + "/"));
@@ -41,7 +45,14 @@ function NavigationLinks({ onSelect }: { onSelect?: () => void }) {
         key={link}
         href={link}
         aria-current={active ? "page" : undefined}
-        onClick={onSelect}
+        onClick={async (event) => {
+          onSelect?.();
+          selected.current = link;
+          // o Economizar só abre com plano; em outra aba, a própria página avisa
+          if (link !== "/economizar" || event.metaKey || event.ctrlKey || event.shiftKey) return;
+          event.preventDefault();
+          if ((await allowed()) && selected.current === link) router.push(link);
+        }}
         className={cn(
           "flex min-h-11 items-center whitespace-nowrap rounded-xl px-3 text-sm font-semibold text-muted-foreground transition-colors hover:bg-violet-500/10 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500",
           active && "bg-violet-500/15 text-violet-800 dark:text-violet-200",

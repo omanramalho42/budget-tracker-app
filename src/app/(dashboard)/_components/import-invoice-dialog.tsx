@@ -10,6 +10,8 @@ import { toast } from 'sonner'
 import type { ExtractInvoiceResult } from '../_actions/invoice'
 import { importCardInvoice } from '../_actions/import-invoice'
 import { scanDocument } from '@/lib/scan-document'
+import { usePlanGate } from '@/components/plans/plans-dialog'
+import { featureCredits } from '@/lib/plan-catalog'
 import { usePlanErrorToast } from '@/lib/use-plan-error'
 
 import {
@@ -100,6 +102,7 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
   const tPdf = useTranslations('PdfReader')
   const tScan = useTranslations('ScanDocument')
   const planErrorToast = usePlanErrorToast()
+  const allowed = usePlanGate()
   const locale = useLocale()
   const moneyFormatter = useMoney()
   const categoryName = useCategoryName()
@@ -416,7 +419,8 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
   return (
     <Dialog
       open={open}
-      onOpenChange={(next) => {
+      onOpenChange={async (next) => {
+        if (next && !(await allowed(featureCredits.invoicePage))) return
         setOpen(next)
         if (!next && !importMutation.isPending) reset()
       }}

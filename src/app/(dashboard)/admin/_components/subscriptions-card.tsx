@@ -18,7 +18,7 @@ import { useFormats } from './format'
 type Subscriptions = AdminOverview['subscriptions']
 
 export function SubscriptionsCard({
-  subscriptions: { plans, canceled },
+  subscriptions: { plans, canceled, duplicates },
 }: {
   subscriptions: Subscriptions
 }) {
@@ -68,6 +68,19 @@ export function SubscriptionsCard({
                 </div>
               ))}
             </dl>
+            {duplicates.pending > 0 && (
+              <p
+                role="alert"
+                className="rounded-xl bg-rose-500/10 p-4 text-sm text-rose-700 dark:text-rose-300"
+              >
+                {t('duplicatesPending', { count: duplicates.pending })}
+              </p>
+            )}
+            {duplicates.settled > 0 && (
+              <p className="text-sm text-muted-foreground">
+                {t('duplicatesSettled', { count: duplicates.settled })}
+              </p>
+            )}
             <Table>
               <TableHeader>
                 <TableRow>
@@ -128,7 +141,10 @@ export function SubscriptionsCard({
                 {canceled.map((row) => (
                   <TableRow key={row.id}>
                     <TableCell>{row.email}</TableCell>
-                    <TableCell>{row.plan}</TableCell>
+                    <TableCell>
+                      {row.plan}
+                      {row.duplicate && ` (${t('duplicate')})`}
+                    </TableCell>
                     <TableCell className="text-right tabular-nums">
                       {formatDate(row.startedAt)}
                     </TableCell>
