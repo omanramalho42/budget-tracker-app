@@ -204,12 +204,12 @@ export function startAsk(
     [x, y]: readonly [number, number],
     duration: number,
   ) {
-    if (still) return
+    if (still) return null
     const { alarm } = parts
     alarm.textContent = mark
     const at = (scale: number, dy: number, turn: number) =>
       `translate(${x - alarm.offsetWidth / 2}px,${Math.max(0, y - alarm.offsetHeight + dy)}px) scale(${scale}) rotate(${turn}deg)`
-    alarm.animate(
+    return alarm.animate(
       [
         { opacity: 1, transform: at(0.1, 30, -20) },
         { opacity: 1, transform: at(1.25, -8, 8), offset: 0.25 },
@@ -298,6 +298,7 @@ export function startAsk(
   let visit = 0
   let knocking = false
   let bored = 0
+  let doubt: Animation | null = null
   let watching = false
   let knock: ReturnType<typeof import('./monny-knock').createKnock> | null =
     null
@@ -315,7 +316,7 @@ export function startAsk(
       await Promise.all([monny.prepare(), knock.ready])
       if (!alive()) return
       monny.setPose('duvida')
-      exclaim('?', monny.point('duvida', 300, 0), 2000)
+      doubt = exclaim('?', monny.point('duvida', 300, 0), 2000)
       await wait(2300)
       if (!alive()) return
       stage.classList.add(styles.saiu)
@@ -338,6 +339,7 @@ export function startAsk(
     if (!knocking) return
     visit++
     knocking = false
+    doubt?.cancel()
     knock?.hide()
     stage.classList.remove(styles.saiu)
     monny.setPose(current ? 'espera' : 'fim')

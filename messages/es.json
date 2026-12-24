@@ -1979,7 +1979,8 @@
     "worthTry": "Probar {days} días gratis",
     "worthPrices": "Ver los planes",
     "worthJudge": "Sin tarjeta. Úsalo, evalúalo por tu cuenta y decide después.",
-    "worthSample": "Los precios de los hábitos son ejemplos."
+    "worthSample": "Los precios de los hábitos son ejemplos.",
+    "worthLess": "Todavía es menos que un mes de Monny."
   },
   "ScreenTransition": {
     "signIn": "Abriendo el inicio de sesión…",

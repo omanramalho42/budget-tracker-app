@@ -148,18 +148,10 @@ export function GoalMonny() {
   }, [])
 
   /** Faz uma pose por um tempo e depois descansa em outra. */
-  function act(
-    pose: MealPose,
-    ms: number,
-    then: MealPose,
-    arrive?: () => void,
-  ) {
+  function act(pose: MealPose, ms: number, then: MealPose) {
     clearTimeout(acting.current)
     meal.current?.pose(pose)
-    acting.current = after(ms, () => {
-      meal.current?.pose(then)
-      arrive?.()
-    })
+    acting.current = after(ms, () => meal.current?.pose(then))
   }
   function burp() {
     stage.current?.querySelectorAll('[data-puff]').forEach((puff, i) => {
@@ -199,12 +191,15 @@ export function GoalMonny() {
     meal.current?.fill(Math.min(1, (amount - START) / (GOAL - START)))
     meal.current?.gulp()
     if (amount < GOAL) return act('come', 1300, 'leve')
-    if (amount === GOAL)
-      return act('come', 750, 'arroto', () => {
+    if (amount === GOAL) {
+      // fora de `act`: a próxima moeda troca a pose, mas não cancela a festa
+      after(750, () => {
         burp()
         if (confetti.current && stage.current)
           throwConfetti(confetti.current, stage.current.getBoundingClientRect())
       })
+      return act('come', 750, 'arroto')
+    }
     act('cospe', amount < LIMIT ? 1150 : 1500, 'arroto')
     spit(amount < LIMIT ? 1 : 4)
     if (amount < LIMIT) return

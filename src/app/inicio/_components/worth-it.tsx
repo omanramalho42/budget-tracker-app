@@ -164,7 +164,9 @@ export function WorthIt({
             ))}
           </dl>
           <p className="mt-5 text-lg font-bold" aria-live="polite">
-            {t('worthMonths', { count: Math.floor(total / monthly) })}
+            {total > 0 && total < monthly
+              ? t('worthLess')
+              : t('worthMonths', { count: Math.floor(total / monthly) })}
           </p>
           <p className="mt-1 text-sm text-[#1a0b47]/75">{t('worthSample')}</p>
         </div>

@@ -397,6 +397,7 @@ export function createPuppet<Name extends string>(
     point,
     /** Baixa as poses de `later`. */
     async prepare() {
+      await ready
       if (gl) await fetchPoses(gl, later)
     },
     setPose,
