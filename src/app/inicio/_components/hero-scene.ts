@@ -1,4 +1,7 @@
-export type HeroPose = 'empe' | 'deitado'
+import { playSound } from './sounds'
+import type { SoundName } from './sound-kit'
+
+export type HeroPose = 'acena' | 'deitado'
 
 type Eye = {
   /** Centro do olho, em fração da imagem. */
@@ -15,35 +18,50 @@ type Eye = {
 /** Medidas dos olhos recortados em `public/monny/topo`. */
 export const EYES: Record<
   HeroPose,
-  { ratio: number; base: number; eyes: [Eye, Eye] }
+  {
+    ratio: number
+    base: number
+    /** Meio do corpo, que nem sempre é o da imagem. */
+    middle: number
+    /** Área que sente o toque. */
+    touch: { x: number; y: number; w: number; h: number }
+    /** Braço solto atrás do corpo, que gira em `pivot`. */
+    arm?: { x: number; y: number; w: number; pivot: [number, number] }
+    eyes: [Eye, Eye]
+  }
 > = {
-  empe: {
-    ratio: 1.10599,
+  acena: {
+    ratio: 0.85333,
     base: 0.985,
+    middle: 0.46,
+    touch: { x: 0.03, y: 0.06, w: 0.76, h: 0.92 },
+    arm: { x: 0.68229, y: 0.33422, w: 0.31771, pivot: [0.217, 0.76] },
     eyes: [
       {
-        x: 0.40144,
-        y: 0.33004,
-        w: 0.11997,
-        h: 0.13197,
-        turn: 10.6,
-        irisW: 0.07604,
-        irisH: 0.08583,
+        x: 0.36992,
+        y: 0.28608,
+        w: 0.13975,
+        h: 0.15281,
+        turn: 20.5,
+        irisW: 0.09233,
+        irisH: 0.10016,
       },
       {
-        x: 0.55612,
-        y: 0.35153,
-        w: 0.11624,
-        h: 0.12947,
-        turn: 6.1,
-        irisW: 0.07604,
-        irisH: 0.08583,
+        x: 0.55431,
+        y: 0.3057,
+        w: 0.13643,
+        h: 0.14739,
+        turn: -11.8,
+        irisW: 0.09233,
+        irisH: 0.10016,
       },
     ],
   },
   deitado: {
     ratio: 1.3415,
     base: 0.965,
+    middle: 0.5,
+    touch: { x: 0.08, y: 0.08, w: 0.84, h: 0.86 },
     eyes: [
       {
         x: 0.41202,
@@ -76,6 +94,7 @@ type HeroParts = Record<
   | 'ground'
   | 'shadow'
   | 'monny'
+  | 'touch'
   | 'slot'
   | 'stars',
   HTMLElement
@@ -88,6 +107,10 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t
 const ease = (t: number) => t * t * (3 - 2 * t)
 /** Segundos do pulo entre a esfera e o chão. */
 const JUMP = 1.05
+/** Segundos de uma volta dos objetos em torno do Monny. */
+const LAP = 26
+/** Toques seguidos até ele levar um susto. */
+const STARTLE = 4
 
 /**
  * O Monny segue o mouse com os olhos. Ao rolar, pula da esfera, deita no chão e
@@ -99,19 +122,32 @@ export function startHero(
   names: { on: string; ready: string },
   signal: AbortSignal,
 ): HeroScene {
-  const { track, stage, text, orb, ball, ground, shadow, monny, slot, stars } =
-    parts
+  const {
+    track,
+    stage,
+    text,
+    orb,
+    ball,
+    ground,
+    shadow,
+    monny,
+    touch,
+    slot,
+    stars,
+  } = parts
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches
 
   // As duas poses usam o ponto entre os olhos como origem: o rosto fica no
   // mesmo lugar quando uma troca com a outra no meio do pulo.
   const poseOf = (name: HeroPose) => {
-    const { ratio, base, eyes } = EYES[name]
+    const { ratio, base, middle, touch: area, eyes } = EYES[name]
     const [a, b] = eyes
     const element = monny.querySelector<HTMLElement>(`[data-pose=${name}]`)!
     return {
       ratio,
       base,
+      middle,
+      area,
       eyes,
       element,
       x: (a.x + b.x) / 2,
@@ -127,11 +163,29 @@ export function startHero(
       })),
     }
   }
-  const standing = poseOf('empe')
+  const standing = poseOf('acena')
   const lying = poseOf('deitado')
-  const objects = Array.from(
-    orb.querySelectorAll<HTMLElement>('[data-depth]'),
-  ).map((element) => ({ element, depth: Number(element.dataset.depth) }))
+  const arm = standing.element.querySelector<HTMLElement>('[data-arm]')
+  const toys = Array.from(
+    stage.querySelectorAll<HTMLElement>('[data-toy]'),
+  ).map((element, i) => ({
+    element,
+    depth: Number(element.dataset.depth),
+    width: Number(element.dataset.width),
+    turn: Number(element.dataset.turn),
+    sound: element.dataset.toy as SoundName,
+    phase: i * 1.7,
+    /** Desvio da órbita, em pixels, e giro, em graus. */
+    x: 0,
+    y: 0,
+    speedX: 0,
+    speedY: 0,
+    spin: 0,
+    spinSpeed: 0,
+    /** Onde está, a partir do meio da esfera. */
+    atX: 0,
+    atY: 0,
+  }))
 
   function measure() {
     const width = stage.clientWidth
@@ -159,7 +213,7 @@ export function startHero(
     )
     const orbX = left + slot.clientWidth / 2
     const orbY = top + slot.clientHeight / 2
-    const standingW = orbSize * 0.98
+    const standingW = orbSize * 0.8
     const lyingW = min(width * 0.94, 1000, view * 0.68 * lying.ratio)
     const unit = lyingW * lying.gap
     for (const pose of [standing, lying]) {
@@ -177,6 +231,7 @@ export function startHero(
     }
     const floor = height - max(24, view * 0.07)
     orb.style.width = orb.style.height = `${orbSize}px`
+    for (const toy of toys) toy.element.style.width = `${orbSize * toy.width}px`
     ground.style.height = `${height * 0.6}px`
     return {
       width,
@@ -190,7 +245,9 @@ export function startHero(
       floor,
       lyingW,
       scale: (standingW * standing.gap) / unit,
-      x0: orbX - standingW * (0.5 - standing.x),
+      // a órbita cabe na tela, mesmo no celular
+      lapX: min(orbSize * 0.62, width - orbX - orbSize * 0.18),
+      x0: orbX - standingW * (standing.middle - standing.x),
       y0:
         orbY +
         (standingW / standing.ratio) * (standing.y - 0.5) -
@@ -200,6 +257,8 @@ export function startHero(
     }
   }
   let size = measure()
+  let touched: typeof standing | null = null
+  let touchedWidth = 0
 
   let mouse: { x: number; y: number } | null = null
   let letGo = 0
@@ -246,9 +305,94 @@ export function startHero(
     halfLid: 0,
     onFloor: 0,
     hop: 1,
+    /** Inclinação ao ser tocado, em graus. */
+    lean: 0,
+    leanSpeed: 0,
+    /** Susto e aceno, que passam sozinhos. */
+    scare: 0,
+    wave: 1.6,
+    nextWave: 6,
+    lap: 0,
+    lapSpeed: 1,
+    time: 0,
+  }
+  /** Objeto sob o mouse: a volta para, para dar tempo de clicar. */
+  let hovered: HTMLElement | null = null
+  let pokes = 0
+  let lastPoke = 0
+
+  /** O Monny cede para o lado oposto ao toque. `side` e `high` vão de -1 a 1. */
+  function poke(side: number, high: number) {
+    const time = performance.now()
+    pokes = time - lastPoke < 900 ? pokes + 1 : 1
+    lastPoke = time
+    const scared = pokes % STARTLE === 0
+    playSound(scared ? 'startle' : 'boing')
+    if (still) return
+    now.leanSpeed = clamp(now.leanSpeed - side * 95, -150, 150)
+    now.springSpeed = -2.1 - high * 0.7
+    now.wave = 1.6
+    if (scared) {
+      now.scare = 1
+      if (!now.jump) now.hop = 0
+    } else {
+      now.blink = now.blinkTotal = 0.32
+      now.nextBlink = 2
+    }
+    for (const toy of toys) {
+      const far = Math.hypot(toy.atX, toy.atY) || 1
+      const push = size.orbSize * (scared ? 1.5 : 0.65)
+      toy.speedX += (toy.atX / far) * push
+      toy.speedY += (toy.atY / far) * push
+      toy.spinSpeed += scared ? 420 : 130
+    }
+  }
+  touch.addEventListener(
+    'click',
+    (event) => {
+      const box = touch.getBoundingClientRect()
+      // pelo teclado não há posição do clique
+      if (!event.detail) return poke(0, 0)
+      poke(
+        clamp(((event.clientX - box.left) / box.width) * 2 - 1, -1, 1),
+        clamp(1 - ((event.clientY - box.top) / box.height) * 2, -1, 1),
+      )
+    },
+    { signal },
+  )
+  for (const toy of toys) {
+    const { element } = toy
+    element.addEventListener(
+      'click',
+      () => {
+        playSound(toy.sound)
+        if (still) return
+        // sai voando para fora e para cima, girando
+        const side = toy.atX < 0 ? -1 : 1
+        toy.speedX += side * size.orbSize * 0.9
+        toy.speedY -= size.orbSize * 1.5
+        toy.spinSpeed += side * 900
+      },
+      { signal },
+    )
+    element.addEventListener(
+      'pointerenter',
+      (event) => {
+        if (event.pointerType === 'mouse') hovered = element
+      },
+      { signal },
+    )
+    element.addEventListener(
+      'pointerleave',
+      () => {
+        if (hovered === element) hovered = null
+      },
+      { signal },
+    )
   }
 
   function update(dt: number) {
+    now.time += dt
     const scrolled =
       -track.getBoundingClientRect().top - max(0, size.height - size.view)
     const goal = size.run ? clamp(scrolled / size.run) : 0
@@ -269,6 +413,14 @@ export function startHero(
     now.onFloor = jump === 1 ? now.onFloor + dt : 0
     now.springSpeed += (-190 * now.spring - 13 * now.springSpeed) * dt
     now.spring += now.springSpeed * dt
+    now.leanSpeed += (-150 * now.lean - 7.5 * now.leanSpeed) * dt
+    now.lean += now.leanSpeed * dt
+    now.scare = max(0, now.scare - dt / 1.1)
+    now.wave = max(0, now.wave - dt)
+    if ((now.nextWave -= dt) <= 0) {
+      now.wave = 1.6
+      now.nextWave = 6 + Math.random() * 4
+    }
     if (now.hop < 1) {
       now.hop = min(1, now.hop + dt / 0.55)
       if (now.hop === 1) now.springSpeed = -1.8
@@ -297,16 +449,63 @@ export function startHero(
     const sy =
       1 - 0.15 * crouch - 0.17 * land + 0.07 * flight + now.spring + breath
     const sx = 1 + (1 - sy) * 0.6
-    monny.style.transform = `translate(${x}px,${y}px) rotate(${-13 * flight * cos(p * 2)}deg) translateY(${feet}px) scale(${sx},${sy}) translateY(${-feet}px) scale(${scale})`
+    monny.style.transform = `translate(${x}px,${y}px) rotate(${-13 * flight * cos(p * 2)}deg) translateY(${feet}px) rotate(${now.lean * mix(1, 0.4, ease(jump))}deg) scale(${sx},${sy}) translateY(${-feet}px) scale(${scale})`
     lying.element.classList.toggle(names.on, jump > 0.5)
     standing.element.classList.toggle(names.on, jump <= 0.5)
+    const shown = jump > 0.5 ? lying : standing
+    if (touched !== shown || touchedWidth !== shown.width) {
+      touched = shown
+      touchedWidth = shown.width
+      const { area, width: w, ratio } = shown
+      Object.assign(touch.style, {
+        left: `${(area.x - shown.x) * w}px`,
+        top: `${((area.y - shown.y) * w) / ratio}px`,
+        width: `${area.w * w}px`,
+        height: `${(area.h * w) / ratio}px`,
+      })
+    }
+    if (arm) {
+      const swing = clamp(now.wave * 2) * clamp((1.6 - now.wave) * 6)
+      arm.style.transform = `rotate(${sin(now.time * 13) * 10 * swing + sin(now.time * 1.6) * 2 - 14 * now.scare}deg)`
+    }
 
     // cenário, cada camada em uma velocidade
     orb.style.transform = `translate(${size.orbX - size.orbSize / 2 + driftX}px,${size.orbY - size.orbSize / 2 + driftY}px) scale(${orbScale})`
     const squash = now.spring * 0.3 * (1 - jump)
     ball.style.transform = `scale(${1 + squash},${1 - squash})`
-    for (const { element, depth } of objects)
-      element.style.transform = `translate(${-now.lookX * depth * 5}px,${-size.view * 0.2 * depth * change - now.lookY * depth * 4}px) rotate(${(depth - 1.1) * 26 * change}deg)`
+    now.lapSpeed += ((hovered ? 0 : 1) - now.lapSpeed) * (1 - exp(-dt * 7))
+    now.lap += (dt / LAP) * now.lapSpeed
+    for (const toy of toys) {
+      const { depth, element } = toy
+      toy.speedX += (-22 * toy.x - 4.2 * toy.speedX) * dt
+      toy.speedY += (-22 * toy.y - 4.2 * toy.speedY) * dt
+      toy.x += toy.speedX * dt
+      toy.y += toy.speedY * dt
+      toy.spinSpeed += (-14 * toy.spin - 3 * toy.spinSpeed) * dt
+      toy.spin += toy.spinSpeed * dt
+      const angle = (now.lap + toy.turn) * 2 * PI
+      const near = sin(angle)
+      toy.atX = cos(angle) * size.lapX
+      toy.atY =
+        size.orbSize * (0.05 + 0.33 * near - 0.07 * cos(angle)) +
+        sin(now.time * 1.5 + toy.phase) * size.orbSize * 0.018
+      const toyX =
+        size.orbX + driftX + toy.atX * orbScale + toy.x - now.lookX * depth * 5
+      const toyY =
+        size.orbY +
+        driftY +
+        toy.atY * orbScale +
+        toy.y -
+        size.view * 0.2 * depth * change -
+        now.lookY * depth * 4
+      const tilt =
+        sin(now.time * 0.9 + toy.phase) * 6 +
+        toy.spin +
+        (depth - 1.1) * 26 * change
+      element.style.transform = `translate(${toyX}px,${toyY}px) translate(-50%,-50%) rotate(${tilt}deg) scale(${(1 + 0.14 * near) * orbScale * (hovered === element ? 1.1 : 1)})`
+      // deitado, ele fica na frente de tudo
+      element.style.zIndex = near > 0 && jump < 0.15 ? '1' : '0'
+    }
     stars.style.transform = `translateY(${-size.view * 0.12 * scroll}px)`
     text.style.transform = `translateY(${-size.view * 0.34 * change}px)`
     text.style.opacity = String(clamp(1 - max(scroll * 1.7, jump * 1.9)))
@@ -354,6 +553,8 @@ export function startHero(
       now.blink ? sin((PI * now.blink) / now.blinkTotal) ** 0.6 : 0,
     )
     const { lookX, lookY } = now
+    // no susto, a íris encolhe
+    const scare = 1 - 0.32 * ease(now.scare)
     for (const pose of [standing, lying])
       pose.parts.forEach((part, i) => {
         const eye = pose.eyes[i]
@@ -371,7 +572,7 @@ export function startHero(
             (eye.h - eye.irisH)) /
             2) *
           pose.width
-        part.iris.style.transform = `translate(${px}px,${py}px) scale(${1 - 0.07 * abs(lookX)},${1 - 0.05 * abs(lookY)})`
+        part.iris.style.transform = `translate(${px}px,${py}px) scale(${(1 - 0.07 * abs(lookX)) * scare},${(1 - 0.05 * abs(lookY)) * scare})`
         // o reflexo é da luz, não do olho: anda menos que a íris
         const iris = eye.irisW * pose.width
         part.shines[0].style.transform = `translate(${px * 0.72 + iris * 0.24}px,${py * 0.72 - iris * 0.27}px)`

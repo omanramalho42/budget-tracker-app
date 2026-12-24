@@ -11,22 +11,44 @@ import styles from './hero.module.css'
 import { MoneyButton } from './money-button'
 
 const ART = '/monny/topo'
-/** Objetos atrás do Monny. `depth` é quanto cada um anda na rolagem. */
+/**
+ * Objetos que voam em volta do Monny. `depth` é quanto cada um anda na rolagem
+ * e `turn`, em que ponto da volta começa, de 0 a 1.
+ */
 const OBJECTS = [
-  { src: 'coin3', depth: 0.5, width: '15%', left: '-5%', top: '6%' },
-  { src: 'cards', depth: 0.9, width: '31%', left: '80%', top: '2%' },
-  { src: 'coin1', depth: 0.95, width: '21%', left: '-7%', top: '74%' },
-  { src: 'receipt', depth: 1.2, width: '23%', left: '88%', top: '62%' },
+  { src: 'coin3', depth: 0.5, width: 0.15, turn: 0.6, sound: 'coinIn' },
+  { src: 'cards', depth: 0.9, width: 0.29, turn: 0.87, sound: 'whoosh' },
+  { src: 'receipt', depth: 1.2, width: 0.22, turn: 0.13, sound: 'paper' },
+  { src: 'coin1', depth: 0.95, width: 0.2, turn: 0.37, sound: 'coinIn' },
 ]
 const percent = (value: number) => `${value * 100}%`
 
 /* eslint-disable @next/next/no-img-element */
 /** O Monny com os olhos separados da foto, para poderem se mexer. */
 function Pose({ name }: { name: HeroPose }) {
-  const { ratio, eyes } = EYES[name]
+  const { ratio, eyes, arm } = EYES[name]
   return (
     <div data-pose={name} className={styles.pose}>
-      <img src={`${ART}/${name}.webp`} alt="" fetchPriority="high" />
+      {arm && (
+        <img
+          data-arm
+          src={`${ART}/${name}-braco.webp`}
+          alt=""
+          className={styles.braco}
+          style={{
+            left: percent(arm.x),
+            top: percent(arm.y),
+            width: percent(arm.w),
+            transformOrigin: `${percent(arm.pivot[0])} ${percent(arm.pivot[1])}`,
+          }}
+        />
+      )}
+      <img
+        src={`${ART}/${name}.webp`}
+        alt=""
+        fetchPriority="high"
+        className={styles.corpo}
+      />
       {eyes.map((eye, i) => (
         <div
           key={i}
@@ -85,6 +107,7 @@ export function Hero({ signedIn }: { signedIn: boolean }) {
         ground: part('ground'),
         shadow: part('shadow'),
         monny: part('monny'),
+        touch: part('touch'),
         slot: part('slot'),
         stars: part('stars'),
       },
@@ -102,16 +125,21 @@ export function Hero({ signedIn }: { signedIn: boolean }) {
         <div data-part="stars" id={styles.estrelas} aria-hidden />
         <div data-part="orb" className={styles.orbe} aria-hidden>
           <div data-part="ball" id={styles.bola} />
-          {OBJECTS.map(({ src, depth, ...style }) => (
-            <img
-              key={src}
-              data-depth={depth}
-              src={`${ART}/${src}.webp`}
-              alt=""
-              style={style}
-            />
-          ))}
         </div>
+        {/* na frente do Monny ou atrás dele, conforme o ponto da volta */}
+        {OBJECTS.map(({ src, depth, width, turn, sound }) => (
+          <img
+            key={src}
+            data-toy={sound}
+            data-depth={depth}
+            data-width={width}
+            data-turn={turn}
+            src={`${ART}/${src}.webp`}
+            alt=""
+            draggable={false}
+            className={styles.objeto}
+          />
+        ))}
         <div data-part="ground" id={styles.chao} aria-hidden />
         <div id={styles.colunas}>
           <div data-part="text" id={styles.texto} className="min-w-0">
@@ -153,14 +181,17 @@ export function Hero({ signedIn }: { signedIn: boolean }) {
           <div data-part="slot" id={styles.vaga} />
         </div>
         <div data-part="shadow" id={styles.sombra} aria-hidden />
-        <div
-          data-part="monny"
-          id={styles.monny}
-          role="img"
-          aria-label={t('heroPicture')}
-        >
-          <Pose name="empe" />
-          <Pose name="deitado" />
+        <div data-part="monny" id={styles.monny}>
+          <div role="img" aria-label={t('heroPicture')}>
+            <Pose name="acena" />
+            <Pose name="deitado" />
+          </div>
+          <button
+            type="button"
+            data-part="touch"
+            className={styles.toque}
+            aria-label={t('heroPoke')}
+          />
         </div>
       </div>
     </section>

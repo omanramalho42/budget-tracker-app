@@ -1,3 +1,5 @@
+import { isMuted } from './sounds'
+
 const FILES = '/monny/dinheiro'
 
 /** Tempos em milissegundos, contados do clique. */
@@ -128,7 +130,7 @@ let ac: AudioContext | undefined
 let noise: AudioBuffer | undefined
 function audio() {
   const AC = window.AudioContext
-  if (!AC) return null
+  if (!AC || isMuted()) return null
   ac ||= new AC()
   ac.resume?.().catch(() => {})
   return ac

@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 import { play, prefersStill, useBrl } from './flow-motion'
 import styles from './money-flow.module.css'
 import type { MealPose, MonnyMeal } from './monny-meal'
+import { playSound } from './sounds'
 
 const ART = '/monny/meta'
 const GOAL = 2000
@@ -154,6 +155,7 @@ export function GoalMonny() {
     acting.current = after(ms, () => meal.current?.pose(then))
   }
   function burp() {
+    playSound('burp')
     stage.current?.querySelectorAll('[data-puff]').forEach((puff, i) => {
       const [x, y] = meal.current?.point('arroto', 545, 330) ?? [0, 0]
       const angle = (-50 + i * 38) * (Math.PI / 180)
@@ -190,11 +192,13 @@ export function GoalMonny() {
     setSaved(amount)
     meal.current?.fill(Math.min(1, (amount - START) / (GOAL - START)))
     meal.current?.gulp()
+    if (amount <= GOAL) playSound('munch')
     if (amount < GOAL) return act('come', 1300, 'leve')
     if (amount === GOAL) {
       // fora de `act`: a próxima moeda troca a pose, mas não cancela a festa
       after(750, () => {
         burp()
+        playSound('party', 0.25)
         if (confetti.current && stage.current)
           throwConfetti(confetti.current, stage.current.getBoundingClientRect())
       })
@@ -202,6 +206,7 @@ export function GoalMonny() {
     }
     act('cospe', amount < LIMIT ? 1150 : 1500, 'arroto')
     spit(amount < LIMIT ? 1 : 4)
+    playSound(amount < LIMIT ? 'spit' : 'spitMany', 0.12)
     if (amount < LIMIT) return
     after(1500, () => {
       // digeriu: a barriga murcha e a meta recomeça
@@ -221,6 +226,7 @@ export function GoalMonny() {
     if (total.current >= LIMIT) return
     total.current += STEP
     const amount = total.current
+    playSound('coinIn')
     if (amount >= LIMIT) setRestarting(true)
     const box = stage.current!
     const mouth = meal.current?.point(

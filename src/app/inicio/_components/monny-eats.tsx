@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 
 import { cartoon } from './cartoon-font'
+import { SoundButton } from './sound-button'
 
 const BILLS = [
   ['billCard', 312.9],
@@ -179,6 +180,10 @@ export function MonnyEats() {
         >
           {t('eatHint')}
         </p>
+        <SoundButton
+          invite
+          className="absolute right-4 top-[92px] inline-flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full bg-[#1a0b47] px-3 font-semibold text-white ring-2 ring-white/40 focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#ff8a2b] sm:right-6"
+        />
       </div>
     </section>
   )
