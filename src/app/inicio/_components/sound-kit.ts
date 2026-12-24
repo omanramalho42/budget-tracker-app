@@ -13,11 +13,19 @@ type Shape = {
 const { random } = Math
 const between = (low: number, high: number) => low + random() * (high - low)
 
-export function createKit(audio: BaseAudioContext, out: AudioNode) {
+/** Um segundo de chiado, que serve a todos os efeitos. */
+export function createNoise(audio: BaseAudioContext) {
   const noise = audio.createBuffer(1, audio.sampleRate, audio.sampleRate)
   const samples = noise.getChannelData(0)
   for (let i = 0; i < samples.length; i++) samples[i] = random() * 2 - 1
+  return noise
+}
 
+export function createKit(
+  audio: BaseAudioContext,
+  out: AudioNode,
+  noise = createNoise(audio),
+) {
   function envelope(at: number, { peak, length, attack = 0.004 }: Shape) {
     const gain = audio.createGain()
     gain.gain.setValueAtTime(0.0001, at)

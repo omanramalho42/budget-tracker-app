@@ -163,8 +163,9 @@ export function FlowStage() {
     if (wasDown.current === down) return
     wasDown.current = down
     // o tombo começa aos 0,52 s e chega ao chão aos 0,92 s da animação
-    if (down) playSound('fall', prefersStill() ? 0 : 0.525)
-    else playSound('rise', 0.2)
+    const hush = down
+      ? playSound('fall', prefersStill() ? 0 : 0.525)
+      : playSound('rise', 0.2)
     const part = (name: string) =>
       figure.current?.querySelector(`[data-pose=${name}]`)
     const running = down
@@ -291,7 +292,10 @@ export function FlowStage() {
             { duration: 1000 },
           ),
         ]
-    return () => running.forEach((animation) => animation?.cancel())
+    return () => {
+      hush?.()
+      running.forEach((animation) => animation?.cancel())
+    }
   }, [down])
 
   // ao chegar na tela, três lançamentos voam para as mãos

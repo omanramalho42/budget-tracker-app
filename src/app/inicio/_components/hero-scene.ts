@@ -504,7 +504,7 @@ export function startHero(
         (depth - 1.1) * 26 * change
       element.style.transform = `translate(${toyX}px,${toyY}px) translate(-50%,-50%) rotate(${tilt}deg) scale(${(1 + 0.14 * near) * orbScale * (hovered === element ? 1.1 : 1)})`
       // deitado, ele fica na frente de tudo
-      element.style.zIndex = near > 0 && jump < 0.15 ? '1' : '0'
+      element.style.zIndex = near > 0 && jump < 0.15 ? '1' : '-1'
     }
     stars.style.transform = `translateY(${-size.view * 0.12 * scroll}px)`
     text.style.transform = `translateY(${-size.view * 0.34 * change}px)`

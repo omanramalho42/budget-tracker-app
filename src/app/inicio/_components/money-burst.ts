@@ -1,4 +1,4 @@
-import { isMuted } from './sounds'
+import { isMuted, whenMuted } from './sounds'
 
 const FILES = '/monny/dinheiro'
 
@@ -412,7 +412,14 @@ export function createMoneyShow(button: HTMLElement): MoneyShow {
     const px = at.x ? at.x - box.left : box.width / 2
     const py = at.y ? at.y - box.top : box.height / 2
     const art = await ready
-    if (a) score(a, a.currentTime + 0.02, !reduced)
+    // as artes podem demorar, e a pessoa pode ter silenciado nesse meio-tempo
+    if (a && !isMuted()) {
+      const sound = score(a, a.currentTime + 0.02, !reduced)
+      setTimeout(
+        whenMuted(() => sound.disconnect()),
+        5000,
+      )
+    }
     if (reduced) {
       skin.style.background = '#6fce89'
       return new Promise((done) => setTimeout(done, 500))

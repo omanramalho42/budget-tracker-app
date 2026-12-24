@@ -16,11 +16,39 @@ const ART = '/monny/topo'
  * e `turn`, em que ponto da volta começa, de 0 a 1.
  */
 const OBJECTS = [
-  { src: 'coin3', depth: 0.5, width: 0.15, turn: 0.6, sound: 'coinIn' },
-  { src: 'cards', depth: 0.9, width: 0.29, turn: 0.87, sound: 'whoosh' },
-  { src: 'receipt', depth: 1.2, width: 0.22, turn: 0.13, sound: 'paper' },
-  { src: 'coin1', depth: 0.95, width: 0.2, turn: 0.37, sound: 'coinIn' },
-]
+  {
+    src: 'coin3',
+    label: 'heroCoin',
+    depth: 0.5,
+    width: 0.15,
+    turn: 0.6,
+    sound: 'coinIn',
+  },
+  {
+    src: 'cards',
+    label: 'heroCards',
+    depth: 0.9,
+    width: 0.29,
+    turn: 0.87,
+    sound: 'whoosh',
+  },
+  {
+    src: 'receipt',
+    label: 'heroReceipt',
+    depth: 1.2,
+    width: 0.22,
+    turn: 0.13,
+    sound: 'paper',
+  },
+  {
+    src: 'coin1',
+    label: 'heroCoin',
+    depth: 0.95,
+    width: 0.2,
+    turn: 0.37,
+    sound: 'coinIn',
+  },
+] as const
 const percent = (value: number) => `${value * 100}%`
 
 /* eslint-disable @next/next/no-img-element */
@@ -126,20 +154,6 @@ export function Hero({ signedIn }: { signedIn: boolean }) {
         <div data-part="orb" className={styles.orbe} aria-hidden>
           <div data-part="ball" id={styles.bola} />
         </div>
-        {/* na frente do Monny ou atrás dele, conforme o ponto da volta */}
-        {OBJECTS.map(({ src, depth, width, turn, sound }) => (
-          <img
-            key={src}
-            data-toy={sound}
-            data-depth={depth}
-            data-width={width}
-            data-turn={turn}
-            src={`${ART}/${src}.webp`}
-            alt=""
-            draggable={false}
-            className={styles.objeto}
-          />
-        ))}
         <div data-part="ground" id={styles.chao} aria-hidden />
         <div id={styles.colunas}>
           <div data-part="text" id={styles.texto} className="min-w-0">
@@ -193,6 +207,21 @@ export function Hero({ signedIn }: { signedIn: boolean }) {
             aria-label={t('heroPoke')}
           />
         </div>
+        {/* na frente do Monny ou atrás dele, conforme o ponto da volta */}
+        {OBJECTS.map(({ src, label, depth, width, turn, sound }) => (
+          <button
+            key={src}
+            type="button"
+            aria-label={t(label)}
+            data-toy={sound}
+            data-depth={depth}
+            data-width={width}
+            data-turn={turn}
+            className={styles.objeto}
+          >
+            <img src={`${ART}/${src}.webp`} alt="" draggable={false} />
+          </button>
+        ))}
       </div>
     </section>
   )
