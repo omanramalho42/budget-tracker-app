@@ -2,6 +2,7 @@ import { currentUser } from '@clerk/nextjs/server'
 import { Prisma, Role } from '@prisma/client'
 import { prisma } from './prisma'
 import { sendWelcomeForNewUser } from './welcome-email'
+import { isPendingEmail, pendingEmailForClerkUser } from './user-email'
 
 const PLAN_CONFIG = {
   USER: { aiLimit: 5, voice: false },
@@ -20,10 +21,7 @@ export async function syncCurrentUser(authenticatedUser?: ClerkUser) {
     ?? clerkUser.emailAddresses[0]?.emailAddress
     ?? clerkUser.externalAccounts.find((account) => account.emailAddress)?.emailAddress
     ?? existing?.email
-  if (!email) {
-    console.error('Authenticated Clerk user has no email address; cannot create required database profile.')
-    return null
-  }
+    ?? pendingEmailForClerkUser(clerkUser.id)
   let created = false
   if (!existing) {
     try {
@@ -54,6 +52,6 @@ export async function syncCurrentUser(authenticatedUser?: ClerkUser) {
     },
     include: { usage: true, settings: true },
   })
-  if (created) await sendWelcomeForNewUser(email, clerkUser.firstName ?? '')
+  if (created && !isPendingEmail(email)) await sendWelcomeForNewUser(email, clerkUser.firstName ?? '')
   return user
 }

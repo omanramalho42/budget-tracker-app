@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma"
+import { isPendingEmail } from '@/lib/user-email'
 
 export const getAllUsersForNewsEmail = async () => {
   try {
@@ -7,7 +8,7 @@ export const getAllUsersForNewsEmail = async () => {
       
     if (!users) throw new Error("users not found")
 
-    return users.filter((user) => user.email && user.firstName).map((user) => ({
+    return users.filter((user) => user.email && !isPendingEmail(user.email) && user.firstName).map((user) => ({
       id: user.id  || user.id?.toString() || "",
       email: user.email,
       firstName: user.firstName

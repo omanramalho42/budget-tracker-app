@@ -136,7 +136,7 @@ export function EmailSettings() {
         <CardTitle>E-mail principal</CardTitle>
         <CardDescription className="break-all">
           {user?.primaryEmailAddress?.emailAddress ??
-            "Carregando o e-mail de acesso…"}
+            (user ? "Nenhum e-mail cadastrado" : "Carregando o e-mail de acesso…")}
         </CardDescription>
       </CardHeader>
       <CardContent>

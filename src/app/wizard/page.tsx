@@ -16,6 +16,7 @@ import React from 'react'
 import { WizardAccounts } from './_components/wizard-accounts'
 import { WizardFinish } from './_components/wizard-finish'
 import { DiagnosisLink } from './_components/diagnosis-link'
+import { EmailSettings } from '@/app/(dashboard)/configuracoes/security-settings'
 
 async function page() {
   const user = await currentUser()
@@ -39,6 +40,12 @@ async function page() {
         </h3>
       </div>
       <Separator />
+      {!user.emailAddresses.length && (
+        <section className="w-full space-y-3">
+          <p className="text-sm text-muted-foreground">Sua conta social não compartilhou um e-mail. Cadastre e confirme um endereço para receber avisos e mensagens do Budget Tracker.</p>
+          <EmailSettings />
+        </section>
+      )}
       <Card className="w-full">
         <CardHeader>
           <CardTitle>Moeda</CardTitle>
