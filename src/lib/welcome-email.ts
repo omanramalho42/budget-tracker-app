@@ -1,19 +1,11 @@
-import { prisma } from './prisma'
 import { isMailConfigured, sendWelcomeEmail } from './nodemailer'
 
-export async function sendWelcomeOnce(clerkUserId: string, email: string, name: string) {
-  if (!isMailConfigured) return false
-  const claim = await prisma.user.updateMany({
-    where: { clerkUserId, welcomeEmailSentAt: null },
-    data: { welcomeEmailSentAt: new Date() },
-  })
-  if (!claim.count) return false
+export async function sendWelcomeForNewUser(email: string, name: string) {
+  if (!isMailConfigured) return
   try {
     await sendWelcomeEmail({ email, name, intro: '' })
-    return true
   } catch (error) {
-    await prisma.user.updateMany({ where: { clerkUserId }, data: { welcomeEmailSentAt: null } })
+    // Email delivery must not block account creation or the first login.
     console.error('Welcome email failed:', error)
-    return false
   }
 }

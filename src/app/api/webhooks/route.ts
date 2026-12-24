@@ -2,7 +2,8 @@ import { Webhook } from 'svix'
 import { headers } from 'next/headers'
 import { WebhookEvent } from '@clerk/nextjs/server'
 import { prisma } from '@/lib/prisma'
-import { sendWelcomeOnce } from '@/lib/welcome-email';
+import { sendWelcomeForNewUser } from '@/lib/welcome-email'
+import { Prisma } from '@prisma/client'
 
 export async function POST(req: Request) {
   const SIGNING_SECRET = process.env.CLERK_WEBHOOK_SIGNING_SECRET
@@ -58,21 +59,20 @@ export async function POST(req: Request) {
     try {
       const email = email_addresses[0]?.email_address
       if (!email) return new Response('Missing email', { status: 400 })
-      const newUser = await prisma.user.upsert({
-        where: { clerkUserId: id },
-        update: { email, firstName: first_name, imageUrl: image_url },
-        create: {
+      let created = false
+      try {
+        await prisma.user.create({ data: {
           clerkUserId: id,
           email,
           firstName: first_name,
-          // lastName: last_name,
           imageUrl: image_url,
-        }
-      });
-      await sendWelcomeOnce(id, email, first_name ?? '')
-      return new Response(JSON.stringify(newUser), {
-        status: 201,
-      })
+        } })
+        created = true
+      } catch (error) {
+        if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2002') throw error
+      }
+      if (created) await sendWelcomeForNewUser(email, first_name ?? '')
+      return Response.json({ created }, { status: created ? 201 : 200 })
     } catch(error) {
       console.error('Error: Failed to store event in the database:', error)
       return new Response('Error: Failed to store event in the database', {

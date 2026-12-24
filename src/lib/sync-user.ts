@@ -1,7 +1,7 @@
 import { currentUser } from '@clerk/nextjs/server'
-import { Role } from '@prisma/client'
+import { Prisma, Role } from '@prisma/client'
 import { prisma } from './prisma'
-import { sendWelcomeOnce } from './welcome-email'
+import { sendWelcomeForNewUser } from './welcome-email'
 
 const PLAN_CONFIG = {
   USER: { aiLimit: 5, voice: false },
@@ -15,16 +15,28 @@ export async function syncCurrentUser() {
   if (!clerkUser) return null
   const email = clerkUser.emailAddresses[0]?.emailAddress
   if (!email) return null
-  const existing = await prisma.user.findUnique({ where: { clerkUserId: clerkUser.id } })
-  const role: Role = existing?.role ?? 'USER'
-  const user = await prisma.user.upsert({
+  let existing = await prisma.user.findUnique({ where: { clerkUserId: clerkUser.id } })
+  let created = false
+  if (!existing) {
+    try {
+      existing = await prisma.user.create({
+        data: {
+          clerkUserId: clerkUser.id, email, firstName: clerkUser.firstName?.trim(),
+          lastName: clerkUser.lastName, imageUrl: clerkUser.imageUrl,
+          usage: { create: { aiLimit: PLAN_CONFIG.USER.aiLimit, canUseVoice: PLAN_CONFIG.USER.voice } },
+        },
+      })
+      created = true
+    } catch (error) {
+      if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2002') throw error
+      existing = await prisma.user.findUnique({ where: { clerkUserId: clerkUser.id } })
+      if (!existing) throw error
+    }
+  }
+  const role: Role = existing.role
+  const user = await prisma.user.update({
     where: { clerkUserId: clerkUser.id },
-    create: {
-      clerkUserId: clerkUser.id, email, firstName: clerkUser.firstName?.trim(),
-      lastName: clerkUser.lastName, imageUrl: clerkUser.imageUrl,
-      usage: { create: { aiLimit: PLAN_CONFIG[role].aiLimit, canUseVoice: PLAN_CONFIG[role].voice } },
-    },
-    update: {
+    data: {
       email, firstName: clerkUser.firstName?.trim(), lastName: clerkUser.lastName,
       imageUrl: clerkUser.imageUrl,
       usage: { upsert: {
@@ -34,7 +46,6 @@ export async function syncCurrentUser() {
     },
     include: { usage: true, settings: true },
   })
-  if (Date.now() - user.createdAt.getTime() < 60 * 60 * 1000)
-    await sendWelcomeOnce(clerkUser.id, email, clerkUser.firstName ?? '')
+  if (created) await sendWelcomeForNewUser(email, clerkUser.firstName ?? '')
   return user
 }

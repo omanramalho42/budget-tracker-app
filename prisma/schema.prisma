@@ -24,7 +24,6 @@ model User {
   createdAt            DateTime       @default(now())
   updatedAt            DateTime       @updatedAt
   clerkUserId          String         @unique
-  welcomeEmailSentAt   DateTime?
   firstName            String?
   imageUrl             String?
   lastName             String?
