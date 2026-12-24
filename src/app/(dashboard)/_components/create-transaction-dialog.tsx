@@ -63,6 +63,8 @@ import MoneyInput from '@/components/money-input'
 import type { uploadAndScanReceipt } from '../transactions/_actions/upload-file'
 import { scanDocument } from '@/lib/scan-document'
 import { usePlanErrorToast } from '@/lib/use-plan-error'
+import { usePlanGate } from '@/components/plans/plan-dialog'
+import { featureCredits } from '@/lib/plan-catalog'
 import ComparePrices from './compare-prices'
 import CompanyLookup, { useCompanyLookup } from './company-lookup'
 import { AddCompany } from '../_actions/companies'
@@ -102,6 +104,7 @@ function CreateTransactionDialog({
   const tUploads = useTranslations('Uploads')
   const tScan = useTranslations('ScanDocument')
   const showError = usePlanErrorToast()
+  const planGate = usePlanGate()
   const locale = useLocale()
   const [receiptFile, setReceiptFile] = useState<File | null>(null)
 
@@ -286,7 +289,11 @@ function CreateTransactionDialog({
             className="space-y-4"
             onSubmit={form.handleSubmit(onSubmit)}
           >
-            <Dialog open={openAi} onOpenChange={next => { if (!loading) { setReceiptFile(null); setOpenAi(next) } }}>
+            <Dialog open={openAi} onOpenChange={async next => {
+              if (loading || (next && !(await planGate(featureCredits.scan)))) return
+              setReceiptFile(null)
+              setOpenAi(next)
+            }}>
               <DialogTrigger asChild>
                 <Button
                   type="button"

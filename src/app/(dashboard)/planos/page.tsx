@@ -2,26 +2,21 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { PageContainer, PageHeader } from '@/components/page-layout'
+import { PlanPicker } from '@/components/plans/plan-picker'
 import { Button } from '@/components/ui/button'
 import { getNotificationUserId } from '@/lib/notifications'
 import { billingOverview } from '@/lib/billing-access'
 import {
   featureCredits,
-  intervals,
   plans,
   refundDays,
   trialCredits,
   trialDays,
-  type PaidPlan,
 } from '@/lib/plan-catalog'
-import { planOffers } from '@/lib/stripe-billing'
+import { allOffers, planStatus, stripeReady } from '@/lib/plan-status'
 import { getPriceConsent } from '@/services/microservice/prices'
 import { microserviceEnabled } from '@/services/microservice/request'
-import {
-  manageSubscription,
-  startSubscription,
-  stopSharingPrices,
-} from './actions'
+import { manageSubscription, stopSharingPrices } from './actions'
 
 async function sharesPrices(userId: string) {
   if (!microserviceEnabled()) return false
@@ -29,15 +24,6 @@ async function sharesPrices(userId: string) {
     return (await getPriceConsent(userId)).enabled
   } catch {
     return false
-  }
-}
-
-async function loadOffers(plan: PaidPlan) {
-  try {
-    return await planOffers(plan)
-  } catch (error) {
-    console.error('Preços da Stripe indisponíveis', plan, error)
-    return {}
   }
 }
 
@@ -53,31 +39,26 @@ export default async function PlansPage({
 }) {
   const userId = await getNotificationUserId()
   if (!userId) redirect('/sign-in')
-  const [t, locale, { account, access, remaining }, PREMIUM, DELUXE] =
-    await Promise.all([
+  // antes do saldo: pode trazer da Stripe uma assinatura que o app não viu
+  const { state } = await planStatus(userId)
+  const [t, locale, { account, access, remaining }, offers] = await Promise.all(
+    [
       getTranslations('Plans'),
       getLocale(),
       billingOverview(userId),
-      loadOffers('PREMIUM'),
-      loadOffers('DELUXE'),
-    ])
-  const offers = { PREMIUM, DELUXE }
+      allOffers(),
+    ],
+  )
   const missingPrices = Object.values(offers).some(
     (offer) => !Object.keys(offer).length,
   )
-  const brl = new Intl.NumberFormat(locale, {
-    style: 'currency',
-    currency: 'BRL',
-  })
   const date = new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
     timeZone: 'America/Fortaleza',
   })
-  const stripeReady = Boolean(
-    process.env.STRIPE_SECRET_KEY &&
-    process.env.STRIPE_BILLING_APP_URL &&
-    process.env.STRIPE_WEBHOOK_SECRET,
-  )
+  const ready = stripeReady()
+  const confirming =
+    searchParams.pagamento === 'confirmando' && state === 'none'
   const sharing = !access && (await sharesPrices(userId))
   const plan = access?.plan
   const paid = plan === 'PREMIUM' || plan === 'DELUXE'
@@ -94,7 +75,7 @@ export default async function PlansPage({
   return (
     <PageContainer>
       <PageHeader title={t('title')} description={t('description')} />
-      {searchParams.pagamento === 'confirmando' && (
+      {confirming && (
         <p role="status" className="mb-4 rounded-xl border bg-card p-4 text-sm">
           {t('confirming')}
         </p>
@@ -134,7 +115,7 @@ export default async function PlansPage({
         </p>
         {account.stripeCustomerId && (
           <form action={manageSubscription}>
-            <Button variant="outline" disabled={!stripeReady}>
+            <Button variant="outline" disabled={!ready}>
               {t('manage')}
             </Button>
           </form>
@@ -149,7 +130,7 @@ export default async function PlansPage({
           <Button variant="outline">{t('stopSharing')}</Button>
         </form>
       )}
-      {!stripeReady && (
+      {!ready && (
         <p className="mt-4 text-sm text-muted-foreground">{t('unavailable')}</p>
       )}
       {missingPrices && (
@@ -157,42 +138,18 @@ export default async function PlansPage({
           {t('pricesUnavailable')}
         </p>
       )}
-      <div className="mt-6 grid gap-4 sm:grid-cols-2">
-        {(['PREMIUM', 'DELUXE'] as const).map((option) => (
-          <section
-            key={option}
-            className="space-y-3 rounded-xl border bg-card p-5"
-          >
-            <h2 className="text-xl font-semibold">{plans[option].label}</h2>
-            <p>{t('perMonth', { credits: plans[option].credits })}</p>
-            <p className="text-sm text-muted-foreground">{t('voice')}</p>
-            {intervals.map((months) => {
-              const offer = offers[option][months]
-              return (
-                offer && (
-                  <form
-                    key={months}
-                    action={startSubscription}
-                    className="flex flex-wrap items-center justify-between gap-2 border-t pt-3"
-                  >
-                    <input type="hidden" name="plan" value={option} />
-                    <input type="hidden" name="months" value={months} />
-                    <span>
-                      {t('price', {
-                        price: brl.format(offer.amount / 100),
-                        months,
-                      })}
-                    </span>
-                    <Button disabled={!stripeReady || paid}>
-                      {t('subscribe')}
-                    </Button>
-                  </form>
-                )
-              )
-            })}
-          </section>
-        ))}
-      </div>
+      {state !== 'none' && (
+        <p role="status" className="mt-6 rounded-xl border bg-card p-4 text-sm">
+          {t(state === 'pending' ? 'pendingPayment' : 'alreadySubscribed')}
+        </p>
+      )}
+      <PlanPicker
+        offers={offers}
+        mode="checkout"
+        // quem já paga, ou acabou de pagar, não abre outra cobrança
+        disabled={!ready || state !== 'none' || confirming}
+        className="mt-6 max-w-4xl"
+      />
       <p className="my-6 text-sm text-muted-foreground">
         {t('costs', {
           chat: featureCredits.chat,

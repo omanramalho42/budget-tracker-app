@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma'
 import { loadBillingAccount } from '@/lib/billing-access'
 import { plans, planPrice, refundDeadline, type BillingInterval, type PaidPlan } from '@/lib/plan-catalog'
 import { currentOffers, type PlanOffers } from '@/lib/stripe-prices'
+import { alreadyPaid, BILLING_STATUSES } from '@/lib/subscription-state'
 
 export function stripeClient() {
   const key = process.env.STRIPE_SECRET_KEY
@@ -51,6 +52,7 @@ export async function openCheckout(userId: string, plan: PaidPlan, months: Billi
     const account = await tx.billingAccount.findUniqueOrThrow({
       where: { userId }, include: { user: { select: { email: true } } },
     })
+    if (alreadyPaid(account)) return null
     let customerId = account.stripeCustomerId
     if (!customerId) {
       const customer = await stripe.customers.create(
@@ -266,6 +268,11 @@ export async function reconcileStripeCustomer(customer: string) {
       const current = ended ? await stripe.subscriptions.cancel(item.id) : item
       await saveSubscription(tx, account.userId, current)
       started.push(current)
+    }
+    const billing = started.filter(({ status }) => BILLING_STATUSES.includes(status))
+    // Não deveria acontecer. O painel de admin mostra a conta para reembolsar.
+    if (billing.length > 1) {
+      console.error('Cobrança em dobro', account.userId, billing.map(({ id }) => id))
     }
     const subscription = started.find((item) => item.status === 'active') ?? started[0]
     if (!subscription || !isPlan(subscription.metadata.plan)) return

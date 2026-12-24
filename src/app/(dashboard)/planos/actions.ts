@@ -4,8 +4,21 @@ import { z } from 'zod'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getNotificationUserId } from '@/lib/notifications'
+import { allOffers, planStatus, stripeReady } from '@/lib/plan-status'
 import { SetSharedPrices } from '../_actions/shared-prices'
-import { cancelPlan, openBillingPortal, openCheckout } from '@/lib/stripe-billing'
+import {
+  cancelPlan,
+  openBillingPortal,
+  openCheckout,
+} from '@/lib/stripe-billing'
+
+/** Para a janela de planos: a situação da conta conferida na Stripe e os preços. */
+export async function GetPlanChoices() {
+  const userId = await getNotificationUserId()
+  if (!userId) redirect('/sign-in')
+  const [status, offers] = await Promise.all([planStatus(userId), allOffers()])
+  return { status, offers, ready: stripeReady() }
+}
 
 export async function startSubscription(form: FormData) {
   const userId = await getNotificationUserId()

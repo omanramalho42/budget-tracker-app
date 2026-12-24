@@ -1,6 +1,7 @@
 'use client'
 
-import Link from 'next/link'
+import { usePlanDialog, usePlanGate } from '@/components/plans/plan-dialog'
+import { featureCredits } from '@/lib/plan-catalog'
 import { planErrorReason } from '@/lib/plan-error'
 import { useTranslations } from 'next-intl'
 import { useEffect } from 'react'
@@ -127,6 +128,8 @@ export default function SearchCard({
 }) {
   const t = useTranslations('SearchCard')
   const tPlan = useTranslations('PlanErrors')
+  const planGate = usePlanGate()
+  const { openPlans, openCredits } = usePlanDialog()
   const tKind = useTranslations('ItemKinds')
   const { day, distance } = useFormats()
   const { query, kind } = filter
@@ -171,7 +174,8 @@ export default function SearchCard({
         <Form {...form}>
           <form
             className="flex items-start gap-2"
-            onSubmit={form.handleSubmit((values) => {
+            onSubmit={form.handleSubmit(async (values) => {
+              if (!(await planGate(featureCredits.savings))) return
               // a mesma busca não muda a chave: refaz o pedido
               if (values.query === query) {
                 search.refetch()
@@ -209,9 +213,17 @@ export default function SearchCard({
             {searchProblem
               ? <>
                   {tPlan(searchProblem)}{' '}
-                  <Link href="/planos" className="font-semibold underline">
-                    {tPlan('seePlans')}
-                  </Link>
+                  <button
+                    type="button"
+                    className="font-semibold underline"
+                    onClick={() =>
+                      searchProblem === 'expired'
+                        ? openPlans()
+                        : openCredits(featureCredits.savings)
+                    }
+                  >
+                    {tPlan(searchProblem === 'expired' ? 'seePlans' : 'seeCredits')}
+                  </button>
                 </>
               : t('couldntSearchRightNowTryAgain')}
           </p>

@@ -1,10 +1,10 @@
 'use client'
 
 import { useLayoutEffect, useRef } from 'react'
-import Link from 'next/link'
 import { ArrowUp, AudioLines } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
+import { usePlanDialog } from '@/components/plans/plan-dialog'
 import { Button } from '@/components/ui/button'
 import { MAX_QUESTION_LENGTH } from '@/lib/assistant/config'
 
@@ -26,6 +26,7 @@ export function Composer({
   const t = useTranslations('Monny')
   const renewal = useRenewalDate()
   const { data: credits } = useCredits()
+  const { openPlans, openCredits } = usePlanDialog()
   const textRef = useRef<HTMLTextAreaElement>(null)
   const empty = !value.trim()
   const spent = credits?.remaining === 0
@@ -51,9 +52,15 @@ export function Composer({
             {credits.status === 'renews' && credits.endsAt
               ? t('outOfCredits', { date: renewal(credits.endsAt) })
               : t(credits.status === 'trial' ? 'trialSpent' : 'noPlan')}{' '}
-            <Link href="/planos" className="font-semibold underline">
-              {t('seePlans')}
-            </Link>
+            <button
+              type="button"
+              className="font-semibold underline"
+              onClick={() =>
+                credits.status === 'expired' ? openPlans() : openCredits(1)
+              }
+            >
+              {t(credits.status === 'renews' ? 'seeCredits' : 'seePlans')}
+            </button>
           </p>
         )}
         <div className="flex items-end gap-2 rounded-[28px] border bg-card p-1.5 pl-5 shadow-lg shadow-violet-500/10 transition-colors focus-within:border-violet-500">
@@ -81,7 +88,7 @@ export function Composer({
           <Button
             type={empty ? 'button' : 'submit'}
             size="icon"
-            disabled={busy || spent}
+            disabled={busy}
             aria-label={empty ? t('talkLive') : t('send')}
             onClick={empty ? onCall : undefined}
             className="size-11 shrink-0 rounded-full bg-gradient-to-br from-violet-600 to-indigo-600 text-white hover:from-violet-700 hover:to-indigo-700"

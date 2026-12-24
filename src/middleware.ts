@@ -1,7 +1,8 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
+import { NextResponse } from 'next/server'
 
 // Rotas acessadas via navegador, sem exigir sessão (páginas públicas)
-const isPublicRoute = createRouteMatcher(['/', '/sign-in(.*)', '/sign-up(.*)', '/forgot-password', '/termos-de-servico'])
+const isPublicRoute = createRouteMatcher(['/', '/inicio', '/sign-in(.*)', '/sign-up(.*)', '/forgot-password', '/termos-de-servico'])
 
 // Rotas server-to-server: autenticadas por client_secret/access_token
 // no corpo/header da própria request, NUNCA por sessão Clerk.
@@ -21,6 +22,10 @@ const isServerToServerRoute = createRouteMatcher([
 ])
 
 export default clerkMiddleware(async (auth, request) => {
+  // sem sessão, o endereço principal mostra a página pública
+  if (request.nextUrl.pathname === '/' && !(await auth()).userId) {
+    return NextResponse.rewrite(new URL('/inicio' + request.nextUrl.search, request.url))
+  }
   if (isPublicRoute(request) || isServerToServerRoute(request)) {
     return
   }
