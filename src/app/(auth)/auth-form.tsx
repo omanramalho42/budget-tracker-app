@@ -2,13 +2,14 @@
 
 import { useAuth, useClerk, useSignIn, useSignUp } from "@clerk/nextjs";
 import Link from "next/link";
+import Image from "next/image";
 import { useRef, useState, type FormEvent } from "react";
 
 type Mode = "login" | "register" | "reset";
 type Step = "details" | "code" | "password";
 
 const inputStyle =
-  "w-full rounded-xl border border-[#4e4878] bg-[#111126] px-3 py-3 text-sm text-[#f1edff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-400";
+  "min-h-12 w-full rounded-xl border border-[#5a4b70] bg-[#130f1b] px-4 py-3 text-sm text-[#f7f3ff] placeholder:text-[#a99bbd] focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-400";
 const linkStyle = "text-violet-300 underline underline-offset-4";
 const errors: Record<string, string> = {
   form_password_incorrect: "Senha incorreta.",
@@ -266,9 +267,28 @@ export default function AuthForm({
     destination === "/"
       ? ""
       : "?redirect_url=" + encodeURIComponent(destination);
+  const mascot = mode === 'login' ? '/monny/login.png' : mode === 'register' ? '/monny/register.png' : '/monny/recover.png';
+  const mascotDesktop = mode === 'login'
+    ? 'lg:-left-[235px] lg:-bottom-8 lg:h-[390px] lg:w-[292px]'
+    : mode === 'register'
+      ? 'lg:-right-[250px] lg:-bottom-5 lg:h-[220px] lg:w-[310px]'
+      : 'lg:-right-[205px] lg:-bottom-6 lg:h-[252px] lg:w-[252px]';
+  const mascotMobile = mode === 'login'
+    ? 'h-44 w-40 -mb-11'
+    : mode === 'register'
+      ? 'h-36 w-52 -mb-9'
+      : 'h-40 w-40 -mb-10';
   return (
-    <section className="w-full rounded-3xl border border-[#413664] bg-[#16132b] p-6 shadow-2xl sm:p-8">
-      <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+    <div className="relative w-full">
+      <Image src={mascot} alt="" aria-hidden="true" width={240} height={200} priority={mode === 'login'} className={`pointer-events-none relative z-0 mx-auto object-contain lg:hidden ${mascotMobile}`} />
+      <Image src={mascot} alt="" aria-hidden="true" width={310} height={390} priority={mode === 'login'} className={`pointer-events-none absolute z-0 hidden object-contain lg:block ${mascotDesktop}`} />
+    <section className="relative z-10 w-full rounded-[24px] border border-[#4d3b65] bg-[#1a1424] p-6 shadow-[0_24px_80px_rgba(0,0,0,.38)] sm:p-9">
+      <h1 className="text-[28px] font-bold tracking-tight sm:text-[30px]">{title}</h1>
+      {step === 'details' && mode !== 'reset' && (
+        <p className="mt-1 text-sm leading-relaxed text-[#beb0d0]">
+          {mode === 'login' ? 'Use seu e-mail ou continue com uma conta social.' : 'Comece com seu e-mail ou escolha uma conta social.'}
+        </p>
+      )}
       {step === "code" && (
         <p className="mt-2 break-words text-sm text-[#c4badb]">
           {mode === "reset"
@@ -277,7 +297,7 @@ export default function AuthForm({
           {email}.
         </p>
       )}
-      <form key={step} className="mt-6 grid gap-4" onSubmit={submit}>
+      <form key={step} className="mt-7 grid gap-4" onSubmit={submit}>
         {step === "details" && (
           <>
             {mode === "register" && (
@@ -296,7 +316,8 @@ export default function AuthForm({
               <input
                 className={inputStyle}
                 type="email"
-                autoComplete="email"
+                  autoComplete="email"
+                  placeholder="nome@exemplo.com"
                 required
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
@@ -374,7 +395,7 @@ export default function AuthForm({
         {mode === "register" && <div id="clerk-captcha" />}
         <button
           disabled={!loaded || pending || (mode === "register" && !termsUrl)}
-          className="min-h-12 rounded-xl bg-gradient-to-r from-violet-300 to-sky-400 px-3 font-bold text-slate-950 disabled:opacity-50"
+          className="min-h-12 rounded-xl bg-gradient-to-r from-[#b995ff] to-[#8a5ced] px-3 font-bold text-[#150b26] shadow-[0_6px_22px_rgba(124,72,223,.2)] transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300 disabled:opacity-50"
         >
           {pending
             ? "Aguarde…"
@@ -390,9 +411,10 @@ export default function AuthForm({
         </button>
       </form>
       {step === 'details' && mode !== 'reset' && (
-        <div className="mt-4 grid gap-2 sm:grid-cols-2" aria-label="Acesso com conta social">
-          <button type="button" disabled={!loaded || pending} onClick={() => void socialLogin('oauth_google')} className="min-h-11 rounded-xl border border-[#4e4878] px-4 text-sm font-semibold text-white hover:bg-violet-500/10 disabled:opacity-50">Continuar com Google</button>
-          <button type="button" disabled={!loaded || pending} onClick={() => void socialLogin('oauth_apple')} className="min-h-11 rounded-xl border border-[#4e4878] px-4 text-sm font-semibold text-white hover:bg-violet-500/10 disabled:opacity-50">Continuar com Apple</button>
+        <div className="mt-6 space-y-3" aria-label="Acesso com conta social">
+          <div className="flex items-center gap-3 text-xs text-[#b8a9ca]"><span className="h-px flex-1 bg-[#554662]" /><span>ou continue com</span><span className="h-px flex-1 bg-[#554662]" /></div>
+          <button type="button" disabled={!loaded || pending} onClick={() => void socialLogin('oauth_google')} className="flex min-h-11 w-full items-center justify-center gap-3 rounded-xl border border-[#5a4b70] bg-[#241b2d] px-4 text-sm font-semibold text-[#f7f3ff] transition hover:bg-[#332440] focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300 disabled:opacity-50"><span aria-hidden="true" className="font-bold text-[#c9a5ff]">G</span> Google</button>
+          <button type="button" disabled={!loaded || pending} onClick={() => void socialLogin('oauth_apple')} className="flex min-h-11 w-full items-center justify-center rounded-xl border border-[#5a4b70] bg-[#241b2d] px-4 text-sm font-semibold text-[#f7f3ff] transition hover:bg-[#332440] focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300 disabled:opacity-50">Apple</button>
         </div>
       )}
       {step === 'details' && mode === 'register' && termsUrl && (
@@ -408,7 +430,7 @@ export default function AuthForm({
           {message}
         </p>
       )}
-      <div className="mt-5 flex flex-wrap gap-4 text-sm">
+      <div className="mt-7 flex flex-wrap justify-center gap-x-2 gap-y-4 text-center text-sm">
         {step === "code" && (
           <button
             type="button"
@@ -431,9 +453,7 @@ export default function AuthForm({
             <Link className={linkStyle} href={"/forgot-password" + next}>
               Esqueci minha senha
             </Link>
-            <Link className={linkStyle} href={"/sign-up" + next}>
-              Criar conta
-            </Link>
+            <span className="w-full text-[#beb0d0]">Ainda não tem conta? <Link className={linkStyle} href={"/sign-up" + next}>Criar conta</Link></span>
           </>
         ) : (
           <Link className={linkStyle} href={"/sign-in" + next}>
@@ -442,5 +462,6 @@ export default function AuthForm({
         )}
       </div>
     </section>
+    </div>
   );
 }
