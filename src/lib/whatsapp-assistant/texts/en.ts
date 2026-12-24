@@ -5,12 +5,12 @@ export const en: Texts = {
 
   languageSaved:
     'Done! I’ll talk to you in English. To change it, send “language”.',
-  news: (free: number, link: string) =>
+  news: (credits: number, days: number, link: string) =>
     [
       'What’s new in Budget Tracker!',
       'Meet *Monny*, your finance assistant. Talk to him in the app by text or voice: he shows you where to save, helps with goals and investments, and remembers what you told him.',
       'The app also imports your card statement, brings several accounts together and exports your transactions.',
-      `On the free plan, Monny answers ${free} times a month. Subscribe to Starter or Premium to get more answers and talk to him by voice.`,
+      `The free trial gives you ${credits} credits for ${days} days. Subscribe to Premium or Deluxe to get more credits and talk to him by voice.`,
       `Talk to Monny: ${link}`,
     ].join('\n\n'),
   howTo:
@@ -22,6 +22,10 @@ export const en: Texts = {
     'Invalid or expired code. Generate a new one in Manage > WhatsApp in the app.',
   linkTaken:
     'This number is already linked to another account. Unlink it there before using this code.',
+  planExpired: (link: string) =>
+    `Your access to the assistant has ended. Choose a plan in the app to continue: ${link}`,
+  planCredits: (link: string) =>
+    `You don’t have enough credits for this message. See your balance and the plans in the app: ${link}`,
   unsupportedMedia:
     'Send a voice message saying what you spent or received, or a clear photo of the document (receipt, invoice, statement or transfer) in JPG, PNG or WEBP.',
 

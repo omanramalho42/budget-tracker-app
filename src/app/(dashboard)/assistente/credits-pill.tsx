@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { Sparkles } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
@@ -21,8 +22,8 @@ export const useCredits = () =>
 
 export function useRenewalDate() {
   const format = useFormatter()
-  return (renewsAt: string) =>
-    format.dateTime(new Date(renewsAt), {
+  return (endsAt: string) =>
+    format.dateTime(new Date(endsAt), {
       day: 'numeric',
       month: 'long',
       timeZone: 'America/Sao_Paulo',
@@ -68,10 +69,20 @@ export function CreditsPill({
           className="h-2 bg-violet-500/15"
         />
         <p>
-          {t('creditsLeft', { remaining: data.remaining, limit: data.limit })}{' '}
-          {t('creditsRenew', { date: renewal(data.renewsAt) })}
+          {data.endsAt
+            ? `${t('creditsLeft', { remaining: data.remaining, limit: data.limit })} ${t(
+                data.status === 'trial' ? 'trialEnds' : 'creditsRenew',
+                { date: renewal(data.endsAt) },
+              )}`
+            : t('noPlan')}
         </p>
         <p className="text-muted-foreground">{t('creditsRule')}</p>
+        <Link
+          href="/planos"
+          className="inline-flex min-h-8 items-center font-semibold text-violet-700 underline-offset-4 hover:underline dark:text-violet-300"
+        >
+          {t('seePlans')}
+        </Link>
       </PopoverContent>
     </Popover>
   )

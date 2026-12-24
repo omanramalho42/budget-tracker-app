@@ -2,10 +2,11 @@ import 'server-only'
 import { Prisma } from '@prisma/client'
 import { z } from 'zod'
 import { aiFeatures } from '@/lib/ai-usage'
+import { plans, type PaidPlan } from '@/lib/plan-catalog'
 import { prisma } from '@/lib/prisma'
 import type { AdminUsersSchema } from '@/schema/admin'
 
-// Só contagens e custos. Valores, descrições e contas dos usuários não saem
+// Só contagens, custos e assinaturas do app. Valores, descrições e contas dos usuários não saem
 // daqui, e as consultas recentes não dizem de quem são.
 
 const PAGE_SIZE = 25
@@ -30,6 +31,19 @@ const pairsSchema = z
   .array(z.object({ asked: z.string(), matched: z.string().nullable() }))
   .catch([])
 
+type PlanRow = {
+  plan: PaidPlan
+  active: number
+  /** Ativas que já foram canceladas e não vão renovar. */
+  ending: number
+  /** Valor mensal das que vão renovar. */
+  monthlyCents: number
+  started: number
+  canceled: number
+  refunds: number
+  refundedCents: number
+}
+
 export async function getAdminOverview(period: number) {
   const days = daysOf(period)
   const since = startOf(days)
@@ -47,6 +61,8 @@ export async function getAdminOverview(period: number) {
     priceOutcomes,
     priceTotals,
     recent,
+    subscriptions,
+    latestCanceled,
   ] = await Promise.all([
     prisma.user.count(),
     prisma.user.count({ where: { createdAt } }),
@@ -107,6 +123,35 @@ export async function getAdminOverview(period: number) {
         pairs: true,
       },
     }),
+    prisma.$queryRaw<PlanRow[]>`
+      select plan::text as plan,
+        count(*) filter (where status = 'active')::int as active,
+        count(*) filter (where status = 'active' and "endsAt" is not null)::int
+          as ending,
+        coalesce(sum("amountCents"::float8 / months)
+          filter (where status = 'active' and "endsAt" is null), 0)::float8
+          as "monthlyCents",
+        count(*) filter (where "startedAt" >= ${since})::int as started,
+        count(*) filter (where "canceledAt" >= ${since})::int as canceled,
+        count(*) filter (where "refundedAt" >= ${since} and "refundedCents" > 0)::int
+          as refunds,
+        coalesce(sum("refundedCents") filter (where "refundedAt" >= ${since}), 0)
+          ::float8 as "refundedCents"
+      from "PlanSubscription" group by 1 order by 1 desc`,
+    prisma.planSubscription.findMany({
+      where: { canceledAt: { gte: since } },
+      orderBy: { canceledAt: 'desc' },
+      take: 20,
+      select: {
+        id: true,
+        plan: true,
+        startedAt: true,
+        canceledAt: true,
+        endsAt: true,
+        refundedCents: true,
+        billing: { select: { user: { select: { email: true } } } },
+      },
+    }),
   ])
 
   const usesOn = new Map(daily.map(({ day, uses }) => [day, uses]))
@@ -148,6 +193,20 @@ export async function getAdminOverview(period: number) {
       ...byOutcome(priceOutcomes),
       asked: priceTotals._sum.asked ?? 0,
       matched: priceTotals._sum.matched ?? 0,
+    },
+    subscriptions: {
+      plans: subscriptions.map((row) => ({
+        ...row,
+        label: plans[row.plan].label,
+      })),
+      canceled: latestCanceled.map(({ billing, plan, ...row }) => ({
+        ...row,
+        plan: plans[plan].label,
+        email: billing.user.email,
+        startedAt: row.startedAt.toISOString(),
+        canceledAt: row.canceledAt!.toISOString(),
+        endsAt: row.endsAt?.toISOString() ?? null,
+      })),
     },
     recent: recent.map(({ createdAt, pairs, ...row }) => ({
       ...row,

@@ -62,6 +62,7 @@ import { CalendarIcon, Loader, Loader2 } from 'lucide-react'
 import MoneyInput from '@/components/money-input'
 import type { uploadAndScanReceipt } from '../transactions/_actions/upload-file'
 import { scanDocument } from '@/lib/scan-document'
+import { usePlanErrorToast } from '@/lib/use-plan-error'
 import ComparePrices from './compare-prices'
 import CompanyLookup, { useCompanyLookup } from './company-lookup'
 import { AddCompany } from '../_actions/companies'
@@ -100,6 +101,7 @@ function CreateTransactionDialog({
   const tValidation = useTranslations('Validation')
   const tUploads = useTranslations('Uploads')
   const tScan = useTranslations('ScanDocument')
+  const showError = usePlanErrorToast()
   const locale = useLocale()
   const [receiptFile, setReceiptFile] = useState<File | null>(null)
 
@@ -362,7 +364,7 @@ function CreateTransactionDialog({
                       toast.success(t('receiptProcessed'))
                     } catch (err) {
                       console.error(err)
-                      toast.error(t('processingFailed'))
+                      showError(err, t('processingFailed'))
                       setLoading(false)
                     }
                   }}

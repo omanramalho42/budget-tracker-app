@@ -81,11 +81,15 @@ export async function getUserTranslator(userId: string) {
     where: { userId },
     select: { language: true, country: true },
   })
-  const region = savedRegion(settings ?? { language: null, country: null })
-  return createTranslator({
+  return regionTranslator(
+    savedRegion(settings ?? { language: null, country: null }),
+  )
+}
+
+export const regionTranslator = (region: Region) =>
+  createTranslator({
     locale: toLocale(region),
     messages: MESSAGES[region.language],
   })
-}
 
 export type Translator = Awaited<ReturnType<typeof getUserTranslator>>

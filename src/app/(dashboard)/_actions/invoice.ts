@@ -6,6 +6,8 @@ import { uncategorized } from '@/lib/uncategorized'
 
 import { createHash } from 'crypto'
 
+import { PlanAccessError, refundCredits, requirePlanAccess, spendCredits } from '@/lib/billing-access'
+import { featureCredits } from '@/lib/plan-catalog'
 import OpenAI from 'openai'
 import { recordAiUsage } from '@/lib/ai-usage'
 import { redirect } from 'next/navigation'
@@ -36,12 +38,16 @@ class InvoiceError extends Error {}
 
 export type ActionResult<T> =
   | { ok: true; data: T }
-  | { ok: false; error: string }
+  | { ok: false; error: string; plan?: string }
 
 async function asResult<T>(fn: () => Promise<T>): Promise<ActionResult<T>> {
   try {
     return { ok: true, data: await fn() }
   } catch (error) {
+    if (error instanceof PlanAccessError) {
+      const t = await getTranslations('PlanErrors')
+      return { ok: false, error: t(error.reason), plan: error.digest }
+    }
     if (error instanceof InvoiceError)
       return { ok: false, error: error.message }
     throw error
@@ -303,6 +309,8 @@ async function extractCardInvoiceImpl(
 
   const accountId = (formData.get('accountId') as string) || null
 
+  await requirePlanAccess(userDb.id)
+
   // 1. Upload
   // allSettled: se um arquivo falhar, os outros não viram "unhandledRejection"
   const uploads = await Promise.allSettled(files.map(uploadInvoiceFile))
@@ -330,6 +338,10 @@ async function extractCardInvoiceImpl(
   if (pages.length > MAX_INVOICE_IMAGES + MAX_PDF_PAGES) {
     throw new InvoiceError(t('sendTheStatementInSmallerParts'))
   }
+  const charge = await spendCredits(
+    userDb.id,
+    featureCredits.invoicePage * pages.length,
+  )
   const parsed: Record<string, any> = {}
   const rawEntries: any[] = []
   const boundaries: number[] = []
@@ -366,6 +378,9 @@ async function extractCardInvoiceImpl(
         },
       ],
       response_format: { type: 'json_object' },
+    }).catch(async (error) => {
+      await refundCredits(charge)
+      throw error
     })
 
     let usage: OpenAI.CompletionUsage | undefined
@@ -389,6 +404,7 @@ async function extractCardInvoiceImpl(
         ...data.entries.map((entry: any) => ({ ...entry, pageIndex: index })),
       )
     } catch {
+      await refundCredits(charge)
       throw new InvoiceError(
         t('incompletePart', { index: index + 1 }),
       )

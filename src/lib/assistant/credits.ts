@@ -1,52 +1,39 @@
 import 'server-only'
-import { prisma } from '@/lib/prisma'
-import { nextRenewal, periodStart } from './credit-period'
+import {
+  billingOverview,
+  PlanAccessError,
+  spendCredits,
+} from '@/lib/billing-access'
+import { featureCredits } from '@/lib/plan-catalog'
 
 export type Credits = {
   remaining: number
   limit: number
   canUseVoice: boolean
-  renewsAt: string
+  /** Renova todo mês, está no teste grátis ou ficou sem plano. */
+  status: 'renews' | 'trial' | 'expired'
+  /** Quando os créditos renovam ou o teste termina. */
+  endsAt: string | null
 }
 
-async function renew(userId: string, now: Date) {
-  await prisma.userUsage.updateMany({
-    where: { userId, lastReset: { lt: periodStart(now) } },
-    data: { aiGenerationsUsed: 0, lastReset: now },
-  })
-}
-
+/** Saldo do plano, o mesmo das leituras, do WhatsApp e do Economizar. */
 export async function getCredits(userId: string): Promise<Credits> {
-  const now = new Date()
-  await renew(userId, now)
-  const usage = await prisma.userUsage.findUnique({ where: { userId } })
-  const limit = usage?.aiLimit ?? 0
+  const { access, remaining } = await billingOverview(userId)
   return {
-    remaining: Math.max(0, limit - (usage?.aiGenerationsUsed ?? 0)),
-    limit,
-    canUseVoice: usage?.canUseVoice ?? false,
-    renewsAt: nextRenewal(now).toISOString(),
+    remaining,
+    limit: access?.limit ?? 0,
+    canUseVoice: access?.voice ?? false,
+    status: !access ? 'expired' : access.plan === 'TRIAL' ? 'trial' : 'renews',
+    endsAt: access?.end.toISOString() ?? null,
   }
 }
 
-/** Gasta um crédito. Devolve false, sem gastar, se eles acabaram. */
+/** Gasta um crédito. Devolve null, sem gastar, se eles acabaram. */
 export async function spendCredit(userId: string) {
-  await renew(userId, new Date())
-  // a comparação no próprio UPDATE impede que dois pedidos gastem o último
-  const { count } = await prisma.userUsage.updateMany({
-    where: {
-      userId,
-      aiGenerationsUsed: { lt: prisma.userUsage.fields.aiLimit },
-    },
-    data: { aiGenerationsUsed: { increment: 1 } },
-  })
-  return count > 0
-}
-
-/** Devolve o crédito de uma resposta que falhou. */
-export async function refundCredit(userId: string) {
-  await prisma.userUsage.updateMany({
-    where: { userId, aiGenerationsUsed: { gt: 0 } },
-    data: { aiGenerationsUsed: { decrement: 1 } },
-  })
+  try {
+    return (await spendCredits(userId, featureCredits.chat)) ?? null
+  } catch (error) {
+    if (error instanceof PlanAccessError) return null
+    throw error
+  }
 }

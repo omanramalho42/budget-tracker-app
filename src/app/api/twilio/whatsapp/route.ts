@@ -1,3 +1,4 @@
+import { PlanAccessError, requirePlanAccess } from '@/lib/billing-access'
 import { inngest } from '@/lib/inngest/client'
 import {
   findReceiptUserId,
@@ -22,6 +23,7 @@ import {
   applyDraftAction,
   findPendingDraft,
 } from '@/lib/whatsapp-assistant/drafts'
+import { planLimitReply } from '@/lib/whatsapp-assistant/plan-limit'
 import {
   answerCompanyOffer,
   openCompanyOffer,
@@ -94,7 +96,11 @@ export async function POST(request: Request) {
       const contact = await getContact(from, userId)
       if (result !== 'linked')
         return whatsappReply(
-          result === 'taken' ? contact.t.linkTaken : contact.t.linkInvalid,
+          result === 'taken'
+            ? contact.t.linkTaken
+            : result === 'expiredPlan'
+              ? planLimitReply(contact.t, 'expired', config)
+              : contact.t.linkInvalid,
         )
       if (contact.chosen)
         return whatsappReply(
@@ -161,6 +167,13 @@ export async function POST(request: Request) {
       if (!userId || !hasRequest) return whatsappReply()
     }
     if (!userId) return whatsappReply(t.notLinked)
+    try {
+      await requirePlanAccess(userId)
+    } catch (error) {
+      if (error instanceof PlanAccessError)
+        return whatsappReply(planLimitReply(t, error.reason, config))
+      throw error
+    }
 
     // resposta aos botões (ou o mesmo texto digitado), ou um pedido em texto
     if (isText) {

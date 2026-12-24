@@ -1,3 +1,6 @@
+import { redirect } from 'next/navigation'
+import { getNotificationUserId } from '@/lib/notifications'
+import { currentAccess, loadBillingAccount } from '@/lib/billing-access'
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 
@@ -11,6 +14,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('saveMoney') }
 }
 
-export default function EconomizarPage() {
+export default async function EconomizarPage() {
+  const userId = await getNotificationUserId()
+  if (!userId) redirect('/sign-in')
+  if (!(await currentAccess(await loadBillingAccount(userId)))) redirect('/planos')
   return <SavingsFinder />
 }

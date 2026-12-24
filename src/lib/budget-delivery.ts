@@ -7,6 +7,8 @@ import { savedRegion } from '@/i18n/region'
 import {
   alertLanguageFor,
   alertText,
+  creditsRenewedText,
+  dailySummaryText,
   isAlertLanguage,
   type AlertLanguage,
 } from '@/lib/alert-languages'
@@ -43,7 +45,10 @@ async function approvedTemplates(
 }
 
 /** Remetente e template do WhatsApp no idioma, ou nulo se não houver nenhum. */
-export async function whatsappSender(language: AlertLanguage) {
+export async function whatsappSender(
+  language: AlertLanguage,
+  summary?: { title: string; message: string },
+) {
   const generalSid = process.env.TWILIO_CONTENT_SID_BUDGET_ALERT
   let config
   try {
@@ -55,6 +60,7 @@ export async function whatsappSender(language: AlertLanguage) {
     await approvedTemplates(config),
     language,
     generalSid && /^HX[a-f0-9]{32}$/i.test(generalSid) ? generalSid : undefined,
+    summary,
   )
   return template && { ...config, template }
 }
@@ -152,10 +158,26 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
     select: {
       userId: true,
       createdAt: true,
+      dedupeKey: true,
       user: { select: { clerkUserId: true } },
     },
   })
   if (!notice || Date.now() - notice.createdAt.getTime() > 86_400_000) return
+  const dailySummary = notice.dedupeKey.startsWith('daily-expenses:')
+  if (dailySummary && !(await storedChannelPreferences(notice.userId))?.dailyExpensesEnabled) {
+    await prisma.budgetNotification.updateMany({
+      where: { id, [field]: null },
+      data: { [field]: new Date() },
+    })
+    return
+  }
+  const creditsRenewed = notice.dedupeKey.startsWith('credits-renewed:')
+  const ownText = dailySummary
+    ? dailySummaryText
+    : creditsRenewed
+      ? creditsRenewedText
+      : null
+  const textFor = ownText ?? alertText
   if (channel === 'push') {
     const vapidDetails = getVapidConfig()
     if (!vapidDetails) return
@@ -166,7 +188,7 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
     // quem já recebeu receberia o aviso de novo. Só repetimos se nenhum
     // aparelho recebeu.
     const { language } = await userAlertLanguage(notice.userId)
-    const body = alertText(language).text
+    const body = textFor(language).text
     let delivered = 0
     let failure: string | null = null
     await Promise.all(
@@ -206,7 +228,7 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
         notice.user.clerkUserId,
       )
       const { language } = await userAlertLanguage(notice.userId)
-      const { title, message: genericMessage } = alertText(language)
+      const { title, message: genericMessage } = textFor(language)
       try {
         if (channel === 'email' && isMailConfigured && destination.email) {
           await transporter.sendMail({
@@ -225,8 +247,12 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
           })
         }
         const whatsapp =
-          channel === 'whatsapp' ? await whatsappSender(language) : null
-        if (whatsapp && destination.whatsapp) {
+          channel === 'whatsapp'
+            ? await whatsappSender(language, ownText?.(language))
+            : null
+        // sem o template geral, o aviso falaria de orçamento, um assunto errado
+        const wrongText = ownText && !whatsapp?.template.contentVariables
+        if (whatsapp && destination.whatsapp && !wrongText) {
           await twilio(whatsapp.accountSid, whatsapp.authToken, { timeout: 8000 }).messages.create({
             from: whatsapp.from,
             to: destination.whatsapp,

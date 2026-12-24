@@ -331,7 +331,7 @@
     "aiCostEstimated": "AI cost (estimated)",
     "aiCalls": "{uses} AI calls",
     "adminPanel": "Admin panel",
-    "usersAiUsageAndLookupQuality": "Users, AI usage and lookup quality.",
+    "usersAiUsageAndLookupQuality": "Users, subscriptions, AI usage, and lookup quality.",
     "period": "Period",
     "lastDays": "{days} days",
     "couldntLoadTheNumbersReloadThe": "Couldn't load the numbers. Reload the page."
@@ -614,7 +614,12 @@
     "alertLanguageHint": "Applies to WhatsApp, SMS, email and push.",
     "sameAsApp": "Same as the app: {language}",
     "searchLanguage": "Search language…",
-    "noLanguage": "No language found."
+    "noLanguage": "No language found.",
+    "dailySummary": "Daily spending summary",
+    "dailySummaryHint": "Get the previous day's total spending at 8 a.m., Fortaleza time.",
+    "dailySummaryOn": "Daily summary turned on.",
+    "dailySummaryOff": "Daily summary turned off.",
+    "couldntSaveDailySummary": "Couldn't save your daily summary preference."
   },
   "SettingsPage": {
     "settings": "Settings",
@@ -628,7 +633,9 @@
     "linkYourNumberInManageWhatsapp": "Link your number in Manage → WhatsApp.",
     "settingsShortcuts": "Settings shortcuts",
     "account": "Account",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "plansAndCredits": "Plans and credits",
+    "subscription": "Subscription"
   },
   "BasketCard": {
     "includesFuel": "Includes {tripCents} of fuel to drive {km}, round trip",
@@ -1127,9 +1134,9 @@
     "couldntReachTheAssistantRightNow": "Couldn't reach the assistant right now",
     "invalidMessage": "That message could not be read. Try writing it again.",
     "conversationNotFound": "That conversation no longer exists. Start a new one.",
-    "outOfCredits": "You have used all your AI credits for this month.",
+    "outOfCredits": "You are out of AI credits. See the plans in Settings.",
     "voiceUnavailable": "Voice is unavailable right now. You can write to Monny instead.",
-    "voiceNotInPlan": "Voice is part of the Starter and Premium plans.",
+    "voiceNotInPlan": "Voice calls are part of the Premium and Deluxe plans.",
     "couldntStartVoice": "The call could not be started. Try again in a moment."
   },
   "CompanyErrors": {
@@ -1303,7 +1310,13 @@
     "budgetTurnedOn": "Budget turned on",
     "activationDetail": "{name} · monthly limit of {limit}. Alert from {threshold}%.",
     "monthlyLimitReached": "Monthly limit reached",
-    "budgetCloseToTheLimit": "Budget close to the limit"
+    "budgetCloseToTheLimit": "Budget close to the limit",
+    "dailySummary": "Daily spending summary",
+    "dailySummaryDetail": "{date} · {count, plural, one {# expense} other {# expenses}} · {total}",
+    "dailySummaryEmpty": "{date} · No expenses recorded.",
+    "creditsRenewed": "Your AI credits have been renewed",
+    "creditsRenewedDetail": "You have {credits} credits from the {plan} plan to use until {date}.",
+    "creditsRenewedNoPlan": "You have {credits} credits to use until {date}."
   },
   "PdfReader": {
     "couldntLoadThePdfReaderReload": "Couldn't load the PDF reader. Reload the page and try again.",
@@ -1558,8 +1571,8 @@
     "heroDescription": "Ask as you would on a call. The voice is AI-generated.",
     "credits": "{count, plural, one {# credit} other {# credits}}",
     "creditsTitle": "Your AI credits",
-    "creditsLeft": "{remaining} of {limit} left this month.",
-    "creditsRule": "Each answer uses 1 credit. On a call, each minute uses 1 more.",
+    "creditsLeft": "{remaining} of {limit} left.",
+    "creditsRule": "Each answer uses 1 credit. On a call, each minute uses 1 more. Scans and WhatsApp use the same credits.",
     "creditsRenew": "They renew on {date}.",
     "outOfCredits": "You are out of credits. They renew on {date}.",
     "suggestionSave": "Where can I save this month?",
@@ -1606,6 +1619,82 @@
     "callEnded": "The call ended.",
     "answerFailed": "I could not answer just now. Your credit was returned.",
     "connectionFailed": "Check your connection and try again.",
-    "focus": "Focus: {name}"
+    "focus": "Focus: {name}",
+    "trialEnds": "The free trial ends on {date}.",
+    "trialSpent": "You have used all your free trial credits.",
+    "noPlan": "Your free trial is over and you have no active plan.",
+    "seePlans": "See plans"
+  },
+  "PlanErrors": {
+    "expired": "Your access to the paid tools has ended. Choose a plan in Settings.",
+    "credits": "You don't have enough credits for this. See the plans in Settings.",
+    "seePlans": "See plans"
+  },
+  "Plans": {
+    "title": "Plans and credits",
+    "description": "Choose the plan you need and keep track of your credits.",
+    "confirming": "Your subscription shows up once Stripe confirms it.",
+    "stripeFailed": "Couldn't open Stripe. Try again.",
+    "trial": "Free trial",
+    "granted": "Complimentary access",
+    "noPlan": "No active plan",
+    "balance": "{remaining} of {limit, plural, one {# credit} other {# credits}} available.",
+    "noBalance": "Subscribe to a plan to use AI and WhatsApp again.",
+    "trialEnds": "The trial ends on {date}.",
+    "renews": "Credits renew on {date}.",
+    "about": "The trial gives you {credits} credits for {days} days, with no automatic charge. Paid plans renew credits every month, even when billed quarterly or yearly.",
+    "manage": "Manage subscription",
+    "unavailable": "Subscriptions aren't available in this environment yet.",
+    "pricesUnavailable": "Couldn't load the prices right now. Try again in a moment.",
+    "perMonth": "{credits} credits per month",
+    "voice": "Voice calls with Monny",
+    "price": "{price} {months, plural, one {per month} =12 {per year} other {every # months}}",
+    "subscribe": "Subscribe",
+    "costs": "Each answer from Monny uses {chat, plural, one {# credit} other {# credits}}, and each minute of a voice call uses {chat} more. A search in Save money uses {savings} and a receipt scan uses {scan}. Card statements use {invoicePage} per page. On WhatsApp, text, audio and receipts use {text}, {audio} and {receipt} credits, respectively.",
+    "sharingPrices": "You are still sharing the prices from your purchases with Save money.",
+    "stopSharing": "Stop and delete my prices",
+    "endsOn": "Subscription canceled. You have access until {date}, and it won’t renew.",
+    "cancelPolicy": "You can cancel in Settings. In the first {days} days, you get your payment back, once per account. Otherwise, the plan runs to the end of the period and doesn’t renew."
+  },
+  "SubscriptionSettings": {
+    "title": "Subscription",
+    "plan": "{plan} plan",
+    "renewsOn": "Renews on {date}.",
+    "endsOn": "Canceled. You have access until {date}, and it won’t renew.",
+    "refundInfo": "Until {date}, you can cancel and get back everything you paid. This works once per account.",
+    "periodInfo": "If you cancel, you keep the plan until {date} and won’t be charged again.",
+    "cancelRefund": "Cancel with refund",
+    "cancel": "Cancel subscription",
+    "confirmTitle": "Cancel your subscription?",
+    "confirmRefund": "Your payment goes back to the same payment method, and access to the plan ends now.",
+    "confirmPeriod": "The plan continues until {date}. After that, it ends with no new charge.",
+    "keep": "Keep plan",
+    "confirm": "Yes, cancel",
+    "canceling": "Canceling…",
+    "refunded": "Subscription canceled. The refund was requested and may take a few days to show up.",
+    "wontRenew": "Done. Your subscription won’t renew.",
+    "deadlinePassed": "The cancellation options changed while this screen was open. Check them and try again.",
+    "failed": "Couldn’t cancel. Try again.",
+    "seePlans": "See plans"
+  },
+  "SubscriptionsCard": {
+    "title": "Subscriptions",
+    "description": "Plans active today; new, canceled, and refunded in the period.",
+    "empty": "No subscriptions recorded yet.",
+    "active": "Active",
+    "ending": "{count, plural, one {# won’t renew} other {# won’t renew}}",
+    "monthlyRevenue": "Monthly revenue",
+    "monthlyRevenueDetail": "Only those that renew, before fees",
+    "canceled": "Canceled",
+    "startedInPeriod": "{count, plural, one {# new in the period} other {# new in the period}}",
+    "refunded": "Refunded",
+    "refunds": "{count, plural, one {# refund} other {# refunds}}",
+    "plan": "Plan",
+    "started": "New",
+    "latest": "Latest cancellations",
+    "user": "User",
+    "startedOn": "Subscribed on",
+    "canceledOn": "Canceled on",
+    "accessUntil": "Access until"
   }
 }

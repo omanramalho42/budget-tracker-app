@@ -5,12 +5,12 @@ export const es: Texts = {
 
   languageSaved:
     '¡Listo! Te hablaré en español. Para cambiarlo, envía “idioma”.',
-  news: (free: number, link: string) =>
+  news: (credits: number, days: number, link: string) =>
     [
       '¡Novedades en Budget Tracker!',
       'Conoce a *Monny*, tu asistente de finanzas. Conversa con él en la app por texto o por voz: te muestra dónde ahorrar, ayuda con metas e inversiones y recuerda lo que le contaste.',
       'La app también importa el extracto de tu tarjeta, reúne varias cuentas y exporta tus movimientos.',
-      `En el plan gratuito, Monny responde ${free} veces al mes. Suscríbete a Starter o Premium para tener más respuestas y hablar con él por voz.`,
+      `La prueba gratis te da ${credits} créditos por ${days} días. Suscríbete a Premium o Deluxe para tener más créditos y hablar con él por voz.`,
       `Habla con Monny: ${link}`,
     ].join('\n\n'),
   howTo:
@@ -22,6 +22,10 @@ export const es: Texts = {
     'Código inválido o vencido. Genera uno nuevo en Administrar > WhatsApp en la app.',
   linkTaken:
     'Este número ya está vinculado a otra cuenta. Desvincúlalo allí antes de usar este código.',
+  planExpired: (link: string) =>
+    `Tu acceso al asistente terminó. Elige un plan en la app para continuar: ${link}`,
+  planCredits: (link: string) =>
+    `No tienes créditos suficientes para este mensaje. Consulta tu saldo y los planes en la app: ${link}`,
   unsupportedMedia:
     'Envía un audio diciendo lo que gastaste o recibiste, o una foto legible del documento (recibo, factura, estado de cuenta o comprobante) en JPG, PNG o WEBP.',
 

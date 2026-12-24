@@ -77,6 +77,18 @@ export async function updateBudgetNotification(id: string, action: 'read' | 'dis
   revalidatePath('/notificacoes')
 }
 
+export async function saveDailyExpensePreference(enabled: boolean) {
+  const userId = await getNotificationUserId()
+  if (!userId) throw new Error('Faça login novamente.')
+  const dailyExpensesEnabled = z.boolean().parse(enabled)
+  await prisma.budgetNotificationPreference.upsert({
+    where: { userId },
+    create: { userId, dailyExpensesEnabled },
+    update: { dailyExpensesEnabled },
+  })
+  revalidatePath('/configuracoes')
+}
+
 export async function saveBudgetChannels(input: {
   email: boolean
   sms: boolean

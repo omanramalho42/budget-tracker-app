@@ -1,6 +1,7 @@
 'use server'
 
 import { getTranslations } from 'next-intl/server'
+import { requirePlanAccess } from '@/lib/billing-access'
 import { redirect } from 'next/navigation'
 
 import { currentUser } from '@clerk/nextjs/server'
@@ -67,6 +68,7 @@ export async function GetWhatsAppLink(): Promise<WhatsAppLinkState> {
 export async function StartWhatsAppLink() {
   const t = await getTranslations('WhatsAppErrors')
   const user = await getUserDb()
+  await requirePlanAccess(user.id)
   if (!botNumber()) throw new Error(t('theWhatsappIntegrationIsntSetUp'))
 
   // código único: em caso raro de colisão, tenta de novo

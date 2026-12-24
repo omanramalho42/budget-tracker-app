@@ -15,6 +15,7 @@ import { adminPeriods } from '@/schema/admin'
 import { AiUsageCard } from './ai-usage-card'
 import { getJson, useFormats } from './format'
 import { SearchQualityCard } from './search-quality-card'
+import { SubscriptionsCard } from './subscriptions-card'
 import { UsersCard } from './users-card'
 
 export default function AdminDashboard() {
@@ -105,6 +106,7 @@ export default function AdminDashboard() {
             </motion.div>
           ))}
         </div>
+        {data && <SubscriptionsCard subscriptions={data.subscriptions} />}
         <UsersCard period={period} />
         {data && (
           <>

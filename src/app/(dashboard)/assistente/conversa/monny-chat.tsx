@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { ArrowLeft, AudioLines, SquarePen } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
@@ -61,6 +61,7 @@ export function MonnyChat({
   const t = useTranslations('Monny')
   const tErrors = useTranslations('AssistantErrors')
   const client = useQueryClient()
+  const router = useRouter()
   // o endereço guarda a conversa aberta, então o botão voltar funciona
   const conversationId = useSearchParams().get('c') ?? undefined
   const { data: credits } = useCredits()
@@ -180,7 +181,12 @@ export function MonnyChat({
   const startCall = () => {
     if (pending || calling || callIn) return
     if (credits && !credits.canUseVoice) {
-      toast.info(tErrors('voiceNotInPlan'))
+      toast.info(tErrors('voiceNotInPlan'), {
+        action: {
+          label: t('seePlans'),
+          onClick: () => router.push('/planos'),
+        },
+      })
       return
     }
     callConversation.current = undefined

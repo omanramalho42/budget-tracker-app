@@ -331,7 +331,7 @@
     "aiCostEstimated": "Custo de IA (estimado)",
     "aiCalls": "{uses} chamadas à IA",
     "adminPanel": "Painel de admin",
-    "usersAiUsageAndLookupQuality": "Usuários, consumo de IA e qualidade das consultas.",
+    "usersAiUsageAndLookupQuality": "Usuários, assinaturas, consumo de IA e qualidade das consultas.",
     "period": "Período",
     "lastDays": "{days} dias",
     "couldntLoadTheNumbersReloadThe": "Não foi possível carregar os números. Recarregue a página."
@@ -614,7 +614,12 @@
     "alertLanguageHint": "Vale para WhatsApp, SMS, e-mail e push.",
     "sameAsApp": "Igual ao do app: {language}",
     "searchLanguage": "Buscar idioma…",
-    "noLanguage": "Nenhum idioma encontrado."
+    "noLanguage": "Nenhum idioma encontrado.",
+    "dailySummary": "Resumo diário de gastos",
+    "dailySummaryHint": "Receba às 8h, no horário de Fortaleza, o total de despesas do dia anterior.",
+    "dailySummaryOn": "Resumo diário ativado.",
+    "dailySummaryOff": "Resumo diário desativado.",
+    "couldntSaveDailySummary": "Não foi possível salvar a preferência do resumo diário."
   },
   "SettingsPage": {
     "settings": "Configurações",
@@ -628,7 +633,9 @@
     "linkYourNumberInManageWhatsapp": "Vincule seu número em Gerenciar → WhatsApp.",
     "settingsShortcuts": "Atalhos de configurações",
     "account": "Conta",
-    "notifications": "Notificações"
+    "notifications": "Notificações",
+    "plansAndCredits": "Planos e créditos",
+    "subscription": "Assinatura"
   },
   "BasketCard": {
     "includesFuel": "Inclui {tripCents} de combustível para rodar {km}, ida e volta",
@@ -1127,9 +1134,9 @@
     "couldntReachTheAssistantRightNow": "Não foi possível falar com o assistente agora",
     "invalidMessage": "Não entendi essa mensagem. Tente escrever de novo.",
     "conversationNotFound": "Essa conversa não existe mais. Comece outra.",
-    "outOfCredits": "Seus créditos de IA deste mês acabaram.",
+    "outOfCredits": "Seus créditos de IA acabaram. Veja os planos em Configurações.",
     "voiceUnavailable": "A conversa por voz está indisponível agora. Você pode escrever para o Monny.",
-    "voiceNotInPlan": "A conversa por voz faz parte dos planos Starter e Premium.",
+    "voiceNotInPlan": "A conversa por voz faz parte dos planos Premium e Deluxe.",
     "couldntStartVoice": "Não foi possível abrir a chamada. Tente de novo em instantes."
   },
   "CompanyErrors": {
@@ -1303,7 +1310,13 @@
     "budgetTurnedOn": "Orçamento ativado",
     "activationDetail": "{name} · limite mensal de {limit}. Aviso a partir de {threshold}%.",
     "monthlyLimitReached": "Limite mensal atingido",
-    "budgetCloseToTheLimit": "Orçamento perto do limite"
+    "budgetCloseToTheLimit": "Orçamento perto do limite",
+    "dailySummary": "Resumo diário de gastos",
+    "dailySummaryDetail": "{date} · {count, plural, one {# despesa} other {# despesas}} · {total}",
+    "dailySummaryEmpty": "{date} · Nenhuma despesa registrada.",
+    "creditsRenewed": "Seus créditos de IA foram renovados",
+    "creditsRenewedDetail": "Você tem {credits} créditos do plano {plan} para usar até {date}.",
+    "creditsRenewedNoPlan": "Você tem {credits} créditos para usar até {date}."
   },
   "PdfReader": {
     "couldntLoadThePdfReaderReload": "Não foi possível carregar o leitor de PDF. Recarregue a página e tente de novo.",
@@ -1558,8 +1571,8 @@
     "heroDescription": "Pergunte como em uma ligação. A voz é gerada por IA.",
     "credits": "{count, plural, =0 {0 créditos} one {# crédito} other {# créditos}}",
     "creditsTitle": "Seus créditos de IA",
-    "creditsLeft": "Restam {remaining} de {limit} neste mês.",
-    "creditsRule": "Cada resposta usa 1 crédito. Na voz, cada minuto de chamada usa mais 1.",
+    "creditsLeft": "Restam {remaining} de {limit}.",
+    "creditsRule": "Cada resposta usa 1 crédito. Na voz, cada minuto de chamada usa mais 1. Os créditos são os mesmos das leituras e do WhatsApp.",
     "creditsRenew": "Renovam em {date}.",
     "outOfCredits": "Seus créditos acabaram. Eles renovam em {date}.",
     "suggestionSave": "Onde posso economizar este mês?",
@@ -1606,6 +1619,82 @@
     "callEnded": "A chamada terminou.",
     "answerFailed": "Não consegui responder agora. Seu crédito foi devolvido.",
     "connectionFailed": "Verifique sua conexão e tente de novo.",
-    "focus": "Foco: {name}"
+    "focus": "Foco: {name}",
+    "trialEnds": "O teste grátis termina em {date}.",
+    "trialSpent": "Os créditos do teste grátis acabaram.",
+    "noPlan": "Seu teste grátis terminou e não há um plano ativo.",
+    "seePlans": "Ver planos"
+  },
+  "PlanErrors": {
+    "expired": "Seu acesso às ferramentas pagas terminou. Escolha um plano em Configurações.",
+    "credits": "Você não tem créditos suficientes para esta operação. Veja os planos em Configurações.",
+    "seePlans": "Ver planos"
+  },
+  "Plans": {
+    "title": "Planos e créditos",
+    "description": "Escolha o plano de que precisa e acompanhe seus créditos.",
+    "confirming": "A assinatura aparece após a confirmação da Stripe.",
+    "stripeFailed": "Não foi possível abrir a Stripe. Tente novamente.",
+    "trial": "Período de teste",
+    "granted": "Acesso liberado",
+    "noPlan": "Sem plano ativo",
+    "balance": "{remaining} de {limit, plural, one {# crédito disponível} other {# créditos disponíveis}}.",
+    "noBalance": "Assine um plano para voltar a usar a IA e o WhatsApp.",
+    "trialEnds": "Fim do teste em {date}.",
+    "renews": "Os créditos renovam em {date}.",
+    "about": "O teste oferece {credits} créditos por {days} dias, sem cobrança automática. Os planos pagos renovam os créditos todo mês, mesmo com cobrança trimestral ou anual.",
+    "manage": "Gerenciar assinatura",
+    "unavailable": "As assinaturas ainda não estão disponíveis neste ambiente.",
+    "pricesUnavailable": "Não foi possível carregar os preços agora. Tente de novo em instantes.",
+    "perMonth": "{credits} créditos por mês",
+    "voice": "Conversa por voz com o Monny",
+    "price": "{price} {months, plural, one {por mês} =12 {por ano} other {a cada # meses}}",
+    "subscribe": "Assinar",
+    "costs": "Cada resposta do Monny usa {chat, plural, one {# crédito} other {# créditos}}, e cada minuto de chamada de voz usa mais {chat}. Uma consulta no Economizar usa {savings} e uma leitura de comprovante usa {scan}. Faturas usam {invoicePage} por página. No WhatsApp, texto, áudio e comprovante usam {text}, {audio} e {receipt} créditos, respectivamente.",
+    "sharingPrices": "Você ainda compartilha os preços das suas compras com o Economizar.",
+    "stopSharing": "Parar e apagar meus preços",
+    "endsOn": "Assinatura cancelada. O acesso vai até {date} e não renova.",
+    "cancelPolicy": "Dá para cancelar nos Ajustes. Nos primeiros {days} dias, o valor pago é devolvido, uma vez por conta. Fora disso, o plano segue até o fim do período e não renova."
+  },
+  "SubscriptionSettings": {
+    "title": "Assinatura",
+    "plan": "Plano {plan}",
+    "renewsOn": "Renova em {date}.",
+    "endsOn": "Cancelada. O acesso vai até {date} e não renova.",
+    "refundInfo": "Até {date}, você pode cancelar e receber de volta tudo o que pagou. Isso vale uma vez por conta.",
+    "periodInfo": "Se cancelar, você usa o plano até {date} e não é cobrado de novo.",
+    "cancelRefund": "Cancelar com reembolso",
+    "cancel": "Cancelar assinatura",
+    "confirmTitle": "Cancelar a assinatura?",
+    "confirmRefund": "O valor pago volta para a mesma forma de pagamento, e o acesso ao plano termina agora.",
+    "confirmPeriod": "O plano continua até {date}. Depois disso, ele termina sem nova cobrança.",
+    "keep": "Manter plano",
+    "confirm": "Sim, cancelar",
+    "canceling": "Cancelando…",
+    "refunded": "Assinatura cancelada. O reembolso foi pedido e pode levar alguns dias para aparecer.",
+    "wontRenew": "Pronto, a assinatura não vai renovar.",
+    "deadlinePassed": "As opções de cancelamento mudaram enquanto a tela estava aberta. Confira e tente de novo.",
+    "failed": "Não foi possível cancelar. Tente novamente.",
+    "seePlans": "Ver planos"
+  },
+  "SubscriptionsCard": {
+    "title": "Assinaturas",
+    "description": "Planos ativos hoje; novas, canceladas e reembolsos do período.",
+    "empty": "Nenhuma assinatura registrada ainda.",
+    "active": "Ativas",
+    "ending": "{count, plural, one {# não vai renovar} other {# não vão renovar}}",
+    "monthlyRevenue": "Receita mensal",
+    "monthlyRevenueDetail": "Só as que renovam, antes das taxas",
+    "canceled": "Canceladas",
+    "startedInPeriod": "{count, plural, one {# nova no período} other {# novas no período}}",
+    "refunded": "Reembolsado",
+    "refunds": "{count, plural, one {# reembolso} other {# reembolsos}}",
+    "plan": "Plano",
+    "started": "Novas",
+    "latest": "Últimos cancelamentos",
+    "user": "Usuário",
+    "startedOn": "Assinou em",
+    "canceledOn": "Cancelou em",
+    "accessUntil": "Acesso até"
   }
 }

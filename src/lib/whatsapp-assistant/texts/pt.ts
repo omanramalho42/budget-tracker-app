@@ -6,12 +6,12 @@ export const pt = {
 
   languageSaved:
     'Pronto! Vou falar com você em português. Para trocar, envie “idioma”.',
-  news: (free: number, link: string) =>
+  news: (credits: number, days: number, link: string) =>
     [
       'Novidades no Budget Tracker!',
       'Conheça o *Monny*, seu assistente de finanças. Converse com ele no app por texto ou por voz: ele mostra onde economizar, ajuda com metas e investimentos e lembra do que você contou.',
       'O app também importa a fatura do cartão, reúne várias contas e exporta seus lançamentos.',
-      `No plano grátis, o Monny responde ${free} vezes por mês. Assine o Starter ou o Premium para ter mais respostas e falar com ele por voz.`,
+      `O teste grátis dá ${credits} créditos por ${days} dias. Assine o Premium ou o Deluxe para ter mais créditos e conversar com ele por voz.`,
       `Fale com o Monny: ${link}`,
     ].join('\n\n'),
   howTo:
@@ -23,6 +23,10 @@ export const pt = {
     'Código inválido ou expirado. Gere um novo em Gerenciar > WhatsApp no app.',
   linkTaken:
     'Este número já está vinculado a outra conta. Desvincule-o por lá antes de usar este código.',
+  planExpired: (link: string) =>
+    `Seu acesso ao assistente terminou. Escolha um plano no app para continuar: ${link}`,
+  planCredits: (link: string) =>
+    `Seus créditos não são suficientes para esta mensagem. Veja o saldo e os planos no app: ${link}`,
   unsupportedMedia:
     'Envie um áudio dizendo o que você gastou ou recebeu, ou uma foto legível do documento (cupom, nota fiscal, fatura ou comprovante) em JPG, PNG ou WEBP.',
 

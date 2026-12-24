@@ -1,5 +1,7 @@
 'use client'
 
+import Link from 'next/link'
+import { planErrorReason } from '@/lib/plan-error'
 import { useTranslations } from 'next-intl'
 import { useEffect } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -124,6 +126,7 @@ export default function SearchCard({
   onAdd: (name: string) => void
 }) {
   const t = useTranslations('SearchCard')
+  const tPlan = useTranslations('PlanErrors')
   const tKind = useTranslations('ItemKinds')
   const { day, distance } = useFormats()
   const { query, kind } = filter
@@ -140,8 +143,14 @@ export default function SearchCard({
     queryKey: ['shared-prices', 'search', query, origin, radiusKm, kind],
     queryFn: () => SearchSharedPrices({ query, origin, radiusKm, kind }),
     enabled: Boolean(query),
-    retry: 1,
+    // cada busca gasta créditos: nada de repetir sozinha
+    retry: false,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+    staleTime: Infinity,
+    gcTime: Infinity,
   })
+  const searchProblem = planErrorReason(search.error)
   const {
     results = [],
     history = [],
@@ -196,7 +205,16 @@ export default function SearchCard({
 
         {search.isLoading && <p>{t('searching')}</p>}
         {search.isError && (
-          <p role="alert">{t('couldntSearchRightNowTryAgain')}</p>
+          <p role="alert">
+            {searchProblem
+              ? <>
+                  {tPlan(searchProblem)}{' '}
+                  <Link href="/planos" className="font-semibold underline">
+                    {tPlan('seePlans')}
+                  </Link>
+                </>
+              : t('couldntSearchRightNowTryAgain')}
+          </p>
         )}
         {kinds.length > 1 && (
           <div className="flex flex-wrap gap-2" role="group" aria-label={t('type')}>

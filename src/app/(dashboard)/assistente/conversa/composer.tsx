@@ -1,6 +1,7 @@
 'use client'
 
 import { useLayoutEffect, useRef } from 'react'
+import Link from 'next/link'
 import { ArrowUp, AudioLines } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
@@ -47,7 +48,12 @@ export function Composer({
       >
         {spent && (
           <p className="mb-2 rounded-2xl bg-rose-500/10 px-4 py-2 text-center text-sm text-rose-700 dark:text-rose-300">
-            {t('outOfCredits', { date: renewal(credits.renewsAt) })}
+            {credits.status === 'renews' && credits.endsAt
+              ? t('outOfCredits', { date: renewal(credits.endsAt) })
+              : t(credits.status === 'trial' ? 'trialSpent' : 'noPlan')}{' '}
+            <Link href="/planos" className="font-semibold underline">
+              {t('seePlans')}
+            </Link>
           </p>
         )}
         <div className="flex items-end gap-2 rounded-[28px] border bg-card p-1.5 pl-5 shadow-lg shadow-violet-500/10 transition-colors focus-within:border-violet-500">

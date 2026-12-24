@@ -1,5 +1,5 @@
 import 'server-only'
-import { PLAN_CONFIG } from '@/lib/plan-limit'
+import { trialCredits, trialDays } from '@/lib/plan-catalog'
 import { prisma } from '@/lib/prisma'
 import type { WhatsAppConfig } from '@/lib/twilio-whatsapp'
 import type { Texts } from './texts'
@@ -36,6 +36,6 @@ export async function claimWelcome(
     url: url('/monny/boas-vindas.mp4'),
     // o emoji fica fora dos textos: o minificador do Next o estraga ao juntar
     // uma lista de frases
-    caption: `🎉 ${t.news(PLAN_CONFIG.USER.aiLimit, url('/assistente/conversa'))}`,
+    caption: `🎉 ${t.news(trialCredits, trialDays, url('/assistente/conversa'))}`,
   }
 }

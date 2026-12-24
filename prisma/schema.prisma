@@ -44,6 +44,7 @@ model User {
   transactions         Transaction[]
   settings             UserSettings?
   usage                UserUsage?
+  billing              BillingAccount?
   yearHistory          YearHistory[]
   oauthAuthorizationCodes OAuthAuthorizationCode[]
   oauthAccessTokens       OAuthAccessToken[]
@@ -304,6 +305,7 @@ model BudgetNotification {
 }
 
 model BudgetNotificationPreference {
+  dailyExpensesEnabled Boolean @default(false)
   userId        String    @id
   emailEnabledAt DateTime?
   smsEnabledAt   DateTime?
@@ -544,4 +546,66 @@ enum PAYMENTMETHOD {
   CARD
   BANK_TRANSFER
   MOBILE_PAYMENT
+}
+
+enum PaidPlan {
+  PREMIUM
+  DELUXE
+}
+
+model BillingAccount {
+  userId               String        @id
+  trialStartedAt       DateTime      @default(now())
+  plan                 PaidPlan?
+  subscriptionStatus   String?
+  stripeCustomerId     String?       @unique
+  stripeSubscriptionId String?       @unique
+  paidStartedAt        DateTime?
+  paidThrough          DateTime?
+  cancelAtPeriodEnd    Boolean       @default(false)
+  user                 User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  creditWindows        CreditWindow[]
+  creditDebits         CreditDebit[]
+  subscriptions        PlanSubscription[]
+
+  @@index([subscriptionStatus, paidThrough, userId])
+}
+
+/// Histórico das assinaturas da Stripe, para o painel e o limite de reembolsos.
+model PlanSubscription {
+  id            String         @id
+  userId        String
+  plan          PaidPlan
+  status        String
+  /// Centavos cobrados a cada período de `months` meses.
+  amountCents   Int
+  months        Int
+  startedAt     DateTime
+  canceledAt    DateTime?
+  endsAt        DateTime?
+  refundedAt    DateTime?
+  refundedCents Int            @default(0)
+  billing       BillingAccount @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@index([userId, refundedAt])
+  @@index([startedAt])
+  @@index([canceledAt])
+}
+
+model CreditWindow {
+  userId   String
+  scope    String
+  startsAt DateTime
+  used     Int            @default(0)
+  billing  BillingAccount @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@id([userId, scope, startsAt])
+}
+
+model CreditDebit {
+  userId      String
+  operationId String
+  billing     BillingAccount @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@id([userId, operationId])
 }

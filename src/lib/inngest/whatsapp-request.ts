@@ -1,3 +1,5 @@
+import { PlanAccessError, spendCredits } from '@/lib/billing-access'
+import { featureCredits } from '@/lib/plan-catalog'
 import { inngest } from '@/lib/inngest/client'
 import { prisma } from '@/lib/prisma'
 import {
@@ -7,6 +9,7 @@ import {
   sendWhatsAppMessage,
   whatsappAddress,
 } from '@/lib/twilio-whatsapp'
+import { planLimitReply } from '@/lib/whatsapp-assistant/plan-limit'
 import { answerQuestion } from '@/lib/whatsapp-assistant/answer'
 import { userChatLanguage, userTexts } from '@/lib/whatsapp-assistant/contact'
 import {
@@ -84,6 +87,23 @@ export const registerWhatsAppRequest = inngest.createFunction(
       userChatLanguage(userId),
     )
     const t = TEXTS[chat]
+
+    const billingError = await step.run('check-plan-credits', async () => {
+      try {
+        // o áudio já foi cobrado antes da transcrição
+        if (source !== 'audio')
+          await spendCredits(userId, featureCredits.whatsappText, 'request:' + messageSid)
+        return null
+      } catch (error) {
+        if (error instanceof PlanAccessError) return planLimitReply(t, error.reason, config)
+        throw error
+      }
+    })
+    if (billingError) {
+      await step.run('reply-plan-limit', () => sendWhatsAppMessage(config, from, billingError))
+      return
+    }
+
     const heard = source === 'audio' ? `🎙 “${text.slice(0, 300)}”\n\n` : ''
     const reply = (id: string, body: string) =>
       step.run(id, async () => {

@@ -1,6 +1,7 @@
 'use server'
 
 import { getTranslations } from 'next-intl/server'
+import { requirePlanAccess } from '@/lib/billing-access'
 import { currentUser } from '@clerk/nextjs/server'
 import { z } from 'zod'
 
@@ -17,6 +18,7 @@ async function getUserId() {
     select: { id: true },
   })
   if (!userDb) throw new Error('User not found')
+  await requirePlanAccess(userDb.id)
   return userDb.id
 }
 

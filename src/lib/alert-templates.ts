@@ -106,12 +106,15 @@ export async function submitAlertTemplate(
 /**
  * Template a usar para um idioma. Sem o dele aprovado, o template geral
  * (TWILIO_CONTENT_SID_BUDGET_ALERT) ainda leva o texto certo nas variáveis;
- * depois disso, resta o inglês ou o português.
+ * depois disso, resta o inglês ou o português. O resumo diário tem outro
+ * assunto, então só o geral leva o texto dele; sem o geral, quem envia
+ * deve pular o WhatsApp.
  */
 export function chooseAlertTemplate(
   templates: ReadonlyMap<AlertLanguage, AlertTemplate>,
   language: AlertLanguage,
   generalSid?: string,
+  summary?: { title: string; message: string },
 ): { contentSid: string; contentVariables?: string } | null {
   const approved = (code: AlertLanguage) => {
     const template = templates.get(code);
@@ -120,9 +123,9 @@ export function chooseAlertTemplate(
       : null;
   };
   const own = approved(language);
-  if (own) return own;
+  if (own && !(summary && generalSid)) return own;
   if (generalSid) {
-    const { title, message } = alertText(language);
+    const { title, message } = summary ?? alertText(language);
     return {
       contentSid: generalSid,
       contentVariables: JSON.stringify({ "1": title, "2": message }),

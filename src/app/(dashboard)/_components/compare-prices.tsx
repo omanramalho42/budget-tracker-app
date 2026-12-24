@@ -1,5 +1,6 @@
 'use client'
 
+import { planErrorReason } from '@/lib/plan-error'
 import { useLocale, useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
@@ -18,8 +19,9 @@ export default function ComparePrices({
   transactionId?: string
 }) {
   const t = useTranslations('ComparePrices')
+  const tPlan = useTranslations('PlanErrors')
   const [pending, setPending] = useState(false)
-  const [error, setError] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<{
     key: string
     data: Awaited<ReturnType<typeof comparePrices>>
@@ -50,11 +52,16 @@ export default function ComparePrices({
         disabled={pending || items.some((item) => !item.name.trim())}
         onClick={async () => {
           setPending(true)
-          setError(false)
+          setError(null)
           try {
             setResult({ key, data: await comparePrices(input) })
-          } catch {
-            setError(true)
+          } catch (cause) {
+            const reason = planErrorReason(cause)
+            setError(
+              reason
+                ? tPlan(reason)
+                : t('couldntLoadYourPurchasesTryAgain'),
+            )
           } finally {
             setPending(false)
           }
@@ -64,7 +71,7 @@ export default function ComparePrices({
       </Button>
       {error && (
         <p role="alert">
-          {t('couldntLoadYourPurchasesTryAgain')}
+          {error}
         </p>
       )}
       {data && (

@@ -1,7 +1,8 @@
 import { getTranslations } from 'next-intl/server'
 import { voiceInput, type VoiceStart } from '@/lib/assistant/api'
 import { openConversation } from '@/lib/assistant/conversations'
-import { getCredits, refundCredit, spendCredit } from '@/lib/assistant/credits'
+import { getCredits, spendCredit } from '@/lib/assistant/credits'
+import { refundCredits } from '@/lib/billing-access'
 import { sessionUserId } from '@/lib/assistant/session'
 import {
   closeVoiceSession,
@@ -43,12 +44,13 @@ export async function POST(request: Request) {
   })
   await Promise.all(open.map(({ id }) => finishCall(id)))
 
-  if (!(await spendCredit(userId))) return fail(t('outOfCredits'), 402)
+  const charge = await spendCredit(userId)
+  if (!charge) return fail(t('outOfCredits'), 402)
   let sessionId: string | undefined
   try {
     const conversation = await openConversation(userId, input.data)
     if (!conversation) {
-      await refundCredit(userId)
+      await refundCredits(charge)
       return fail(t('conversationNotFound'), 404)
     }
     const { session, transport } = await startVoiceSession(
@@ -72,7 +74,7 @@ export async function POST(request: Request) {
     } satisfies VoiceStart)
   } catch (error) {
     console.error('Falha ao abrir a chamada de voz.', error)
-    await refundCredit(userId)
+    await refundCredits(charge)
     if (sessionId) {
       await closeVoiceSession(sessionId)
       await prisma.voiceCall.updateMany({

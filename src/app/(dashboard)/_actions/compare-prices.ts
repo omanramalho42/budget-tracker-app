@@ -1,6 +1,8 @@
 'use server'
 
 import { getTranslations } from 'next-intl/server'
+import { spendCredits } from '@/lib/billing-access'
+import { featureCredits } from '@/lib/plan-catalog'
 import { currentUser } from '@clerk/nextjs/server'
 import type { Prisma } from '@prisma/client'
 import OpenAI from 'openai'
@@ -158,6 +160,7 @@ export async function comparePrices(input: z.infer<typeof inputSchema>) {
         })
       : [],
   ])
+  await spendCredits(userDb.id, featureCredits.savings)
   const nameOf = new Map(companies.map(({ cnpj, name }) => [cnpj, name]))
   const [previous, others] = await Promise.all([
     matchPurchases(userDb.id, names, sameStore),

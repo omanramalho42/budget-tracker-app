@@ -1,3 +1,5 @@
+import { PlanAccessError, spendCredits } from '@/lib/billing-access'
+import { featureCredits } from '@/lib/plan-catalog'
 import { inngest } from '@/lib/inngest/client'
 import {
   findReceiptUserId,
@@ -9,6 +11,7 @@ import {
 } from '@/lib/twilio-whatsapp'
 import { audioTypes, MAX_AUDIO_BYTES } from '@/lib/whatsapp-assistant/audio'
 import { userChatLanguage, userTexts } from '@/lib/whatsapp-assistant/contact'
+import { planLimitReply } from '@/lib/whatsapp-assistant/plan-limit'
 import { downloadMedia } from '@/lib/whatsapp-assistant/media'
 import { transcribeAudio } from '@/lib/whatsapp-assistant/transcribe'
 import { NonRetriableError } from 'inngest'
@@ -51,6 +54,21 @@ export const transcribeWhatsAppAudio = inngest.createFunction(
       throw new NonRetriableError(
         'Evento de áudio inválido ou remetente desvinculado',
       )
+
+    const billingError = await step.run('check-plan-credits', async () => {
+      try {
+        await spendCredits(userId, featureCredits.whatsappAudio, 'audio:' + messageSid)
+        return null
+      } catch (error) {
+        if (error instanceof PlanAccessError)
+          return planLimitReply(await userTexts(userId), error.reason, config)
+        throw error
+      }
+    })
+    if (billingError) {
+      await step.run('reply-plan-limit', () => sendWhatsAppMessage(config, from, billingError))
+      return
+    }
 
     const heard = (await step.run('transcribe', async (): Promise<Heard> => {
       const audio = await downloadMedia(config, messageSid, mediaSid, {

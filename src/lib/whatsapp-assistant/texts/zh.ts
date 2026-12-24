@@ -4,12 +4,12 @@ export const zh: Texts = {
   locale: 'zh-CN',
 
   languageSaved: '好的！我会用中文和您交流。如需更改，请发送“语言”。',
-  news: (free: number, link: string) =>
+  news: (credits: number, days: number, link: string) =>
     [
       'Budget Tracker 新功能！',
       '认识一下您的理财助手 *Monny*。在应用中用文字或语音与他交流：他会告诉您哪里可以省钱，帮助您规划目标和投资，并记住您说过的话。',
       '应用还能导入信用卡账单、汇总多个账户并导出交易记录。',
-      `免费版每月可获得 ${free} 次 Monny 的回答。订阅 Starter 或 Premium，可获得更多回答，并与他语音对话。`,
+      `免费试用提供 ${credits} 个积分，有效期 ${days} 天。订阅 Premium 或 Deluxe，可获得更多积分，并与他语音对话。`,
       `与 Monny 对话： ${link}`,
     ].join('\n\n'),
   howTo:
@@ -20,6 +20,10 @@ export const zh: Texts = {
   linkInvalid:
     '代码无效或已过期。请在应用的 Manage > WhatsApp 中重新生成。',
   linkTaken: '此号码已关联到另一个账户。请先在那里取消关联，再使用此代码。',
+  planExpired: (link: string) =>
+    `您的助手使用权限已到期。请在应用中选择方案以继续使用：${link}`,
+  planCredits: (link: string) =>
+    `您的积分不足以处理此消息。请在应用中查看余额和方案：${link}`,
   unsupportedMedia:
     '请发送语音说明您的支出或收入，或发送清晰的单据照片（小票、发票、账单或转账凭证），格式为 JPG、PNG 或 WEBP。',
 

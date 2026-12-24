@@ -5,12 +5,12 @@ export const id: Texts = {
 
   languageSaved:
     'Siap! Saya akan berbicara dalam bahasa Indonesia. Untuk mengganti, kirim “bahasa”.',
-  news: (free: number, link: string) =>
+  news: (credits: number, days: number, link: string) =>
     [
       'Yang baru di Budget Tracker!',
       'Kenalkan *Monny*, asisten keuangan Anda. Mengobrollah dengannya di aplikasi lewat teks atau suara: ia menunjukkan di mana Anda bisa berhemat, membantu soal target dan investasi, serta mengingat yang Anda ceritakan.',
       'Aplikasi ini juga mengimpor tagihan kartu, menyatukan beberapa rekening, dan mengekspor transaksi Anda.',
-      `Di paket gratis, Monny menjawab ${free} kali per bulan. Berlangganan Starter atau Premium untuk mendapat lebih banyak jawaban dan berbicara dengannya lewat suara.`,
+      `Uji coba gratis memberi ${credits} kredit selama ${days} hari. Berlangganan Premium atau Deluxe untuk mendapat lebih banyak kredit dan berbicara dengannya lewat suara.`,
       `Bicara dengan Monny: ${link}`,
     ].join('\n\n'),
   howTo:
@@ -22,6 +22,10 @@ export const id: Texts = {
     'Kode tidak valid atau kedaluwarsa. Buat kode baru di Manage > WhatsApp di aplikasi.',
   linkTaken:
     'Nomor ini sudah terhubung ke akun lain. Putuskan dulu di sana sebelum memakai kode ini.',
+  planExpired: (link: string) =>
+    `Akses Anda ke asisten telah berakhir. Pilih paket di aplikasi untuk melanjutkan: ${link}`,
+  planCredits: (link: string) =>
+    `Kredit Anda tidak cukup untuk pesan ini. Lihat saldo dan paket di aplikasi: ${link}`,
   unsupportedMedia:
     'Kirim pesan suara tentang apa yang Anda belanjakan atau terima, atau foto dokumen yang jelas (struk, faktur, tagihan, atau bukti transfer) dalam JPG, PNG, atau WEBP.',
 
