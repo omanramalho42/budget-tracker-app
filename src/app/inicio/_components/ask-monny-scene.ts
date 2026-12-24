@@ -1,3 +1,4 @@
+import type { KnockParts } from './monny-knock'
 import { createMonny, type PoseName } from './monny-poses'
 
 export type AskStep = 'today' | 'lunch' | 'confirm' | 'cancel' | 'month'
@@ -36,12 +37,22 @@ export type AskParts = {
   send: HTMLButtonElement
   sendLabel: HTMLElement
   plane: HTMLElement
-}
+} & KnockParts
 
 const READ =
   '<svg viewBox="0 0 22 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m1.5 7.5 4 4 8-9M10 10.5l1 1 8.5-9"/></svg>'
 /** Tempo sem mensagem até ele guardar o celular. */
 const IDLE = 7000
+/** Tempo parado até ele vir bater na tela. */
+const BORED = 60_000
+const ACTIVITY = [
+  'pointermove',
+  'pointerdown',
+  'keydown',
+  'wheel',
+  'touchmove',
+  'scroll',
+] as const
 
 const clamp = (value: number, min = 0, max = 1) =>
   Math.min(max, Math.max(min, value))
@@ -187,13 +198,18 @@ export function startAsk(
       word.animate(frames, { duration: ms - i * 140, delay: i * 140 })
     })
   }
-  function startle() {
-    if (still) return
+  /** Um sinal que salta da cabeça dele. */
+  function exclaim(
+    mark: string,
+    [x, y]: readonly [number, number],
+    duration: number,
+  ) {
+    if (still) return null
     const { alarm } = parts
-    const [x, y] = monny.point('susto', 249, -14)
+    alarm.textContent = mark
     const at = (scale: number, dy: number, turn: number) =>
       `translate(${x - alarm.offsetWidth / 2}px,${Math.max(0, y - alarm.offsetHeight + dy)}px) scale(${scale}) rotate(${turn}deg)`
-    alarm.animate(
+    return alarm.animate(
       [
         { opacity: 1, transform: at(0.1, 30, -20) },
         { opacity: 1, transform: at(1.25, -8, 8), offset: 0.25 },
@@ -201,7 +217,7 @@ export function startAsk(
         { opacity: 1, transform: at(1, 0, 4), offset: 0.8 },
         { opacity: 0, transform: at(0.6, -20, 0) },
       ],
-      { duration: 760 },
+      { duration },
     )
   }
 
@@ -278,8 +294,66 @@ export function startAsk(
     if (finished) monny.jump(34, 0.45)
   }
 
+  /** Muda quando alguém volta a mexer na conversa. */
+  let visit = 0
+  let knocking = false
+  let bored = 0
+  let doubt: Animation | null = null
+  let watching = false
+  let knock: ReturnType<typeof import('./monny-knock').createKnock> | null =
+    null
+
+  /** Ninguém respondeu: ele estranha, vem até a tela e bate nela. */
+  async function callOut() {
+    if (busy || holding || knocking || document.hidden) return waitBored()
+    knocking = true
+    const mine = ++visit
+    const alive = () => mine === visit && !signal.aborted
+    try {
+      const { createKnock } = await import('./monny-knock')
+      if (!alive()) return
+      knock ??= createKnock(parts, signal)
+      await Promise.all([monny.prepare(), knock.ready])
+      if (!alive()) return
+      monny.setPose('duvida')
+      doubt = exclaim('?', monny.point('duvida', 300, 0), 2000)
+      await wait(2300)
+      if (!alive()) return
+      stage.classList.add(styles.saiu)
+      await wait(320)
+      if (!alive()) return
+      await knock.play()
+      if (!alive()) return
+      stage.classList.remove(styles.saiu)
+      monny.setPose('tchau')
+      monny.jump(26, 0.4)
+      await wait(2800)
+      if (alive()) settle()
+    } catch (error) {
+      console.warn('Animação do Monny indisponível', error)
+      if (alive()) settle()
+    }
+  }
+  /** Volta a esperar, de onde quer que ele esteja. */
+  function settle() {
+    if (!knocking) return
+    visit++
+    knocking = false
+    doubt?.cancel()
+    knock?.hide()
+    stage.classList.remove(styles.saiu)
+    monny.setPose(current ? 'espera' : 'fim')
+    waitBored()
+  }
+  function waitBored() {
+    clearTimeout(bored)
+    if (watching && !still && !signal.aborted)
+      bored = window.setTimeout(() => void callOut(), BORED)
+  }
+
   async function say(step: AskStep) {
     if (busy) return
+    settle()
     busy = true
     clearTimeout(idle)
     const mine = round
@@ -307,7 +381,7 @@ export function startAsk(
       if (!alive()) return
       monny.setPose('susto')
       monny.jump(58, 0.72)
-      startle()
+      exclaim('!', monny.point('susto', 249, -14), 760)
       await wait(800)
       if (!alive()) return
       monny.setPose('guarda', -1)
@@ -400,6 +474,7 @@ export function startAsk(
   }
 
   function begin() {
+    settle()
     round++
     clearTimeout(idle)
     busy = holding = false
@@ -433,10 +508,36 @@ export function startAsk(
     phone.style.transform = `translate(${x}px,${y}px)`
   })
   resize.observe(stage)
+  // tocar, rolar ou digitar traz a conversa de volta na hora
+  for (const name of ACTIVITY)
+    addEventListener(
+      name,
+      () => {
+        if (!knocking) waitBored()
+        else if (name !== 'pointermove') settle()
+      },
+      { signal, passive: true, capture: true },
+    )
+  const watcher = new IntersectionObserver(
+    (entries) => {
+      watching = entries[entries.length - 1].isIntersecting
+      if (watching) waitBored()
+      else {
+        settle()
+        clearTimeout(bored)
+      }
+    },
+    { threshold: 0.5 },
+  )
+  watcher.observe(parts.screen)
   signal.addEventListener('abort', () => {
     round++
+    visit++
     clearTimeout(idle)
+    clearTimeout(bored)
+    knock?.hide()
     resize.disconnect()
+    watcher.disconnect()
   })
   begin()
 }

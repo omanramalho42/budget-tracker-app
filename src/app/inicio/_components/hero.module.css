@@ -38,6 +38,11 @@
   grid-template-columns: 1.05fr 1fr;
   gap: 40px;
   align-items: center;
+  /* os objetos passam por baixo e precisam sentir o clique */
+  pointer-events: none;
+}
+#texto {
+  pointer-events: auto;
 }
 #vaga {
   align-self: stretch;
@@ -45,12 +50,14 @@
 }
 #texto,
 .orbe,
+.objeto,
 #monny,
 #chao,
 #sombra {
   will-change: transform;
 }
 .orbe,
+.objeto,
 #monny,
 #sombra {
   position: absolute;
@@ -58,6 +65,7 @@
   top: 0;
 }
 .orbe {
+  z-index: -1;
   pointer-events: none;
 }
 #bola {
@@ -66,9 +74,21 @@
   border-radius: 50%;
   background: radial-gradient(circle at 32% 26%, #ffb869, #ff8a2b 52%, #f56a0a);
 }
-.orbe img {
-  position: absolute;
+.objeto {
+  z-index: -1;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.objeto img {
+  display: block;
+  width: 100%;
   height: auto;
+}
+.objeto:hover {
+  filter: brightness(1.1);
 }
 #chao {
   position: absolute;
@@ -95,13 +115,14 @@
   width: 0;
   height: 0;
 }
-#palco:not(.pronto) :is(.orbe, #monny) {
+#palco:not(.pronto) :is(.orbe, .objeto, #monny) {
   opacity: 0;
 }
-#palco:is(.pronto) :is(.orbe, #monny) {
+#palco:is(.pronto) :is(.orbe, .objeto, #monny) {
   transition: opacity 0.25s;
 }
 .pose {
+  pointer-events: none;
   position: absolute;
   transition: opacity 0.07s linear 0.07s;
   opacity: 0;
@@ -110,10 +131,27 @@
   opacity: 1;
   transition-delay: 0s;
 }
-.pose > img {
+.corpo {
+  position: relative;
   display: block;
   width: 100%;
   height: 100%;
+}
+.braco {
+  position: absolute;
+  height: auto;
+  max-width: none;
+}
+/* Cobre o corpo da pose que está à mostra. */
+.toque {
+  position: absolute;
+  border-radius: 46%;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+:is(.toque, .objeto):focus-visible {
+  outline: 4px solid #fff;
 }
 .olho {
   position: absolute;
@@ -121,7 +159,7 @@
   overflow: hidden;
 }
 .olho::after {
-  content: "";
+  content: '';
   position: absolute;
   inset: 0;
   border-radius: 50%;

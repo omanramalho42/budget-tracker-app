@@ -1,3 +1,5 @@
+import { isMuted, whenMuted } from './sounds'
+
 const FILES = '/monny/dinheiro'
 
 /** Tempos em milissegundos, contados do clique. */
@@ -128,7 +130,7 @@ let ac: AudioContext | undefined
 let noise: AudioBuffer | undefined
 function audio() {
   const AC = window.AudioContext
-  if (!AC) return null
+  if (!AC || isMuted()) return null
   ac ||= new AC()
   ac.resume?.().catch(() => {})
   return ac
@@ -410,7 +412,14 @@ export function createMoneyShow(button: HTMLElement): MoneyShow {
     const px = at.x ? at.x - box.left : box.width / 2
     const py = at.y ? at.y - box.top : box.height / 2
     const art = await ready
-    if (a) score(a, a.currentTime + 0.02, !reduced)
+    // as artes podem demorar, e a pessoa pode ter silenciado nesse meio-tempo
+    if (a && !isMuted()) {
+      const sound = score(a, a.currentTime + 0.02, !reduced)
+      setTimeout(
+        whenMuted(() => sound.disconnect()),
+        5000,
+      )
+    }
     if (reduced) {
       skin.style.background = '#6fce89'
       return new Promise((done) => setTimeout(done, 500))

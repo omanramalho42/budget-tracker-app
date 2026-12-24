@@ -20,6 +20,7 @@ import {
   useOnceVisible,
 } from './flow-motion'
 import styles from './money-flow.module.css'
+import { playSound } from './sounds'
 
 const ART = '/monny/equilibrio'
 const ENTRIES = [
@@ -75,6 +76,12 @@ export function FlowStage() {
     setPlaced((ids) => ids.filter((other) => other !== id))
     setFlying((ids) => ids.filter((other) => other !== id))
   }, [])
+  /** Só o clique tem som: a abertura mexe nas etiquetas sozinha. */
+  const press = (id: number) => {
+    playSound(ENTRIES[id].income ? 'moneyIn' : 'moneyOut')
+    if (placed.includes(id)) take(id)
+    else put(id)
+  }
   const tagOf = (id: number) =>
     hold.current?.querySelector<HTMLElement>(`[data-tag="${id}"]`)
 
@@ -155,6 +162,10 @@ export function FlowStage() {
   useEffect(() => {
     if (wasDown.current === down) return
     wasDown.current = down
+    // o tombo começa aos 0,52 s e chega ao chão aos 0,92 s da animação
+    const hush = down
+      ? playSound('fall', prefersStill() ? 0 : 0.525)
+      : playSound('rise', 0.2)
     const part = (name: string) =>
       figure.current?.querySelector(`[data-pose=${name}]`)
     const running = down
@@ -281,7 +292,10 @@ export function FlowStage() {
             { duration: 1000 },
           ),
         ]
-    return () => running.forEach((animation) => animation?.cancel())
+    return () => {
+      hush?.()
+      running.forEach((animation) => animation?.cancel())
+    }
   }, [down])
 
   // ao chegar na tela, três lançamentos voam para as mãos
@@ -406,7 +420,7 @@ export function FlowStage() {
               }}
               type="button"
               aria-pressed={placed.includes(id)}
-              onClick={() => (placed.includes(id) ? take(id) : put(id))}
+              onClick={() => press(id)}
               className={cn(styles.chip, id === JOKER && styles.joker)}
             >
               <i />

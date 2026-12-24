@@ -15,6 +15,8 @@ import { Logo } from '@/components/logo'
 import { TransitionLink } from '@/components/screen-transition'
 import { cn } from '@/lib/utils'
 
+import { SoundButton } from './sound-button'
+
 const SECTIONS = [
   { id: 'recursos', label: 'navFeatures' },
   { id: 'monny', label: 'navMonny' },
@@ -126,6 +128,12 @@ export function LandingNav({
             ))}
           </ul>
           <div className="flex items-center gap-1 justify-self-end text-sm">
+            <SoundButton
+              className={cn(
+                focus,
+                'hidden size-11 place-items-center rounded-xl hover:bg-white/10 lg:grid',
+              )}
+            />
             {signedIn ? (
               <Link href="/" className={primary}>
                 {t('openApp')}
@@ -197,13 +205,26 @@ export function LandingNav({
                   </a>
                 </li>
               ))}
+              <li className="px-2 last:pb-2">
+                <SoundButton
+                  text
+                  className={cn(
+                    focus,
+                    'flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-lg font-semibold hover:bg-white/10 focus-visible:-outline-offset-2',
+                  )}
+                />
+              </li>
             </motion.ul>
           )}
         </AnimatePresence>
         <motion.div
           aria-hidden
           style={{ scaleX: scrollYProgress }}
-          className="h-[3px] origin-left bg-[#ff8a2b]"
+          className={cn(
+            'h-[3px] origin-left bg-[#ff8a2b] transition-opacity',
+            // no celular a linha encosta na conversa com o Monny
+            current === 'monny' && 'max-lg:opacity-0',
+          )}
         />
       </nav>
     </header>

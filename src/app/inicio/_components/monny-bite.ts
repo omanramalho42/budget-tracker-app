@@ -1,3 +1,5 @@
+import { playSound } from './sounds'
+
 const FILES = '/monny/mordida'
 /** Tamanho da arte do Monny, em pixels. */
 const ART = { width: 1703, height: 1526 }
@@ -102,6 +104,17 @@ export const PAPERS = [
   { x: 0.1, y: 0.74, depth: 1.3, tilt: 8, at: 0.14 },
   { x: 0.89, y: 0.72, depth: 1.2, tilt: -8, at: 0.18 },
 ]
+
+/** Som em cada ponto da rolagem, só na descida. */
+const SOUNDS = [
+  ...PAPERS.map(({ at }) => [at + 0.15, 'slurp'] as const),
+  [0.38, 'whoosh'],
+  [0.485, 'chomp'],
+  [0.62, 'chew'],
+  [0.7, 'chew'],
+  [0.78, 'chew'],
+  [0.82, 'gulp'],
+] as const
 
 const YELLOW = ['#fff3a0', '#ffc928', '#b8560f']
 const RED = ['#ff9a7a', '#f0384a', '#8d1226']
@@ -432,8 +445,13 @@ export async function startBite(
     const time = ms / 1000
     const step = Math.min(0.05, time - last)
     last = time
+    const before = current
     current += (target - current) * (1 - Math.exp(-step * 10))
     if (Math.abs(target - current) < 0.0002) current = target
+    // quem salta a página inteira não ouve tudo de uma vez
+    if (current - before < 0.05)
+      for (const [at, sound] of SOUNDS)
+        if (before < at && current >= at) playSound(sound)
     draw(current, time)
     frame = requestAnimationFrame(tick)
   }

@@ -3,7 +3,6 @@ import Link from 'next/link'
 import { auth } from '@clerk/nextjs/server'
 import { getTranslations } from 'next-intl/server'
 
-import { monnyArt } from '@/lib/monny-art'
 import { refundDays, trialCredits, trialDays } from '@/lib/plan-catalog'
 import { publicOffers } from '@/lib/plan-offers'
 import { cn } from '@/lib/utils'
@@ -20,8 +19,10 @@ import { MoneyButton } from './_components/money-button'
 import { MoneyFlow } from './_components/money-flow'
 import { MonnyEats } from './_components/monny-eats'
 import { PlanPicker } from './_components/plan-picker'
+import { ReceiptMonny } from './_components/receipt-monny'
 import { Parallax, Reveal } from './_components/reveal'
 import { ScanStory } from './_components/scan-story'
+import { WorthIt } from './_components/worth-it'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('Landing')
@@ -48,6 +49,8 @@ export default async function LandingPage({
     publicOffers(),
   ])
   const signedIn = Boolean(userId)
+  // sem preço da Stripe, não há o que comparar
+  const monthly = offers.PREMIUM[1]?.amount
   const facts = {
     days: trialDays,
     credits: trialCredits,
@@ -144,18 +147,14 @@ export default async function LandingPage({
             )}
           </div>
           <Parallax speed={36}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={monnyArt().body}
-              alt=""
-              width={960}
-              height={868}
-              loading="lazy"
-              className="mx-auto -mb-10 w-full max-w-md"
-            />
+            <ReceiptMonny className="mx-auto -mb-3 w-[min(74vw,22rem)]" />
           </Parallax>
         </div>
       </section>
+
+      {monthly && (
+        <WorthIt monthly={monthly / 100} days={trialDays} signedIn={signedIn} />
+      )}
 
       <MonnyEats />
 

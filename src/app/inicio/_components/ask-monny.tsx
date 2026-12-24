@@ -114,6 +114,10 @@ export function AskMonny() {
                 send: part<HTMLButtonElement>('enviar'),
                 sendLabel: part('enviar').querySelector('span')!,
                 plane: part('voa'),
+                glass: part('vidro'),
+                screen: part('tela'),
+                sounds: [part('toc1'), part('toc2')],
+                rings: [part('onda1'), part('onda2')],
               },
               styles,
               texts,
@@ -168,7 +172,7 @@ export function AskMonny() {
           </div>
         </div>
         <div id={styles.monitor}>
-          <div id={styles.tela}>
+          <div data-part="tela" id={styles.tela}>
             <div id={styles.app}>
               <header>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -193,6 +197,16 @@ export function AskMonny() {
                   <span>{t('askSend')}</span>
                   <Plane />
                 </button>
+              </div>
+              <div data-part="vidro" id={styles.vidro} aria-hidden>
+                <i data-part="onda1" />
+                <i data-part="onda2" />
+                <div data-part="toc1" className={sound}>
+                  {t('askKnock')}
+                </div>
+                <div data-part="toc2" className={sound}>
+                  {t('askKnock')}
+                </div>
               </div>
             </div>
           </div>
