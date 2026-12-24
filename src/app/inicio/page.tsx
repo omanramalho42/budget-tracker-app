@@ -18,6 +18,7 @@ import { cn } from '@/lib/utils'
 import { ChatDemo } from './_components/chat-demo'
 import { Hero } from './_components/hero'
 import { LandingNav } from './_components/landing-nav'
+import { MonnyEats } from './_components/monny-eats'
 import { Parallax, Reveal } from './_components/reveal'
 import { ScanStory } from './_components/scan-story'
 import { TiltCard } from './_components/tilt-card'
@@ -128,6 +129,8 @@ export default async function LandingPage() {
           </ul>
         </div>
       </section>
+
+      <MonnyEats />
 
       <section className="overflow-hidden bg-[#3a1899] px-5 py-20 sm:px-8 sm:py-28">
         <div className="mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-2 lg:gap-16">
