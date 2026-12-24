@@ -29,7 +29,7 @@ export default async function page() {
   })
 
   if (!userDb) {
-    userDb = await syncCurrentUser()
+    userDb = await syncCurrentUser(user)
   }
   if (!userDb) {
     redirect('/wizard')

@@ -28,7 +28,7 @@ export async function updateUserCurrency(currency: string) {
     },
   });
 
-  const userDb = existing ?? await syncCurrentUser()
+  const userDb = existing ?? await syncCurrentUser(user)
   //USUARIO EXISTE NO BANCO DE DADOS
   if(userDb) {
     //PROCURAR AS CONFIGURAÇÕES DO USUÁRIO

@@ -10,12 +10,20 @@ const PLAN_CONFIG = {
   ADMIN: { aiLimit: 999, voice: true },
 }
 
-export async function syncCurrentUser() {
-  const clerkUser = await currentUser()
+type ClerkUser = NonNullable<Awaited<ReturnType<typeof currentUser>>>
+
+export async function syncCurrentUser(authenticatedUser?: ClerkUser) {
+  const clerkUser = authenticatedUser ?? await currentUser()
   if (!clerkUser) return null
-  const email = clerkUser.emailAddresses[0]?.emailAddress
-  if (!email) return null
   let existing = await prisma.user.findUnique({ where: { clerkUserId: clerkUser.id } })
+  const email = clerkUser.primaryEmailAddress?.emailAddress
+    ?? clerkUser.emailAddresses[0]?.emailAddress
+    ?? clerkUser.externalAccounts.find((account) => account.emailAddress)?.emailAddress
+    ?? existing?.email
+  if (!email) {
+    console.error('Authenticated Clerk user has no email address; cannot create required database profile.')
+    return null
+  }
   let created = false
   if (!existing) {
     try {

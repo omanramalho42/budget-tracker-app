@@ -27,9 +27,8 @@ export async function POST(req: Request) {
     })
   }
 
-  // Get body
-  const payload = await req.json()
-  const body = JSON.stringify(payload)
+  // Svix signs the exact request body; parsing and stringifying it can change the signature.
+  const body = await req.text()
 
   let evt: WebhookEvent
 
@@ -47,17 +46,12 @@ export async function POST(req: Request) {
     })
   }
 
-  // // Do something with payload
-  // // For this guide, log payload to console
-  // const { id } = evt.data
-  // const eventType = evt.type
-  // console.log(`Received webhook with ID ${id} and event type of ${eventType}`)
-  // console.log('Webhook payload:', body)
-
-  if(evt.type === 'user.created') {
-    const { id, email_addresses, first_name, image_url } = evt.data
+  if(evt.type === 'user.created' || evt.type === 'user.updated') {
+    const { id, email_addresses, primary_email_address_id, first_name, last_name, image_url } = evt.data
     try {
-      const email = email_addresses[0]?.email_address
+      if (!id) return new Response('Missing user ID', { status: 400 })
+      const email = email_addresses.find((entry) => entry.id === primary_email_address_id)?.email_address
+        ?? email_addresses[0]?.email_address
       if (!email) return new Response('Missing email', { status: 400 })
       let created = false
       try {
@@ -65,11 +59,16 @@ export async function POST(req: Request) {
           clerkUserId: id,
           email,
           firstName: first_name,
+          lastName: last_name,
           imageUrl: image_url,
         } })
         created = true
       } catch (error) {
         if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2002') throw error
+        await prisma.user.update({
+          where: { clerkUserId: id },
+          data: { email, firstName: first_name, lastName: last_name, imageUrl: image_url },
+        })
       }
       if (created) await sendWelcomeForNewUser(email, first_name ?? '')
       return Response.json({ created }, { status: created ? 201 : 200 })

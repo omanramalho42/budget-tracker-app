@@ -18,7 +18,7 @@ export async function GET() {
   })
 
   // USUARIO EXISTE NO BANCO DE DADOS
-  const profile = userDb ?? await syncCurrentUser()
+  const profile = userDb ?? await syncCurrentUser(user)
   if (!profile) return Response.json({ error: 'Perfil indisponível' }, { status: 503 })
   const userSettings = await prisma.userSettings.findUnique({ where: { userId: profile.id } })
   return Response.json(userSettings)

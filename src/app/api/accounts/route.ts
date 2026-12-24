@@ -17,7 +17,7 @@ export async function GET() {
     },
   })
 
-  const profile = userDb ?? await syncCurrentUser()
+  const profile = userDb ?? await syncCurrentUser(user)
   if (!profile) return Response.json({ error: 'Perfil indisponível' }, { status: 503 })
 
   const accounts = await getAccountsWithBalance(profile.id)
