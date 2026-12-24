@@ -351,6 +351,7 @@ function CreateTransactionDialog({
                       }
 
                       setAiStep(`${result.items.length} itens processados`)
+                      playUiSound('scan-complete')
 
                       setReceiptFile(null)
                       setTimeout(() => {

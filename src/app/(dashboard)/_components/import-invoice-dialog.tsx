@@ -9,6 +9,7 @@ import { toast } from 'sonner'
 import type { ExtractInvoiceResult } from '../_actions/invoice'
 import { importCardInvoice } from '../_actions/import-invoice'
 import { scanDocument } from '@/lib/scan-document'
+import { playUiSound } from '@/lib/ui-sounds'
 
 import {
   Dialog,
@@ -203,6 +204,7 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
     },
     onSuccess: ({ session, data }) => {
       if (session !== sessionRef.current) return
+      if (data.entries.length > 0) playUiSound('scan-complete')
       setResult(data)
       setRows(
         data.entries.map((entry) => ({
@@ -233,6 +235,7 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
       return response.data
     },
     onSuccess: async ({ created, skipped }) => {
+      if (created > 0) playUiSound('money-out')
       toast.success(
         `${created} despesa(s) criada(s)${skipped ? `, ${skipped} ignorada(s) por já existirem` : ''} 🎉`,
         { id: 'import-invoice' },
