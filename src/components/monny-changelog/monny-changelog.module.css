@@ -22,7 +22,7 @@
   user-select: none;
 }
 .ship {
-  --size: clamp(180px, min(46vw, 52vh), 420px);
+  --size: clamp(120px, min(30vw, 34vh), 270px);
   left: 50%;
   top: 50%;
   width: var(--size);
@@ -37,7 +37,7 @@
   opacity: 0;
 }
 .sign {
-  --size: clamp(170px, min(50vw, 42vh), 340px);
+  --size: clamp(130px, min(36vw, 30vh), 230px);
   right: max(8px, env(safe-area-inset-right));
   bottom: max(6px, env(safe-area-inset-bottom));
   width: var(--size);

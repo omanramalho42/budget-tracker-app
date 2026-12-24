@@ -22,8 +22,8 @@ import {
 const ART = '/monny/voo'
 const POSES: FlightPose[] = ['voa', 'tonto', 'susto']
 const PLAY = 'monny-changelog:play'
-/** Espera antes de decolar, para não disputar com a abertura da página. */
-const TAKE_OFF = 1500
+/** Tempo com a página à vista antes de decolar, em ms. */
+const TAKE_OFF = 5000
 /** Quanto ele segura a placa antes de ir embora, em ms. */
 const PATIENCE = 14_000
 
@@ -89,8 +89,31 @@ export function MonnyChangelogEasterEgg({
 
   // voa sozinho só com lançamento não visto
   useEffect(() => {
-    let active = true
+    const control = new AbortController()
+    const { signal } = control
     let timer = 0
+    let left = TAKE_OFF
+    let since = 0
+    const takeOff = () => {
+      control.abort()
+      markShownInTab(latestReleaseId)
+      setStage((now) =>
+        now === 'idle' ? (prefersStill() ? 'sign' : 'flying') : now,
+      )
+    }
+    // com a aba escondida, a contagem para e depois continua
+    const count = () => {
+      clearTimeout(timer)
+      if (since) left -= performance.now() - since
+      since = document.hidden ? 0 : performance.now()
+      if (since) timer = window.setTimeout(takeOff, Math.max(0, left))
+    }
+    // pedido pela pessoa antes da hora, o voo automático não se repete
+    const giveUp = () => {
+      control.abort()
+      clearTimeout(timer)
+    }
+    addEventListener(PLAY, giveUp, { signal })
     const check = async () => {
       if (shownInTab(latestReleaseId)) return
       try {
@@ -98,19 +121,12 @@ export function MonnyChangelogEasterEgg({
       } catch {
         // na dúvida, mostra
       }
-      if (!active) return
-      timer = window.setTimeout(() => {
-        markShownInTab(latestReleaseId)
-        setStage((now) =>
-          now === 'idle' ? (prefersStill() ? 'sign' : 'flying') : now,
-        )
-      }, TAKE_OFF)
+      if (signal.aborted) return
+      document.addEventListener('visibilitychange', count, { signal })
+      count()
     }
     check()
-    return () => {
-      active = false
-      clearTimeout(timer)
-    }
+    return giveUp
   }, [store, latestReleaseId])
 
   useEffect(() => {

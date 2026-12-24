@@ -286,7 +286,7 @@ export async function startFlight(
     if (age < 0) return
     pen!.lineCap = 'round'
     pen!.strokeStyle = '#ffb347'
-    const reach = min(width, height)
+    const reach = min(width, height) * 0.65
     for (const { angle, speed, life } of SPARKS) {
       if (age > life) continue
       const at = (time: number) => {
@@ -310,7 +310,7 @@ export async function startFlight(
   function blast(age: number) {
     if (age < 0) return
     const y = height * (0.5 + ROUTE[ROUTE.length - 1][2])
-    const tall = min(height * 1.05, width * 1.5, 980)
+    const tall = min(height * 0.68, width, 640)
     // as duas artes foram cortadas na lateral: ficam coladas na borda direita
     const stick = (image: HTMLImageElement, scale: number, alpha: number) => {
       if (alpha <= 0) return
@@ -341,7 +341,7 @@ export async function startFlight(
     }
     pen!.globalAlpha = 1
     sparks(age, width, y, 1)
-    const unit = clamp(size * 0.24, 44, 84)
+    const unit = clamp(size * 0.24, 30, 56)
     // na tela estreita eles voam menos para os lados, mas não menos para cima
     const across = max(width * 0.62, 340)
     for (const piece of DEBRIS) {
