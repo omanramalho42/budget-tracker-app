@@ -1,6 +1,8 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
 import { NextResponse } from 'next/server'
 
+import { landingRedirect } from '@/lib/landing-redirect'
+
 // Rotas acessadas via navegador, sem exigir sessão (páginas públicas)
 const isPublicRoute = createRouteMatcher(['/', '/inicio', '/sign-in(.*)', '/sign-up(.*)', '/forgot-password', '/termos-de-servico'])
 
@@ -29,6 +31,9 @@ export default clerkMiddleware(async (auth, request) => {
   if (isPublicRoute(request) || isServerToServerRoute(request)) {
     return
   }
+  // sem sessão, as páginas do app levam primeiro à página pública
+  const landing = landingRedirect(request.method, request.nextUrl)
+  if (landing && !(await auth()).userId) return NextResponse.redirect(landing)
   await auth.protect()
 })
 

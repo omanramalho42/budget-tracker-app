@@ -191,6 +191,7 @@ export function PlanCards({
                     t('perMonth', { credits: plans[plan].credits }),
                     t('voice'),
                     t('allTools'),
+                    t('cardStyles'),
                   ].map((text) => (
                     <li key={text} className="flex gap-2">
                       <Check

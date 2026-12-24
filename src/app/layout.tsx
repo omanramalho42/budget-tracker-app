@@ -37,8 +37,8 @@ export async function generateMetadata(): Promise<Metadata> {
     title: t('title'),
     description: t('description'),
     icons: {
-      icon: '/logo3.png',
-      apple: '/pwa-192.png',
+      icon: '/logo.png',
+      apple: '/apple-icon.png',
     },
   }
 }

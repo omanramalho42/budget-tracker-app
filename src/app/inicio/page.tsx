@@ -8,6 +8,7 @@ import { refundDays, trialCredits, trialDays } from '@/lib/plan-catalog'
 import { publicOffers } from '@/lib/plan-offers'
 import { cn } from '@/lib/utils'
 
+import { authDestination } from '../(auth)/auth-destination'
 import { AskMonny } from './_components/ask-monny'
 import { Hero } from './_components/hero'
 import { LandingNav } from './_components/landing-nav'
@@ -31,7 +32,11 @@ const heading =
   'text-balance text-4xl font-black leading-[1.05] tracking-tight sm:text-5xl'
 
 /** Página pública. O endereço `/` a mostra para quem não entrou na conta. */
-export default async function LandingPage() {
+export default async function LandingPage({
+  searchParams,
+}: {
+  searchParams: { redirect_url?: string }
+}) {
   const [t, { userId }, offers] = await Promise.all([
     getTranslations('Landing'),
     auth(),
@@ -46,7 +51,10 @@ export default async function LandingPage() {
 
   return (
     <div className="dark overflow-x-clip bg-[#1a0b47] font-[family-name:var(--font-geist-sans)] text-white">
-      <LandingNav signedIn={signedIn} />
+      <LandingNav
+        signedIn={signedIn}
+        destination={authDestination(searchParams)}
+      />
       <Hero signedIn={signedIn} />
       <div id="recursos">
         <ScanStory />

@@ -11,11 +11,11 @@ export function Logo({ compact = false }: { compact?: boolean }) {
       className="flex shrink-0 items-center gap-2 rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500"
     >
       <Image
-        src="/budget-tracker-brand.png"
+        src="/logo.png"
         alt=""
         width={44}
         height={44}
-        className="size-10 rounded-xl ring-1 ring-violet-400/40"
+        className="size-10"
       />
       <span
         className={

@@ -224,6 +224,7 @@ export function PlanPicker({
                   }),
                   t('voice'),
                   t('tools'),
+                  t('cardStyles'),
                 ].map((line, i) => (
                   <li key={i} className="flex gap-3">
                     <Check

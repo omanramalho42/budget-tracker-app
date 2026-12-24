@@ -245,7 +245,7 @@ export default function AccountSettings({
       toast.error(t("couldntConfirmThatPushWasTurned"));
     } finally {
       try {
-        await signOut({ redirectUrl: "/sign-in" });
+        await signOut({ redirectUrl: "/" });
       } finally {
         setPushBusy(false);
       }

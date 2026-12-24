@@ -73,6 +73,12 @@ export async function requirePlanAccess(userId: string) {
   return access
 }
 
+/** Vantagens só de assinantes (ou acesso liberado): o teste grátis não inclui. */
+export async function isSubscriber(userId: string) {
+  const access = await currentAccess(await loadBillingAccount(userId))
+  return !!access && access.plan !== 'TRIAL'
+}
+
 export async function billingOverview(userId: string) {
   const account = await loadBillingAccount(userId)
   const access = await currentAccess(account)

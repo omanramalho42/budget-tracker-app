@@ -395,6 +395,8 @@ model BankAccount {
   // moeda da conta (código ISO, ex.: BRL); vem da moeda escolhida no /wizard
   currency       String          @default("BRL")
   color          String          @default("#8b5cf6")
+  // visual do cartão (src/lib/card-styles.ts), só para assinantes; null = clássico
+  cardStyle      String?
   isDefault      Boolean         @default(false)
   // Campos reservados para a futura integração com Open Finance
   provider       String?

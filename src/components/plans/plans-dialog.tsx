@@ -75,6 +75,29 @@ export function usePlanGate() {
   }
 }
 
+/**
+ * Para o que só assinantes usam, fora do teste grátis. Se a pessoa não assina,
+ * mostra os planos e responde false. O servidor confere de novo.
+ */
+export function useSubscriberGate() {
+  const showPlans = usePlansDialog()
+  const client = useQueryClient()
+  return async () => {
+    try {
+      const { status } = await client.fetchQuery({
+        queryKey: creditsKey,
+        queryFn: () => GetAssistantCredits(),
+        staleTime: 60_000,
+      })
+      if (status === 'renews') return true
+      showPlans('expired')
+      return false
+    } catch {
+      return true // sem resposta: quem decide é o servidor
+    }
+  }
+}
+
 export function PlansDialogProvider({ children }: { children: ReactNode }) {
   const [request, setRequest] = useState<Request>({ reason: 'browse' })
   const [open, setOpen] = useState(false)

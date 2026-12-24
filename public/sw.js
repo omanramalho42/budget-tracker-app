@@ -13,7 +13,7 @@ self.addEventListener('push', (event) => {
         typeof payload?.body === 'string'
           ? payload.body
           : 'Você tem uma nova notificação.',
-      icon: '/pwa-192.png',
+      icon: '/logo-192.png',
       tag: typeof payload?.id === 'string' ? payload.id : 'budget-tracker',
     }),
   )
