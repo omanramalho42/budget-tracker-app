@@ -1,9 +1,11 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
+import Image from 'next/image'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import {
   Dialog,
   DialogContent,
@@ -22,13 +24,12 @@ import {
   ReceiptText,
   Share2,
   Sparkles,
-  X,
 } from 'lucide-react'
 
-// Troque a versão ao anunciar novidades novas: quem já fechou o aviso
-// anterior volta a ver o banner.
-const STORAGE_KEY = '@whats-new-dismissed'
-const RELEASE = '2026-12-extracao-contas-exportacao'
+// Change the campaign id to show a future announcement once per browser.
+const CAMPAIGN_ID = '2026-12-extracao-contas-exportacao'
+const STORAGE_KEY = `@monny-announcement-seen:${CAMPAIGN_ID}`
+const AUTO_HIDE_MS = 12_000
 
 const FEATURES = [
   {
@@ -76,59 +77,63 @@ const FEATURES = [
 ]
 
 export function WhatsNewBanner() {
-  // só aparece depois de ler o localStorage, para não piscar no carregamento
   const [visible, setVisible] = useState(false)
+  const [entered, setEntered] = useState(false)
+  const [tooltipOpen, setTooltipOpen] = useState(false)
   const [open, setOpen] = useState(false)
+  const startedThisMount = useRef(false)
+  const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
-    try {
-      setVisible(localStorage.getItem(STORAGE_KEY) !== RELEASE)
-    } catch {
-      setVisible(true)
+    if (!startedThisMount.current) {
+      try {
+        if (localStorage.getItem(STORAGE_KEY)) return
+        localStorage.setItem(STORAGE_KEY, '1')
+      } catch {
+        // A private browsing session may not allow persistent storage.
+      }
+      startedThisMount.current = true
+    }
+    setVisible(true)
+    const enter = setTimeout(() => setEntered(true), 180)
+    const showTip = setTimeout(() => setTooltipOpen(true), 1100)
+    const hideTip = setTimeout(() => setTooltipOpen(false), 5200)
+    hideTimer.current = setTimeout(() => {
+      setEntered(false)
+      setTooltipOpen(false)
+      setTimeout(() => setVisible(false), 700)
+    }, AUTO_HIDE_MS)
+    return () => {
+      clearTimeout(enter)
+      clearTimeout(showTip)
+      clearTimeout(hideTip)
+      if (hideTimer.current) clearTimeout(hideTimer.current)
     }
   }, [])
 
   const dismiss = () => {
-    try {
-      localStorage.setItem(STORAGE_KEY, RELEASE)
-    } catch {
-      // navegação privada sem storage: só esconde nesta visita
-    }
+    if (hideTimer.current) clearTimeout(hideTimer.current)
+    setTooltipOpen(false)
+    setEntered(false)
     setVisible(false)
     setOpen(false)
   }
 
-  if (!visible) return null
-
   return (
     <>
-      <div className="sticky top-0 z-50 w-full border-b bg-primary/10 backdrop-blur supports-[backdrop-filter]:bg-primary/10">
-        <div className="mx-auto flex w-full max-w-screen-2xl items-center gap-2 px-4 py-2 text-sm sm:px-6 lg:px-8">
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            className="flex min-w-0 flex-1 items-center gap-2 text-left hover:underline"
-          >
-            <Badge className="shrink-0 gap-1">
-              <Sparkles className="h-3 w-3" /> Novidade
-            </Badge>
-            <span className="truncate">
-              Importação de fatura, várias contas, exportação e mais.{' '}
-              <span className="font-medium">Ver o que mudou</span>
-            </span>
-          </button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="h-7 w-7 shrink-0"
-            aria-label="Fechar aviso de novidades"
-            onClick={dismiss}
-          >
-            <X className="h-4 w-4" />
-          </Button>
+      {visible && (
+        <div className={`fixed bottom-0 left-3 z-40 w-36 origin-bottom motion-safe:transition-[transform,opacity] motion-safe:duration-700 motion-safe:ease-out sm:left-6 sm:w-44 ${entered ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0'}`}>
+          <Tooltip open={tooltipOpen} onOpenChange={setTooltipOpen}>
+            <TooltipTrigger asChild>
+              <button type="button" onClick={() => { if (hideTimer.current) clearTimeout(hideTimer.current); setTooltipOpen(false); setVisible(false); setOpen(true) }} onMouseEnter={() => setTooltipOpen(true)} onMouseLeave={() => setTooltipOpen(false)} onFocus={() => setTooltipOpen(true)} onBlur={() => setTooltipOpen(false)} aria-label="Monny: ver novidades desta atualização" className="relative block w-full cursor-pointer rounded-t-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400">
+                <Image src="/monny/whats-new.png" alt="" aria-hidden="true" width={176} height={176} className="h-auto w-full" priority />
+                <Badge className="absolute right-0 top-3 gap-1 border border-violet-200/40 bg-violet-600 px-2 py-1 text-[11px] text-white shadow-lg shadow-violet-950/40"><Sparkles className="size-3" aria-hidden="true" /> Novidade</Badge>
+              </button>
+            </TooltipTrigger>
+            <TooltipContent side="top" sideOffset={4}>Toque no Monny para ver o que mudou</TooltipContent>
+          </Tooltip>
         </div>
-      </div>
+      )}
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[90vh] w-[95vw] max-w-lg overflow-y-auto">
@@ -155,11 +160,8 @@ export function WhatsNewBanner() {
             ))}
           </ul>
 
-          <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="secondary" onClick={() => setOpen(false)}>
-              Ver depois
-            </Button>
-            <Button onClick={dismiss}>Entendi, não mostrar mais</Button>
+          <DialogFooter>
+            <Button onClick={dismiss}>Entendi</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
