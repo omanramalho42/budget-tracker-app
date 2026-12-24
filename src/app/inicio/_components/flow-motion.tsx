@@ -50,8 +50,8 @@ export function useBrl(digits = 2) {
 }
 
 /** Valor em reais que corre até o novo número. */
-export function Amount({ value }: { value: number }) {
-  const brl = useBrl()
+export function Amount({ value, digits }: { value: number; digits?: number }) {
+  const brl = useBrl(digits)
   const [shown, setShown] = useState(value)
   const from = useRef(value)
   useEffect(() => {

@@ -203,7 +203,11 @@ export function LandingNav({
         <motion.div
           aria-hidden
           style={{ scaleX: scrollYProgress }}
-          className="h-[3px] origin-left bg-[#ff8a2b]"
+          className={cn(
+            'h-[3px] origin-left bg-[#ff8a2b] transition-opacity',
+            // no celular a linha encosta na conversa com o Monny
+            current === 'monny' && 'max-lg:opacity-0',
+          )}
         />
       </nav>
     </header>

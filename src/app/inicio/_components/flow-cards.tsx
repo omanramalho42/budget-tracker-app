@@ -162,27 +162,44 @@ export function SendTabs() {
   )
 }
 
-/** Mês (de 0 a 11), receitas e despesas. */
-const MONTHS = [
-  [6, 3200, 2890],
-  [7, 3650, 3120],
-  [8, 3200, 3410],
-  [9, 3900, 2740],
-  [10, 3200, 2585],
-  [11, 4400, 2310.39],
+const CATEGORIES = [
+  ['categoryHome', '#e8741a'],
+  ['categoryGroceries', '#3f8fe8'],
+  ['categoryFood', '#d94f95'],
+  ['categoryTransport', '#b09612'],
 ] as const
+/** Mês (de 0 a 11), receitas e despesas em cada categoria. */
+const MONTHS = [
+  [6, 3200, [1350, 690, 510, 340]],
+  [7, 3650, [1350, 742, 640, 388]],
+  [8, 3200, [1350, 805, 850, 405]],
+  [9, 3900, [1350, 610, 480, 300]],
+  [10, 3200, [1350, 575, 402, 258]],
+  [11, 4400, [1350, 421.3, 320.19, 218.9]],
+] as const
+const spentIn = (parts: readonly number[]) =>
+  parts.reduce((sum, value) => sum + value, 0)
 const TALLEST = 4400
+const MOST_SPENT = Math.max(...MONTHS.map(([, , parts]) => spentIn(parts)))
 
+/** O mês em totais. Por categoria, a coluna de despesas se abre em partes. */
 export function MonthsChart() {
   const t = useTranslations('Landing')
   const locale = useLocale()
-  const brl = useBrl(0)
   const chart = useRef<HTMLDivElement>(null)
   const [month, setMonth] = useState(MONTHS.length - 1)
-  const [, income, expense] = MONTHS[month]
+  const [split, setSplit] = useState(false)
+  /** Categoria em destaque em todos os meses. */
+  const [picked, setPicked] = useState<number | null>(null)
+  const [, income, parts] = MONTHS[month]
+  const expense = spentIn(parts)
   const label = new Intl.DateTimeFormat(locale, {
     month: 'short',
     timeZone: 'UTC',
+  })
+  const percent = new Intl.NumberFormat(locale, {
+    style: 'percent',
+    maximumFractionDigits: 0,
   })
   useOnceVisible(chart, () =>
     chart.current?.querySelectorAll('[data-bar]').forEach((bar, i) =>
@@ -194,6 +211,25 @@ export function MonthsChart() {
       }),
     ),
   )
+  /** As colunas dão um pulinho, uma depois da outra. */
+  const show = (byCategory: boolean) => {
+    if (byCategory === split) return
+    setSplit(byCategory)
+    setPicked(null)
+    chart.current
+      ?.querySelectorAll(`.${styles.cols}`)
+      .forEach((columns, i) =>
+        play(
+          columns,
+          [
+            { transform: 'none' },
+            { transform: 'scaleY(.82)' },
+            { transform: 'none' },
+          ],
+          { duration: 460, delay: i * 50, easing: SPRING },
+        ),
+      )
+  }
   const rows = [
     [t('monthIncome'), income, 'var(--mint)'],
     [t('monthExpense'), expense, 'var(--orange)'],
@@ -205,17 +241,68 @@ export function MonthsChart() {
   ] as const
   return (
     <div>
-      <div className={styles.read} aria-live="polite">
-        {rows.map(([name, value, color]) => (
-          <span key={name} style={{ '--k': color } as React.CSSProperties}>
-            {name}
-            <b className={styles.num}>{brl.format(value)}</b>
-          </span>
-        ))}
+      <div
+        className={cn(styles.tabs, styles.two)}
+        role="group"
+        aria-label={t('monthView')}
+      >
+        <button type="button" aria-pressed={!split} onClick={() => show(false)}>
+          {t('monthTotals')}
+        </button>
+        <button type="button" aria-pressed={split} onClick={() => show(true)}>
+          {t('monthCategories')}
+        </button>
+      </div>
+      <div className={styles.panel}>
+        <div
+          className={cn(styles.read, split && styles.away)}
+          aria-hidden={split}
+          aria-live="polite"
+        >
+          {rows.map(([name, value, color]) => (
+            <span key={name} style={{ '--k': color } as React.CSSProperties}>
+              {name}
+              <b className={styles.num}>
+                <Amount value={value} digits={0} />
+              </b>
+            </span>
+          ))}
+        </div>
+        <div
+          className={cn(styles.kinds, !split && styles.away)}
+          aria-hidden={!split}
+        >
+          {CATEGORIES.map(([name, color], i) => (
+            <button
+              key={name}
+              type="button"
+              tabIndex={split ? undefined : -1}
+              aria-pressed={picked === i}
+              onClick={() => setPicked((now) => (now === i ? null : i))}
+              className={cn(picked !== null && picked !== i && styles.dim)}
+              style={
+                {
+                  '--k': color,
+                  '--p': parts[i] / expense,
+                  '--i': i,
+                } as React.CSSProperties
+              }
+            >
+              <span>{t(name)}</span>
+              <span className={styles.num}>
+                {percent.format(parts[i] / expense)}
+              </span>
+              <b className={styles.num}>
+                <Amount value={parts[i]} digits={0} />
+              </b>
+              <i />
+            </button>
+          ))}
+        </div>
       </div>
       <div
         ref={chart}
-        className={styles.months}
+        className={cn(styles.months, split && styles.parted)}
         role="group"
         aria-label={t('monthPick')}
       >
@@ -235,8 +322,23 @@ export function MonthsChart() {
               <i
                 data-bar
                 className={styles.o}
-                style={{ height: `${(spent / TALLEST) * 100}%` }}
-              />
+                style={{
+                  height: `${(spentIn(spent) / (split ? MOST_SPENT : TALLEST)) * 100}%`,
+                }}
+              >
+                {CATEGORIES.map(([name, color], kind) => (
+                  <em
+                    key={name}
+                    className={cn(
+                      split && picked !== null && picked !== kind && styles.dim,
+                    )}
+                    style={{
+                      flexGrow: spent[kind],
+                      background: split ? color : undefined,
+                    }}
+                  />
+                ))}
+              </i>
             </span>
             <span className="capitalize">
               {label
