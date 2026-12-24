@@ -1,17 +1,11 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import localFont from 'next/font/local'
 import { useLocale, useTranslations } from 'next-intl'
 
 import { cn } from '@/lib/utils'
 
-const cartoon = localFont({
-  src: '../../fonts/LuckiestGuy.woff2',
-  preload: false,
-  adjustFontFallback: false,
-  fallback: ['Impact', 'sans-serif'],
-})
+import { cartoon } from './cartoon-font'
 
 const BILLS = [
   ['billCard', 312.9],

@@ -1,73 +1,167 @@
 'use client'
 
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import Link from 'next/link'
-import {
-  motion,
-  useReducedMotion,
-  useScroll,
-  useTransform,
-} from 'framer-motion'
 import { useTranslations } from 'next-intl'
 
 import { trialCredits, trialDays } from '@/lib/plan-catalog'
 
-import { HeroArt } from './hero-art'
+import { EYES, type HeroPose, type HeroScene, startHero } from './hero-scene'
+import styles from './hero.module.css'
+import { MoneyButton } from './money-button'
 
-export function Hero({ body, signedIn }: { body: string; signedIn: boolean }) {
-  const t = useTranslations('Landing')
-  const section = useRef<HTMLElement>(null)
-  const reduced = useReducedMotion()
-  const { scrollYProgress } = useScroll({
-    target: section,
-    offset: ['start start', 'end start'],
-  })
-  const textY = useTransform(scrollYProgress, (at) => (reduced ? 0 : at * 140))
-  const artY = useTransform(scrollYProgress, (at) => (reduced ? 0 : at * -50))
-  const starsY = useTransform(scrollYProgress, (at) => (reduced ? 0 : at * 260))
+const ART = '/monny/topo'
+/** Objetos atrás do Monny. `depth` é quanto cada um anda na rolagem. */
+const OBJECTS = [
+  { src: 'coin3', depth: 0.5, width: '15%', left: '-5%', top: '6%' },
+  { src: 'cards', depth: 0.9, width: '31%', left: '80%', top: '2%' },
+  { src: 'coin1', depth: 0.95, width: '21%', left: '-7%', top: '74%' },
+  { src: 'receipt', depth: 1.2, width: '23%', left: '88%', top: '62%' },
+]
+const percent = (value: number) => `${value * 100}%`
 
+/* eslint-disable @next/next/no-img-element */
+/** O Monny com os olhos separados da foto, para poderem se mexer. */
+function Pose({ name }: { name: HeroPose }) {
+  const { ratio, eyes } = EYES[name]
   return (
-    <section
-      ref={section}
-      className="relative isolate overflow-hidden bg-[#1a0b47] pb-20 pt-24 lg:pb-28 lg:pt-28"
-    >
-      <motion.div
-        aria-hidden
-        style={{ y: starsY }}
-        className="absolute inset-0 -z-10 bg-[radial-gradient(circle,#c9b6ff_1.2px,transparent_1.6px),radial-gradient(circle,#ffb869_1px,transparent_1.4px)] opacity-40 [background-position:0_0,70px_110px] [background-size:170px_190px,230px_210px]"
-      />
-      <div className="mx-auto grid max-w-7xl items-center gap-6 px-5 sm:px-8 lg:grid-cols-[1.05fr_1fr] lg:gap-10">
-        <motion.div style={{ y: textY }} className="min-w-0">
-          <h1 className="text-balance text-[2.75rem] font-black leading-[1.02] tracking-tight sm:text-6xl xl:text-7xl">
-            {t('heroTitle')}
-          </h1>
-          <p className="mt-5 max-w-xl text-lg leading-relaxed text-violet-100/85 sm:text-xl">
-            {t('heroText')}
-          </p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Link
-              href={signedIn ? '/' : '/sign-up'}
-              className="inline-flex min-h-14 items-center justify-center rounded-2xl bg-[#ff8a2b] px-7 text-lg font-bold text-[#1a0b47] transition-transform hover:scale-[1.03] focus-visible:outline focus-visible:outline-4 focus-visible:outline-white active:scale-[.98]"
-            >
-              {t(signedIn ? 'openApp' : 'start')}
-            </Link>
-            <a
-              href="#precos"
-              className="inline-flex min-h-14 items-center justify-center rounded-2xl border-2 border-violet-300/40 px-7 text-lg font-bold transition-colors hover:bg-white/10 focus-visible:outline focus-visible:outline-4 focus-visible:outline-white"
-            >
-              {t('seePrices')}
-            </a>
-          </div>
-          <p className="mt-4 text-sm text-violet-200/80">
-            {t('trialLine', { days: trialDays, credits: trialCredits })}
-          </p>
-        </motion.div>
-        <motion.div
-          style={{ y: artY }}
-          className="mx-auto w-full min-w-0 max-w-[25rem] sm:max-w-[32rem] lg:max-w-none"
+    <div data-pose={name} className={styles.pose}>
+      <img src={`${ART}/${name}.webp`} alt="" fetchPriority="high" />
+      {eyes.map((eye, i) => (
+        <div
+          key={i}
+          data-eye
+          className={styles.olho}
+          style={{
+            left: percent(eye.x - eye.w / 2),
+            top: percent(eye.y - (eye.h * ratio) / 2),
+            width: percent(eye.w),
+            height: percent(eye.h * ratio),
+            transform: `rotate(${eye.turn}deg)`,
+          }}
         >
-          <HeroArt body={body} progress={scrollYProgress} />
-        </motion.div>
+          <div style={{ transform: `rotate(${-eye.turn}deg)` }}>
+            <img
+              data-iris
+              className={styles.iris}
+              src={`${ART}/iris-${name}${i}.webp`}
+              alt=""
+              style={{
+                width: percent(eye.irisW / eye.w),
+                height: percent(eye.irisH / eye.h),
+                margin: `${percent(-eye.irisH / eye.w / 2)} ${percent(-eye.irisW / eye.w / 2)}`,
+              }}
+            />
+            <i data-shine className={styles.brilho} />
+            <i data-shine className={styles.brilho} />
+            <div
+              data-lid
+              className={styles.palpebra}
+              style={{ rotate: `${i ? 5 : -5}deg` }}
+            />
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function Hero({ signedIn }: { signedIn: boolean }) {
+  const t = useTranslations('Landing')
+  const track = useRef<HTMLElement>(null)
+  const scene = useRef<HeroScene | null>(null)
+
+  useEffect(() => {
+    const control = new AbortController()
+    const part = (name: string) =>
+      track.current!.querySelector<HTMLElement>(`[data-part=${name}]`)!
+    scene.current = startHero(
+      {
+        track: track.current!,
+        stage: part('stage'),
+        text: part('text'),
+        orb: part('orb'),
+        ball: part('ball'),
+        ground: part('ground'),
+        shadow: part('shadow'),
+        monny: part('monny'),
+        slot: part('slot'),
+        stars: part('stars'),
+      },
+      { on: styles.on, ready: styles.pronto },
+      control.signal,
+    )
+    return () => control.abort()
+  }, [])
+
+  const main =
+    'min-h-14 w-full px-7 text-lg font-bold sm:w-auto focus-visible:outline focus-visible:outline-4 focus-visible:outline-white'
+  return (
+    <section ref={track} id={styles.trilha} className="bg-[#1a0b47]">
+      <div data-part="stage" id={styles.palco}>
+        <div data-part="stars" id={styles.estrelas} aria-hidden />
+        <div data-part="orb" className={styles.orbe} aria-hidden>
+          <div data-part="ball" id={styles.bola} />
+          {OBJECTS.map(({ src, depth, ...style }) => (
+            <img
+              key={src}
+              data-depth={depth}
+              src={`${ART}/${src}.webp`}
+              alt=""
+              style={style}
+            />
+          ))}
+        </div>
+        <div data-part="ground" id={styles.chao} aria-hidden />
+        <div id={styles.colunas}>
+          <div data-part="text" id={styles.texto} className="min-w-0">
+            <h1 className="text-balance text-[clamp(2.2rem,10.6vw,3.4rem)] font-black leading-[1.02] tracking-tight min-[861px]:text-[clamp(2.5rem,5.4vw,4.5rem)]">
+              {t('heroTitle')}
+            </h1>
+            <p className="mt-4 max-w-xl text-base leading-relaxed text-violet-100/85 sm:text-xl lg:mt-5">
+              {t('heroText')}
+            </p>
+            <div className="mt-5 flex flex-col gap-3 sm:flex-row lg:mt-8">
+              {signedIn ? (
+                <Link
+                  href="/"
+                  className={`${main} inline-flex items-center justify-center rounded-2xl bg-[#ff8a2b] text-[#1a0b47]`}
+                >
+                  {t('openApp')}
+                </Link>
+              ) : (
+                <MoneyButton
+                  href="/sign-up"
+                  className={`${main} text-[#1a0b47]`}
+                  skin="bg-[#ff8a2b]"
+                  onBurst={() => scene.current?.hop()}
+                >
+                  {t('start')}
+                </MoneyButton>
+              )}
+              <a
+                href="#precos"
+                className={`${main} inline-flex items-center justify-center rounded-2xl border-2 border-violet-300/40 transition-colors hover:bg-white/10 max-sm:min-h-12`}
+              >
+                {t('seePrices')}
+              </a>
+            </div>
+            <p className="mt-3 text-sm text-violet-200/80 lg:mt-4">
+              {t('trialLine', { days: trialDays, credits: trialCredits })}
+            </p>
+          </div>
+          <div data-part="slot" id={styles.vaga} />
+        </div>
+        <div data-part="shadow" id={styles.sombra} aria-hidden />
+        <div
+          data-part="monny"
+          id={styles.monny}
+          role="img"
+          aria-label={t('heroPicture')}
+        >
+          <Pose name="empe" />
+          <Pose name="deitado" />
+        </div>
       </div>
     </section>
   )

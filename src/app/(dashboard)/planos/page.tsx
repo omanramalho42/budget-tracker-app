@@ -13,8 +13,10 @@ import {
   trialCredits,
   trialDays,
 } from '@/lib/plan-catalog'
+import { readPlanChoice } from '@/lib/plan-choice'
 import { allOffers, stripeReady } from '@/lib/plan-offers'
 import { confirmPayment } from '@/lib/stripe-billing'
+import { syncCurrentUser } from '@/lib/sync-user'
 import { getPriceConsent } from '@/services/microservice/prices'
 import { microserviceEnabled } from '@/services/microservice/request'
 import { manageSubscription, stopSharingPrices } from './actions'
@@ -36,10 +38,15 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function PlansPage({
   searchParams,
 }: {
-  searchParams: { pagamento?: string }
+  searchParams: { pagamento?: string; plano?: string; meses?: string }
 }) {
-  const userId = await getNotificationUserId()
-  if (!userId) redirect('/sign-in')
+  let userId = await getNotificationUserId()
+  if (!userId) {
+    // logo depois do cadastro, a conta ainda pode não existir no banco
+    await syncCurrentUser()
+    userId = await getNotificationUserId()
+  }
+  if (!userId) redirect('/sign-in?redirect_url=/planos')
   if (searchParams.pagamento === 'confirmando') {
     try {
       await confirmPayment(userId)
@@ -132,7 +139,16 @@ export default async function PlansPage({
         </form>
       )}
       <div className="mt-6">
-        <PlanCards offers={offers} owned={owned} stripeReady={ready} />
+        <PlanCards
+          offers={offers}
+          owned={owned}
+          stripeReady={ready}
+          chosen={
+            searchParams.pagamento === 'confirmando'
+              ? null
+              : readPlanChoice(searchParams)
+          }
+        />
       </div>
       <p className="my-6 text-sm text-muted-foreground">
         {t('costs', {

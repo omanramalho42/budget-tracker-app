@@ -16,6 +16,7 @@ import {
   type BillingInterval,
   type PaidPlan,
 } from '@/lib/plan-catalog'
+import type { PlanChoice } from '@/lib/plan-choice'
 import type { Offers } from '@/lib/plan-offers'
 import { cn } from '@/lib/utils'
 
@@ -41,10 +42,13 @@ export function PlanCards({
   offers,
   owned,
   stripeReady,
+  chosen: arrived = null,
 }: {
   offers: Offers
   owned: OwnedPlan
   stripeReady: boolean
+  /** Plano escolhido na página pública, antes de ter conta. */
+  chosen?: PlanChoice | null
 }) {
   const t = useTranslations('Plans')
   const locale = useLocale()
@@ -52,15 +56,46 @@ export function PlanCards({
   const periods = intervals.filter((months) =>
     options.some((plan) => offers[plan][months]),
   )
-  const [chosen, setChosen] = useState<BillingInterval>(1)
+  const [chosen, setChosen] = useState<BillingInterval>(
+    arrived?.months ?? 1,
+  )
   const months = periods.includes(chosen) ? chosen : periods[0]
   const brl = new Intl.NumberFormat(locale, {
     style: 'currency',
     currency: 'BRL',
   })
 
+  const waiting =
+    !owned && arrived ? offers[arrived.plan][arrived.months] : undefined
+
   return (
     <div className="space-y-5">
+      {arrived && waiting && (
+        <form
+          action={startSubscription}
+          className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border-2 border-violet-500 bg-violet-500/10 p-5"
+        >
+          <input type="hidden" name="plan" value={arrived.plan} />
+          <input type="hidden" name="months" value={arrived.months} />
+          <div className="min-w-0 flex-1 basis-56">
+            <h2 className="text-lg font-bold">
+              {t('chosenTitle', { plan: plans[arrived.plan].label })}
+            </h2>
+            <p className="mt-1 text-sm">
+              {t('chosenPrice', {
+                price: brl.format(waiting.amount / 100),
+                per: t('per', { months: arrived.months }),
+              })}
+            </p>
+          </div>
+          <SubmitButton
+            disabled={!stripeReady}
+            className="h-12 rounded-full bg-violet-600 px-6 text-white hover:bg-violet-700"
+          >
+            {t('chosenPay')}
+          </SubmitButton>
+        </form>
+      )}
       {owned && (
         <div
           className={cn(

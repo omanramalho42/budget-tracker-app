@@ -72,7 +72,6 @@ export function ScanStory() {
   return (
     <section
       ref={section}
-      id="recursos"
       className="relative h-[320vh] bg-[#5a2be2] motion-reduce:h-auto"
     >
       <div className="sticky top-0 flex min-h-[100svh] flex-col justify-center overflow-hidden px-5 pb-6 pt-20 motion-reduce:static sm:px-8">

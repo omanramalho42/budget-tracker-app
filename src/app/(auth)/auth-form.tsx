@@ -5,6 +5,8 @@ import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
 
+import { ScreenReveal } from "@/components/screen-transition";
+
 type Mode = "login" | "register" | "reset";
 type Step = "details" | "code" | "password";
 
@@ -37,10 +39,13 @@ export default function AuthForm({
   mode,
   destination = "/",
   termsUrl,
+  chosenPlan,
 }: {
   mode: Mode;
   destination?: string;
   termsUrl?: string;
+  /** Plano escolhido na página pública, confirmado depois do cadastro. */
+  chosenPlan?: string;
 }) {
   const t = useTranslations("AuthForm");
   const { isSignedIn } = useAuth();
@@ -238,7 +243,11 @@ export default function AuthForm({
   if (alternative)
     return (
       <div className="space-y-4">
-        <SignIn routing="virtual" fallbackRedirectUrl={destination} />
+        <SignIn
+          routing="virtual"
+          fallbackRedirectUrl={destination}
+          signUpFallbackRedirectUrl={destination}
+        />
         <button className={linkStyle} onClick={() => setAlternative(false)}>
           {t("backToEmailSignIn")}
         </button>
@@ -261,7 +270,13 @@ export default function AuthForm({
       : "?redirect_url=" + encodeURIComponent(destination);
   return (
     <section className="w-full rounded-3xl border border-[#413664] bg-[#16132b] p-6 shadow-2xl sm:p-8">
+      <ScreenReveal ready={Boolean(loaded)} />
       <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+      {chosenPlan && step === "details" && (
+        <p className="mt-3 rounded-xl bg-violet-400/15 px-3 py-2.5 text-sm">
+          {t("chosenPlan", { plan: chosenPlan })}
+        </p>
+      )}
       {step === "code" && (
         <p className="mt-2 break-words text-sm text-[#c4badb]">
           {t(mode === "reset" ? "recoveryCodeSentTo" : "enterCodeSentTo", {

@@ -24,11 +24,11 @@ export function loadBillingAccount(userId: string, db: Prisma.TransactionClient 
   return db.billingAccount.findUnique({ where: { userId } }).then(async (account) => {
     if (account) return account
     const user = await db.user.findUniqueOrThrow({ where: { id: userId }, select: { createdAt: true } })
-    return db.billingAccount.upsert({
-      where: { userId },
-      create: { userId, trialStartedAt: user.createdAt },
-      update: {},
+    // duas leituras ao mesmo tempo, no primeiro acesso, não podem se chocar
+    await db.billingAccount.createMany({
+      data: { userId, trialStartedAt: user.createdAt }, skipDuplicates: true,
     })
+    return db.billingAccount.findUniqueOrThrow({ where: { userId } })
   })
 }
 
