@@ -1141,6 +1141,24 @@
     "seeLater": "Ver depois",
     "gotItDontShowAgain": "Entendi, não mostrar mais"
   },
+  "MonnyChangelog": {
+    "title": "O Monny trouxe novidades",
+    "description": "A nave não voltou inteira, mas elas chegaram.",
+    "open": "Ver as novidades",
+    "dismiss": "Dispensar o Monny",
+    "done": "Entendi",
+    "news": "Novidades",
+    "cardsTitle": "Cartões com a sua cara",
+    "cardsText": "Escolha entre visuais premium para cada cartão e conta bancária.",
+    "voiceTitle": "Conversa por voz com o Monny",
+    "voiceText": "Fale com ele ao vivo, ou escreva, para saber como anda o seu dinheiro.",
+    "whatsappTitle": "Mais coisas pelo WhatsApp",
+    "whatsappText": "Lance gastos por texto ou áudio e faça perguntas do dia a dia, sem abrir o app.",
+    "mapTitle": "Lojas no mapa",
+    "mapText": "O Economizar mostra onde estão as lojas mais em conta e o caminho até elas.",
+    "languagesTitle": "Português, inglês e espanhol",
+    "languagesText": "Escolha seu país e idioma, e o app inteiro acompanha."
+  },
   "WhatsAppLiveSync": {
     "arrivedFromWhatsApp": "{value} de {amount} chegou pelo WhatsApp",
     "income": "Entrada",
