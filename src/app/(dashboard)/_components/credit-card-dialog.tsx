@@ -54,6 +54,7 @@ import { CreditCardVisual } from '@/components/credit-card-visual'
 
 import { Currencies } from '@/lib/currencies'
 import { GetFormatterForCurrency } from '@/lib/helpers'
+import { isCardArt } from '@/lib/card-styles'
 import { formatDayMonth, getNextInvoiceDates } from '@/lib/credit-card'
 import { cn } from '@/lib/utils'
 
@@ -182,6 +183,7 @@ function CreditCardDialog({
               stacked
               name={values.name}
               color={values.color || CARD_COLORS[0]}
+              cardStyle={card?.cardStyle}
               amountLabel={t('limit')}
               amount={formatter.format(Number(values.creditLimit) || 0)}
               closingDay={values.closingDay}
@@ -245,7 +247,8 @@ function CreditCardDialog({
               </div>
             )}
 
-            <FormField
+            {/* uma arte já tem as próprias cores */}
+            {!isCardArt(card?.cardStyle) && <FormField
               control={form.control}
               name="color"
               render={({ field }) => (
@@ -273,7 +276,7 @@ function CreditCardDialog({
                   </div>
                 </FormItem>
               )}
-            />
+            />}
 
             {!card?.isDefault && (
               <FormField

@@ -164,6 +164,32 @@
     "day": "Day",
     "dayOption": "Day {value}"
   },
+  "CardStyleDialog": {
+    "customize": "Customize look",
+    "premium": "Premium",
+    "title": "Look of {name}",
+    "description": "Pick an artwork or paint the card. The text changes color to stay easy to read.",
+    "styles": "Styles",
+    "classic": "Classic",
+    "cor": "Full color",
+    "color": "Color",
+    "colorOption": "Color {color}",
+    "otherColor": "Another color",
+    "cancel": "Cancel",
+    "save": "Save look",
+    "saved": "Look updated",
+    "failed": "Couldn't save the look. Try again.",
+    "tesouro": "Monny's treasure",
+    "cedula-pop": "Pop banknote",
+    "jardim-prata": "Silver garden",
+    "jardim-noturno": "Night garden",
+    "cedula-papel": "Paper banknote",
+    "vortice": "Vortex",
+    "holografico": "Holographic",
+    "arco-iris": "Rainbow",
+    "balance": "Balance",
+    "limit": "Limit"
+  },
   "DeleteAccountDialog": {
     "cardRemoved": "Card removed",
     "somethingWentWrong": "Something went wrong",
@@ -1672,7 +1698,8 @@
     "period12": "Yearly",
     "chosenTitle": "Just the payment left for {plan}",
     "chosenPrice": "You chose {price} {per}. The plan becomes active as soon as Stripe confirms.",
-    "chosenPay": "Go to payment"
+    "chosenPay": "Go to payment",
+    "cardStyles": "Exclusive looks for your cards and banks"
   },
   "SubscriptionSettings": {
     "title": "Subscription",
@@ -1771,7 +1798,8 @@
     "youUse": "You would use each month",
     "usedCredits": "{credits, plural, one {# credit} other {# credits}}",
     "usesFit": "That fits {plan}, which has {limit} credits.",
-    "usesOver": "That’s more than the {limit} credits in {plan}. Once they run out, the tools pause until renewal."
+    "usesOver": "That’s more than the {limit} credits in {plan}. Once they run out, the tools pause until renewal.",
+    "cardStyles": "Exclusive looks for your cards and banks"
   },
   "Landing": {
     "metaTitle": "Budget Tracker: money with Monny",

@@ -164,6 +164,32 @@
     "day": "Dia",
     "dayOption": "Dia {value}"
   },
+  "CardStyleDialog": {
+    "customize": "Personalizar visual",
+    "premium": "Premium",
+    "title": "Visual de {name}",
+    "description": "Escolha uma arte ou pinte o cartão. As letras mudam de cor para continuar fáceis de ler.",
+    "styles": "Estilos",
+    "classic": "Clássico",
+    "cor": "Cor inteira",
+    "color": "Cor",
+    "colorOption": "Cor {color}",
+    "otherColor": "Outra cor",
+    "cancel": "Cancelar",
+    "save": "Salvar visual",
+    "saved": "Visual atualizado",
+    "failed": "Não foi possível salvar o visual. Tente de novo.",
+    "tesouro": "Tesouro do Monny",
+    "cedula-pop": "Cédula pop",
+    "jardim-prata": "Jardim de prata",
+    "jardim-noturno": "Jardim noturno",
+    "cedula-papel": "Cédula de papel",
+    "vortice": "Vórtice",
+    "holografico": "Holográfico",
+    "arco-iris": "Arco-íris",
+    "balance": "Saldo",
+    "limit": "Limite"
+  },
   "DeleteAccountDialog": {
     "cardRemoved": "Cartão removido com sucesso",
     "somethingWentWrong": "Aconteceu algo de errado",
@@ -1672,7 +1698,8 @@
     "period12": "Anual",
     "chosenTitle": "Falta só o pagamento do {plan}",
     "chosenPrice": "Você escolheu {price} {per}. O plano fica ativo assim que a Stripe confirmar.",
-    "chosenPay": "Ir para o pagamento"
+    "chosenPay": "Ir para o pagamento",
+    "cardStyles": "Visuais exclusivos para seus cartões e bancos"
   },
   "SubscriptionSettings": {
     "title": "Assinatura",
@@ -1771,7 +1798,8 @@
     "youUse": "Você usaria por mês",
     "usedCredits": "{credits, plural, one {# crédito} other {# créditos}}",
     "usesFit": "Cabe no {plan}, que tem {limit} créditos.",
-    "usesOver": "Passa dos {limit} créditos do {plan}. Ao chegar neles, as ferramentas pausam até a renovação."
+    "usesOver": "Passa dos {limit} créditos do {plan}. Ao chegar neles, as ferramentas pausam até a renovação.",
+    "cardStyles": "Visuais exclusivos para seus cartões e bancos"
   },
   "Landing": {
     "metaTitle": "Budget Tracker: finanças com o Monny",

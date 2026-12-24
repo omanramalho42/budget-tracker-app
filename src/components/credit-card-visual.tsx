@@ -5,12 +5,15 @@ import React from 'react'
 
 import { Nfc } from 'lucide-react'
 
+import { cardLook, contrast } from '@/lib/card-styles'
 import { cn } from '@/lib/utils'
 import { padDay } from '@/lib/credit-card'
 
 interface CreditCardVisualProps {
   name: string
   color: string
+  // visual escolhido (src/lib/card-styles.ts); sem ele, o clássico
+  cardStyle?: string | null
   // texto principal (ex.: limite disponível já formatado)
   amount: string
   amountLabel: string
@@ -26,10 +29,12 @@ interface CreditCardVisualProps {
   className?: string
 }
 
-// Cartão escuro com acabamento de vidro e a cor do cartão como destaque.
+// Sem estilo, é um cartão escuro com acabamento de vidro e a cor do cartão como
+// destaque. As letras seguem o visual, para contrastar sempre com o fundo.
 export function CreditCardVisual({
   name,
   color,
+  cardStyle,
   amount,
   amountLabel,
   secondary,
@@ -41,6 +46,10 @@ export function CreditCardVisual({
   className,
 }: CreditCardVisualProps) {
   const t = useTranslations('CreditCardVisual')
+  const look = cardLook(cardStyle, color)
+  const classic = look.kind === 'classic'
+  const glow = look.kind === 'art' ? look.base : color
+  const small = classic ? 'opacity-75' : 'font-medium'
   return (
     <div className={cn('relative w-full', stacked && 'pt-4', className)}>
       {stacked && (
@@ -49,71 +58,92 @@ export function CreditCardVisual({
           <div
             aria-hidden
             className="pointer-events-none absolute -left-6 top-6 h-24 w-20 rotate-12 rounded-2xl opacity-60 blur-2xl"
-            style={{ backgroundColor: color }}
+            style={{ backgroundColor: glow }}
           />
           <div
             aria-hidden
             className="pointer-events-none absolute -right-6 bottom-2 h-24 w-20 -rotate-12 rounded-2xl opacity-50 blur-2xl"
-            style={{ backgroundColor: color }}
+            style={{ backgroundColor: glow }}
           />
           {/* segundo cartão aparecendo atrás */}
           <div
             aria-hidden
             className="absolute inset-x-6 top-0 h-10 rounded-t-2xl"
-            style={{ backgroundColor: color }}
+            style={{ backgroundColor: glow }}
           />
         </>
       )}
 
       <div
-        className="relative aspect-[1.586] w-full overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-zinc-800 via-zinc-900 to-black p-5 text-white shadow-xl shadow-black/30"
-        style={{ fontVariantNumeric: 'tabular-nums' }}
+        className={cn(
+          'relative aspect-[1.586] w-full overflow-hidden rounded-2xl border bg-cover bg-origin-border p-5 shadow-xl shadow-black/30',
+          classic
+            ? 'border-white/10 bg-gradient-to-br from-zinc-800 via-zinc-900 to-black'
+            : 'border-foreground/15',
+        )}
+        style={{
+          fontVariantNumeric: 'tabular-nums',
+          color: look.ink,
+          ...(!classic && { backgroundColor: look.base }),
+          ...(look.kind === 'art' && {
+            backgroundImage: `url(${look.image})`,
+            // contorno na cor do fundo: valor comprido que passa sobre o desenho
+            textShadow: `0 0 2px ${look.base}, 0 0 4px ${look.base}, 0 0 8px ${look.base}`,
+          }),
+        }}
       >
         {/* reflexo e recorte decorativo */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/10 via-transparent to-transparent"
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -bottom-10 -right-10 h-40 w-40 rounded-3xl border border-white/10"
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full opacity-25 blur-3xl"
-          style={{ backgroundColor: color }}
-        />
+        {look.kind !== 'art' && (
+          <div
+            aria-hidden
+            className="pointer-events-none absolute -bottom-10 -right-10 h-40 w-40 rounded-3xl border border-current opacity-15"
+          />
+        )}
+        {classic && (
+          <>
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 bg-gradient-to-br from-white/10 via-transparent to-transparent"
+            />
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full opacity-25 blur-3xl"
+              style={{ backgroundColor: color }}
+            />
+          </>
+        )}
 
         <div className="relative flex h-full flex-col justify-between">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2">
-              <Chip />
-              <Nfc className="h-5 w-5 text-white/50" />
+              <Chip onLight={contrast(look.base, '#ffffff') < 4.5} />
+              <Nfc className={cn('h-5 w-5', small)} />
             </div>
-            <div className="min-w-0 text-right text-[10px] uppercase leading-tight tracking-wider text-white/60 sm:text-xs">
-              <p className="truncate font-medium text-white/80">
+            <div className="min-w-0 text-right text-[10px] uppercase leading-tight tracking-wider sm:text-xs">
+              <p className="truncate font-semibold">
                 {name || t('cardName')}
               </p>
-              <p>
+              <p className={small}>
                 {t('closesAndDue', { closingDay: padDay(closingDay), dueDay: padDay(dueDay) })}
               </p>
             </div>
           </div>
 
           <div>
-            <p className="text-[10px] text-white/50 sm:text-xs">
+            <p className={cn('text-[10px] sm:text-xs', small)}>
               {amountLabel}
             </p>
             <p className="truncate text-xl font-semibold sm:text-2xl">
               {amount}
             </p>
             {typeof usage === 'number' && (
-              <div className="mt-1.5 h-1 w-2/3 overflow-hidden rounded-full bg-white/10">
+              <div className="relative mt-1.5 h-1 w-1/2 overflow-hidden rounded-full">
+                <div className="absolute inset-0 bg-current opacity-25" />
                 <div
-                  className="h-full rounded-full"
+                  className="relative h-full rounded-full"
                   style={{
                     width: `${Math.max(0, Math.min(1, usage)) * 100}%`,
-                    backgroundColor: color,
+                    backgroundColor: look.accent,
                   }}
                 />
               </div>
@@ -123,7 +153,7 @@ export function CreditCardVisual({
           <div className="flex items-end justify-between gap-3">
             {secondary ? (
               <div className="min-w-0">
-                <p className="text-[10px] text-white/50 sm:text-xs">
+                <p className={cn('text-[10px] sm:text-xs', small)}>
                   {secondaryLabel}
                 </p>
                 <p className="truncate text-sm font-medium sm:text-base">
@@ -133,7 +163,7 @@ export function CreditCardVisual({
             ) : (
               <span />
             )}
-            <Mark color={color} />
+            {look.kind !== 'art' && <Mark color={look.accent} />}
           </div>
         </div>
       </div>
@@ -141,7 +171,7 @@ export function CreditCardVisual({
   )
 }
 
-function Chip() {
+function Chip({ onLight }: { onLight: boolean }) {
   return (
     <svg
       viewBox="0 0 40 30"
@@ -155,11 +185,15 @@ function Chip() {
         width="39"
         height="29"
         rx="5"
-        className="fill-zinc-500/60 stroke-white/20"
+        className={
+          onLight
+            ? 'fill-zinc-200 stroke-black/50'
+            : 'fill-zinc-400 stroke-white/40'
+        }
       />
       <path
         d="M0 10h12M0 20h12M28 10h12M28 20h12M12 0v30M28 0v30M12 15h16"
-        className="stroke-black/40"
+        className="stroke-black/50"
       />
     </svg>
   )

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { CARD_STYLES } from '@/lib/card-styles'
 import { Currencies } from '@/lib/currencies'
 
 const CURRENCY_CODES = Currencies.map((c) => c.value) as [
@@ -106,3 +107,12 @@ export const UpdateCreditCardSchema = CreditCardSchema.extend({
 })
 
 export type UpdateCreditCardSchemaType = z.infer<typeof UpdateCreditCardSchema>
+
+// Visual do cartão ou banco. Sem estilo, volta ao clássico.
+export const CardStyleSchema = z.object({
+  id: z.string().uuid(),
+  cardStyle: z.enum(CARD_STYLES).nullable(),
+  color: z.string().regex(/^#[0-9a-f]{6}$/i),
+})
+
+export type CardStyleSchemaType = z.infer<typeof CardStyleSchema>

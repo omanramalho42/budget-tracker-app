@@ -41,6 +41,7 @@ import { Category } from '@prisma/client'
 import DeleteCategoryDialog from '../_components/delete-category-dialog'
 import CreditCardDialog from '../_components/credit-card-dialog'
 import { CreditCardVisual } from '@/components/credit-card-visual'
+import CardStyleDialog from '../_components/card-style-dialog'
 import DeleteAccountDialog from '../_components/delete-account-dialog'
 import { useAccounts } from '../_components/account-picker'
 import { SetDefaultBankAccount } from '../_actions/accounts'
@@ -242,6 +243,7 @@ function CardList() {
                   <CreditCardVisual
                     name={card.name}
                     color={card.color}
+                    cardStyle={card.cardStyle}
                     closingDay={card.closingDay}
                     dueDay={card.dueDay}
                     amountLabel={hasLimit ? t('availableLimit') : t('balance')}
@@ -258,6 +260,7 @@ function CardList() {
                         : null
                     }
                   />
+                  <CardStyleDialog card={card} />
                   <div className="flex items-center gap-1">
                     {card.isDefault ? (
                       <Badge variant="secondary" className="mr-auto">

@@ -10,6 +10,7 @@ import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 
 import { GetFormatterForCurrency } from '@/lib/helpers'
+import { cardLook } from '@/lib/card-styles'
 import { cn } from '@/lib/utils'
 import { BankAccountTypeLabel } from '@/schema/account'
 
@@ -87,6 +88,7 @@ function AccountsOverview({
             active={selectedAccountId === account.id}
             onClick={() => onSelect(account.id)}
             color={account.color}
+            cardStyle={account.cardStyle}
             icon={
               account.type === 'CREDIT_CARD' ? (
                 <CreditCard className="h-4 w-4" />
@@ -132,6 +134,7 @@ function AccountCard({
   active,
   onClick,
   color,
+  cardStyle,
   icon,
   title,
   subtitle,
@@ -142,6 +145,7 @@ function AccountCard({
   active: boolean
   onClick: () => void
   color: string
+  cardStyle?: string | null
   icon: React.ReactNode
   title: string
   subtitle: string
@@ -149,6 +153,7 @@ function AccountCard({
   negative?: boolean
   footer?: string
 }) {
+  const look = cardLook(cardStyle, color)
   return (
     <Card
       role="button"
@@ -164,10 +169,23 @@ function AccountCard({
         'flex min-w-[200px] cursor-pointer flex-col gap-1 border-l-4 p-4 transition-colors hover:bg-accent/50',
         active && 'bg-accent ring-1 ring-primary/40',
       )}
-      style={{ borderLeftColor: color }}
+      style={{ borderLeftColor: look.kind === 'art' ? look.border : color }}
     >
       <div className="flex items-center gap-2 text-sm font-medium">
-        <span style={{ color }}>{icon}</span>
+        {look.kind === 'classic' ? (
+          <span style={{ color }}>{icon}</span>
+        ) : (
+          // miniatura do visual escolhido
+          <span
+            aria-hidden
+            className="h-7 w-11 shrink-0 rounded border border-foreground/20 bg-cover bg-origin-border"
+            style={{
+              backgroundColor: look.base,
+              backgroundImage:
+                look.kind === 'art' ? `url(${look.image})` : undefined,
+            }}
+          />
+        )}
         <span className="truncate">{title}</span>
       </div>
       <span className="truncate text-xs text-muted-foreground">{subtitle}</span>

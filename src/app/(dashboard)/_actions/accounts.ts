@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation'
 
 import { currentUser } from '@clerk/nextjs/server'
 
+import { isSubscriber, PlanAccessError } from '@/lib/billing-access'
 import { prisma } from '@/lib/prisma'
 
 import {
@@ -14,6 +15,8 @@ import {
   DeleteBankAccountSchemaType,
   BANK_INSTITUTIONS,
   CARD_COLORS,
+  CardStyleSchema,
+  CardStyleSchemaType,
   CreditCardSchema,
   CreditCardSchemaType,
   UpdateCreditCardSchema,
@@ -248,4 +251,20 @@ export async function UpdateCreditCard(form: UpdateCreditCardSchemaType) {
       },
     })
   })
+}
+
+/** Troca o visual de um cartão ou banco, só para assinantes. */
+export async function UpdateCardStyle(form: CardStyleSchemaType) {
+  const { id, cardStyle, color } = CardStyleSchema.parse(form)
+  const userDb = await getUserDb()
+  if (!(await isSubscriber(userDb.id))) throw new PlanAccessError('expired')
+
+  const { count } = await prisma.bankAccount.updateMany({
+    where: { id, userId: userDb.id },
+    data: { cardStyle, color },
+  })
+  if (!count) {
+    const t = await getTranslations('AccountErrors')
+    throw new Error(t('accountNotFound'))
+  }
 }

@@ -52,7 +52,14 @@ function useCurrentSection() {
   return current
 }
 
-export function LandingNav({ signedIn }: { signedIn: boolean }) {
+export function LandingNav({
+  signedIn,
+  destination,
+}: {
+  signedIn: boolean
+  /** Página do app que a pessoa tentou abrir sem entrar na conta. */
+  destination: string
+}) {
   const t = useTranslations('Landing')
   const reduced = useReducedMotion()
   const { scrollYProgress } = useScroll()
@@ -126,7 +133,11 @@ export function LandingNav({ signedIn }: { signedIn: boolean }) {
             ) : (
               <>
                 <TransitionLink
-                  href="/sign-in"
+                  href={
+                    destination === '/'
+                      ? '/sign-in'
+                      : `/sign-in?redirect_url=${encodeURIComponent(destination)}`
+                  }
                   opening="signIn"
                   className={cn(
                     focus,

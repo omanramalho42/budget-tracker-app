@@ -164,6 +164,32 @@
     "day": "Día",
     "dayOption": "Día {value}"
   },
+  "CardStyleDialog": {
+    "customize": "Personalizar diseño",
+    "premium": "Premium",
+    "title": "Diseño de {name}",
+    "description": "Elige una ilustración o pinta la tarjeta. Las letras cambian de color para seguir siendo fáciles de leer.",
+    "styles": "Estilos",
+    "classic": "Clásico",
+    "cor": "Color entero",
+    "color": "Color",
+    "colorOption": "Color {color}",
+    "otherColor": "Otro color",
+    "cancel": "Cancelar",
+    "save": "Guardar diseño",
+    "saved": "Diseño actualizado",
+    "failed": "No se pudo guardar el diseño. Inténtalo de nuevo.",
+    "tesouro": "Tesoro de Monny",
+    "cedula-pop": "Billete pop",
+    "jardim-prata": "Jardín de plata",
+    "jardim-noturno": "Jardín nocturno",
+    "cedula-papel": "Billete de papel",
+    "vortice": "Vórtice",
+    "holografico": "Holográfico",
+    "arco-iris": "Arcoíris",
+    "balance": "Saldo",
+    "limit": "Límite"
+  },
   "DeleteAccountDialog": {
     "cardRemoved": "Tarjeta eliminada con éxito",
     "somethingWentWrong": "Algo salió mal",
@@ -1672,7 +1698,8 @@
     "period12": "Anual",
     "chosenTitle": "Solo falta el pago del {plan}",
     "chosenPrice": "Elegiste {price} {per}. El plan se activa en cuanto Stripe confirme.",
-    "chosenPay": "Ir al pago"
+    "chosenPay": "Ir al pago",
+    "cardStyles": "Diseños exclusivos para tus tarjetas y bancos"
   },
   "SubscriptionSettings": {
     "title": "Suscripción",
@@ -1771,7 +1798,8 @@
     "youUse": "Usarías al mes",
     "usedCredits": "{credits, plural, one {# crédito} other {# créditos}}",
     "usesFit": "Cabe en el {plan}, que tiene {limit} créditos.",
-    "usesOver": "Supera los {limit} créditos del {plan}. Al llegar a ellos, las herramientas se pausan hasta la renovación."
+    "usesOver": "Supera los {limit} créditos del {plan}. Al llegar a ellos, las herramientas se pausan hasta la renovación.",
+    "cardStyles": "Diseños exclusivos para tus tarjetas y bancos"
   },
   "Landing": {
     "metaTitle": "Budget Tracker: finanzas con Monny",
