@@ -186,6 +186,7 @@ const MOST_SPENT = Math.max(...MONTHS.map(([, , parts]) => spentIn(parts)))
 export function MonthsChart() {
   const t = useTranslations('Landing')
   const locale = useLocale()
+  const brl = useBrl(0)
   const chart = useRef<HTMLDivElement>(null)
   const [month, setMonth] = useState(MONTHS.length - 1)
   const [split, setSplit] = useState(false)
@@ -253,11 +254,19 @@ export function MonthsChart() {
           {t('monthCategories')}
         </button>
       </div>
+      {/* os números na tela correm; aqui só o valor final é lido */}
+      <p className="sr-only" aria-live="polite">
+        {(split
+          ? CATEGORIES.map(([name], i) => [t(name), parts[i]] as const)
+          : rows
+        )
+          .map(([name, value]) => `${name}: ${brl.format(value)}`)
+          .join(', ')}
+      </p>
       <div className={styles.panel}>
         <div
           className={cn(styles.read, split && styles.away)}
           aria-hidden={split}
-          aria-live="polite"
         >
           {rows.map(([name, value, color]) => (
             <span key={name} style={{ '--k': color } as React.CSSProperties}>
