@@ -1141,6 +1141,24 @@
     "seeLater": "Ver después",
     "gotItDontShowAgain": "Entendido, no mostrar más"
   },
+  "MonnyChangelog": {
+    "title": "Monny trajo novedades",
+    "description": "La nave no volvió entera, pero ellas llegaron.",
+    "open": "Ver las novedades",
+    "dismiss": "Descartar a Monny",
+    "done": "Entendido",
+    "news": "Novedades",
+    "cardsTitle": "Tarjetas a tu estilo",
+    "cardsText": "Elige un diseño premium para cada tarjeta y cuenta bancaria.",
+    "voiceTitle": "Habla con Monny",
+    "voiceText": "Conversa con él en vivo, o por escrito, para saber cómo va tu dinero.",
+    "whatsappTitle": "Más cosas por WhatsApp",
+    "whatsappText": "Registra gastos por texto o audio y haz preguntas del día a día sin abrir la app.",
+    "mapTitle": "Tiendas en el mapa",
+    "mapText": "El buscador de ahorro muestra dónde están las tiendas más baratas y cómo llegar.",
+    "languagesTitle": "Portugués, inglés y español",
+    "languagesText": "Elige tu país e idioma, y toda la app te sigue."
+  },
   "WhatsAppLiveSync": {
     "arrivedFromWhatsApp": "{value} de {amount} llegó por WhatsApp",
     "income": "Ingreso",
