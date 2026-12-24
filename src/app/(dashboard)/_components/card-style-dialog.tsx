@@ -77,7 +77,7 @@ export default function CardStyleDialog({ card }: { card: CardAccount }) {
         variant="outline"
         size="sm"
         className="w-full gap-2"
-        disabled={checking}
+        disabled={checking || isPending}
         onClick={start}
       >
         {checking ? (

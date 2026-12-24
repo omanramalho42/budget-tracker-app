@@ -35,7 +35,7 @@ const heading =
 export default async function LandingPage({
   searchParams,
 }: {
-  searchParams: { redirect_url?: string }
+  searchParams: { redirect_url?: string | string[] }
 }) {
   const [t, { userId }, offers] = await Promise.all([
     getTranslations('Landing'),
@@ -53,7 +53,10 @@ export default async function LandingPage({
     <div className="dark overflow-x-clip bg-[#1a0b47] font-[family-name:var(--font-geist-sans)] text-white">
       <LandingNav
         signedIn={signedIn}
-        destination={authDestination(searchParams)}
+        destination={authDestination({
+          // repetido no endereço, o parâmetro chega como lista
+          redirect_url: [searchParams.redirect_url].flat()[0],
+        })}
       />
       <Hero signedIn={signedIn} />
       <div id="recursos">
