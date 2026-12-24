@@ -13,6 +13,7 @@ import ImportInvoiceButton from './_components/import-invoice-button'
 import { AssistantAlerts } from './assistente/custom-assistants'
 
 import { prisma } from '@/lib/prisma'
+import { syncCurrentUser } from '@/lib/sync-user'
 
 export default async function page() {
   const user = await currentUser()
@@ -21,14 +22,17 @@ export default async function page() {
     redirect('/sign-in')
   }
 
-  const userDb = await prisma.user.findFirst({
+  let userDb = await prisma.user.findFirst({
     where: {
       clerkUserId: user.id,
     },
   })
 
   if (!userDb) {
-    redirect('/sign-in')
+    userDb = await syncCurrentUser()
+  }
+  if (!userDb) {
+    redirect('/wizard')
   }
 
   const userSettings = await prisma.userSettings.findUnique({

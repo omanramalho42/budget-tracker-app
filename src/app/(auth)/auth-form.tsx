@@ -2,7 +2,7 @@
 
 import { useAuth, useClerk, useSignIn, useSignUp } from "@clerk/nextjs";
 import Link from "next/link";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 
 type Mode = "login" | "register" | "reset";
 type Step = "details" | "code" | "password";
@@ -56,10 +56,6 @@ export default function AuthForm({
   const loaded = login.isLoaded && registration.isLoaded;
   const signIn = login.signIn;
   const signUp = registration.signUp;
-
-  useEffect(() => {
-    if (isSignedIn && mode !== 'reset') window.location.replace(destination);
-  }, [isSignedIn, mode, destination]);
 
   async function socialLogin(strategy: 'oauth_google' | 'oauth_apple') {
     await run(async () => {
