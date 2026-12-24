@@ -1,4 +1,4 @@
-import { reconcileStripeCustomer, stripeClient } from '@/lib/stripe-billing'
+import { reconcileStripeCustomer, settleDuplicates, stripeClient } from '@/lib/stripe-billing'
 import type Stripe from 'stripe'
 
 export const runtime = 'nodejs'
@@ -28,7 +28,10 @@ export async function POST(request: Request) {
   ) {
     const value = event.data.object.customer
     const customer = typeof value === 'string' ? value : value?.id
-    if (customer) await reconcileStripeCustomer(customer)
+    if (customer) {
+      await reconcileStripeCustomer(customer)
+      await settleDuplicates(customer)
+    }
   }
   return new Response(null, { status: 204 })
 }

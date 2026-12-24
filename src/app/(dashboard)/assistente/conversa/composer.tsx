@@ -4,11 +4,12 @@ import { useLayoutEffect, useRef } from 'react'
 import { ArrowUp, AudioLines } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { usePlanDialog } from '@/components/plans/plan-dialog'
 import { Button } from '@/components/ui/button'
+import { usePlansDialog } from '@/components/plans/plans-dialog'
+import { useCredits } from '@/hooks/use-credits'
 import { MAX_QUESTION_LENGTH } from '@/lib/assistant/config'
 
-import { useCredits, useRenewalDate } from '../credits-pill'
+import { useRenewalDate } from '../credits-pill'
 
 export function Composer({
   value,
@@ -26,7 +27,7 @@ export function Composer({
   const t = useTranslations('Monny')
   const renewal = useRenewalDate()
   const { data: credits } = useCredits()
-  const { openPlans, openCredits } = usePlanDialog()
+  const showPlans = usePlansDialog()
   const textRef = useRef<HTMLTextAreaElement>(null)
   const empty = !value.trim()
   const spent = credits?.remaining === 0
@@ -54,12 +55,12 @@ export function Composer({
               : t(credits.status === 'trial' ? 'trialSpent' : 'noPlan')}{' '}
             <button
               type="button"
-              className="font-semibold underline"
               onClick={() =>
-                credits.status === 'expired' ? openPlans() : openCredits(1)
+                showPlans(credits.status === 'expired' ? 'expired' : 'credits')
               }
+              className="font-semibold underline"
             >
-              {t(credits.status === 'renews' ? 'seeCredits' : 'seePlans')}
+              {t(credits.status === 'renews' ? 'learnMore' : 'seePlans')}
             </button>
           </p>
         )}

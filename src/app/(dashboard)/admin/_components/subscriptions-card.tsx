@@ -18,7 +18,7 @@ import { useFormats } from './format'
 type Subscriptions = AdminOverview['subscriptions']
 
 export function SubscriptionsCard({
-  subscriptions: { plans, canceled, doubleCharged },
+  subscriptions: { plans, canceled, duplicates },
 }: {
   subscriptions: Subscriptions
 }) {
@@ -55,21 +55,6 @@ export function SubscriptionsCard({
         <p className="text-sm text-muted-foreground">{t('description')}</p>
       </CardHeader>
       <CardContent className="space-y-6">
-        {doubleCharged.length > 0 && (
-          <div
-            role="alert"
-            className="space-y-2 rounded-xl border border-rose-500/50 bg-rose-500/10 p-4 text-sm"
-          >
-            <p className="font-semibold">{t('doubleCharged')}</p>
-            <ul className="space-y-1">
-              {doubleCharged.map(({ email, ids }) => (
-                <li key={ids[0]} className="break-words">
-                  {email}: {ids.join(', ')}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
         {plans.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t('empty')}</p>
         ) : (
@@ -83,6 +68,19 @@ export function SubscriptionsCard({
                 </div>
               ))}
             </dl>
+            {duplicates.pending > 0 && (
+              <p
+                role="alert"
+                className="rounded-xl bg-rose-500/10 p-4 text-sm text-rose-700 dark:text-rose-300"
+              >
+                {t('duplicatesPending', { count: duplicates.pending })}
+              </p>
+            )}
+            {duplicates.settled > 0 && (
+              <p className="text-sm text-muted-foreground">
+                {t('duplicatesSettled', { count: duplicates.settled })}
+              </p>
+            )}
             <Table>
               <TableHeader>
                 <TableRow>
@@ -143,7 +141,10 @@ export function SubscriptionsCard({
                 {canceled.map((row) => (
                   <TableRow key={row.id}>
                     <TableCell>{row.email}</TableCell>
-                    <TableCell>{row.plan}</TableCell>
+                    <TableCell>
+                      {row.plan}
+                      {row.duplicate && ` (${t('duplicate')})`}
+                    </TableCell>
                     <TableCell className="text-right tabular-nums">
                       {formatDate(row.startedAt)}
                     </TableCell>

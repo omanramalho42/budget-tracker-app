@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma'
 import { PLAN_ERROR_DIGEST } from '@/lib/plan-error'
 import { nextRenewal, periodStart } from '@/lib/assistant/credit-period'
 import { PLAN_CONFIG } from '@/lib/plan-limit'
+import { hasOpenSubscription } from '@/lib/duplicate-subscriptions'
 import { paidCreditWindow, plans, trialCredits, trialDays } from '@/lib/plan-catalog'
 
 export class PlanAccessError extends Error {
@@ -80,6 +81,14 @@ export async function billingOverview(userId: string) {
     select: { used: true },
   }) : null
   return { account, access, remaining: access ? Math.max(0, access.limit - (used?.used ?? 0)) : 0 }
+}
+
+/** Assinatura que já existe na Stripe: com ela, nada é vendido de novo. */
+export async function ownedPlan(userId: string) {
+  const account = await loadBillingAccount(userId)
+  return account.plan && hasOpenSubscription(account)
+    ? { plan: account.plan, pending: account.subscriptionStatus !== 'active' }
+    : null
 }
 
 /** Cobrança feita, para devolver ao mesmo mês que a pagou. */

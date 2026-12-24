@@ -1624,13 +1624,12 @@
     "trialSpent": "You have used all your free trial credits.",
     "noPlan": "Your free trial is over and you have no active plan.",
     "seePlans": "See plans",
-    "seeCredits": "See credits"
+    "learnMore": "Learn more"
   },
   "PlanErrors": {
-    "expired": "Your access to the paid tools has ended.",
-    "credits": "You don't have enough credits for this operation.",
-    "seePlans": "See plans",
-    "seeCredits": "See my credits"
+    "expired": "Your access to the paid tools has ended. Choose a plan in Settings.",
+    "credits": "You don't have enough credits for this. See the plans in Settings.",
+    "seeOptions": "Learn more"
   },
   "Plans": {
     "title": "Plans and credits",
@@ -1648,13 +1647,28 @@
     "manage": "Manage subscription",
     "unavailable": "Subscriptions aren't available in this environment yet.",
     "pricesUnavailable": "Couldn't load the prices right now. Try again in a moment.",
+    "perMonth": "{credits} credits per month",
+    "voice": "Voice calls with Monny",
+    "subscribe": "Subscribe",
     "costs": "Each answer from Monny uses {chat, plural, one {# credit} other {# credits}}, and each minute of a voice call uses {chat} more. A search in Save money uses {savings} and a receipt scan uses {scan}. Card statements use {invoicePage} per page. On WhatsApp, text, audio and receipts use {text}, {audio} and {receipt} credits, respectively.",
     "sharingPrices": "You are still sharing the prices from your purchases with Save money.",
     "stopSharing": "Stop and delete my prices",
     "endsOn": "Subscription canceled. You have access until {date}, and it won’t renew.",
     "cancelPolicy": "You can cancel in Settings. In the first {days} days, you get your payment back, once per account. Otherwise, the plan runs to the end of the period and doesn’t renew.",
-    "alreadySubscribed": "You already have an active subscription, so you can't subscribe again. To change something, use Manage subscription.",
-    "pendingPayment": "Your subscription has a pending payment. Fix it in Manage subscription instead of subscribing again."
+    "confirmed": "Payment confirmed. Your plan is active.",
+    "alreadySubscribed": "You're already subscribed to {plan}. There's no need to pay again.",
+    "paymentPending": "Your {plan} subscription has a payment pending. Settle it instead of subscribing again.",
+    "fixPayment": "Settle payment",
+    "period": "Billing period",
+    "per": "{months, plural, one {per month} =12 {per year} other {every # months}}",
+    "save": "Save {percent}%",
+    "yourPlan": "Your plan",
+    "periodUnavailable": "This plan isn't available for this period.",
+    "allTools": "Receipt and statement scanning, Save money and WhatsApp",
+    "subscribeTo": "Subscribe to {plan}",
+    "period1": "Monthly",
+    "period3": "Quarterly",
+    "period12": "Yearly"
   },
   "SubscriptionSettings": {
     "title": "Subscription",
@@ -1696,7 +1710,30 @@
     "startedOn": "Subscribed on",
     "canceledOn": "Canceled on",
     "accessUntil": "Access until",
-    "doubleCharged": "Accounts with more than one subscription being billed. Refund the duplicate on Stripe:"
+    "duplicate": "duplicate",
+    "duplicatesPending": "{count, plural, one {# duplicate charge hasn't been refunded yet} other {# duplicate charges haven't been refunded yet}}. Check Stripe.",
+    "duplicatesSettled": "{count, plural, one {# duplicate charge was} other {# duplicate charges were}} canceled and refunded automatically."
+  },
+  "PlansDialog": {
+    "plansTitle": "Choose your plan",
+    "expiredTitle": "This tool is part of the paid plans",
+    "voiceTitle": "Voice chat is part of the paid plans",
+    "plansText": "Subscribe and start right away. You can cancel anytime in Settings.",
+    "ownedTitle": "You already have a plan",
+    "ownedText": "To avoid paying twice, manage the subscription you already have.",
+    "noCreditsTitle": "You're out of credits",
+    "fewCreditsTitle": "Not enough credits for this",
+    "creditsLeft": "{remaining} of {limit} credits left.",
+    "creditsNeeded": "You need at least {cost} here.",
+    "planStillActive": "Your plan is still active, so there's no need to subscribe again. Credits renew on {date}.",
+    "accessStillActive": "Your access is still active. Credits renew on {date}.",
+    "trialCredits": "Free trial credits don't renew. With a plan, you get new credits every month.",
+    "seePlans": "See plans",
+    "gotIt": "Got it",
+    "loading": "Loading plans…",
+    "loadFailed": "Couldn't load the plans.",
+    "tryAgain": "Try again",
+    "pendingTitle": "A payment needs your attention"
   },
   "PlanPicker": {
     "period": "Billing period",
@@ -1714,43 +1751,7 @@
     "worth": "Enough for {receipts} receipts or {answers} questions",
     "voice": "Voice calls with Monny",
     "tools": "Statements, Save money and WhatsApp",
-    "choose": "Start with {plan}",
-    "subscribe": "Subscribe",
-    "opening": "Opening Stripe…"
-  },
-  "PlanDialog": {
-    "title": "Choose a plan to use this tool",
-    "description": "You don't have an active plan. Adding expenses by hand is still free.",
-    "voiceTitle": "Talk to Monny on a paid plan",
-    "voiceDescription": "Voice calls aren't part of the free trial. You can still text Monny.",
-    "ownedTitle": "You already have {plan}",
-    "ownedUntil": "You're paid up until {date}. No need to subscribe again.",
-    "ownedDescription": "Your subscription is active. No need to subscribe again.",
-    "pendingTitle": "Your {plan} payment is pending",
-    "pendingDescription": "Your subscription still exists. Fix the payment instead of subscribing again, so you don't pay twice.",
-    "loading": "Checking your subscription and the prices…",
-    "failed": "We couldn't check your subscription right now.",
-    "retry": "Try again",
-    "unavailable": "Subscriptions aren't available in this environment yet.",
-    "safe": "Payment happens on Stripe. Each account can only have one subscription.",
-    "manage": "Manage subscription",
-    "fixPayment": "Fix payment",
-    "lockedTitle": "{name} is part of the paid plans",
-    "lockedDescription": "Choose a plan to use this and the other AI tools again.",
-    "seePlans": "See plans",
-    "myPlan": "See my plan and credits"
-  },
-  "CreditsDialog": {
-    "title": "You're out of credits",
-    "notEnoughTitle": "Not enough credits for this",
-    "needs": "This tool uses {cost, plural, one {# credit} other {# credits}} and you have {remaining}.",
-    "description": "Your balance doesn't cover this operation.",
-    "balance": "{remaining} of {limit} credits",
-    "renews": "Your plan is still active. Your balance renews on {date}, at no extra charge.",
-    "trial": "Your free trial runs until {date}. A plan gives you more credits now.",
-    "seePlans": "See plans",
-    "gotIt": "Got it",
-    "whatCosts": "What each tool uses"
+    "choose": "Start with {plan}"
   },
   "Landing": {
     "metaTitle": "Budget Tracker: money with Monny",
@@ -1789,6 +1790,8 @@
     "statementText": "Upload the statement as a photo or PDF. AI separates purchases, installments and subscriptions, and you choose what to import.",
     "whatsappTitle": "Log it on WhatsApp",
     "whatsappText": "Send a text, a voice note or a photo of the receipt.",
+    "pricesTitle": "Find the lowest price",
+    "pricesText": "Compare your list with prices near you.",
     "goalsTitle": "Save for what matters",
     "goalsText": "Create savings goals, set money aside bit by bit and see how much is left to go.",
     "chartsTitle": "See your month in seconds",
@@ -1836,8 +1839,6 @@
     "finalTitle": "Let Monny take the next receipt.",
     "terms": "Terms of service",
     "plansTitle": "A plan for every pace",
-    "plansText": "Start with {days} days and {credits} free credits. The trial ends by itself, with no charge.",
-    "pricesTitle": "Find the lowest price",
-    "pricesText": "Compare your list with prices near you."
+    "plansText": "Start with {days} days and {credits} free credits. The trial ends by itself, with no charge."
   }
 }

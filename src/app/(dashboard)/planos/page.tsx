@@ -2,10 +2,10 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { PageContainer, PageHeader } from '@/components/page-layout'
-import { PlanPicker } from '@/components/plans/plan-picker'
+import { PlanCards } from '@/components/plans/plan-cards'
 import { Button } from '@/components/ui/button'
 import { getNotificationUserId } from '@/lib/notifications'
-import { billingOverview } from '@/lib/billing-access'
+import { billingOverview, ownedPlan } from '@/lib/billing-access'
 import {
   featureCredits,
   plans,
@@ -13,7 +13,8 @@ import {
   trialCredits,
   trialDays,
 } from '@/lib/plan-catalog'
-import { allOffers, planStatus, stripeReady } from '@/lib/plan-status'
+import { allOffers, stripeReady } from '@/lib/plan-offers'
+import { confirmPayment } from '@/lib/stripe-billing'
 import { getPriceConsent } from '@/services/microservice/prices'
 import { microserviceEnabled } from '@/services/microservice/request'
 import { manageSubscription, stopSharingPrices } from './actions'
@@ -39,26 +40,26 @@ export default async function PlansPage({
 }) {
   const userId = await getNotificationUserId()
   if (!userId) redirect('/sign-in')
-  // antes do saldo: pode trazer da Stripe uma assinatura que o app não viu
-  const { state } = await planStatus(userId)
-  const [t, locale, { account, access, remaining }, offers] = await Promise.all(
-    [
+  if (searchParams.pagamento === 'confirmando') {
+    try {
+      await confirmPayment(userId)
+    } catch (error) {
+      console.error('Pagamento ainda não confirmado', error)
+    }
+  }
+  const [t, locale, { account, access, remaining }, owned, offers] =
+    await Promise.all([
       getTranslations('Plans'),
       getLocale(),
       billingOverview(userId),
+      ownedPlan(userId),
       allOffers(),
-    ],
-  )
-  const missingPrices = Object.values(offers).some(
-    (offer) => !Object.keys(offer).length,
-  )
+    ])
   const date = new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
     timeZone: 'America/Fortaleza',
   })
   const ready = stripeReady()
-  const confirming =
-    searchParams.pagamento === 'confirmando' && state === 'none'
   const sharing = !access && (await sharesPrices(userId))
   const plan = access?.plan
   const paid = plan === 'PREMIUM' || plan === 'DELUXE'
@@ -75,9 +76,9 @@ export default async function PlansPage({
   return (
     <PageContainer>
       <PageHeader title={t('title')} description={t('description')} />
-      {confirming && (
+      {searchParams.pagamento === 'confirmando' && (
         <p role="status" className="mb-4 rounded-xl border bg-card p-4 text-sm">
-          {t('confirming')}
+          {t(owned && !owned.pending ? 'confirmed' : 'confirming')}
         </p>
       )}
       {searchParams.pagamento === 'erro' && (
@@ -113,7 +114,7 @@ export default async function PlansPage({
         <p className="text-sm text-muted-foreground">
           {t('cancelPolicy', { days: refundDays })}
         </p>
-        {account.stripeCustomerId && (
+        {account.stripeCustomerId && !owned && (
           <form action={manageSubscription}>
             <Button variant="outline" disabled={!ready}>
               {t('manage')}
@@ -130,26 +131,9 @@ export default async function PlansPage({
           <Button variant="outline">{t('stopSharing')}</Button>
         </form>
       )}
-      {!ready && (
-        <p className="mt-4 text-sm text-muted-foreground">{t('unavailable')}</p>
-      )}
-      {missingPrices && (
-        <p role="alert" className="mt-4 text-sm text-muted-foreground">
-          {t('pricesUnavailable')}
-        </p>
-      )}
-      {state !== 'none' && (
-        <p role="status" className="mt-6 rounded-xl border bg-card p-4 text-sm">
-          {t(state === 'pending' ? 'pendingPayment' : 'alreadySubscribed')}
-        </p>
-      )}
-      <PlanPicker
-        offers={offers}
-        mode="checkout"
-        // quem já paga, ou acabou de pagar, não abre outra cobrança
-        disabled={!ready || state !== 'none' || confirming}
-        className="mt-6 max-w-4xl"
-      />
+      <div className="mt-6">
+        <PlanCards offers={offers} owned={owned} stripeReady={ready} />
+      </div>
       <p className="my-6 text-sm text-muted-foreground">
         {t('costs', {
           chat: featureCredits.chat,

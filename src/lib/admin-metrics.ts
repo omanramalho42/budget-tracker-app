@@ -4,7 +4,6 @@ import { z } from 'zod'
 import { aiFeatures } from '@/lib/ai-usage'
 import { plans, type PaidPlan } from '@/lib/plan-catalog'
 import { prisma } from '@/lib/prisma'
-import { BILLING_STATUSES } from '@/lib/subscription-state'
 import type { AdminUsersSchema } from '@/schema/admin'
 
 // Só contagens, custos e assinaturas do app. Valores, descrições e contas dos usuários não saem
@@ -63,8 +62,8 @@ export async function getAdminOverview(period: number) {
     priceTotals,
     recent,
     subscriptions,
+    duplicates,
     latestCanceled,
-    doubleCharged,
   ] = await Promise.all([
     prisma.user.count(),
     prisma.user.count({ where: { createdAt } }),
@@ -140,6 +139,11 @@ export async function getAdminOverview(period: number) {
         coalesce(sum("refundedCents") filter (where "refundedAt" >= ${since}), 0)
           ::float8 as "refundedCents"
       from "PlanSubscription" group by 1 order by 1 desc`,
+    prisma.planSubscription.groupBy({
+      by: ['refundedAt'],
+      where: { duplicate: true },
+      _count: { _all: true },
+    }),
     prisma.planSubscription.findMany({
       where: { canceledAt: { gte: since } },
       orderBy: { canceledAt: 'desc' },
@@ -151,15 +155,10 @@ export async function getAdminOverview(period: number) {
         canceledAt: true,
         endsAt: true,
         refundedCents: true,
+        duplicate: true,
         billing: { select: { user: { select: { email: true } } } },
       },
     }),
-    // contas com mais de uma assinatura cobrando, para reembolsar a que sobra
-    prisma.$queryRaw<{ email: string; ids: string[] }[]>`
-      select u.email, array_agg(s.id order by s."startedAt") as ids
-      from "PlanSubscription" s join "User" u on u.id = s."userId"
-      where s.status = any(${BILLING_STATUSES})
-      group by u.id, u.email having count(*) > 1 order by u.email`,
   ])
 
   const usesOn = new Map(daily.map(({ day, uses }) => [day, uses]))
@@ -207,7 +206,11 @@ export async function getAdminOverview(period: number) {
         ...row,
         label: plans[row.plan].label,
       })),
-      doubleCharged,
+      /** Cobranças em dobro, de todo o histórico: devolvidas e ainda por devolver. */
+      duplicates: {
+        settled: duplicates.reduce((sum, row) => sum + (row.refundedAt ? row._count._all : 0), 0),
+        pending: duplicates.reduce((sum, row) => sum + (row.refundedAt ? 0 : row._count._all), 0),
+      },
       canceled: latestCanceled.map(({ billing, plan, ...row }) => ({
         ...row,
         plan: plans[plan].label,

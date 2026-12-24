@@ -1624,13 +1624,12 @@
     "trialSpent": "Se acabaron los créditos de la prueba gratis.",
     "noPlan": "Tu prueba gratis terminó y no tienes un plan activo.",
     "seePlans": "Ver planes",
-    "seeCredits": "Ver créditos"
+    "learnMore": "Más información"
   },
   "PlanErrors": {
-    "expired": "Tu acceso a las herramientas de pago terminó.",
-    "credits": "No tienes créditos suficientes para esta operación.",
-    "seePlans": "Ver planes",
-    "seeCredits": "Ver mis créditos"
+    "expired": "Tu acceso a las herramientas de pago terminó. Elige un plan en Configuración.",
+    "credits": "No tienes créditos suficientes para esta operación. Consulta los planes en Configuración.",
+    "seeOptions": "Más información"
   },
   "Plans": {
     "title": "Planes y créditos",
@@ -1648,13 +1647,28 @@
     "manage": "Administrar suscripción",
     "unavailable": "Las suscripciones aún no están disponibles en este entorno.",
     "pricesUnavailable": "No se pudieron cargar los precios ahora. Inténtalo de nuevo en unos instantes.",
+    "perMonth": "{credits} créditos por mes",
+    "voice": "Conversación por voz con Monny",
+    "subscribe": "Suscribirse",
     "costs": "Cada respuesta de Monny usa {chat, plural, one {# crédito} other {# créditos}}, y cada minuto de llamada de voz usa {chat} más. Una consulta en Ahorrar usa {savings} y una lectura de comprobante usa {scan}. Los estados de cuenta usan {invoicePage} por página. En WhatsApp, el texto, el audio y el comprobante usan {text}, {audio} y {receipt} créditos, respectivamente.",
     "sharingPrices": "Todavía compartes los precios de tus compras con Ahorrar.",
     "stopSharing": "Dejar de compartir y borrar mis precios",
     "endsOn": "Suscripción cancelada. Tienes acceso hasta el {date} y no se renueva.",
     "cancelPolicy": "Puedes cancelar en Ajustes. En los primeros {days} días se devuelve el pago, una vez por cuenta. Fuera de eso, el plan sigue hasta el final del período y no se renueva.",
-    "alreadySubscribed": "Ya tienes una suscripción activa, así que no puedes suscribirte de nuevo. Para cambiar algo, usa Administrar suscripción.",
-    "pendingPayment": "Hay un pago pendiente en tu suscripción. Regularízalo en Administrar suscripción en vez de suscribirte otra vez."
+    "confirmed": "Pago confirmado. Tu plan ya está activo.",
+    "alreadySubscribed": "Ya tienes el plan {plan}. No necesitas pagar de nuevo.",
+    "paymentPending": "Tu suscripción {plan} tiene un pago pendiente. Regularízala en lugar de contratar otra.",
+    "fixPayment": "Regularizar pago",
+    "period": "Período de cobro",
+    "per": "{months, plural, one {al mes} =12 {al año} other {cada # meses}}",
+    "save": "Ahorra {percent}%",
+    "yourPlan": "Tu plan",
+    "periodUnavailable": "Este plan no tiene esta opción de período.",
+    "allTools": "Lectura de comprobantes y facturas, Ahorrar y WhatsApp",
+    "subscribeTo": "Suscribirse a {plan}",
+    "period1": "Mensual",
+    "period3": "Trimestral",
+    "period12": "Anual"
   },
   "SubscriptionSettings": {
     "title": "Suscripción",
@@ -1696,7 +1710,30 @@
     "startedOn": "Se suscribió el",
     "canceledOn": "Canceló el",
     "accessUntil": "Acceso hasta",
-    "doubleCharged": "Cuentas con más de una suscripción cobrando. Reembolsa la repetida en Stripe:"
+    "duplicate": "duplicada",
+    "duplicatesPending": "{count, plural, one {# cobro duplicado aún no se ha devuelto} other {# cobros duplicados aún no se han devuelto}}. Revisa Stripe.",
+    "duplicatesSettled": "{count, plural, one {# cobro duplicado fue cancelado y devuelto} other {# cobros duplicados fueron cancelados y devueltos}} automáticamente."
+  },
+  "PlansDialog": {
+    "plansTitle": "Elige tu plan",
+    "expiredTitle": "Esta herramienta es parte de los planes",
+    "voiceTitle": "La conversación por voz es parte de los planes",
+    "plansText": "Suscríbete y úsala al momento. Puedes cancelar cuando quieras en Ajustes.",
+    "ownedTitle": "Ya tienes un plan",
+    "ownedText": "Para no pagar dos veces, gestiona la suscripción que ya tienes.",
+    "noCreditsTitle": "Se acabaron tus créditos",
+    "fewCreditsTitle": "Faltan créditos para esto",
+    "creditsLeft": "Quedan {remaining} de {limit} créditos.",
+    "creditsNeeded": "Aquí necesitas al menos {cost}.",
+    "planStillActive": "Tu plan sigue activo y no necesitas suscribirte de nuevo. Los créditos se renuevan el {date}.",
+    "accessStillActive": "Tu acceso sigue activo. Los créditos se renuevan el {date}.",
+    "trialCredits": "Los créditos de la prueba gratis no se renuevan. Con un plan, recibes créditos nuevos cada mes.",
+    "seePlans": "Ver planes",
+    "gotIt": "Entendido",
+    "loading": "Cargando los planes…",
+    "loadFailed": "No se pudieron cargar los planes.",
+    "tryAgain": "Intentar de nuevo",
+    "pendingTitle": "Falta regularizar un pago"
   },
   "PlanPicker": {
     "period": "Período de cobro",
@@ -1714,43 +1751,7 @@
     "worth": "Alcanza para leer {receipts} recibos o hacer {answers} preguntas",
     "voice": "Conversación por voz con Monny",
     "tools": "Estados de cuenta, Ahorrar y WhatsApp",
-    "choose": "Empezar con {plan}",
-    "subscribe": "Suscribirme",
-    "opening": "Abriendo Stripe…"
-  },
-  "PlanDialog": {
-    "title": "Elige un plan para usar esta herramienta",
-    "description": "No tienes un plan activo. Registrar gastos a mano sigue siendo gratis.",
-    "voiceTitle": "Habla con Monny en un plan de pago",
-    "voiceDescription": "La conversación por voz no es parte de la prueba gratis. Por texto, Monny sigue disponible.",
-    "ownedTitle": "Ya tienes {plan}",
-    "ownedUntil": "Tu período está pagado hasta el {date}. No necesitas suscribirte de nuevo.",
-    "ownedDescription": "Tu suscripción está activa. No necesitas suscribirte de nuevo.",
-    "pendingTitle": "El pago de {plan} está pendiente",
-    "pendingDescription": "Tu suscripción todavía existe. Regulariza el pago en vez de suscribirte otra vez, para no pagar doble.",
-    "loading": "Comprobando tu suscripción y los precios…",
-    "failed": "No se pudo comprobar tu suscripción ahora.",
-    "retry": "Intentar de nuevo",
-    "unavailable": "Las suscripciones aún no están disponibles en este entorno.",
-    "safe": "El pago se hace en Stripe. Solo puede haber una suscripción por cuenta.",
-    "manage": "Administrar suscripción",
-    "fixPayment": "Regularizar el pago",
-    "lockedTitle": "{name} es parte de los planes de pago",
-    "lockedDescription": "Elige un plan y vuelve a usar esta y las demás herramientas con IA.",
-    "seePlans": "Ver planes",
-    "myPlan": "Ver mi plan y mis créditos"
-  },
-  "CreditsDialog": {
-    "title": "Se te acabaron los créditos",
-    "notEnoughTitle": "Faltan créditos para esto",
-    "needs": "Esta herramienta usa {cost, plural, one {# crédito} other {# créditos}} y tienes {remaining}.",
-    "description": "Tu saldo no cubre esta operación.",
-    "balance": "{remaining} de {limit} créditos",
-    "renews": "Tu plan sigue activo. El saldo se renueva el {date}, sin cobro extra.",
-    "trial": "Tu prueba gratis termina el {date}. Un plan te da más créditos ahora.",
-    "seePlans": "Ver planes",
-    "gotIt": "Entendido",
-    "whatCosts": "Cuánto usa cada herramienta"
+    "choose": "Empezar con {plan}"
   },
   "Landing": {
     "metaTitle": "Budget Tracker: finanzas con Monny",
@@ -1789,6 +1790,8 @@
     "statementText": "Sube el estado de cuenta en foto o PDF. La IA separa compras, cuotas y suscripciones, y tú eliges qué importar.",
     "whatsappTitle": "Registra por WhatsApp",
     "whatsappText": "Manda un texto, un audio o la foto del recibo.",
+    "pricesTitle": "Encuentra el precio más bajo",
+    "pricesText": "Compara tu lista con precios cerca de ti en Ahorrar.",
     "goalsTitle": "Ahorra para lo que importa",
     "goalsText": "Crea metas de ahorro, guarda poco a poco y mira cuánto falta para llegar.",
     "chartsTitle": "Mira tu mes en segundos",
@@ -1836,8 +1839,6 @@
     "finalTitle": "El próximo recibo ya puede ser de Monny.",
     "terms": "Términos del servicio",
     "plansTitle": "Un plan para cada ritmo",
-    "plansText": "Empieza con {days} días y {credits} créditos gratis. La prueba termina sola, sin cobro.",
-    "pricesTitle": "Encuentra el precio más bajo",
-    "pricesText": "Compara tu lista con precios cerca de ti en Ahorrar."
+    "plansText": "Empieza con {days} días y {credits} créditos gratis. La prueba termina sola, sin cobro."
   }
 }

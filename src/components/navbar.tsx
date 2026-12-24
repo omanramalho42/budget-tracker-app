@@ -5,11 +5,11 @@ import { Menu, Settings, ShieldCheck, UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
+import { usePlanGate } from "./plans/plans-dialog";
 import { Logo } from "./logo";
-import { usePlanGate } from "./plans/plan-dialog";
 import { NotificationDialog } from "./notification-dialog";
 import { ThemeSwitch } from "./theme-switch";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
@@ -27,7 +27,7 @@ const items = [
   { label: "transactions", link: "/transactions" },
   { label: "assistant", link: "/assistente" },
   { label: "savings", link: "/cofrinho" },
-  { label: "saveMoney", link: "/economizar", paid: true },
+  { label: "saveMoney", link: "/economizar" },
   { label: "manage", link: "/manage" },
 ] as const;
 
@@ -35,9 +35,9 @@ function NavigationLinks({ onSelect }: { onSelect?: () => void }) {
   const t = useTranslations("Navbar");
   const pathname = usePathname();
   const router = useRouter();
-  const planGate = usePlanGate();
-  return items.map((item) => {
-    const { label, link } = item;
+  const allowed = usePlanGate();
+  const selected = useRef<string>();
+  return items.map(({ label, link }) => {
     const active =
       pathname === link || (link !== "/" && pathname.startsWith(link + "/"));
     return (
@@ -47,10 +47,11 @@ function NavigationLinks({ onSelect }: { onSelect?: () => void }) {
         aria-current={active ? "page" : undefined}
         onClick={async (event) => {
           onSelect?.();
-          const newTab = event.metaKey || event.ctrlKey || event.shiftKey;
-          if (!("paid" in item) || newTab) return;
+          selected.current = link;
+          // o Economizar só abre com plano; em outra aba, a própria página avisa
+          if (link !== "/economizar" || event.metaKey || event.ctrlKey || event.shiftKey) return;
           event.preventDefault();
-          if (await planGate()) router.push(link);
+          if ((await allowed()) && selected.current === link) router.push(link);
         }}
         className={cn(
           "flex min-h-11 items-center whitespace-nowrap rounded-xl px-3 text-sm font-semibold text-muted-foreground transition-colors hover:bg-violet-500/10 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500",

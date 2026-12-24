@@ -3,7 +3,6 @@ import Link from 'next/link'
 import { auth } from '@clerk/nextjs/server'
 import { getTranslations } from 'next-intl/server'
 
-import { PlanPicker } from '@/components/plans/plan-picker'
 import { Monny } from '@/components/monny'
 import { monnyArt } from '@/lib/monny-art'
 import {
@@ -12,13 +11,14 @@ import {
   trialCredits,
   trialDays,
 } from '@/lib/plan-catalog'
-import { publicOffers } from '@/lib/plan-status'
+import { publicOffers } from '@/lib/plan-offers'
 import { cn } from '@/lib/utils'
 
 import { ChatDemo } from './_components/chat-demo'
 import { Hero } from './_components/hero'
 import { LandingNav } from './_components/landing-nav'
 import { MonnyEats } from './_components/monny-eats'
+import { PlanPicker } from './_components/plan-picker'
 import { Parallax, Reveal } from './_components/reveal'
 import { ScanStory } from './_components/scan-story'
 import { TiltCard } from './_components/tilt-card'
@@ -166,7 +166,6 @@ export default async function LandingPage() {
           </Reveal>
           <PlanPicker
             offers={offers}
-            mode="signup"
             className="mt-10 [--background:258_60%_24%] [--border:258_45%_34%] [--card:258_65%_16%] [--muted-foreground:256_60%_82%] [--muted:258_70%_11%]"
           />
           <p className="mt-5 text-center text-sm text-violet-200">

@@ -1,7 +1,5 @@
 'use client'
 
-import { usePlanDialog, usePlanGate } from '@/components/plans/plan-dialog'
-import { featureCredits } from '@/lib/plan-catalog'
 import { planErrorReason } from '@/lib/plan-error'
 import { useTranslations } from 'next-intl'
 import { useEffect } from 'react'
@@ -14,6 +12,7 @@ import { z } from 'zod'
 
 import { SearchSharedPrices } from '../../_actions/shared-prices'
 
+import { usePlanGate, usePlansDialog } from '@/components/plans/plans-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -26,6 +25,7 @@ import {
   FormMessage,
 } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
+import { featureCredits } from '@/lib/plan-catalog'
 import { type ItemKind } from '@/lib/item-kinds'
 import type { Point, PriceSearch } from '@/services/microservice/prices'
 
@@ -128,9 +128,9 @@ export default function SearchCard({
 }) {
   const t = useTranslations('SearchCard')
   const tPlan = useTranslations('PlanErrors')
-  const planGate = usePlanGate()
-  const { openPlans, openCredits } = usePlanDialog()
   const tKind = useTranslations('ItemKinds')
+  const allowed = usePlanGate()
+  const showPlans = usePlansDialog()
   const { day, distance } = useFormats()
   const { query, kind } = filter
   const form = useForm<z.infer<typeof formSchema>>({
@@ -175,7 +175,7 @@ export default function SearchCard({
           <form
             className="flex items-start gap-2"
             onSubmit={form.handleSubmit(async (values) => {
-              if (!(await planGate(featureCredits.savings))) return
+              if (!(await allowed(featureCredits.savings))) return
               // a mesma busca não muda a chave: refaz o pedido
               if (values.query === query) {
                 search.refetch()
@@ -215,14 +215,10 @@ export default function SearchCard({
                   {tPlan(searchProblem)}{' '}
                   <button
                     type="button"
+                    onClick={() => showPlans(searchProblem)}
                     className="font-semibold underline"
-                    onClick={() =>
-                      searchProblem === 'expired'
-                        ? openPlans()
-                        : openCredits(featureCredits.savings)
-                    }
                   >
-                    {tPlan(searchProblem === 'expired' ? 'seePlans' : 'seeCredits')}
+                    {tPlan('seeOptions')}
                   </button>
                 </>
               : t('couldntSearchRightNowTryAgain')}

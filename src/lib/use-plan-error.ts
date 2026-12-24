@@ -1,19 +1,13 @@
 'use client'
 
-import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
-import { creditsKey } from '@/app/(dashboard)/assistente/credits-pill'
-import { usePlanDialog } from '@/components/plans/plan-dialog'
+import { usePlansDialog } from '@/components/plans/plans-dialog'
 import { planErrorReason } from '@/lib/plan-error'
 
-/**
- * Mostra o erro de uma ferramenta. Sem plano, abre os planos; sem créditos,
- * abre o aviso de créditos, que é outro.
- */
+/** Mostra o erro. Se faltou plano ou créditos, abre o aviso certo. */
 export function usePlanErrorToast() {
-  const client = useQueryClient()
-  const { openPlans, openCredits } = usePlanDialog()
+  const showPlans = usePlansDialog()
   return (
     error: unknown,
     fallback: string,
@@ -22,8 +16,6 @@ export function usePlanErrorToast() {
     const reason = planErrorReason(error)
     if (!reason) return toast.error(fallback, options)
     if (options.id !== undefined) toast.dismiss(options.id)
-    void client.invalidateQueries({ queryKey: creditsKey })
-    if (reason === 'expired') openPlans()
-    else openCredits()
+    showPlans(reason)
   }
 }

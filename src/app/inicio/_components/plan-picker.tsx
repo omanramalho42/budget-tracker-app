@@ -2,11 +2,9 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { Check, Loader2 } from 'lucide-react'
+import { Check } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
-import { useFormStatus } from 'react-dom'
 
-import { startSubscription } from '@/app/(dashboard)/planos/actions'
 import { Button } from '@/components/ui/button'
 import {
   featureCredits,
@@ -15,7 +13,7 @@ import {
   type BillingInterval,
   type PaidPlan,
 } from '@/lib/plan-catalog'
-import type { PlanOffers } from '@/lib/stripe-prices'
+import type { Offers } from '@/lib/plan-offers'
 import { cn } from '@/lib/utils'
 
 const OPTIONS = ['PREMIUM', 'DELUXE'] as const satisfies readonly PaidPlan[]
@@ -23,35 +21,12 @@ const OPTIONS = ['PREMIUM', 'DELUXE'] as const satisfies readonly PaidPlan[]
 const cta =
   'h-12 w-full rounded-2xl text-base font-semibold focus-visible:ring-2 focus-visible:ring-violet-500 focus-visible:ring-offset-2'
 
-/** O botão trava no primeiro clique, até a Stripe abrir. */
-function SubscribeButton({
-  disabled,
-  className,
-}: {
-  disabled: boolean
-  className: string
-}) {
-  const t = useTranslations('PlanPicker')
-  const { pending } = useFormStatus()
-  return (
-    <Button disabled={disabled || pending} className={className}>
-      {pending && <Loader2 aria-hidden className="mr-2 size-4 animate-spin" />}
-      {t(pending ? 'opening' : 'subscribe')}
-    </Button>
-  )
-}
-
-/** Preços dos planos por período, na página pública, em /planos e no aviso. */
+/** Preços dos planos por período. O botão leva ao cadastro e depois a /planos. */
 export function PlanPicker({
   offers,
-  mode,
-  disabled = false,
   className,
 }: {
-  offers: Record<PaidPlan, PlanOffers>
-  /** `signup` leva o visitante ao cadastro; `checkout` abre a Stripe. */
-  mode: 'signup' | 'checkout'
-  disabled?: boolean
+  offers: Offers
   className?: string
 }) {
   const t = useTranslations('PlanPicker')
@@ -174,22 +149,11 @@ export function PlanPicker({
                 ))}
               </ul>
               <div className="mt-auto">
-                {mode === 'signup' ? (
-                  <Button asChild className={button}>
-                    <Link href="/sign-up?redirect_url=/planos">
-                      {t('choose', { plan: label })}
-                    </Link>
-                  </Button>
-                ) : (
-                  <form action={startSubscription}>
-                    <input type="hidden" name="plan" value={plan} />
-                    <input type="hidden" name="months" value={months} />
-                    <SubscribeButton
-                      disabled={disabled || !offer}
-                      className={button}
-                    />
-                  </form>
-                )}
+                <Button asChild className={button}>
+                  <Link href="/sign-up?redirect_url=/planos">
+                    {t('choose', { plan: label })}
+                  </Link>
+                </Button>
               </div>
             </section>
           )
