@@ -70,7 +70,7 @@ function Status({ feedback }: { feedback?: Feedback }) {
   );
 }
 
-export function EmailSettings() {
+export function EmailSettings({ suggestedEmail }: { suggestedEmail?: string }) {
   const { user } = useUser();
   const router = useRouter();
   const [candidate, setCandidate] = useState<Email>();
@@ -148,7 +148,7 @@ export function EmailSettings() {
           {!candidate && (
             <label className="grid gap-1 text-sm">
               Novo e-mail
-              <Input name="email" type="email" autoComplete="email" required />
+              <Input name="email" type="email" autoComplete="email" defaultValue={suggestedEmail} placeholder="voce@exemplo.com" required />
             </label>
           )}
           {needsCode && (
