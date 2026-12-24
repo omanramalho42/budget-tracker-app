@@ -7,7 +7,10 @@ import {
   splitInstallments,
   type DocumentAnalysis,
 } from './document'
+import { formatDate, formatMoney } from './format'
+import { normalizeReply } from './languages'
 import type { ButtonAction } from './templates'
+import type { Texts } from './texts'
 import {
   companyContextFor,
   offerCompany,
@@ -17,32 +20,26 @@ import { notifyBudgetAfterExpense } from '@/lib/budget-after-write'
 import { requestPriceSync } from '@/lib/shared-prices'
 
 export const DRAFT_TTL_MS = 24 * 60 * 60 * 1000
+// tempo para completar um pedido que veio sem o valor
+const INCOMPLETE_TTL_MS = 15 * 60 * 1000
 
-const kindLabels: Record<DocumentAnalysis['kind'], string> = {
-  receipt: '🧾 Cupom fiscal',
-  invoice: '📄 Nota fiscal',
-  card_statement: '💳 Fatura do cartão',
-  transfer: '💸 Comprovante de transferência',
-}
-
-const brl = (value: number) =>
-  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
-    value,
-  )
-/** " em 2x de R$ 84,95", ou vazio se for à vista. */
-function installmentsText(analysis: DocumentAnalysis, direction: string) {
+/** "2x de R$ 84,95", ou null se for à vista. */
+function installmentPlan(
+  t: Texts,
+  analysis: DocumentAnalysis,
+  direction: string,
+) {
   const count = installmentCount(analysis, direction)
-  if (count === 1) return ''
+  if (count === 1) return null
   const [first, second] = splitInstallments(
     analysis.amount,
     analysis.date,
     count,
-  )
-  return first.amount === second.amount
-    ? ` em ${count}x de ${brl(first.amount)}`
-    : ` em ${count}x (1ª de ${brl(first.amount)}, demais de ${brl(second.amount)})`
+  ).map(({ amount }) => formatMoney(t, amount))
+  return first === second
+    ? t.equalInstallments(count, first)
+    : t.unevenInstallments(count, first, second)
 }
-const brDate = (iso: string) => iso.split('-').reverse().join('/')
 
 type DraftContext = CompanyContext & {
   analysis: DocumentAnalysis
@@ -52,96 +49,113 @@ type DraftContext = CompanyContext & {
   accountPage?: number
   accountPromptSid?: string
   accountNavigationSid?: string
+  /** O que a pessoa pediu, quando o lançamento não veio de um documento. */
+  requestText?: string
 }
 
 const accountPageSize = 10
-const accountNameKey = (name: string) =>
+export const accountNameKey = (name: string) =>
   name
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .trim()
 
-function accountPrompt(context: DraftContext) {
+function accountPrompt(t: Texts, context: DraftContext) {
   const choices = context.accountChoices ?? []
   const page = context.accountPage ?? 0
   const start = page * accountPageSize
   const list = choices.slice(start, start + accountPageSize)
   return [
-    'Em qual conta devo registrar o lançamento? Responda com o número ou o nome da conta.',
+    t.askAccount,
     ...list.map(
       (account, index) =>
-        `${start + index + 1}. ${account.name.slice(0, 65)}${account.id === context.accountId ? ' (sugerida)' : ''}`,
+        `${start + index + 1}. ${account.name.slice(0, 65)}${account.id === context.accountId ? ` ${t.suggestedMark}` : ''}`,
     ),
-    '0. Salvar sem vincular a uma conta',
-    ...(start > 0 ? ['Responda “voltar” para ver as contas anteriores.'] : []),
-    ...(start + list.length < choices.length
-      ? ['Responda “mais” para ver outras contas.']
-      : []),
-    'Para descartar, responda “cancelar”.',
+    `0. ${t.withoutAccount}`,
+    ...(start > 0 ? [t.previousAccounts] : []),
+    ...(start + list.length < choices.length ? [t.moreAccounts] : []),
+    t.howToDiscard,
   ].join('\n')
 }
 
+type AccountReply =
+  | { page: 1 | -1 }
+  | { account: { id: string; name: string } | null }
+
+/** Lê a resposta à lista de contas: número, nome, "mais" ou "voltar". */
+function readAccountReply(
+  t: Texts,
+  choices: { id: string; name: string }[],
+  text: string | undefined,
+): AccountReply | null {
+  const reply = normalizeReply(text)
+  const says = (words: string[]) => words.map(normalizeReply).includes(reply)
+  // o nome da conta vence as palavras: ela pode se chamar "Mais"
+  const named = choices.filter(({ name }) => normalizeReply(name) === reply)
+  if (reply && named.length === 1) return { account: named[0] }
+  if (says(t.words.more)) return { page: 1 }
+  if (says(t.words.back)) return { page: -1 }
+  if (reply === '0' || says(t.words.noAccount)) return { account: null }
+  const picked = /^\d+$/.test(reply) ? choices[Number(reply) - 1] : undefined
+  return picked ? { account: picked } : null
+}
+
+/** O texto responde à lista de contas que está aberta no rascunho? */
+export function answersAccountList(
+  t: Texts,
+  draft: WhatsAppDraft,
+  text: string | undefined,
+) {
+  const { accountChoices } = draft.data as unknown as DraftContext
+  return Boolean(
+    accountChoices && readAccountReply(t, accountChoices, text),
+  )
+}
+
 /** Texto curto que vai no corpo da mensagem com os botões. */
-export function draftSummary({
-  analysis,
-  accountName,
-  suggestedCategory,
-}: DraftContext) {
-  const lines = [kindLabels[analysis.kind]]
+export function draftSummary(
+  t: Texts,
+  { analysis, accountName, suggestedCategory }: DraftContext,
+) {
+  const total = formatMoney(t, analysis.amount)
+  const lines = [t.kinds[analysis.kind]]
   if (analysis.kind === 'card_statement') {
     lines.push(
-      `${analysis.issuer || 'Cartão'}${analysis.dueDate ? ` • vence ${brDate(analysis.dueDate)}` : ''}`,
-      `${analysis.entries.length} lançamentos • total ${brl(analysis.amount)}`,
+      `${analysis.issuer || t.card}${analysis.dueDate ? ` • ${t.dueOn(formatDate(t, analysis.dueDate))}` : ''}`,
+      t.statementTotal(analysis.entries.length, total),
     )
-    if (accountName) lines.push(`Conta sugerida: ${accountName}`)
-    if (analysis.unusualDate)
-      lines.push('⚠️ Há compras com data futura. Se estiver errado, cancele.')
-    lines.push('', 'Importo todos os lançamentos como gastos?')
+    if (accountName) lines.push(t.suggestedAccount(accountName))
+    if (analysis.unusualDate) lines.push(t.futureEntries)
+    lines.push('', t.askImport)
     return lines.join('\n')
   }
 
-  if (analysis.counterparty) lines.push(analysis.counterparty)
-  lines.push(`${brl(analysis.amount)} em ${brDate(analysis.date)}`)
-  const installments = installmentsText(analysis, analysis.direction)
-  if (installments) lines.push(`Parcelado${installments}`)
+  const title =
+    analysis.kind === 'message' ? analysis.description : analysis.counterparty
+  if (title) lines.push(title)
+  lines.push(t.amountOn(total, formatDate(t, analysis.date)))
+  const plan = installmentPlan(t, analysis, analysis.direction)
+  if (plan) lines.push(t.installments(plan))
   const details = []
-  if (analysis.items.length)
-    details.push(
-      `${analysis.items.length} ${analysis.items.length === 1 ? 'item' : 'itens'}`,
-    )
+  if (analysis.items.length) details.push(t.items(analysis.items.length))
   // o ramo da empresa só diz algo sobre gastos
   const suggested =
     !analysis.category && analysis.direction === 'expanse'
       ? suggestedCategory
       : null
   details.push(
-    `Categoria: ${analysis.category || suggested?.name || 'Sem categoria'}`,
+    t.category(analysis.category || suggested?.name || t.noCategory),
   )
   lines.push(details.join(' • '))
   if (suggested)
-    lines.push(
-      suggested.isNew
-        ? '💡 Categoria nova, sugerida pelo ramo da empresa. Ela é criada se você confirmar.'
-        : '💡 Categoria sugerida pelo ramo da empresa.',
-    )
-  if (accountName) lines.push(`Conta sugerida: ${accountName}`)
+    lines.push(suggested.isNew ? t.newCategory : t.suggestedCategory)
+  if (accountName) lines.push(t.suggestedAccount(accountName))
   if (analysis.unsupportedInstallments && analysis.direction === 'expanse')
-    lines.push(
-      `⚠️ Li ${analysis.unsupportedInstallments} parcelas, acima do limite. Vou registrar o total à vista.`,
-    )
-  if (analysis.amountFromItems)
-    lines.push(
-      '⚠️ O total não estava legível: somei os itens. Confira o valor.',
-    )
-  if (analysis.unusualDate)
-    lines.push('⚠️ Essa data parece incomum. Se estiver errada, cancele.')
-  lines.push(
-    '',
-    analysis.direction === 'income'
-      ? 'Entendi como uma *entrada*. Confirma?'
-      : 'Entendi como um *gasto*. Confirma?',
-  )
+    lines.push(t.tooManyInstallments(analysis.unsupportedInstallments))
+  if (analysis.amountFromItems) lines.push(t.amountFromItems)
+  if (analysis.unusualDate) lines.push(t.unusualDate)
+  lines.push('', analysis.direction === 'income' ? t.askIncome : t.askExpense)
   return lines.join('\n')
 }
 
@@ -183,6 +197,7 @@ export async function createDraft(input: {
   messageSid: string
   analysis: DocumentAnalysis
   company?: CompanyContext
+  requestText?: string
 }) {
   const account = await matchAccount(input.userId, input.analysis)
   const context: DraftContext = {
@@ -190,9 +205,10 @@ export async function createDraft(input: {
     analysis: input.analysis,
     accountId: account?.id ?? null,
     accountName: account?.name ?? null,
+    ...(input.requestText && { requestText: input.requestText }),
   }
-  // um novo documento substitui o que ainda esperava resposta
-  await prisma.whatsAppDraft.updateMany({
+  // um novo lançamento substitui o que ainda esperava resposta
+  const { count: replaced } = await prisma.whatsAppDraft.updateMany({
     where: {
       userId: input.userId,
       status: 'pending',
@@ -200,6 +216,7 @@ export async function createDraft(input: {
     },
     data: { status: 'cancelled' },
   })
+  await closeIncompleteRequests(input.userId)
   const draft = await prisma.whatsAppDraft.upsert({
     where: { messageSid: input.messageSid },
     create: {
@@ -213,7 +230,53 @@ export async function createDraft(input: {
     },
     update: {},
   })
-  return { draft, context }
+  return { draft, context, replaced: replaced > 0 }
+}
+
+function closeIncompleteRequests(userId: string) {
+  return prisma.whatsAppDraft.updateMany({
+    where: { userId, status: 'incomplete' },
+    data: { status: 'cancelled' },
+  })
+}
+
+/** Guarda um pedido sem valor, à espera da mensagem que o completa. */
+export async function saveIncompleteRequest(input: {
+  userId: string
+  from: string
+  messageSid: string
+  requestText: string
+}) {
+  await closeIncompleteRequests(input.userId)
+  const status = 'incomplete'
+  await prisma.whatsAppDraft.upsert({
+    where: { messageSid: input.messageSid },
+    create: {
+      userId: input.userId,
+      from: input.from,
+      messageSid: input.messageSid,
+      kind: 'message',
+      direction: 'expanse',
+      status,
+      data: { requestText: input.requestText },
+      expiresAt: new Date(Date.now() + INCOMPLETE_TTL_MS),
+    },
+    update: { status },
+  })
+}
+
+/** Texto do último pedido não registrado, que a próxima mensagem pode mudar. */
+export async function findPreviousRequest(userId: string) {
+  const draft = await prisma.whatsAppDraft.findFirst({
+    where: {
+      userId,
+      kind: 'message',
+      status: { in: ['pending', 'incomplete'] },
+      expiresAt: { gt: new Date() },
+    },
+    orderBy: { createdAt: 'desc' },
+  })
+  return (draft?.data as { requestText?: string } | null)?.requestText ?? null
 }
 
 export function findPendingDraft(userId: string) {
@@ -245,6 +308,7 @@ async function categoryFor(
 
 /** Grava os lançamentos do rascunho. Devolve quantos foram criados. */
 async function persist(
+  t: Texts,
   userId: string,
   draft: { messageSid: string; direction: string },
   { analysis, accountId, suggestedCategory }: DraftContext,
@@ -329,7 +393,8 @@ async function persist(
       const description =
         analysis.description ||
         analysis.counterparty ||
-        kindLabels[analysis.kind].slice(3)
+        // sem o emoji do começo
+        t.kinds[analysis.kind].replace(/^\S+ /, '')
       const count = installmentCount(analysis, type)
       const created = []
       // compra parcelada: um lançamento por mês, como no cadastro pelo app
@@ -392,6 +457,7 @@ export type DraftOutcome =
 
 /** Aplica a resposta do usuário ao rascunho pendente mais recente. */
 export async function applyDraftAction(
+  t: Texts,
   userId: string,
   draft: WhatsAppDraft,
   action: ButtonAction | null,
@@ -415,20 +481,19 @@ export async function applyDraftAction(
 
   if (context.accountChoices) {
     if (context.accountPromptSid === inboundSid || context.accountNavigationSid === inboundSid) {
-      return { status: 'choose_account', reply: accountPrompt(context) }
+      return { status: 'choose_account', reply: accountPrompt(t, context) }
     }
-    const reply = accountNameKey(accountReply ?? '')
-    if (reply === 'mais' || reply === 'voltar') {
+    const reply = readAccountReply(t, context.accountChoices, accountReply)
+    if (!reply)
+      return { status: 'choose_account', reply: accountPrompt(t, context) }
+    if ('page' in reply) {
       const lastPage = Math.max(
         0,
         Math.ceil(context.accountChoices.length / accountPageSize) - 1,
       )
       const page = Math.max(
         0,
-        Math.min(
-          lastPage,
-          (context.accountPage ?? 0) + (reply === 'mais' ? 1 : -1),
-        ),
+        Math.min(lastPage, (context.accountPage ?? 0) + reply.page),
       )
       const next = { ...context, accountPage: page, accountNavigationSid: inboundSid }
       const result = await prisma.whatsAppDraft.updateMany({
@@ -436,26 +501,15 @@ export async function applyDraftAction(
         data: { data: next as unknown as Prisma.InputJsonValue },
       })
       return result.count
-        ? { status: 'choose_account', reply: accountPrompt(next) }
+        ? { status: 'choose_account', reply: accountPrompt(t, next) }
         : { status: 'none' }
     }
-    const choices = context.accountChoices
-    const named = choices.filter(
-      (account) => accountNameKey(account.name) === reply,
-    )
-    const picked = /^\d+$/.test(reply)
-      ? choices[Number(reply) - 1]
-      : named.length === 1
-        ? named[0]
-        : undefined
-    if (reply === '0' || reply === 'sem conta') {
+    if (!reply.account) {
       context = { ...context, accountId: null, accountName: null }
     } else {
-      if (!picked)
-        return { status: 'choose_account', reply: accountPrompt(context) }
       const owned = await prisma.bankAccount.findFirst({
         where: {
-          id: picked.id,
+          id: reply.account.id,
           userId,
           currency: 'BRL',
           ...(draft.kind === 'card_statement'
@@ -467,9 +521,7 @@ export async function applyDraftAction(
       if (!owned)
         return {
           status: 'choose_account',
-          reply:
-            'Essa conta está indisponível. Escolha outra opção.\n\n' +
-            accountPrompt(context),
+          reply: `${t.accountUnavailable}\n\n${accountPrompt(t, context)}`,
         }
       context = { ...context, accountId: owned.id, accountName: owned.name }
     }
@@ -497,7 +549,7 @@ export async function applyDraftAction(
     if (!result.count) return { status: 'none' }
     return {
       status: 'flipped',
-      summary: draftSummary(next),
+      summary: draftSummary(t, next),
       kind: draft.kind,
       direction,
     }
@@ -515,7 +567,7 @@ export async function applyDraftAction(
         data: { data: next as unknown as Prisma.InputJsonValue },
       })
       return result.count
-        ? { status: 'choose_account', reply: accountPrompt(next) }
+        ? { status: 'choose_account', reply: accountPrompt(t, next) }
         : { status: 'none' }
     }
     context = { ...context, accountId: null, accountName: null }
@@ -534,7 +586,7 @@ export async function applyDraftAction(
   if (count === 0) return { status: 'none' }
   let created: number
   try {
-    created = await persist(userId, draft, context)
+    created = await persist(t, userId, draft, context)
   } catch (error) {
     await prisma.whatsAppDraft.update({
       where: { id: draft.id },
@@ -544,10 +596,16 @@ export async function applyDraftAction(
   }
 
   const { analysis } = context
+  const total = formatMoney(t, analysis.amount)
+  const plan = installmentPlan(t, analysis, draft.direction)
+  const saved = draft.direction === 'income' ? t.incomeSaved : t.expenseSaved
   const reply =
     analysis.kind === 'card_statement'
-      ? `✅ Importei ${created} lançamentos da fatura (${brl(analysis.amount)}). Já aparecem no app.`
-      : `✅ ${draft.direction === 'income' ? 'Entrada' : 'Gasto'} de ${brl(analysis.amount)}${installmentsText(analysis, draft.direction)} registrado em ${brDate(analysis.date)}. Já aparece no app.`
+      ? t.statementImported(created, total)
+      : saved(
+          plan ? t.amountInInstallments(total, plan) : total,
+          formatDate(t, analysis.date),
+        )
   if (
     created &&
     (draft.direction === 'expanse' || analysis.kind === 'card_statement')
@@ -558,7 +616,7 @@ export async function applyDraftAction(
   let companyOffer: string | null = null
   if (created && draft.direction === 'expanse') {
     try {
-      companyOffer = await offerCompany(userId, context)
+      companyOffer = await offerCompany(t, userId, context)
     } catch {
       // o gasto já foi salvo: a oferta não pode transformar isso em erro
       console.error('Falha ao oferecer o cadastro da empresa')
@@ -568,6 +626,6 @@ export async function applyDraftAction(
     status: 'confirmed',
     companyOffer,
     created,
-    reply: `${reply}\nConta: ${context.accountName || 'sem vínculo'}.`,
+    reply: `${reply}\n${t.account(context.accountName || t.noAccount)}`,
   }
 }

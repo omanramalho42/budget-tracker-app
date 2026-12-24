@@ -1,10 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { getTranslations } from 'next-intl/server'
 import 'server-only'
 import { readScanStream } from '@/lib/scan-stream'
 import { uncategorized } from '@/lib/uncategorized'
 
 import { createHash } from 'crypto'
 
+import { PlanAccessError, refundCredits, requirePlanAccess, spendCredits } from '@/lib/billing-access'
+import { featureCredits } from '@/lib/plan-catalog'
 import OpenAI from 'openai'
 import { recordAiUsage } from '@/lib/ai-usage'
 import { redirect } from 'next/navigation'
@@ -35,12 +38,16 @@ class InvoiceError extends Error {}
 
 export type ActionResult<T> =
   | { ok: true; data: T }
-  | { ok: false; error: string }
+  | { ok: false; error: string; plan?: string }
 
 async function asResult<T>(fn: () => Promise<T>): Promise<ActionResult<T>> {
   try {
     return { ok: true, data: await fn() }
   } catch (error) {
+    if (error instanceof PlanAccessError) {
+      const t = await getTranslations('PlanErrors')
+      return { ok: false, error: t(error.reason), plan: error.digest }
+    }
     if (error instanceof InvoiceError)
       return { ok: false, error: error.message }
     throw error
@@ -67,9 +74,10 @@ async function getUserDb() {
 // Sobe a fatura (imagem ou PDF) para o Cloudinary e devolve uma URL de imagem
 // por página, que é o formato que a IA consegue ler.
 async function uploadInvoiceFile(file: File): Promise<string[]> {
+  const t = await getTranslations('InvoiceErrors')
   if (file.size > MAX_UPLOAD_BYTES) {
     throw new InvoiceError(
-      `"${file.name}" tem ${formatBytes(file.size)}; o limite por arquivo é ${formatBytes(MAX_UPLOAD_BYTES)}.`,
+      t('fileTooLarge', { name: file.name, size: formatBytes(file.size), MAX_UPLOAD_BYTES: formatBytes(MAX_UPLOAD_BYTES) }),
     )
   }
 
@@ -94,7 +102,7 @@ async function uploadInvoiceFile(file: File): Promise<string[]> {
             console.error('Cloudinary upload error:', error)
             return reject(
               new InvoiceError(
-                `Não foi possível enviar "${file.name}": ${error?.message || 'erro no upload'}`,
+                t('uploadFailed', { name: file.name, message: error?.message || t('uploadError') }),
               ),
             )
           }
@@ -111,7 +119,7 @@ async function uploadInvoiceFile(file: File): Promise<string[]> {
   // melhor recusar do que importar uma fatura pela metade
   if (pages > MAX_PDF_PAGES) {
     throw new InvoiceError(
-      `O PDF tem ${pages} páginas. Envie no máximo ${MAX_PDF_PAGES} (só as páginas com os lançamentos).`,
+      t('tooManyPages', { pages, MAX_PDF_PAGES }),
     )
   }
 
@@ -271,6 +279,7 @@ async function extractCardInvoiceImpl(
   formData: FormData,
   report: (message: string) => void,
 ): Promise<ExtractInvoiceResult> {
+  const t = await getTranslations('InvoiceErrors')
   const userDb = await getUserDb()
 
   const files = formData
@@ -285,20 +294,22 @@ async function extractCardInvoiceImpl(
   // nada é cortado em silêncio: acima dos limites, a fatura vai em partes
   if (files.length > MAX_INVOICE_IMAGES) {
     throw new InvoiceError(
-      `Envie no máximo ${MAX_INVOICE_IMAGES} imagens/páginas por vez.`,
+      t('tooManyImages', { MAX_INVOICE_IMAGES }),
     )
   }
   if (pdfText.length > MAX_INVOICE_TEXT_CHARS) {
     throw new InvoiceError(
-      'O texto da fatura é grande demais para uma análise. Envie em partes.',
+      t('theStatementTextIsTooLong'),
     )
   }
 
   if (files.length === 0 && !pdfText) {
-    throw new InvoiceError('Nenhum arquivo enviado')
+    throw new InvoiceError(t('noFileSent'))
   }
 
   const accountId = (formData.get('accountId') as string) || null
+
+  await requirePlanAccess(userDb.id)
 
   // 1. Upload
   // allSettled: se um arquivo falhar, os outros não viram "unhandledRejection"
@@ -325,8 +336,12 @@ async function extractCardInvoiceImpl(
     ...imageUrls.map((url) => ({ url })),
   ]
   if (pages.length > MAX_INVOICE_IMAGES + MAX_PDF_PAGES) {
-    throw new InvoiceError('Envie a fatura em partes menores.')
+    throw new InvoiceError(t('sendTheStatementInSmallerParts'))
   }
+  const charge = await spendCredits(
+    userDb.id,
+    featureCredits.invoicePage * pages.length,
+  )
   const parsed: Record<string, any> = {}
   const rawEntries: any[] = []
   const boundaries: number[] = []
@@ -339,7 +354,7 @@ async function extractCardInvoiceImpl(
       new Date().toISOString().slice(0, 10)
     const progress = (done: number, active: number) =>
       report(
-        `Parte ${index + 1} de ${pages.length} · ${rawEntries.length + done} lançamentos lidos · ${active} em leitura`,
+        t('readingProgress', { index: index + 1, count: pages.length, count2: rawEntries.length + done, active }),
       )
     progress(0, 0)
     const response = await openai.chat.completions.create({
@@ -363,6 +378,9 @@ async function extractCardInvoiceImpl(
         },
       ],
       response_format: { type: 'json_object' },
+    }).catch(async (error) => {
+      await refundCredits(charge)
+      throw error
     })
 
     let usage: OpenAI.CompletionUsage | undefined
@@ -386,8 +404,9 @@ async function extractCardInvoiceImpl(
         ...data.entries.map((entry: any) => ({ ...entry, pageIndex: index })),
       )
     } catch {
+      await refundCredits(charge)
       throw new InvoiceError(
-        `Leitura incompleta na parte ${index + 1}. Tente novamente.`,
+        t('incompletePart', { index: index + 1 }),
       )
     }
   }
@@ -477,7 +496,7 @@ async function extractCardInvoiceImpl(
       }
     })
 
-  report(`Conferindo duplicatas em ${normalized.length} lançamentos…`)
+  report(t('checkingDuplicates', { count: normalized.length }))
   // 5. Detecta duplicadas
   const fingerprints = normalized.map((e) => e.fingerprint)
   const imported = await prisma.transaction.findMany({
@@ -567,6 +586,7 @@ export async function importCardInvoice(form: ImportInvoiceSchemaType) {
 }
 
 async function importCardInvoiceImpl(form: ImportInvoiceSchemaType) {
+  const t = await getTranslations('InvoiceErrors')
   const parsedBody = ImportInvoiceSchema.safeParse(form)
   if (!parsedBody.success) throw new InvoiceError(parsedBody.error.message)
 
@@ -579,7 +599,7 @@ async function importCardInvoiceImpl(form: ImportInvoiceSchemaType) {
     const account = await prisma.bankAccount.findFirst({
       where: { id: accountId, userId: userDb.id },
     })
-    if (!account) throw new InvoiceError('Conta não encontrada')
+    if (!account) throw new InvoiceError(t('accountNotFound'))
   }
 
   // a impressão digital é recalculada aqui, amarrada à conta informada, em vez
@@ -632,10 +652,10 @@ async function importCardInvoiceImpl(form: ImportInvoiceSchemaType) {
       ? categories.find((c) => c.name === entry.category)
       : fallback
     if (!category)
-      throw new InvoiceError(`Categoria não encontrada: ${entry.category}`)
+      throw new InvoiceError(t('categoryNotFound', { category: entry.category ?? '' }))
 
     const purchaseDate = parseDate(entry.date)
-    if (!purchaseDate) throw new InvoiceError(`Data inválida: ${entry.date}`)
+    if (!purchaseDate) throw new InvoiceError(t('invalidDate', { date: entry.date }))
 
     const date = effectiveDate(purchaseDate, entry.installmentCurrent)
     const installmentLabel =

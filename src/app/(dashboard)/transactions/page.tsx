@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { DateRangePicker } from '@/components/ui/date-range-picker'
 import SaveFilterButton from '@/components/save-filter-button'
 import { useSavedDateFilter } from '@/hooks/use-saved-date-filter'
@@ -21,24 +22,24 @@ function TransactionsPage() {
 }
 
 function TransactionHistory({ storageKey }: { storageKey: string }) {
+  const t = useTranslations('TransactionsPage')
   const { dateRange, setDateRange, isSaved, toggleSaved, isLoaded } =
     useSavedDateFilter(storageKey)
 
   return (
     <>
-      <div className="border-b bg-card/60">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-6 sm:px-6 sm:py-8">
+      <div className="border-b bg-card">
+        <div className="mx-6 flex flex-wrap items-center justify-between gap-6 py-8">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Histórico de transações</h1>
+            <p className="text-3xl font-bold">{t('transactionHistory')}</p>
           </div>
-          <div className="flex flex-wrap items-center gap-3 [&_button]:rounded-xl">
+          <div className="flex flex-wrap items-center gap-3">
             <SaveFilterButton
               isSaved={isSaved}
               onToggle={toggleSaved}
               disabled={!isLoaded}
             />
             <DateRangePicker
-              locale="pt-BR"
               key={dateRange.from.getTime() + '-' + dateRange.to.getTime()}
               initialDateFrom={dateRange.from}
               initialDateTo={dateRange.to}
@@ -49,7 +50,7 @@ function TransactionHistory({ storageKey }: { storageKey: string }) {
                 if (!from || !to) return
 
                 if (!validDateRange({ from, to })) {
-                  toast.error('Selecione um período de até 1 ano.')
+                  toast.error(t('selectAPeriodOfUpTo'))
                   return
                 }
                 setDateRange({ from, to }, values.preset)
@@ -58,7 +59,7 @@ function TransactionHistory({ storageKey }: { storageKey: string }) {
           </div>
         </div>
       </div>
-      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+      <div className="mx-8">
         {isLoaded && (
           <TransactionTable from={dateRange.from} to={dateRange.to} />
         )}

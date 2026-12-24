@@ -1,6 +1,7 @@
 import 'server-only'
 import type { FinancialAssistant } from '@prisma/client'
 import { GetFormatterForCurrency } from '@/lib/helpers'
+import { getUserTranslator } from '@/i18n/region'
 import { prisma } from '@/lib/prisma'
 import {
   budgetStatus,
@@ -49,6 +50,7 @@ export async function evaluateAssistants(
   currency: string,
   now = new Date(),
 ): Promise<Status[]> {
+  const t = await getUserTranslator(userId)
   const year = now.getUTCFullYear()
   const month = now.getUTCMonth()
   const today = new Date(Date.UTC(year, month, now.getUTCDate()))
@@ -128,7 +130,7 @@ export async function evaluateAssistants(
   return assistants.map((assistant): Status => {
     const { category, categoryId, kind, limitCents, threshold } = assistant
     if (!assistant.enabled)
-      return { level: 'normal', message: 'Assistente pausado.' }
+      return { level: 'normal', message: t('AssistantStatus.assistantPaused') }
     if (kind === 'UPCOMING_RECURRING') {
       const end = new Date(Date.UTC(year, month, now.getUTCDate() + threshold))
       const upcoming = occurrences.filter((item) => item.date < end)
@@ -136,25 +138,25 @@ export async function evaluateAssistants(
       return upcoming.length
         ? {
             level: 'warning',
-            message: `O próximo lançamento de ${upcoming.length} despesa(s) recorrente(s) cai na janela de ${threshold} dias, somando ${money.format(amount)}.`,
+            message: t('AssistantStatus.upcoming', { count: upcoming.length, threshold, amount: money.format(amount) }),
           }
         : {
             level: 'normal',
-            message: `Nenhuma próxima ocorrência recorrente nos próximos ${threshold} dias.`,
+            message: t('AssistantStatus.noUpcoming', { threshold }),
           }
     }
     if (!category || !categoryId) {
       return {
         level: 'normal',
         message:
-          'Selecione uma categoria de despesa para retomar o acompanhamento.',
+          t('AssistantStatus.selectAnExpenseCategoryToResume'),
       }
     }
     if (kind === 'CATEGORY_BUDGET' && limitCents) {
       if (assistant.currency !== currency) {
         return {
           level: 'normal',
-          message: 'Atualize o limite do orçamento para a moeda atual.',
+          message: t('AssistantStatus.updateTheBudgetLimitToYour'),
         }
       }
       const spent = Math.round(
@@ -164,14 +166,14 @@ export async function evaluateAssistants(
       const difference = money.format(Math.abs(status.remainingCents) / 100)
       const balance =
         status.remainingCents > 0
-          ? `Sobram ${difference}.`
+          ? t('AssistantStatus.left', { difference })
           : status.remainingCents === 0
-            ? 'Limite atingido.'
-            : `Limite excedido em ${difference}.`
+            ? t('AssistantStatus.limitReached')
+            : t('AssistantStatus.exceeded', { difference })
       return {
         level: status.level,
         percent: status.percent,
-        message: `${category.name} neste mês · ${money.format(spent / 100)} de ${money.format(limitCents / 100)}. ${balance}`,
+        message: t('AssistantStatus.budgetThisMonth', { name: category.name, spent: money.format(spent / 100), limitCents: money.format(limitCents / 100), balance }),
       }
     }
     const prior = previous.get(categoryId)
@@ -181,16 +183,16 @@ export async function evaluateAssistants(
     if (!prior || !latest || oldAmount <= 0) {
       return {
         level: 'normal',
-        message: `Registre despesas em ${category.name} nos dois últimos meses encerrados para comparar.`,
+        message: t('AssistantStatus.needsTwoMonths', { name: category.name }),
       }
     }
     const change = ((newAmount - oldAmount) / oldAmount) * 100
-    const percent = Math.abs(change).toLocaleString('pt-BR', {
+    const percent = Math.abs(change).toLocaleString(money.resolvedOptions().locale, {
       maximumFractionDigits: 1,
     })
     return {
       level: change >= threshold ? 'warning' : 'normal',
-      message: `${category.name} · ${money.format(oldAmount)} → ${money.format(newAmount)} entre os dois últimos meses encerrados (${change < 0 ? '−' : '+'}${percent}%).`,
+      message: t('AssistantStatus.monthChange', { name: category.name, oldAmount: money.format(oldAmount), newAmount: money.format(newAmount), value: change < 0 ? '−' : '+', percent }),
     }
   })
 }

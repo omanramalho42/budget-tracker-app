@@ -1,5 +1,6 @@
 import { currentUser } from '@clerk/nextjs/server'
 
+import { isSubscriber } from '@/lib/billing-access'
 import { prisma } from '@/lib/prisma'
 import { syncCurrentUser } from '@/lib/sync-user'
 
@@ -48,6 +49,11 @@ async function getAccountsWithBalance(userId: string) {
     }),
   ])
 
+  // sem assinatura o visual escolhido fica guardado, mas o cartão volta ao clássico
+  const showStyles =
+    accounts.some((account) => account.cardStyle) &&
+    (await isSubscriber(userId))
+
   return accounts.map((account) => {
     const income =
       totals.find((t) => t.accountId === account.id && t.type === 'income')
@@ -60,6 +66,7 @@ async function getAccountsWithBalance(userId: string) {
 
     return {
       ...account,
+      cardStyle: showStyles ? account.cardStyle : null,
       income,
       expense,
       balance,

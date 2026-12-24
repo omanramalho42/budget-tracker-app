@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { CartesianGrid, Line, LineChart, XAxis, YAxis } from 'recharts'
 
 import {
@@ -11,13 +12,6 @@ import type { PriceSearch } from '@/services/microservice/prices'
 
 import { money } from './format'
 
-const config = {
-  medianCents: {
-    label: 'Preço mediano',
-    theme: { light: '#2a78d6', dark: '#3987e5' },
-  },
-}
-
 // "2026-12" → "12/26"
 const monthLabel = (month: string) => `${month.slice(5)}/${month.slice(2, 4)}`
 
@@ -28,17 +22,24 @@ export default function PriceHistory({
   data: PriceSearch['history']
   size?: string | null
 }) {
+  const t = useTranslations('PriceHistory')
+  const config = {
+    medianCents: {
+      label: t('medianPrice'),
+      theme: { light: '#2a78d6', dark: '#3987e5' },
+    },
+  }
   const first = data[0]
   const last = data[data.length - 1]
   return (
     <figure className="space-y-2">
       <figcaption>
         <span className="font-medium">
-          Preço mediano por mês{size ? ` (${size})` : ''}
+          {t('medianPricePerMonth')}{size ? ` (${size})` : ''}
         </span>
         <span className="block text-xs text-muted-foreground">
-          De {money(first.medianCents)} em {monthLabel(first.month)} para{' '}
-          {money(last.medianCents)} em {monthLabel(last.month)}
+          {t('fromPriceIn', { medianCents: money(first.medianCents), month: monthLabel(first.month) })}{' '}
+          {t('priceIn', { medianCents: money(last.medianCents), month: monthLabel(last.month) })}
         </span>
       </figcaption>
       <ChartContainer config={config} className="aspect-auto h-40 w-full">

@@ -1,5 +1,8 @@
 "use server"
 
+import { refundCredits, spendCredits } from '@/lib/billing-access'
+import { featureCredits } from '@/lib/plan-catalog'
+import { getNotificationUserId } from '@/lib/notifications'
 import OpenAI from "openai"
 import { cloudinary } from "@/lib/cloudinary.config"
 
@@ -13,6 +16,10 @@ type Input = {
 }
 
 export async function createAIScanner(input: Input) {
+  const userId = await getNotificationUserId()
+  if (!userId) throw new Error('Faça login novamente.')
+  if (!input.base64 || input.base64.length > 10_000_000 || !/^image\/(jpeg|png|webp)$/.test(input.type)) throw new Error('Imagem inválida.')
+  const charge = await spendCredits(userId, featureCredits.scan)
   try {
     const buffer = Buffer.from(input.base64, "base64")
 
@@ -73,13 +80,7 @@ Retorne JSON:
 
     text = text.replace(/```json/g, "").replace(/```/g, "").trim()
 
-    let parsed: any = {}
-
-    try {
-      parsed = JSON.parse(text)
-    } catch {
-      console.error("RAW:", text)
-    }
+    const parsed = JSON.parse(text)
 
     return {
       url: upload.url,
@@ -90,6 +91,7 @@ Retorne JSON:
     }
 
   } catch (error) {
+    await refundCredits(charge)
     console.error(error)
     throw error
   }

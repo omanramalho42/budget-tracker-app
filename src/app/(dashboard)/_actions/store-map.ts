@@ -1,5 +1,7 @@
 'use server'
 
+import { getTranslations } from 'next-intl/server'
+import { requirePlanAccess } from '@/lib/billing-access'
 import { currentUser } from '@clerk/nextjs/server'
 import { z } from 'zod'
 
@@ -8,13 +10,15 @@ import { prisma } from '@/lib/prisma'
 import * as stores from '@/services/microservice/stores'
 
 async function getUserId() {
+  const t = await getTranslations('StoreMapErrors')
   const user = await currentUser()
-  if (!user) throw new Error('Faça login')
+  if (!user) throw new Error(t('pleaseSignIn'))
   const userDb = await prisma.user.findUnique({
     where: { clerkUserId: user.id },
     select: { id: true },
   })
   if (!userDb) throw new Error('User not found')
+  await requirePlanAccess(userDb.id)
   return userDb.id
 }
 

@@ -1,10 +1,14 @@
 'use server'
 
+import { getTranslations } from 'next-intl/server'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { auth, clerkClient } from '@clerk/nextjs/server'
 import { getNotificationUserId } from '@/lib/notifications'
 import { prisma } from '@/lib/prisma'
+import { isAlertLanguage } from '@/lib/alert-languages'
+import { smsSender, userAlertLanguage, verifiedNotificationContact, whatsappSender } from '@/lib/budget-delivery'
+import { isMailConfigured } from '@/lib/nodemailer'
 
 export async function saveAppearance(input: { themeMode: string; accentColor: string }) {
   const values = z.object({
@@ -17,13 +21,12 @@ export async function saveAppearance(input: { themeMode: string; accentColor: st
   revalidatePath('/configuracoes')
   return values
 }
-import { smsSender, verifiedNotificationContact, whatsappSender } from '@/lib/budget-delivery'
-import { isMailConfigured } from '@/lib/nodemailer'
 
 export async function saveDisplayName(input: {
   firstName: string
   lastName: string
 }) {
+  const t = await getTranslations('SettingsErrors')
   const values = z
     .object({
       firstName: z.string().trim().min(1).max(60),
@@ -31,7 +34,7 @@ export async function saveDisplayName(input: {
     })
     .parse(input)
   const { userId: clerkUserId } = await auth()
-  if (!clerkUserId) throw new Error('Faça login novamente.')
+  if (!clerkUserId) throw new Error(t('pleaseSignInAgain'))
   const clerk = await clerkClient()
   const user = await clerk.users.updateUser(clerkUserId, {
     firstName: values.firstName,
@@ -46,14 +49,15 @@ export async function saveDisplayName(input: {
 }
 
 export async function syncVerifiedPrimaryEmail() {
+  const t = await getTranslations('SettingsErrors')
   const { userId } = await auth()
-  if (!userId) throw new Error('Faça login novamente.')
+  if (!userId) throw new Error(t('pleaseSignInAgain'))
   const clerk = await clerkClient()
   const user = await clerk.users.getUser(userId)
   const primary = user.emailAddresses.find(
     (address) => address.id === user.primaryEmailAddressId && address.verification?.status === 'verified',
   )
-  if (!primary) throw new Error('Confirme o e-mail principal.')
+  if (!primary) throw new Error(t('confirmPrimaryEmail'))
   const previous = await prisma.user.findUnique({ where: { clerkUserId: userId }, select: { email: true } })
   await prisma.user.update({
     where: { clerkUserId: userId },
@@ -67,8 +71,9 @@ export async function syncVerifiedPrimaryEmail() {
 }
 
 export async function readBudgetNotifications() {
+  const t = await getTranslations('SettingsErrors')
   const userId = await getNotificationUserId()
-  if (!userId) throw new Error('Faça login novamente.')
+  if (!userId) throw new Error(t('pleaseSignInAgain'))
   await prisma.budgetNotification.updateMany({
     where: { userId, readAt: null, dismissedAt: null },
     data: { readAt: new Date() },
@@ -77,8 +82,9 @@ export async function readBudgetNotifications() {
 }
 
 export async function updateBudgetNotification(id: string, action: 'read' | 'dismiss') {
+  const t = await getTranslations('SettingsErrors')
   const userId = await getNotificationUserId()
-  if (!userId) throw new Error('Faça login novamente.')
+  if (!userId) throw new Error(t('pleaseSignInAgain'))
   const input = z.object({ id: z.string().uuid(), action: z.enum(['read', 'dismiss']) }).parse({ id, action })
   const now = new Date()
   await prisma.budgetNotification.updateMany({
@@ -88,30 +94,48 @@ export async function updateBudgetNotification(id: string, action: 'read' | 'dis
   revalidatePath('/notificacoes')
 }
 
+export async function saveDailyExpensePreference(enabled: boolean) {
+  const userId = await getNotificationUserId()
+  if (!userId) throw new Error('Faça login novamente.')
+  const dailyExpensesEnabled = z.boolean().parse(enabled)
+  await prisma.budgetNotificationPreference.upsert({
+    where: { userId },
+    create: { userId, dailyExpensesEnabled },
+    update: { dailyExpensesEnabled },
+  })
+  revalidatePath('/configuracoes')
+}
+
 export async function saveBudgetChannels(input: {
   email: boolean
   sms: boolean
   whatsapp: boolean
+  language: string | null
 }) {
-  const { email, sms, whatsapp } = z
-    .object({ email: z.boolean(), sms: z.boolean(), whatsapp: z.boolean() })
+  const t = await getTranslations('SettingsErrors')
+  const { email, sms, whatsapp, language } = z
+    .object({ email: z.boolean(), sms: z.boolean(), whatsapp: z.boolean(), language: z.string().refine(isAlertLanguage).nullable() })
     .parse(input)
   const { userId: clerkId } = await auth()
   const id = await getNotificationUserId()
-  if (!id || !clerkId) throw new Error('Faça login novamente.')
+  if (!id || !clerkId) throw new Error(t('pleaseSignInAgain'))
   if (email || sms || whatsapp) {
     const contact = await verifiedNotificationContact(clerkId)
     if (
       (email && (!contact.email || !isMailConfigured)) ||
       (sms && (!contact.phone || !smsSender())) ||
-      (whatsapp && (!contact.whatsapp || !whatsappSender()))
+      (whatsapp && (!contact.whatsapp || !(await whatsappSender(language ?? (await userAlertLanguage(id)).appLanguage))))
     ) {
       throw new Error(
-        'O canal solicitado precisa de um contato verificado e de um provedor configurado.',
+        t('channelNeedsContact'),
       )
     }
   }
   await prisma.$transaction(async (tx) => {
+    await tx.user.update({
+      where: { id },
+      data: { messageLanguage: language },
+    })
     const existing = await tx.budgetNotificationPreference.findUnique({
       where: { userId: id },
     })

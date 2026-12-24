@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Store, TrashIcon } from 'lucide-react'
@@ -18,6 +19,8 @@ import { Input } from '@/components/ui/input'
 import { describeStatus, formatCnpj } from '@/lib/cnpj'
 
 export default function CompaniesCard() {
+  const t = useTranslations('CompaniesCard')
+  const tStatus = useTranslations('CompanyStatus')
   const queryClient = useQueryClient()
   const [cnpj, setCnpj] = useState('')
   const query = useQuery({
@@ -35,19 +38,19 @@ export default function CompaniesCard() {
         toast.error(result.message)
         return
       }
-      toast.success(`${result.name} cadastrada`)
+      toast.success(t('companyAdded', { name: result.name }))
       setCnpj('')
       await refresh()
     },
-    onError: () => toast.error('Não foi possível cadastrar a empresa'),
+    onError: () => toast.error(t('couldntAddTheCompany')),
   })
   const remove = useMutation({
     mutationFn: (cnpj: string) => RemoveCompany(cnpj),
     onSuccess: async () => {
-      toast.success('Empresa removida do catálogo')
+      toast.success(t('companyRemovedFromTheCatalog'))
       await refresh()
     },
-    onError: () => toast.error('Não foi possível remover a empresa'),
+    onError: () => toast.error(t('couldntRemoveTheCompany')),
   })
 
   // servidor sem o serviço de empresas: não há o que mostrar
@@ -60,10 +63,9 @@ export default function CompaniesCard() {
           <CardTitle className="flex items-center gap-2">
             <Store className="h-12 w-12 shrink-0 rounded-lg bg-sky-400/10 p-2 text-sky-500" />
             <div>
-              Empresas
+              {t('companies')}
               <div className="text-sm font-normal text-muted-foreground">
-                Lojas do seu catálogo, usadas para comparar os preços que você
-                já pagou
+                {t('storesInYourCatalogUsedTo')}
               </div>
             </div>
           </CardTitle>
@@ -85,17 +87,16 @@ export default function CompaniesCard() {
               className="sm:max-w-64"
             />
             <Button type="submit" disabled={!cnpj.trim() || add.isPending}>
-              {add.isPending ? 'Buscando…' : 'Cadastrar pelo CNPJ'}
+              {add.isPending ? t('searching') : t('addByCnpj')}
             </Button>
           </form>
 
           {query.isError && (
-            <p role="alert">Não foi possível carregar as empresas.</p>
+            <p role="alert">{t('couldntLoadTheCompanies')}</p>
           )}
           {query.data && companies.length === 0 && (
             <p className="text-muted-foreground">
-              Nenhuma empresa ainda. Cadastre pelo CNPJ ou aceite a sugestão que
-              chega no WhatsApp depois de confirmar um gasto.
+              {t('noCompaniesYetAddOneBy')}
             </p>
           )}
           {companies.map((company) => (
@@ -110,7 +111,7 @@ export default function CompaniesCard() {
                     formatCnpj(company.cnpj),
                     company.activity,
                     [company.city, company.state].filter(Boolean).join(' - '),
-                    describeStatus(company.status)?.label,
+                    describeStatus(company.status, tStatus)?.label,
                   ]
                     .filter(Boolean)
                     .join(' · ')}
@@ -119,7 +120,7 @@ export default function CompaniesCard() {
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label={`Remover ${company.name}`}
+                aria-label={t('removeCompany', { name: company.name })}
                 disabled={remove.isPending}
                 onClick={() => remove.mutate(company.cnpj)}
               >

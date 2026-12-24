@@ -1,15 +1,13 @@
-import { currentUser } from '@clerk/nextjs/server'
-import { Prisma, Role } from '@prisma/client'
-import { prisma } from './prisma'
+import { currentUser } from "@clerk/nextjs/server"
+import { prisma } from "./prisma"
+import { inngest } from "./inngest/client"
+import { Role } from "@prisma/client"
+import { Prisma } from "@prisma/client"
+import { isAdmin } from "./admin"
+import { PLAN_CONFIG } from "./plan-limit"
 import { sendWelcomeForNewUser } from './welcome-email'
 import { isPendingEmail, pendingEmailForClerkUser } from './user-email'
 
-const PLAN_CONFIG = {
-  USER: { aiLimit: 5, voice: false },
-  STARTER: { aiLimit: 50, voice: true },
-  PREMIUM: { aiLimit: 500, voice: true },
-  ADMIN: { aiLimit: 999, voice: true },
-}
 
 type ClerkUser = NonNullable<Awaited<ReturnType<typeof currentUser>>>
 
@@ -39,7 +37,7 @@ export async function syncCurrentUser(authenticatedUser?: ClerkUser) {
       if (!existing) throw error
     }
   }
-  const role: Role = existing.role
+  const role: Role = (await isAdmin()) ? 'ADMIN' : existing.role
   const user = await prisma.user.update({
     where: { clerkUserId: clerkUser.id },
     data: {

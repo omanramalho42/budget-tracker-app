@@ -3,10 +3,12 @@ import { randomInt } from 'node:crypto'
 import twilio from 'twilio'
 import { z } from 'zod'
 
+import { PlanAccessError, requirePlanAccess } from '@/lib/billing-access'
 import { prisma } from '@/lib/prisma'
 
 export const whatsappAddress = /^whatsapp:\+[1-9]\d{6,14}$/
 export const messageSidPattern = /^(SM|MM)[a-fA-F0-9]{32}$/
+export const mediaSidPattern = /^ME[a-fA-F0-9]{32}$/
 const allowedSenders = z.record(z.string().uuid())
 
 export const receiptImageTypes = new Set([
@@ -40,9 +42,17 @@ export function getWhatsAppConfig() {
   return { accountSid, authToken, from, webhookUrl, users }
 }
 
-export function whatsappReply(body?: string) {
+export function whatsappReply(
+  body?: string,
+  video?: { url: string; caption: string } | null,
+) {
   const response = new twilio.twiml.MessagingResponse()
   if (body) response.message(body)
+  if (video) {
+    const message = response.message('')
+    message.body(video.caption)
+    message.media(video.url)
+  }
   return new Response(response.toString(), {
     headers: {
       'Content-Type': 'text/xml; charset=utf-8',
@@ -116,6 +126,12 @@ export async function linkSenderWithCode(
     select: { id: true },
   })
   if (!owner) return 'invalid' as const
+  try {
+    await requirePlanAccess(owner.id)
+  } catch (error) {
+    if (error instanceof PlanAccessError) return 'expiredPlan' as const
+    throw error
+  }
 
   // um vínculo fixo do servidor para outra conta prevalece sobre o código
   if (Object.hasOwn(config.users, from) && config.users[from] !== owner.id)
@@ -139,6 +155,7 @@ export async function linkSenderWithCode(
       data: {
         whatsappNumber: from,
         whatsappLinkedAt: new Date(),
+        whatsappWelcomedAt: null,
         whatsappLinkCode: null,
         whatsappLinkCodeExpiresAt: null,
       },

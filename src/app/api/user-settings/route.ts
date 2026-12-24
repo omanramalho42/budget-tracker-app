@@ -1,3 +1,4 @@
+import { newUserSettings } from '@/i18n/region'
 import { prisma } from '@/lib/prisma'
 import { currentUser } from '@clerk/nextjs/server'
 import { syncCurrentUser } from '@/lib/sync-user'
@@ -20,6 +21,10 @@ export async function GET() {
   // USUARIO EXISTE NO BANCO DE DADOS
   const profile = userDb ?? await syncCurrentUser(user)
   if (!profile) return Response.json({ error: 'Perfil indisponível' }, { status: 503 })
-  const userSettings = await prisma.userSettings.findUnique({ where: { userId: profile.id } })
+  const userSettings = await prisma.userSettings.upsert({
+    where: { userId: profile.id },
+    create: { userId: profile.id, ...newUserSettings() },
+    update: {},
+  })
   return Response.json(userSettings)
 }

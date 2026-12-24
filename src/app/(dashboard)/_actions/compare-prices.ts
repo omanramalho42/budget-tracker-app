@@ -1,5 +1,8 @@
 'use server'
 
+import { getTranslations } from 'next-intl/server'
+import { spendCredits } from '@/lib/billing-access'
+import { featureCredits } from '@/lib/plan-catalog'
 import { currentUser } from '@clerk/nextjs/server'
 import type { Prisma } from '@prisma/client'
 import OpenAI from 'openai'
@@ -99,8 +102,9 @@ async function otherCompanies(userId: string, cnpj: string) {
 }
 
 export async function comparePrices(input: z.infer<typeof inputSchema>) {
+  const t = await getTranslations('ComparePricesErrors')
   const user = await currentUser()
-  if (!user) throw new Error('Faça login')
+  if (!user) throw new Error(t('pleaseSignIn'))
   const { cnpj, date, names, transactionId } = inputSchema.parse(input)
   const userDb = await prisma.user.findUnique({
     where: { clerkUserId: user.id },
@@ -120,7 +124,7 @@ export async function comparePrices(input: z.infer<typeof inputSchema>) {
         select: { date: true, createdAt: true },
       })
     : null
-  if (transactionId && !current) throw new Error('Compra não encontrada')
+  if (transactionId && !current) throw new Error(t('purchaseNotFound'))
 
   const companies = await otherCompanies(userDb.id, cnpj)
   const listItems = (where: Prisma.TransactionWhereInput) =>
@@ -156,6 +160,7 @@ export async function comparePrices(input: z.infer<typeof inputSchema>) {
         })
       : [],
   ])
+  await spendCredits(userDb.id, featureCredits.savings)
   const nameOf = new Map(companies.map(({ cnpj, name }) => [cnpj, name]))
   const [previous, others] = await Promise.all([
     matchPurchases(userDb.id, names, sameStore),

@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import React, { useState } from 'react'
 
 import { useForm } from 'react-hook-form'
@@ -51,6 +52,7 @@ export default function MovementDialog({
   kind: 'deposit' | 'withdraw'
   trigger: React.ReactNode
 }) {
+  const t = useTranslations('MovementDialog')
   const [open, setOpen] = useState(false)
   const queryClient = useQueryClient()
   const formatter = GetFormatterForCurrency(goal.currency)
@@ -64,7 +66,7 @@ export default function MovementDialog({
           Math.round(v.amount * 100) <= Math.round(goal.saved * 100),
         {
           path: ['amount'],
-          message: `Você só tem ${formatter.format(goal.saved)} guardado`,
+          message: t('onlySaved', { saved: formatter.format(goal.saved) }),
         },
       ),
     ),
@@ -81,10 +83,10 @@ export default function MovementDialog({
         !goal.isCompleted
       toast.success(
         reached
-          ? `Parabéns! Você chegou na meta de ${goal.name} 🎉`
+          ? t('goalReached', { name: goal.name })
           : isDeposit
-            ? `${formatter.format(values.amount)} guardado em ${goal.name}`
-            : `${formatter.format(values.amount)} retirado de ${goal.name}`,
+            ? t('amountSaved', { amount: formatter.format(values.amount), name: goal.name })
+            : t('amountWithdrawn', { amount: formatter.format(values.amount), name: goal.name }),
         { id: 'movement-dialog' },
       )
       await queryClient.invalidateQueries({ queryKey: ['savings-goals'] })
@@ -92,7 +94,7 @@ export default function MovementDialog({
       setOpen(false)
     },
     onError: () =>
-      toast.error('Não foi possível registrar a movimentação', {
+      toast.error(t('couldntRecordTheMovement'), {
         id: 'movement-dialog',
       }),
   })
@@ -120,12 +122,12 @@ export default function MovementDialog({
       <DialogContent className="w-[95vw] max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {isDeposit ? 'Guardar em' : 'Retirar de'} {goal.icon} {goal.name}
+            {isDeposit ? t('saveTo') : t('withdrawFrom')} {goal.icon} {goal.name}
           </DialogTitle>
           <DialogDescription>
             {isDeposit
-              ? `Faltam ${formatter.format(goal.remaining)} para a meta`
-              : `Disponível no cofrinho: ${formatter.format(goal.saved)}`}
+              ? t('remainingToTarget', { remaining: formatter.format(goal.remaining) })
+              : t('availableSaved', { saved: formatter.format(goal.saved) })}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -136,7 +138,7 @@ export default function MovementDialog({
             <MoneyInput
               form={form}
               name="amount"
-              label="Valor"
+              label={t('amount')}
               placeholder="0,00"
               currency={goal.currency}
             />
@@ -145,11 +147,11 @@ export default function MovementDialog({
               name="note"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Observação (opcional)</FormLabel>
+                  <FormLabel>{t('noteOptional')}</FormLabel>
                   <FormControl>
                     <Input
                       placeholder={
-                        isDeposit ? 'Ex.: Sobra de dezembro' : 'Ex.: Passagens'
+                        isDeposit ? t('eGDecemberLeftovers') : t('eGTickets')
                       }
                       maxLength={120}
                       {...field}
@@ -162,7 +164,7 @@ export default function MovementDialog({
             <DialogFooter className="gap-2">
               <DialogClose asChild>
                 <Button type="button" variant="secondary">
-                  Cancelar
+                  {t('cancel')}
                 </Button>
               </DialogClose>
               <Button
@@ -177,7 +179,7 @@ export default function MovementDialog({
                 {mutation.isPending && (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 )}
-                {isDeposit ? 'Guardar' : 'Retirar'}
+                {isDeposit ? t('save') : t('withdraw')}
               </Button>
             </DialogFooter>
           </form>

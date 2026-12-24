@@ -2,10 +2,15 @@
 
 import * as React from 'react'
 import { ChevronLeftIcon, ChevronRightIcon } from '@radix-ui/react-icons'
+import { enUS, es, ptBR } from 'date-fns/locale'
+import { useLocale } from 'next-intl'
 import { DayPicker } from 'react-day-picker'
 
+import { DEFAULT_LANGUAGE, parseLocale } from '@/i18n/config'
 import { cn } from '@/lib/utils'
 import { buttonVariants } from '@/components/ui/button'
+
+const DATE_LOCALES = { pt: ptBR, en: enUS, es }
 
 export type CalendarProps = React.ComponentProps<typeof DayPicker>
 
@@ -15,8 +20,10 @@ function Calendar({
   showOutsideDays = true,
   ...props
 }: CalendarProps) {
+  const language = parseLocale(useLocale())?.language ?? DEFAULT_LANGUAGE
   return (
     <DayPicker
+      locale={DATE_LOCALES[language]}
       showOutsideDays={showOutsideDays}
       className={cn('p-3', className)}
       classNames={{

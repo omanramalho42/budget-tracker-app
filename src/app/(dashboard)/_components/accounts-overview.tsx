@@ -1,20 +1,23 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import React, { useEffect, useMemo } from 'react'
 
 import { UserSettings } from '@prisma/client'
 
 import SkeletonWrapper from '@/components/skeleton-wrapper'
+import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 
 import { GetFormatterForCurrency } from '@/lib/helpers'
+import { cardLook } from '@/lib/card-styles'
 import { cn } from '@/lib/utils'
 import { BankAccountTypeLabel } from '@/schema/account'
 
 import { useAccounts } from './account-picker'
 import CreditCardDialog from './credit-card-dialog'
 
-import { Check, CreditCard, Landmark, Plus, Wallet } from 'lucide-react'
+import { CreditCard, Landmark, Plus, Wallet } from 'lucide-react'
 
 interface AccountsOverviewProps {
   userSettings: UserSettings
@@ -29,6 +32,8 @@ function AccountsOverview({
   selectedAccountId,
   onSelect,
 }: AccountsOverviewProps) {
+  const t = useTranslations('AccountsOverview')
+  const tType = useTranslations('Validation')
   const accountsQuery = useAccounts()
   const accounts = Array.isArray(accountsQuery.data) ? accountsQuery.data : []
 
@@ -62,21 +67,17 @@ function AccountsOverview({
     <SkeletonWrapper
       isLoading={accountsQuery.isFetching && !accountsQuery.data}
     >
-      <div
-        role="group"
-        aria-label="Filtrar por cartão ou conta"
-        className="grid w-full min-w-0 gap-2 min-[360px]:grid-cols-2 lg:grid-cols-4"
-      >
+      <div className="flex w-full min-w-0 gap-2 overflow-x-auto pb-2 sm:flex-wrap">
         <AccountCard
           active={!selectedAccountId}
           onClick={() => onSelect(null)}
           color="#64748b"
           icon={<Wallet className="h-4 w-4" />}
-          title="Todos os cartões"
+          title={t('allCards')}
           subtitle={
             otherCurrencies > 0
-              ? `${sameCurrency.length} cartão(ões) em ${userSettings.currency} · ${otherCurrencies} em outra moeda`
-              : `${accounts.length} cartão(ões)`
+              ? t('cardsInCurrency', { count: sameCurrency.length, currency: userSettings.currency, otherCurrencies })
+              : t('cardCount', { count: accounts.length })
           }
           value={formatter.format(total)}
         />
@@ -87,6 +88,7 @@ function AccountsOverview({
             active={selectedAccountId === account.id}
             onClick={() => onSelect(account.id)}
             color={account.color}
+            cardStyle={account.cardStyle}
             icon={
               account.type === 'CREDIT_CARD' ? (
                 <CreditCard className="h-4 w-4" />
@@ -97,14 +99,14 @@ function AccountsOverview({
             title={account.name}
             subtitle={
               account.institution
-                ? `${account.institution} · ${BankAccountTypeLabel[account.type]}`
-                : BankAccountTypeLabel[account.type]
+                ? `${account.institution} · ${tType(BankAccountTypeLabel[account.type])}`
+                : tType(BankAccountTypeLabel[account.type])
             }
             value={formatAccount(account.currency, account.balance)}
             negative={account.balance < 0}
             footer={
               account.availableCredit !== null && account.creditLimit !== null
-                ? `Disponível ${formatAccount(account.currency, account.availableCredit)} de ${formatAccount(account.currency, account.creditLimit)}`
+                ? t('availableOf', { currency: formatAccount(account.currency, account.availableCredit), currency2: formatAccount(account.currency, account.creditLimit) })
                 : undefined
             }
           />
@@ -114,10 +116,10 @@ function AccountsOverview({
           trigger={
             <Button
               variant="outline"
-              className="h-auto min-h-11 gap-2 rounded-2xl border-dashed py-3 text-muted-foreground"
+              className="h-auto min-w-[140px] flex-col gap-1 border-dashed py-4 text-muted-foreground"
             >
               <Plus className="h-5 w-5" />
-              Novo cartão
+              {t('newCard')}
             </Button>
           }
         />
@@ -132,6 +134,7 @@ function AccountCard({
   active,
   onClick,
   color,
+  cardStyle,
   icon,
   title,
   subtitle,
@@ -142,6 +145,7 @@ function AccountCard({
   active: boolean
   onClick: () => void
   color: string
+  cardStyle?: string | null
   icon: React.ReactNode
   title: string
   subtitle: string
@@ -149,41 +153,46 @@ function AccountCard({
   negative?: boolean
   footer?: string
 }) {
+  const look = cardLook(cardStyle, color)
   return (
-    <button
-      type="button"
-      aria-pressed={active}
+    <Card
+      role="button"
+      tabIndex={0}
       onClick={onClick}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          onClick()
+        }
+      }}
       className={cn(
-        'flex min-w-0 flex-col gap-1 rounded-2xl border bg-card p-3 text-left transition-colors hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600 dark:focus-visible:outline-violet-300 sm:p-4',
-        active &&
-          'border-violet-600 bg-violet-50 hover:bg-violet-100 dark:border-violet-300 dark:bg-violet-400/10 dark:hover:bg-violet-400/15',
+        'flex min-w-[200px] cursor-pointer flex-col gap-1 border-l-4 p-4 transition-colors hover:bg-accent/50',
+        active && 'bg-accent ring-1 ring-primary/40',
       )}
+      style={{ borderLeftColor: look.kind === 'art' ? look.border : color }}
     >
-      <div className="flex w-full items-center gap-2 text-sm font-semibold">
-        <span
-          aria-hidden="true"
-          className="grid size-7 shrink-0 place-items-center rounded-lg bg-muted"
-        >
-          {icon}
-        </span>
-        <span className="min-w-0 break-words">{title}</span>
-        <span aria-hidden="true" className="ml-auto shrink-0">
-          {active ? (
-            <Check className="size-4 text-violet-700 dark:text-violet-200" />
-          ) : (
-            <span
-              className="block size-2.5 rounded-full"
-              style={{ backgroundColor: color }}
-            />
-          )}
-        </span>
+      <div className="flex items-center gap-2 text-sm font-medium">
+        {look.kind === 'classic' ? (
+          <span style={{ color }}>{icon}</span>
+        ) : (
+          // miniatura do visual escolhido
+          <span
+            aria-hidden
+            className="h-7 w-11 shrink-0 rounded border border-foreground/20 bg-cover bg-origin-border"
+            style={{
+              backgroundColor: look.base,
+              backgroundImage:
+                look.kind === 'art' ? `url(${look.image})` : undefined,
+            }}
+          />
+        )}
+        <span className="truncate">{title}</span>
       </div>
-      <span className="text-xs text-muted-foreground">{subtitle}</span>
+      <span className="truncate text-xs text-muted-foreground">{subtitle}</span>
       <span
         className={cn(
-          'max-w-full break-words text-lg font-bold tabular-nums tracking-tight',
-          negative ? 'text-rose-700 dark:text-rose-300' : 'text-foreground',
+          'text-lg font-semibold',
+          negative ? 'text-rose-500' : 'text-foreground',
         )}
       >
         {value}
@@ -191,6 +200,6 @@ function AccountCard({
       {footer && (
         <span className="text-xs text-muted-foreground">{footer}</span>
       )}
-    </button>
+    </Card>
   )
 }

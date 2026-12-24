@@ -1,6 +1,10 @@
 'use client'
 
-import { useEffect } from 'react'
+import { usePlanGate } from '@/components/plans/plans-dialog'
+import { featureCredits } from '@/lib/plan-catalog'
+import { usePlanErrorToast } from '@/lib/use-plan-error'
+import { useTranslations } from 'next-intl'
+import { useEffect, useRef } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation } from '@tanstack/react-query'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -35,7 +39,7 @@ import type {
   PurchasePlan,
 } from '@/services/microservice/prices'
 
-import { day, distance, money, place } from './format'
+import { money, place, useFormats } from './format'
 
 export type BasketItem = { name: string; quantity: number }
 
@@ -44,15 +48,15 @@ const between = (min: number, max: number) => (value: string) =>
   decimal(value) >= min && decimal(value) <= max
 
 const addSchema = z.object({
-  name: z.string().trim().min(2, 'Escreva pelo menos 2 letras').max(120),
+  name: z.string().trim().min(2, 'atLeast2' as const).max(120),
 })
 const tripSchema = z.object({
   fuel: z.enum(['gasolina', 'etanol', 'diesel']),
-  kmPerLiter: z.string().refine(between(2, 60), 'Entre 2 e 60 km por litro'),
+  kmPerLiter: z.string().refine(between(2, 60), 'kmRange' as const),
   fuelPrice: z
     .string()
     .trim()
-    .refine((value) => !value || between(1, 20)(value), 'Confira o preço'),
+    .refine((value) => !value || between(1, 20)(value), 'checkPrice' as const),
 })
 
 function Plan({
@@ -66,6 +70,8 @@ function Plan({
   result: BasketResult
   highlight?: boolean
 }) {
+  const t = useTranslations('BasketCard')
+  const { day, decimal: quantity, distance } = useFormats()
   return (
     <div
       className={`space-y-3 rounded-lg border p-4 ${highlight ? 'border-emerald-500' : ''}`}
@@ -82,7 +88,7 @@ function Plan({
           <div key={stop.cnpj}>
             <p>
               {store.name}
-              {store.distanceKm !== null && `, a ${distance(store.distanceKm)}`}
+              {store.distanceKm !== null && t('away', { distance: distance(store.distanceKm) })}
             </p>
             {place(store.district, store.city) && (
               <p className="text-xs text-muted-foreground">
@@ -93,7 +99,7 @@ function Plan({
               {stop.items.map(({ index, offer }) => (
                 <li key={index} className="flex justify-between gap-3">
                   <span>
-                    {result.items[index].quantity.toLocaleString('pt-BR')} ×{' '}
+                    {quantity(result.items[index].quantity)} ×{' '}
                     {offer.product} ({day(offer.observedOn)})
                   </span>
                   <span>
@@ -111,12 +117,12 @@ function Plan({
       })}
       <p className="text-xs text-muted-foreground">
         {plan.tripCents !== null && plan.km !== null
-          ? `Inclui ${money(plan.tripCents)} de combustível para rodar ${distance(plan.km)}, ida e volta`
-          : 'Sem o custo do trajeto, que não pôde ser calculado'}
+          ? t('includesFuel', { tripCents: money(plan.tripCents), km: distance(plan.km) })
+          : t('withoutTheTripCostWhichCouldnt')}
       </p>
       {plan.missing.length > 0 && (
         <p className="text-xs">
-          Sem preço para:{' '}
+          {t('noPriceFor')}{' '}
           {plan.missing.map((index) => result.items[index].name).join(', ')}
         </p>
       )}
@@ -134,6 +140,8 @@ const comparable = (a: PurchasePlan, b: PurchasePlan) =>
   (a.tripCents === null) === (b.tripCents === null)
 
 function PlanResult({ result }: { result: BasketResult }) {
+  const t = useTranslations('BasketCard')
+  const { day, distance } = useFormats()
   const { single, split, usual, fuel } = result
   const best = split ?? single[0]
   const reference = usual && !samePlan(usual, best) ? usual : null
@@ -144,27 +152,27 @@ function PlanResult({ result }: { result: BasketResult }) {
   if (!best)
     return (
       <p className="text-muted-foreground">
-        Ainda não há preços recentes desses produtos por perto.
+        {t('thereAreNoRecentPricesFor')}
       </p>
     )
   return (
     <div className="flex flex-col gap-3" aria-live="polite">
       {savings > 0 && reference ? (
         <p className="text-base">
-          Você economiza <strong>{money(savings)}</strong> em relação a{' '}
-          {result.stores[reference.stops[0].cnpj].name}, onde costuma comprar.
+          {t('youSave')} <strong>{money(savings)}</strong> {t('comparedWith')}{' '}
+          {t('usualStore', { name: result.stores[reference.stops[0].cnpj].name })}
         </p>
       ) : (
         usual &&
         samePlan(usual, best) && (
           <p className="text-base">
-            A loja onde você costuma comprar já é a melhor opção.
+            {t('theStoreWhereYouUsuallyShop')}
           </p>
         )
       )}
       {split && (
         <Plan
-          title="Dividindo entre duas lojas"
+          title={t('splittingBetweenTwoStores')}
           plan={split}
           result={result}
           highlight
@@ -173,7 +181,7 @@ function PlanResult({ result }: { result: BasketResult }) {
       {single.map((plan, index) => (
         <Plan
           key={plan.stops[0].cnpj}
-          title={index === 0 ? 'Melhor loja única' : 'Outra opção'}
+          title={index === 0 ? t('bestSingleStore') : t('anotherOption')}
           plan={plan}
           result={result}
           highlight={!split && index === 0}
@@ -184,13 +192,14 @@ function PlanResult({ result }: { result: BasketResult }) {
           <Fuel className="mt-0.5 h-5 w-5 shrink-0" />
           <div>
             <p className="font-medium">
-              Para abastecer: {fuel.station.store.name}
+              {t('refuelAt', { name: fuel.station.store.name })}
               {fuel.station.store.distanceKm !== null &&
-                `, a ${distance(fuel.station.store.distanceKm)}`}
+                t('away', {
+                  distance: distance(fuel.station.store.distanceKm),
+                })}
             </p>
             <p className="text-xs text-muted-foreground">
-              {fuel.station.product} a {money(fuel.station.priceCents)} o litro
-              em {day(fuel.station.observedOn)}. O preço mediano encontrado é{' '}
+              {t('fuelPriceOn', { product: fuel.station.product, priceCents: money(fuel.station.priceCents), observedOn: day(fuel.station.observedOn) })}{' '}
               {money(fuel.medianCents)}.
             </p>
           </div>
@@ -198,7 +207,7 @@ function PlanResult({ result }: { result: BasketResult }) {
       )}
       {result.items.some((item) => item.comparedSize) && (
         <p className="text-xs text-muted-foreground">
-          Tamanhos comparados:{' '}
+          {t('comparedSizes')}{' '}
           {result.items
             .filter((item) => item.comparedSize)
             .map((item) => `${item.name} (${item.comparedSize})`)
@@ -220,6 +229,9 @@ export default function BasketCard({
   origin: Point | null
   radiusKm: number
 }) {
+  const t = useTranslations('BasketCard')
+  const showError = usePlanErrorToast()
+  const allowed = usePlanGate()
   const addForm = useForm<z.infer<typeof addSchema>>({
     resolver: zodResolver(addSchema),
     defaultValues: { name: '' },
@@ -233,28 +245,35 @@ export default function BasketCard({
     // o React Query passa um segundo argumento, que não cabe em uma server action
     mutationFn: (input: Parameters<typeof PlanPurchase>[0]) =>
       PlanPurchase(input),
-    onError: () => toast.error('Não foi possível comparar a compra agora'),
+    onError: (error) => showError(error, t('couldntCompareThePurchaseRightNow')),
   })
   // mudou a lista, o lugar ou o trajeto: o resultado antigo não vale mais,
   // nem o que ainda estiver a caminho
   const trip = JSON.stringify(tripForm.watch())
   const { reset } = plan
-  useEffect(() => reset(), [items, origin, radiusKm, trip, reset])
+  const revision = useRef(0)
+  useEffect(() => {
+    revision.current++
+    reset()
+  }, [items, origin, radiusKm, trip, reset])
 
   const add = addForm.handleSubmit(({ name }) => {
     if (items.length >= 30) {
-      toast.error('A lista aceita até 30 produtos')
+      toast.error(t('theListTakesUpTo30'))
       return
     }
     if (!items.some((item) => item.name === name))
       onChange([...items, { name, quantity: 1 }])
     addForm.reset()
   })
-  const compare = tripForm.handleSubmit(({ fuel, kmPerLiter, fuelPrice }) => {
+  const compare = tripForm.handleSubmit(async ({ fuel, kmPerLiter, fuelPrice }) => {
     if (items.some((item) => !(item.quantity > 0 && item.quantity <= 1000))) {
-      toast.error('Confira as quantidades da lista')
+      toast.error(t('checkTheQuantitiesInTheList'))
       return
     }
+    const submitted = revision.current
+    if (!(await allowed(featureCredits.savings))) return
+    if (submitted !== revision.current) return
     plan.mutate({
       items,
       origin,
@@ -268,7 +287,7 @@ export default function BasketCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">Minha lista de compras</CardTitle>
+        <CardTitle className="text-lg">{t('myShoppingList')}</CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4 text-sm">
         <Form {...addForm}>
@@ -278,16 +297,16 @@ export default function BasketCard({
               name="name"
               render={({ field }) => (
                 <FormItem className="flex-1 space-y-0">
-                  <FormLabel className="sr-only">Produto da lista</FormLabel>
+                  <FormLabel className="sr-only">{t('listProduct')}</FormLabel>
                   <FormControl>
-                    <Input placeholder="Ex.: leite integral 1l" {...field} />
+                    <Input placeholder={t('eGWholeMilk1l')} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
             <Button type="submit" variant="outline">
-              Adicionar
+              {t('add')}
             </Button>
           </form>
         </Form>
@@ -308,7 +327,7 @@ export default function BasketCard({
                 max="1000"
                 step="any"
                 className="w-20"
-                aria-label={`Quantidade de ${item.name}`}
+                aria-label={t('quantityOf', { name: item.name })}
                 value={item.quantity || ''}
                 onChange={(event) =>
                   onChange(
@@ -323,7 +342,7 @@ export default function BasketCard({
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label={`Tirar ${item.name}`}
+                aria-label={t('removeItem', { name: item.name })}
                 onClick={() =>
                   onChange(items.filter((_, position) => position !== index))
                 }
@@ -342,7 +361,7 @@ export default function BasketCard({
                   name="fuel"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Combustível</FormLabel>
+                      <FormLabel>{t('fuel')}</FormLabel>
                       <Select
                         value={field.value}
                         onValueChange={field.onChange}
@@ -353,9 +372,9 @@ export default function BasketCard({
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="gasolina">Gasolina</SelectItem>
-                          <SelectItem value="etanol">Etanol</SelectItem>
-                          <SelectItem value="diesel">Diesel</SelectItem>
+                          <SelectItem value="gasolina">{t('gasoline')}</SelectItem>
+                          <SelectItem value="etanol">{t('ethanol')}</SelectItem>
+                          <SelectItem value="diesel">{t('diesel')}</SelectItem>
                         </SelectContent>
                       </Select>
                     </FormItem>
@@ -366,7 +385,7 @@ export default function BasketCard({
                   name="kmPerLiter"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Consumo (km por litro)</FormLabel>
+                      <FormLabel>{t('mileageKmPerLiter')}</FormLabel>
                       <FormControl>
                         <Input inputMode="decimal" {...field} />
                       </FormControl>
@@ -379,11 +398,11 @@ export default function BasketCard({
                   name="fuelPrice"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Preço do litro (opcional)</FormLabel>
+                      <FormLabel>{t('pricePerLiterOptional')}</FormLabel>
                       <FormControl>
                         <Input
                           inputMode="decimal"
-                          placeholder="Dos postos próximos"
+                          placeholder={t('fromNearbyStations')}
                           {...field}
                         />
                       </FormControl>
@@ -393,7 +412,7 @@ export default function BasketCard({
                 />
               </div>
               <Button type="submit" disabled={plan.isPending}>
-                {plan.isPending ? 'Comparando…' : 'Achar a compra mais barata'}
+                {plan.isPending ? t('comparing') : t('findTheCheapestPurchase')}
               </Button>
             </form>
           </Form>

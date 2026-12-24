@@ -113,3 +113,63 @@ body {
     @apply bg-background text-foreground;
   }
 }
+
+/* Monny, o mascote do assistente (src/components/monny.tsx) */
+.monny {
+  transform-origin: 50% 100%;
+}
+.monny.speaking {
+  transform: scale(
+    calc(1 - var(--level, 0) * 0.05),
+    calc(1 + var(--level, 0) * 0.12)
+  );
+}
+/* na chamada, os anéis e as barras seguem o volume da voz */
+.monny-ring {
+  position: absolute;
+  inset: 2%;
+  border: 1px solid rgb(139 92 246 / 0.35);
+  border-radius: 9999px;
+  transform: scale(calc(1 + var(--level, 0) * 0.12));
+  transition: transform 120ms ease-out;
+}
+.monny-ring + .monny-ring {
+  inset: -9%;
+  opacity: 0.5;
+  transform: scale(calc(1 + var(--level, 0) * 0.28));
+}
+.monny-bars {
+  display: flex;
+  height: 14px;
+  align-items: center;
+  gap: 2px;
+}
+.monny-bars i {
+  width: 3px;
+  height: 100%;
+  border-radius: 9999px;
+  background: rgb(139 92 246);
+  transform: scaleY(calc(0.25 + var(--level, 0) * 0.5));
+  transition: transform 120ms ease-out;
+}
+.monny-bars i:nth-child(even) {
+  transform: scaleY(calc(0.4 + var(--level, 0) * 0.6));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .monny.idle,
+  .monny.listening {
+    animation: monny-breathe 3.2s ease-in-out infinite;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .monny.speaking,
+  .monny-ring,
+  .monny-ring + .monny-ring {
+    transform: none;
+  }
+}
+@keyframes monny-breathe {
+  50% {
+    transform: scale(0.985, 1.025);
+  }
+}

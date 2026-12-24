@@ -1,5 +1,6 @@
 'use client'
 
+import { useLocale, useTranslations } from 'next-intl'
 import React, { useState } from 'react'
 
 import Link from 'next/link'
@@ -7,8 +8,6 @@ import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { UserSettings } from '@prisma/client'
 import { toast } from 'sonner'
-import { format } from 'date-fns'
-import { ptBR } from 'date-fns/locale'
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
@@ -63,6 +62,7 @@ import {
 } from 'lucide-react'
 
 export default function SavingsPage() {
+  const t = useTranslations('SavingsPage')
   const goalsQuery = useQuery({
     queryKey: ['savings-goals'],
     queryFn: () => GetSavingsGoals(),
@@ -96,15 +96,15 @@ export default function SavingsPage() {
 
   return (
     <>
-      <div className="border-b bg-card/60">
+      <div className="border-b bg-card">
         <div className="mx-4 flex flex-col gap-4 py-6 sm:mx-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <p className="flex items-center gap-2 text-2xl font-bold sm:text-3xl">
-          <PiggyBank className="h-7 w-7 text-violet-400" />
-              Cofrinho
+              <PiggyBank className="h-7 w-7 text-pink-500" />
+              {t('savingsGoals')}
             </p>
             <p className="text-sm text-muted-foreground sm:text-base">
-              Junte dinheiro para cada objetivo e acompanhe quanto falta
+              {t('saveForEachGoalAndTrack')}
             </p>
           </div>
           <GoalDialog
@@ -112,7 +112,7 @@ export default function SavingsPage() {
             trigger={
               <Button className="w-full gap-2 sm:w-auto">
                 <PlusSquare className="h-4 w-4" />
-                Novo objetivo
+                {t('newGoal')}
               </Button>
             }
           />
@@ -122,31 +122,31 @@ export default function SavingsPage() {
       <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-4 p-4 sm:px-8">
         <div className="grid gap-3 sm:grid-cols-3">
           <SummaryCard
-            title="Total guardado"
+            title={t('totalSaved')}
             value={totalSaved}
             hint={
               !active.length
-                ? 'Crie seu primeiro objetivo'
+                ? t('createYourFirstGoal')
                 : savedRatio !== null
-                  ? `${Math.round(savedRatio * 100)}% de ${totalTarget}`
-                  : `Meta total: ${totalTarget}`
+                  ? t('savedShare', { savedRatio: Math.round(savedRatio * 100), totalTarget })
+                  : t('totalTarget', { totalTarget })
             }
             icon={
               <PiggyBank className="h-10 w-10 rounded-lg bg-pink-400/10 p-2 text-pink-500" />
             }
           />
           <SummaryCard
-            title="Objetivos ativos"
+            title={t('activeGoals')}
             value={String(active.length)}
-            hint={`${active.filter((g) => g.isCompleted).length} concluído(s)`}
+            hint={t('completedCount', { count: active.filter((g) => g.isCompleted).length })}
             icon={
               <Target className="h-10 w-10 rounded-lg bg-violet-400/10 p-2 text-violet-500" />
             }
           />
           <SummaryCard
-            title="Guardar por mês"
+            title={t('savePerMonth')}
             value={monthlyNeeded}
-            hint="Para cumprir todos os prazos"
+            hint={t('toMeetEveryDeadline')}
             icon={
               <Plus className="h-10 w-10 rounded-lg bg-emerald-400/10 p-2 text-emerald-500" />
             }
@@ -159,9 +159,8 @@ export default function SavingsPage() {
         >
           <Bot className="h-5 w-5 shrink-0 text-violet-500" />
           <span>
-            Não sabe de onde tirar o dinheiro? O{' '}
-            <strong>assistente de economia</strong> mostra onde dá para cortar
-            gastos e quanto guardar em cada objetivo.
+            {t('notSureWhereTheMoneyCan')}{' '}
+            <strong>{t('savingsAssistant')}</strong> {t('showsWhereYouCanCutSpending')}
           </span>
         </Link>
 
@@ -170,9 +169,9 @@ export default function SavingsPage() {
             <Card>
               <CardContent className="flex h-48 flex-col items-center justify-center gap-2 text-center">
                 <span className="text-4xl">🐷</span>
-                <p>Você ainda não tem objetivos no cofrinho</p>
+                <p>{t('youDontHaveAnySavingsGoals')}</p>
                 <p className="text-sm text-muted-foreground">
-                  Que tal começar por uma reserva de emergência?
+                  {t('howAboutStartingWithAnEmergency')}
                 </p>
               </CardContent>
             </Card>
@@ -198,7 +197,7 @@ export default function SavingsPage() {
                   showArchived && 'rotate-180',
                 )}
               />
-              Arquivados ({archived.length})
+              {t('archivedCount', { count: archived.length })}
             </Button>
             {showArchived && (
               <div className="grid gap-4 opacity-80 md:grid-cols-2 xl:grid-cols-3">
@@ -253,6 +252,8 @@ function SummaryCard({
 }
 
 function GoalCard({ goal }: { goal: SavingsGoalWithSummary }) {
+  const t = useTranslations('SavingsPage')
+  const locale = useLocale()
   const queryClient = useQueryClient()
   const formatter = GetFormatterForCurrency(goal.currency)
   const [showHistory, setShowHistory] = useState(false)
@@ -268,28 +269,28 @@ function GoalCard({ goal }: { goal: SavingsGoalWithSummary }) {
     mutationFn: () =>
       SetSavingsGoalArchived({ id: goal.id, archived: !goal.archived }),
     onSuccess: async () => {
-      toast.success(goal.archived ? 'Objetivo reativado' : 'Objetivo arquivado')
+      toast.success(goal.archived ? t('goalReactivated') : t('goalArchived'))
       await refresh()
     },
-    onError: () => toast.error('Aconteceu algo de errado'),
+    onError: () => toast.error(t('somethingWentWrong')),
   })
 
   const remove = useMutation({
     mutationFn: () => DeleteSavingsGoal({ id: goal.id }),
     onSuccess: async () => {
-      toast.success('Objetivo excluído')
+      toast.success(t('goalDeleted'))
       await refresh()
     },
-    onError: () => toast.error('Não foi possível excluir o objetivo'),
+    onError: () => toast.error(t('couldntDeleteTheGoal')),
   })
 
   const removeMovement = useMutation({
     mutationFn: (id: string) => DeleteSavingsMovement({ id }),
     onSuccess: async () => {
-      toast.success('Movimentação desfeita')
+      toast.success(t('movementUndone'))
       await refresh()
     },
-    onError: () => toast.error('Não foi possível desfazer'),
+    onError: () => toast.error(t('couldntUndoIt')),
   })
 
   return (
@@ -307,7 +308,7 @@ function GoalCard({ goal }: { goal: SavingsGoalWithSummary }) {
             <span className="min-w-0">
               <span className="block truncate">{goal.name}</span>
               <span className="block text-xs font-normal text-muted-foreground">
-                Meta de {formatter.format(goal.targetAmount)}
+                {t('targetOf', { targetAmount: formatter.format(goal.targetAmount) })}
               </span>
             </span>
           </span>
@@ -316,23 +317,23 @@ function GoalCard({ goal }: { goal: SavingsGoalWithSummary }) {
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label="Opções do objetivo"
+                aria-label={t('goalOptions')}
               >
                 <MoreVertical className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onSelect={() => setEditing(true)}>
-                <Pencil className="mr-2 h-4 w-4" /> Editar
+                <Pencil className="mr-2 h-4 w-4" /> {t('edit')}
               </DropdownMenuItem>
               <DropdownMenuItem onSelect={() => archive.mutate()}>
                 {goal.archived ? (
                   <>
-                    <ArchiveRestore className="mr-2 h-4 w-4" /> Reativar
+                    <ArchiveRestore className="mr-2 h-4 w-4" /> {t('reactivate')}
                   </>
                 ) : (
                   <>
-                    <Archive className="mr-2 h-4 w-4" /> Arquivar
+                    <Archive className="mr-2 h-4 w-4" /> {t('archive')}
                   </>
                 )}
               </DropdownMenuItem>
@@ -341,7 +342,7 @@ function GoalCard({ goal }: { goal: SavingsGoalWithSummary }) {
                 className="text-rose-500 focus:text-rose-500"
                 onSelect={() => setConfirmDelete(true)}
               >
-                <Trash2 className="mr-2 h-4 w-4" /> Excluir
+                <Trash2 className="mr-2 h-4 w-4" /> {t('delete')}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -373,16 +374,18 @@ function GoalCard({ goal }: { goal: SavingsGoalWithSummary }) {
                 className="border-0 bg-emerald-500/15 text-emerald-500"
                 variant="outline"
               >
-                Meta alcançada 🎉
+                {t('targetReached')}
               </Badge>
             ) : (
-              <span>Faltam {formatter.format(goal.remaining)}</span>
+              <span>{t('remainingLeft', { remaining: formatter.format(goal.remaining) })}</span>
             )}
             {goal.targetDate && (
               <span>
-                · até{' '}
-                {format(new Date(goal.targetDate), "dd 'de' MMM 'de' yyyy", {
-                  locale: ptBR,
+                {t('by')}{' '}
+                {new Date(goal.targetDate).toLocaleDateString(locale, {
+                  day: '2-digit',
+                  month: 'short',
+                  year: 'numeric',
                 })}
               </span>
             )}
@@ -397,8 +400,8 @@ function GoalCard({ goal }: { goal: SavingsGoalWithSummary }) {
             )}
           >
             {goal.isOverdue
-              ? 'O prazo já passou. Edite o objetivo para definir uma nova data.'
-              : `Guarde ${formatter.format(goal.monthlyNeeded ?? 0)} por mês para chegar lá em ${goal.monthsLeft} mês(es).`}
+              ? t('theDeadlineHasPassedEditThe')
+              : t('savePerMonthToReach', { monthlyNeeded: formatter.format(goal.monthlyNeeded ?? 0), monthsLeft: goal.monthsLeft ?? 0 })}
           </p>
         )}
 
@@ -409,7 +412,7 @@ function GoalCard({ goal }: { goal: SavingsGoalWithSummary }) {
               kind="deposit"
               trigger={
                 <Button className="gap-1 bg-emerald-600 text-white hover:bg-emerald-700">
-                  <Plus className="h-4 w-4" /> Guardar
+                  <Plus className="h-4 w-4" /> {t('save')}
                 </Button>
               }
             />
@@ -422,7 +425,7 @@ function GoalCard({ goal }: { goal: SavingsGoalWithSummary }) {
                   className="gap-1"
                   disabled={goal.saved <= 0}
                 >
-                  <Minus className="h-4 w-4" /> Retirar
+                  <Minus className="h-4 w-4" /> {t('withdraw')}
                 </Button>
               }
             />
@@ -436,7 +439,7 @@ function GoalCard({ goal }: { goal: SavingsGoalWithSummary }) {
               className="flex w-full items-center justify-between text-sm text-muted-foreground hover:text-foreground"
               onClick={() => setShowHistory((v) => !v)}
             >
-              Últimas movimentações
+              {t('recentMovements')}
               <ChevronDown
                 className={cn(
                   'h-4 w-4 transition',
@@ -452,7 +455,9 @@ function GoalCard({ goal }: { goal: SavingsGoalWithSummary }) {
                     className="flex items-center justify-between gap-2"
                   >
                     <span className="min-w-0 truncate text-muted-foreground">
-                      {format(new Date(d.date), 'dd/MM/yy')}
+                      {new Date(d.date).toLocaleDateString(locale, {
+                        dateStyle: 'short',
+                      })}
                       {d.note ? ` · ${d.note}` : ''}
                     </span>
                     <span className="flex shrink-0 items-center gap-1">
@@ -468,7 +473,7 @@ function GoalCard({ goal }: { goal: SavingsGoalWithSummary }) {
                         variant="ghost"
                         size="icon"
                         className="h-6 w-6"
-                        aria-label="Desfazer movimentação"
+                        aria-label={t('undoMovement')}
                         disabled={removeMovement.isPending}
                         onClick={() => removeMovement.mutate(d.id)}
                       >
@@ -493,19 +498,18 @@ function GoalCard({ goal }: { goal: SavingsGoalWithSummary }) {
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Excluir {goal.name}?</AlertDialogTitle>
+            <AlertDialogTitle>{t('deleteTitle', { name: goal.name })}</AlertDialogTitle>
             <AlertDialogDescription>
-              O objetivo e todas as movimentações dele serão apagados. Se quiser
-              apenas tirá-lo da lista, use Arquivar.
+              {t('theGoalAndAllItsMovements')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
             <AlertDialogAction
               className="bg-rose-600 text-white hover:bg-rose-700"
               onClick={() => remove.mutate()}
             >
-              Excluir
+              {t('delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

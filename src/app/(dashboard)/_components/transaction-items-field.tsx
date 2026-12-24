@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import React, { useState } from 'react'
 
 import { useFieldArray, UseFormReturn } from 'react-hook-form'
@@ -14,15 +15,11 @@ import {
   CollapsibleTrigger,
 } from '@/components/ui/collapsible'
 
+import { useMoney } from '@/hooks/use-money'
 import { cn } from '@/lib/utils'
 import { ChevronDown, ListPlus, Trash2 } from 'lucide-react'
 
 import ItemKindSelect from './item-kind-select'
-
-const moneyFormatter = new Intl.NumberFormat('pt-BR', {
-  style: 'currency',
-  currency: 'BRL',
-})
 
 interface TransactionItemsFieldProps {
   form: UseFormReturn<CreateTransactionSchemaType>
@@ -33,6 +30,8 @@ interface TransactionItemsFieldProps {
 export default function TransactionItemsField({
   form,
 }: TransactionItemsFieldProps) {
+  const t = useTranslations('TransactionItemsField')
+  const moneyFormatter = useMoney()
   const [open, setOpen] = useState(false)
 
   const { fields, append, remove } = useFieldArray({
@@ -87,13 +86,13 @@ export default function TransactionItemsField({
         >
           <span className="flex flex-col">
             <span className="font-medium">
-              Itens da nota{' '}
-              <span className="text-muted-foreground">(opcional)</span>
+              {t('receiptItems')}{' '}
+              <span className="text-muted-foreground">{t('optional')}</span>
             </span>
             <span className="text-xs text-muted-foreground">
               {fields.length > 0
-                ? `${fields.length} item(ns) · soma ${moneyFormatter.format(itemsTotal)}`
-                : 'Detalhe o que compõe essa compra, ex.: itens do supermercado'}
+                ? t('itemsSummary', { count: fields.length, itemsTotal: moneyFormatter.format(itemsTotal) })
+                : t('breakDownThisPurchaseEG')}
             </span>
           </span>
           <ChevronDown
@@ -105,10 +104,10 @@ export default function TransactionItemsField({
       <CollapsibleContent className="space-y-2 border-t p-3">
         {fields.length > 0 && (
           <div className="hidden grid-cols-[1fr_70px_100px_100px_32px] gap-2 px-1 text-xs text-muted-foreground sm:grid">
-            <span>Item</span>
-            <span>Qtd.</span>
-            <span>Unitário</span>
-            <span>Total</span>
+            <span>{t('item')}</span>
+            <span>{t('qty')}</span>
+            <span>{t('unitPrice')}</span>
+            <span>{t('total')}</span>
             <span />
           </div>
         )}
@@ -119,7 +118,7 @@ export default function TransactionItemsField({
             className="grid grid-cols-[1fr_32px] gap-2 sm:grid-cols-[1fr_70px_100px_100px_32px]"
           >
             <Input
-              placeholder="Nome do item"
+              placeholder={t('itemName')}
               aria-invalid={!!itemErrors?.[index]?.name}
               className={cn(itemErrors?.[index]?.name && 'border-rose-500')}
               {...form.register(`items.${index}.name`)}
@@ -138,7 +137,7 @@ export default function TransactionItemsField({
                 type="number"
                 step="0.001"
                 min={0.001}
-                aria-label="Quantidade"
+                aria-label={t('quantity')}
                 aria-invalid={!!itemErrors?.[index]?.quantity}
                 className={cn(
                   itemErrors?.[index]?.quantity && 'border-rose-500',
@@ -152,7 +151,7 @@ export default function TransactionItemsField({
                 type="number"
                 step="0.01"
                 min={0}
-                aria-label="Preço unitário"
+                aria-label={t('unitPrice2')}
                 value={items[index]?.unitPrice ?? ''}
                 onChange={(e) =>
                   updateItem(index, 'unitPrice', Number(e.target.value))
@@ -162,7 +161,7 @@ export default function TransactionItemsField({
                 type="number"
                 step="0.01"
                 min={0}
-                aria-label="Preço total"
+                aria-label={t('totalPrice')}
                 value={items[index]?.totalPrice ?? ''}
                 onChange={(e) =>
                   updateItem(index, 'totalPrice', Number(e.target.value))
@@ -187,8 +186,8 @@ export default function TransactionItemsField({
               {items[index]?.kind === 'service' && (
                 <Input
                   className="h-8 text-xs"
-                  placeholder="Detalhe, ex.: Gol 1.0 2015"
-                  aria-label="Detalhe do serviço"
+                  placeholder={t('detailsEG2015Gol1')}
+                  aria-label={t('serviceDetails')}
                   maxLength={120}
                   {...form.register(`items.${index}.detail`)}
                 />
@@ -203,12 +202,12 @@ export default function TransactionItemsField({
               .map((error, index) => {
                 if (!error) return null
                 const fields = [
-                  error.name && 'nome obrigatório',
-                  error.quantity && 'quantidade maior que zero',
-                  error.unitPrice && 'preço unitário inválido',
-                  error.totalPrice && 'total inválido',
+                  error.name && t('nameIsRequired'),
+                  error.quantity && t('quantityMustBeGreaterThanZero'),
+                  error.unitPrice && t('invalidUnitPrice'),
+                  error.totalPrice && t('invalidTotal'),
                 ].filter(Boolean)
-                return `Item ${index + 1}: ${fields.join(', ')}`
+                return t('itemProblem', { index: index + 1, value: fields.join(', ') })
               })
               .filter(Boolean)
               .join(' · ')}
@@ -226,7 +225,7 @@ export default function TransactionItemsField({
             }
           >
             <ListPlus className="h-4 w-4" />
-            Adicionar item
+            {t('addItem')}
           </Button>
 
           {fields.length > 0 && (
@@ -239,8 +238,8 @@ export default function TransactionItemsField({
                 )}
               >
                 {Math.abs(difference) < 0.01
-                  ? 'Soma dos itens confere com o total ✅'
-                  : `Diferença de ${moneyFormatter.format(difference)} em relação ao total`}
+                  ? t('theItemsAddUpToThe')
+                  : t('differenceFromTotal', { difference: moneyFormatter.format(difference) })}
               </span>
               {Math.abs(difference) >= 0.01 && itemsTotal > 0 && (
                 <Button
@@ -254,7 +253,7 @@ export default function TransactionItemsField({
                     })
                   }
                 >
-                  Usar soma como total
+                  {t('useTheSumAsTheTotal')}
                 </Button>
               )}
             </div>

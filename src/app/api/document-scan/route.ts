@@ -1,8 +1,11 @@
+import { getTranslations } from 'next-intl/server'
 import { extractCardInvoice } from '@/app/(dashboard)/_actions/invoice'
 import { uploadAndScanReceipt } from '@/app/(dashboard)/transactions/_actions/upload-file'
+import { PlanAccessError } from '@/lib/billing-access'
 import { MAX_TOTAL_UPLOAD_BYTES } from '@/lib/compress-image'
 
 export async function POST(request: Request) {
+  const t = await getTranslations('DocumentScan')
   if (request.headers.get('x-document-scan') !== '1')
     return new Response(null, { status: 403 })
   if (
@@ -25,17 +28,20 @@ export async function POST(request: Request) {
       }
       const report = (message: string) => send({ message })
       try {
-        report('Enviando documento para análise…')
+        report(t('sendingDocumentForAnalysis'))
         if (form.get('kind') === 'invoice') {
           const result = await extractCardInvoice(form, report)
-          send(result.ok ? { data: result.data } : { error: result.error })
+          send(result.ok ? { data: result.data } : { error: result.error, plan: result.plan })
         } else {
           send({ data: await uploadAndScanReceipt(form, report) })
         }
-      } catch {
+      } catch (error) {
         send({
+          plan: error instanceof PlanAccessError ? error.digest : undefined,
           error:
-            'Não foi possível concluir a leitura. Confira o arquivo e tente novamente.',
+            error instanceof PlanAccessError
+              ? (await getTranslations('PlanErrors'))(error.reason)
+              : t('couldntFinishReadingCheckTheFile'),
         })
       } finally {
         if (!cancelled) controller.close()

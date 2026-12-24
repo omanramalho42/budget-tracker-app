@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import React, { useEffect, useState } from 'react'
 
 import { useForm } from 'react-hook-form'
@@ -75,6 +76,7 @@ export default function GoalDialog({
   open?: boolean
   onOpenChange?: (open: boolean) => void
 }) {
+  const t = useTranslations('GoalDialog')
   const [internalOpen, setInternalOpen] = useState(false)
   const open = controlledOpen ?? internalOpen
   const setOpen = (value: boolean) => {
@@ -110,7 +112,7 @@ export default function GoalDialog({
         : CreateSavingsGoal(values),
     onSuccess: async (data) => {
       toast.success(
-        isEdit ? 'Objetivo atualizado' : `Objetivo ${data.name} criado 🐷`,
+        isEdit ? t('goalUpdated') : t('goalCreated', { name: data.name }),
         { id: 'goal-dialog' },
       )
       await queryClient.invalidateQueries({ queryKey: ['savings-goals'] })
@@ -119,7 +121,7 @@ export default function GoalDialog({
       if (!isEdit) form.reset(defaults())
     },
     onError: () =>
-      toast.error('Não foi possível salvar o objetivo', { id: 'goal-dialog' }),
+      toast.error(t('couldntSaveTheGoal'), { id: 'goal-dialog' }),
   })
 
   return (
@@ -134,10 +136,10 @@ export default function GoalDialog({
       <DialogContent className="max-h-[90vh] w-[95vw] max-w-lg overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
-            {isEdit ? 'Editar objetivo' : 'Novo objetivo'}
+            {isEdit ? t('editGoal') : t('newGoal')}
           </DialogTitle>
           <DialogDescription>
-            Defina para que você está juntando dinheiro e quanto quer guardar
+            {t('setWhatYoureSavingForAnd')}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -150,9 +152,9 @@ export default function GoalDialog({
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Objetivo</FormLabel>
+                  <FormLabel>{t('goal')}</FormLabel>
                   <FormControl>
-                    <Input placeholder="Ex.: Viagem de férias" {...field} />
+                    <Input placeholder={t('eGVacationTrip')} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -164,13 +166,13 @@ export default function GoalDialog({
               name="icon"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Ícone</FormLabel>
+                  <FormLabel>{t('icon')}</FormLabel>
                   <div className="flex flex-wrap gap-2">
                     {GOAL_ICONS.map((icon) => (
                       <button
                         key={icon}
                         type="button"
-                        aria-label={`Ícone ${icon}`}
+                        aria-label={t('iconOption', { icon })}
                         aria-pressed={field.value === icon}
                         onClick={() => field.onChange(icon)}
                         className={cn(
@@ -193,13 +195,13 @@ export default function GoalDialog({
               name="color"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Cor</FormLabel>
+                  <FormLabel>{t('color')}</FormLabel>
                   <div className="flex flex-wrap gap-2">
                     {GOAL_COLORS.map((color) => (
                       <button
                         key={color}
                         type="button"
-                        aria-label={`Cor ${color}`}
+                        aria-label={t('colorOption', { color })}
                         aria-pressed={field.value === color}
                         onClick={() => field.onChange(color)}
                         className={cn(
@@ -219,8 +221,8 @@ export default function GoalDialog({
             <MoneyInput
               form={form}
               name="targetAmount"
-              label="Meta"
-              placeholder="Quanto você quer juntar"
+              label={t('target')}
+              placeholder={t('howMuchYouWantToSave')}
               currency={currency}
             />
 
@@ -229,7 +231,7 @@ export default function GoalDialog({
               name="targetDate"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Prazo (opcional)</FormLabel>
+                  <FormLabel>{t('deadlineOptional')}</FormLabel>
                   <FormControl>
                     <Input
                       type="date"
@@ -250,7 +252,7 @@ export default function GoalDialog({
                     />
                   </FormControl>
                   <FormDescription>
-                    Com prazo, o cofrinho calcula quanto guardar por mês
+                    {t('withADeadlineWeWorkOut')}
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
@@ -260,14 +262,14 @@ export default function GoalDialog({
             <DialogFooter className="gap-2">
               <DialogClose asChild>
                 <Button type="button" variant="secondary">
-                  Cancelar
+                  {t('cancel')}
                 </Button>
               </DialogClose>
               <Button type="submit" disabled={mutation.isPending}>
                 {mutation.isPending && (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 )}
-                {isEdit ? 'Salvar' : 'Criar objetivo'}
+                {isEdit ? t('save') : t('createGoal')}
               </Button>
             </DialogFooter>
           </form>

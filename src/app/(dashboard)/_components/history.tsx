@@ -1,8 +1,15 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 'use client'
 
-import { useMemo, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { ChevronDown } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import React, { useCallback, useMemo, useState } from 'react'
+
+import { Badge } from '@/components/ui/badge'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import SkeletonWrapper from '@/components/skeleton-wrapper'
+
+import HistoryPeriodSelector from './history-period-selector'
+
 import {
   Bar,
   BarChart,
@@ -12,221 +19,242 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import type { UserSettings } from '@prisma/client'
 
-import type { GetHistoryDataResponseType } from '@/app/api/history-data/route'
-import { Card, CardContent, CardHeader } from '@/components/ui/card'
-import { Skeleton } from '@/components/ui/skeleton'
+import { UserSettings } from '@prisma/client'
+
+import { useQuery } from '@tanstack/react-query'
+
+import CountUp from 'react-countup'
+
 import { GetFormatterForCurrency } from '@/lib/helpers'
-import type { Period, Timeframe } from '@/lib/types'
-import HistoryPeriodSelector from './history-period-selector'
+import { Period, Timeframe } from '@/lib/types'
+import { cn } from '@/lib/utils'
 
-export default function History({
-  userSettings,
-}: {
-  userSettings: UserSettings
-}) {
+function History({ userSettings }: { userSettings: UserSettings }) {
+  const t = useTranslations('History')
+  const locale = useLocale()
   const [timeframe, setTimeframe] = useState<Timeframe>('month')
   const [period, setPeriod] = useState<Period>({
     month: new Date().getMonth(),
     year: new Date().getFullYear(),
   })
 
-  const formatter = useMemo(
-    () => GetFormatterForCurrency(userSettings.currency),
-    [userSettings.currency],
-  )
+  const formatter = useMemo(() => {
+    return GetFormatterForCurrency(userSettings.currency)
+  }, [userSettings.currency])
 
-  const historyQuery = useQuery<GetHistoryDataResponseType>({
+  const historyDataQuery = useQuery({
     queryKey: ['overview', 'history', timeframe, period],
-    queryFn: async () => {
-      const params = new URLSearchParams({
-        timeframe,
-        year: String(period.year),
-        month: String(period.month),
-      })
-      const response = await fetch('/api/history-data?' + params)
-      if (!response.ok)
-        throw new Error('Não foi possível carregar o histórico.')
-      return response.json()
-    },
+    queryFn: () =>
+      fetch(
+        `/api/history-data?timeframe=${timeframe}&year=${period.year}&month=${period.month}`,
+      ).then((res) => res.json()),
   })
 
-  const rows = historyQuery.data ?? []
-  const formatPeriod = (
-    { year, month, day }: (typeof rows)[number],
-    short = false,
-  ) =>
-    new Date(year, month, day ?? 1).toLocaleDateString(
-      'pt-BR',
-      timeframe === 'year'
-        ? { month: short ? 'short' : 'long' }
-        : short
-          ? { day: '2-digit' }
-          : { day: '2-digit', month: '2-digit' },
-    )
+  const dataAvaliable =
+    historyDataQuery.data && historyDataQuery.data.length > 0
 
   return (
-    <section aria-labelledby="history-title" className="min-w-0 space-y-4">
-      <h2
-        id="history-title"
-        className="text-2xl font-bold tracking-tight sm:text-3xl"
-      >
-        Histórico
-      </h2>
-      <Card className="w-full rounded-2xl">
-        <CardHeader className="flex flex-col gap-3 space-y-0 p-4 sm:p-5 lg:flex-row lg:items-center lg:justify-between">
-          <HistoryPeriodSelector
-            period={period}
-            setPeriod={setPeriod}
-            timeframe={timeframe}
-            setTimeframe={setTimeframe}
-          />
-          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium">
-            <li className="flex items-center gap-2">
-              <span
-                aria-hidden="true"
-                className="size-2.5 rounded-full bg-emerald-600 dark:bg-emerald-400"
-              />
-              Depósitos
-            </li>
-            <li className="flex items-center gap-2">
-              <span
-                aria-hidden="true"
-                className="size-2.5 rounded-full bg-rose-600 dark:bg-rose-400"
-              />
-              Retiradas
-            </li>
-          </ul>
-        </CardHeader>
-        <CardContent
-          className="px-3 pb-4 sm:px-5 sm:pb-5"
-          aria-busy={historyQuery.isPending}
-        >
-          {historyQuery.isPending && (
-            <Skeleton className="h-60 w-full motion-reduce:animate-none" />
-          )}
-          {historyQuery.isError && (
-            <p
-              role="status"
-              className="rounded-xl bg-muted/50 p-4 text-sm text-muted-foreground"
-            >
-              Não foi possível carregar o histórico.
-            </p>
-          )}
-          {historyQuery.isSuccess && rows.length === 0 && (
-            <p className="rounded-xl bg-muted/50 p-4 text-sm text-muted-foreground">
-              Nenhuma movimentação no período selecionado.
-            </p>
-          )}
-          {rows.length > 0 && (
-            <>
-              <div aria-hidden="true" className="h-60 min-w-0 sm:h-72">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={rows} barGap={1} maxBarSize={22}>
-                    <CartesianGrid
-                      stroke="hsl(var(--border))"
-                      strokeDasharray="4 4"
-                      vertical={false}
-                    />
-                    <XAxis
-                      dataKey={(row: (typeof rows)[number]) =>
-                        formatPeriod(row, true)
-                      }
-                      tick={{
-                        fill: 'hsl(var(--muted-foreground))',
-                        fontSize: 12,
-                      }}
-                      tickLine={false}
-                      axisLine={false}
-                      minTickGap={12}
-                    />
-                    <YAxis
-                      width={42}
-                      tick={{
-                        fill: 'hsl(var(--muted-foreground))',
-                        fontSize: 12,
-                      }}
-                      tickLine={false}
-                      axisLine={false}
-                      tickFormatter={(value: number) =>
-                        value.toLocaleString('pt-BR', { notation: 'compact' })
-                      }
-                    />
-                    <Bar
-                      dataKey="income"
-                      name="Depósitos"
-                      radius={[3, 3, 0, 0]}
-                      isAnimationActive={false}
-                      className="fill-emerald-600 dark:fill-emerald-400"
-                    />
-                    <Bar
-                      dataKey="expense"
-                      name="Retiradas"
-                      radius={[3, 3, 0, 0]}
-                      isAnimationActive={false}
-                      className="fill-rose-600 dark:fill-rose-400"
-                    />
-                    <Tooltip
-                      cursor={{ fill: 'hsl(var(--muted))', opacity: 0.5 }}
-                      contentStyle={{
-                        background: 'hsl(var(--card))',
-                        borderColor: 'hsl(var(--border))',
-                        borderRadius: 12,
-                      }}
-                      itemStyle={{ color: 'hsl(var(--card-foreground))' }}
-                      formatter={(value: number) => formatter.format(value)}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
+    <section className="min-w-0">
+      <h2 className="text-2xl font-bold sm:text-3xl">{t('history')}</h2>
+      <Card className="col-span-12 mt-2 w-full">
+        <CardHeader className="gap-2 p-4 sm:p-6">
+          <CardTitle className="flex flex-wrap items-center justify-between gap-3">
+            <HistoryPeriodSelector
+              period={period}
+              setPeriod={setPeriod}
+              timeframe={timeframe}
+              setTimeframe={setTimeframe}
+            />
 
-              <details className="group mt-2 rounded-xl border">
-                <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-600 dark:focus-visible:outline-violet-300 [&::-webkit-details-marker]:hidden">
-                  Ver valores em tabela
-                  <ChevronDown
-                    aria-hidden="true"
-                    className="size-4 group-open:rotate-180"
+            <div className="flex h-10 gap-2">
+              <Badge
+                variant={'outline'}
+                className="flex items-center gap-2 text-sm"
+              >
+                <div className="h-4 w-4 rounded-full bg-emerald-500"></div>
+                {t('deposits')}
+              </Badge>
+              <Badge
+                variant={'outline'}
+                className="flex items-center gap-2 text-sm"
+              >
+                <div className="h-4 w-4 rounded-full bg-rose-500"></div>
+                {t('withdrawals')}
+              </Badge>
+            </div>
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="px-2 pb-4 sm:px-6">
+          <SkeletonWrapper isLoading={historyDataQuery.isFetching}>
+            {dataAvaliable && (
+              <ResponsiveContainer width={'100%'} height={300}>
+                <BarChart
+                  height={300}
+                  data={historyDataQuery.data}
+                  barCategoryGap={5}
+                >
+                  <defs>
+                    <linearGradient id="incomeBar" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stopColor="#10b981" stopOpacity="1" />
+                      <stop offset="1" stopColor="#10b981" stopOpacity="0" />
+                    </linearGradient>
+                    <linearGradient id="expenseBar" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0" stopColor="#ef4444" stopOpacity="1" />
+                      <stop offset="1" stopColor="#ef4444" stopOpacity="0" />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid
+                    strokeDasharray="5 5"
+                    strokeOpacity={'0.2'}
+                    vertical={false}
                   />
-                </summary>
-                <table className="w-full border-t text-left text-xs sm:text-sm">
-                  <caption className="sr-only">
-                    Movimentações do período selecionado
-                  </caption>
-                  <thead>
-                    <tr>
-                      <th scope="col" className="p-2">
-                        {timeframe === 'year' ? 'Mês' : 'Dia'}
-                      </th>
-                      <th scope="col" className="p-2 text-right">
-                        Depósitos
-                      </th>
-                      <th scope="col" className="p-2 text-right">
-                        Retiradas
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {rows.map((row) => (
-                      <tr key={row.day ?? row.month} className="border-t">
-                        <th scope="row" className="p-2 font-medium">
-                          {formatPeriod(row)}
-                        </th>
-                        <td className="p-2 text-right tabular-nums">
-                          {formatter.format(row.income)}
-                        </td>
-                        <td className="p-2 text-right tabular-nums">
-                          {formatter.format(row.expense)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </details>
-            </>
-          )}
+                  <XAxis
+                    stroke="#888888"
+                    fontSize={12}
+                    tickLine={false}
+                    axisLine={false}
+                    padding={{ left: 5, right: 5 }}
+                    dataKey={(data) => {
+                      const { year, month, day } = data
+                      const date = new Date(year, month, day || 1)
+                      if (timeframe === 'year') {
+                        return date.toLocaleDateString(locale, {
+                          month: 'long',
+                        })
+                      }
+                      return date.toLocaleDateString(locale, {
+                        day: '2-digit',
+                      })
+                    }}
+                  />
+                  <YAxis
+                    stroke="#888888"
+                    fontSize={12}
+                    tickLine={false}
+                    axisLine={false}
+                  />
+                  <Bar
+                    dataKey={'income'}
+                    label={t('deposit')}
+                    fill="url(#incomeBar)"
+                    radius={4}
+                    className="cursor-pointer"
+                  />
+                  <Bar
+                    dataKey={'expense'}
+                    label={t('withdrawal')}
+                    fill="url(#expenseBar)"
+                    radius={4}
+                    className="cursor-pointer"
+                  />
+                  <Tooltip
+                    cursor={{ opacity: 0.1 }}
+                    content={(props) => (
+                      <CustomTooltip formatter={formatter} {...props} />
+                    )}
+                  />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+
+            {!dataAvaliable && (
+              <Card className="flex h-[300px] flex-col items-center justify-center bg-background p-4 text-center">
+                {t('noDataForTheSelectedPeriod')}
+                <p className="text-sm text-muted-foreground">
+                  {t('trySelectingADifferentPeriodOr')}
+                </p>
+              </Card>
+            )}
+          </SkeletonWrapper>
         </CardContent>
       </Card>
     </section>
+  )
+}
+
+export default History
+
+// @typescript-eslint/no-explicit-any
+export function CustomTooltip({
+  active = false,
+  payload = [],
+  formatter,
+}: {
+  active?: boolean
+  payload?: any[]
+  formatter: Intl.NumberFormat | any
+}) {
+  const t = useTranslations('History')
+  const locale = useLocale()
+  if (!active || !payload || payload.length === 0) return null
+
+  const data = payload[0].payload
+  const { expense, income } = data
+
+  return (
+    <div className="max-w-[75vw] rounded border bg-background p-4">
+      <TooltipRow
+        formatter={formatter}
+        label={t('withdrawal')}
+        value={expense}
+        bgColor="bg-red-500"
+        textColor="text-red-500"
+      />
+      <TooltipRow
+        formatter={formatter}
+        label={t('deposit')}
+        value={income}
+        bgColor="bg-emerald-500"
+        textColor="text-emerald-500"
+      />
+      <TooltipRow
+        formatter={formatter}
+        label={t('amount')}
+        value={income - expense}
+        bgColor="bg-gray-100"
+        textColor="text-foreground"
+      />
+    </div>
+  )
+}
+
+function TooltipRow({
+  formatter,
+  label,
+  value,
+  bgColor,
+  textColor,
+}: {
+  formatter: Intl.NumberFormat
+  label: string
+  value: number
+  bgColor: string
+  textColor: string
+}) {
+  const formattingFn = useCallback(
+    (value: number) => {
+      return formatter.format(value)
+    },
+    [formatter],
+  )
+
+  return (
+    <div className="flex items-center gap-2">
+      <div className={cn('2-4 h-4 rounded-full', bgColor)} />
+      <div className="flex w-full justify-between">
+        <p className="text-sm text-muted-foreground">{label}</p>
+        <div className={cn('text-sm font-bold', textColor)}>
+          <CountUp
+            preserveValue
+            end={value}
+            duration={0.5}
+            decimals={0}
+            formattingFn={formattingFn}
+            className="text-sm"
+          />
+        </div>
+      </div>
+    </div>
   )
 }

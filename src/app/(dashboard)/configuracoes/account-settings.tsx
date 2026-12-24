@@ -1,6 +1,7 @@
 "use client";
 
 import { useClerk, useUser } from "@clerk/nextjs";
+import { useTranslations } from "next-intl";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -19,6 +20,7 @@ import { EmailSettings, PasswordSettings } from "./security-settings";
 async function subscriptionRequest(
   method: "POST" | "DELETE" | "PUT",
   body: object,
+  fallbackMessage: string,
 ) {
   const response = await fetch("/api/push/subscriptions", {
     method,
@@ -28,10 +30,7 @@ async function subscriptionRequest(
   });
   if (!response.ok || response.redirected) {
     const result = await response.json().catch(() => null);
-    throw new Error(
-      result?.error ||
-        "Não foi possível atualizar as notificações deste dispositivo.",
-    );
+    throw new Error(result?.error || fallbackMessage);
   }
   return response;
 }
@@ -53,6 +52,8 @@ export default function AccountSettings({
   publicKey?: string;
   channels: ReactNode;
 }) {
+  const t = useTranslations("AccountSettings");
+  const failure = t("couldntUpdateNotificationsOnThisDevice");
   const { signOut } = useClerk();
   const { user } = useUser();
   const [photoBusy, setPhotoBusy] = useState(false);
@@ -70,7 +71,7 @@ export default function AccountSettings({
 
   useEffect(() => {
     if (!publicKey) {
-      setPushStatus("O envio push ainda não foi configurado neste ambiente.");
+      setPushStatus(t("pushNotificationsArentSetUpIn"));
       return;
     }
     if (
@@ -79,13 +80,11 @@ export default function AccountSettings({
       !("PushManager" in window) ||
       !("Notification" in window)
     ) {
-      setPushStatus(
-        "Push requer um navegador compatível e uma conexão HTTPS. No iPhone ou iPad, abra o app pela Tela de Início.",
-      );
+      setPushStatus(t("pushNeedsACompatibleBrowserAnd"));
       return;
     }
     let active = true;
-    setPushStatus("Preparando as notificações neste dispositivo…");
+    setPushStatus(t("gettingNotificationsReadyOnThisDevice"));
     navigator.serviceWorker
       .register("/sw.js")
       .then(() => navigator.serviceWorker.ready)
@@ -102,7 +101,11 @@ export default function AccountSettings({
         );
         const registered =
           current && !oldKey
-            ? await subscriptionRequest("PUT", { endpoint: current.endpoint })
+            ? await subscriptionRequest(
+                "PUT",
+                { endpoint: current.endpoint },
+                failure,
+              )
                 .then((response) => response.json())
                 .then((data) => data.active === true)
                 .catch(() => false)
@@ -113,21 +116,18 @@ export default function AccountSettings({
         setStaleSubscription(oldKey ? current : null);
         setPushStatus(
           Notification.permission === "denied"
-            ? "As notificações estão bloqueadas nas permissões deste navegador."
+            ? t("notificationsAreBlockedInThisBrowsers")
             : registered
-              ? "Push ativado neste dispositivo."
+              ? t("pushIsOnForThisDevice")
               : current
-                ? "Clique em Ativar para registrar novamente este dispositivo."
+                ? t("clickTurnOnToRegisterThis")
                 : Notification.permission === "default"
-                  ? "Ao ativar, o navegador vai pedir permissão para enviar notificações."
-                  : "Push desativado neste dispositivo.",
+                  ? t("whenYouTurnItOnThe")
+                  : t("pushIsOffForThisDevice"),
         );
       })
       .catch(() => {
-        if (active)
-          setPushStatus(
-            "Não foi possível preparar o push. Recarregue a página e tente novamente.",
-          );
+        if (active) setPushStatus(t("couldntGetPushReadyReloadThe"));
       });
     return () => {
       active = false;
@@ -140,16 +140,16 @@ export default function AccountSettings({
     const photo = new FormData(form).get("photo");
     if (!user || photoBusy || !(photo instanceof File) || !photo.size) return;
     if (!["image/png", "image/jpeg", "image/webp"].includes(photo.type)) {
-      toast.error("Escolha uma imagem PNG, JPEG ou WebP.");
+      toast.error(t("chooseAPngJpegOrWebp"));
       return;
     }
     setPhotoBusy(true);
     try {
       await user.setProfileImage({ file: photo });
       form.reset();
-      toast.success("Foto do perfil atualizada.");
+      toast.success(t("photoUpdated"));
     } catch {
-      toast.error("Não foi possível atualizar a foto.");
+      toast.error(t("couldntUpdateThePhoto"));
     } finally {
       setPhotoBusy(false);
     }
@@ -160,9 +160,9 @@ export default function AccountSettings({
     setSaving(true);
     try {
       await saveDisplayName({ firstName, lastName });
-      toast.success("Perfil salvo.");
+      toast.success(t("profileSaved"));
     } catch {
-      toast.error("Não foi possível salvar o perfil.");
+      toast.error(t("couldntSaveTheProfile"));
     } finally {
       setSaving(false);
     }
@@ -173,19 +173,27 @@ export default function AccountSettings({
     setPushBusy(true);
     try {
       if (subscription) {
-        await subscriptionRequest("DELETE", {
-          endpoint: subscription.endpoint,
-        });
+        await subscriptionRequest(
+          "DELETE",
+          {
+            endpoint: subscription.endpoint,
+          },
+          failure,
+        );
         setSubscription(null);
-        setPushStatus("Push desativado neste dispositivo.");
+        setPushStatus(t("pushIsOffForThisDevice"));
         await subscription.unsubscribe();
       } else {
         if (staleSubscription) {
           await staleSubscription.unsubscribe();
           setStaleSubscription(null);
-          await subscriptionRequest("DELETE", {
-            endpoint: staleSubscription.endpoint,
-          }).catch(() => undefined);
+          await subscriptionRequest(
+            "DELETE",
+            {
+              endpoint: staleSubscription.endpoint,
+            },
+            failure,
+          ).catch(() => undefined);
         }
         // A chamada direta a partir do clique permite ao navegador solicitar permissão.
         const device = await registration.pushManager.subscribe({
@@ -193,21 +201,21 @@ export default function AccountSettings({
           applicationServerKey: keyBytes(publicKey),
         });
         try {
-          await subscriptionRequest("POST", device.toJSON());
+          await subscriptionRequest("POST", device.toJSON(), failure);
         } catch (error) {
           await device.unsubscribe().catch(() => false);
           throw error;
         }
         setSubscription(device);
-        setPushStatus("Push ativado neste dispositivo.");
+        setPushStatus(t("pushIsOnForThisDevice"));
       }
     } catch (error) {
       setPushStatus(
         Notification.permission === "denied"
-          ? "As notificações estão bloqueadas nas permissões deste navegador."
+          ? t("notificationsAreBlockedInThisBrowsers")
           : error instanceof Error
             ? error.message
-            : "Falha ao atualizar o push.",
+            : t("couldntUpdatePush"),
       );
     } finally {
       setPushBusy(false);
@@ -224,18 +232,20 @@ export default function AccountSettings({
       const device = await worker?.pushManager?.getSubscription();
       if (device) {
         try {
-          await subscriptionRequest("DELETE", { endpoint: device.endpoint });
+          await subscriptionRequest(
+            "DELETE",
+            { endpoint: device.endpoint },
+            failure,
+          );
         } finally {
           await device.unsubscribe();
         }
       }
     } catch {
-      toast.error(
-        "Não foi possível confirmar a desativação do push neste dispositivo.",
-      );
+      toast.error(t("couldntConfirmThatPushWasTurned"));
     } finally {
       try {
-        await signOut({ redirectUrl: "/sign-in" });
+        await signOut({ redirectUrl: "/" });
       } finally {
         setPushBusy(false);
       }
@@ -250,14 +260,14 @@ export default function AccountSettings({
         className="scroll-mt-24"
       >
         <h2 id="account-heading" className="mb-3 text-xl font-semibold">
-          Conta
+          {t("account")}
         </h2>
         <div className="grid items-start gap-4 md:grid-cols-2">
           <Card>
             <CardHeader>
-              <CardTitle>Perfil</CardTitle>
+              <CardTitle>{t("profile")}</CardTitle>
               <CardDescription>
-                O nome aparece na saudação do painel.
+                {t("yourNameAppearsInTheDashboard")}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -272,7 +282,7 @@ export default function AccountSettings({
                   </AvatarFallback>
                 </Avatar>
                 <label className="grid gap-1 text-sm">
-                  Foto de perfil
+                  {t("profilePhoto")}
                   <Input
                     type="file"
                     name="photo"
@@ -285,13 +295,13 @@ export default function AccountSettings({
                   variant="outline"
                   disabled={!user || photoBusy}
                 >
-                  {photoBusy ? "Salvando…" : "Atualizar foto"}
+                  {photoBusy ? t("saving") : t("updatePhoto")}
                 </Button>
               </form>
               <form className="space-y-4" onSubmit={saveProfile}>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <label className="space-y-1 text-sm">
-                    <span>Nome</span>
+                    <span>{t("firstName")}</span>
                     <Input
                       autoComplete="given-name"
                       required
@@ -301,7 +311,7 @@ export default function AccountSettings({
                     />
                   </label>
                   <label className="space-y-1 text-sm">
-                    <span>Sobrenome</span>
+                    <span>{t("lastName")}</span>
                     <Input
                       autoComplete="family-name"
                       maxLength={100}
@@ -311,7 +321,7 @@ export default function AccountSettings({
                   </label>
                 </div>
                 <Button type="submit" disabled={saving}>
-                  {saving ? "Salvando…" : "Salvar perfil"}
+                  {saving ? t("saving") : t("saveProfile")}
                 </Button>
               </form>
             </CardContent>
@@ -320,7 +330,7 @@ export default function AccountSettings({
           <PasswordSettings />
           <Card>
             <CardHeader>
-              <CardTitle>Sessão</CardTitle>
+              <CardTitle>{t("session")}</CardTitle>
             </CardHeader>
             <CardContent>
               <Button
@@ -329,7 +339,7 @@ export default function AccountSettings({
                 onClick={leaveAccount}
                 disabled={pushBusy}
               >
-                Sair da conta
+                {t("signOut")}
               </Button>
             </CardContent>
           </Card>
@@ -341,15 +351,14 @@ export default function AccountSettings({
         className="scroll-mt-24"
       >
         <h2 id="notifications-heading" className="mb-3 text-xl font-semibold">
-          Notificações
+          {t("notifications")}
         </h2>
         <div className="grid items-start gap-4 md:grid-cols-2">
           <Card>
             <CardHeader>
-              <CardTitle>Notificações push</CardTitle>
+              <CardTitle>{t("pushNotifications")}</CardTitle>
               <CardDescription>
-                Receba avisos de orçamento neste navegador, inclusive com o app
-                fechado quando o sistema permitir.
+                {t("getBudgetAlertsInThisBrowser")}
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -363,8 +372,8 @@ export default function AccountSettings({
                 onClick={togglePush}
               >
                 {subscription
-                  ? "Desativar neste dispositivo"
-                  : "Ativar neste dispositivo"}
+                  ? t("turnOffOnThisDevice")
+                  : t("turnOnForThisDevice")}
               </Button>
             </CardContent>
           </Card>

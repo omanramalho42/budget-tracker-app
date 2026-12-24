@@ -1,5 +1,8 @@
 import { PaymentMethodEnum } from "./types"
 
+/** Categoria criada pelo app para o que não tem categoria. O nome fica no banco. */
+export const UNCATEGORIZED = 'Sem categoria'
+
 export const receiptPrompt = `
 You are a financial assistant that helps users analyze and
 extract transaction details from receipt image (base64

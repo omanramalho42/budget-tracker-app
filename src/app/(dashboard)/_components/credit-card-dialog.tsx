@@ -1,5 +1,6 @@
 'use client'
 
+import { useLocale, useTranslations } from 'next-intl'
 import React, { useEffect, useState } from 'react'
 
 import { useForm } from 'react-hook-form'
@@ -53,6 +54,7 @@ import { CreditCardVisual } from '@/components/credit-card-visual'
 
 import { Currencies } from '@/lib/currencies'
 import { GetFormatterForCurrency } from '@/lib/helpers'
+import { isCardArt } from '@/lib/card-styles'
 import { formatDayMonth, getNextInvoiceDates } from '@/lib/credit-card'
 import { cn } from '@/lib/utils'
 
@@ -85,6 +87,8 @@ function CreditCardDialog({
   trigger,
   onSuccessCallback,
 }: CreditCardDialogProps) {
+  const t = useTranslations('CreditCardDialog')
+  const locale = useLocale()
   const isEdit = !!card
   const [open, setOpen] = useState(false)
 
@@ -99,7 +103,7 @@ function CreditCardDialog({
       ? userSettings.data!.currency
       : 'BRL')
   const currencySymbol =
-    Currencies.find((c) => c.value === currency)?.label.split(' ')[0] || 'R$'
+    Currencies.find((c) => c.value === currency)?.symbol || 'R$'
   const formatter = GetFormatterForCurrency(currency)
 
   const form = useForm<CreditCardSchemaType>({
@@ -130,8 +134,8 @@ function CreditCardDialog({
     onSuccess: async (saved) => {
       toast.success(
         isEdit
-          ? `Cartão ${saved.name} atualizado`
-          : `Cartão ${saved.name} cadastrado 🎉`,
+          ? t('cardUpdated', { name: saved.name })
+          : t('cardAdded', { name: saved.name }),
         { id: toastId },
       )
       await queryClient.invalidateQueries({ queryKey: ['accounts'] })
@@ -141,12 +145,12 @@ function CreditCardDialog({
       setOpen(false)
     },
     onError: (error) => {
-      toast.error(error.message || 'Aconteceu algo de errado', { id: toastId })
+      toast.error(error.message || t('somethingWentWrong'), { id: toastId })
     },
   })
 
   const onSubmit = (data: CreditCardSchemaType) => {
-    toast.loading(isEdit ? 'Salvando cartão...' : 'Cadastrando cartão...', {
+    toast.loading(isEdit ? t('savingCard') : t('addingCard'), {
       id: toastId,
     })
     mutate(data)
@@ -158,18 +162,17 @@ function CreditCardDialog({
         {trigger ?? (
           <Button className="w-full gap-2 text-sm sm:w-auto">
             <PlusSquare className="h-4 w-4" />
-            Novo cartão
+            {t('newCard')}
           </Button>
         )}
       </DialogTrigger>
       <DialogContent className="max-h-[95vh] w-[95vw] max-w-lg overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
-            {isEdit ? 'Editar cartão' : 'Cadastrar cartão'}
+            {isEdit ? t('editCard') : t('addCard')}
           </DialogTitle>
           <DialogDescription>
-            Informe o limite e os dias da fatura para acompanhar quanto ainda dá
-            para gastar e quando pagar.
+            {t('enterTheLimitAndStatementDays')}
           </DialogDescription>
         </DialogHeader>
 
@@ -180,7 +183,8 @@ function CreditCardDialog({
               stacked
               name={values.name}
               color={values.color || CARD_COLORS[0]}
-              amountLabel="Limite"
+              cardStyle={card?.cardStyle}
+              amountLabel={t('limit')}
               amount={formatter.format(Number(values.creditLimit) || 0)}
               closingDay={values.closingDay}
               dueDay={values.dueDay}
@@ -195,10 +199,10 @@ function CreditCardDialog({
               name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Nome do cartão</FormLabel>
+                  <FormLabel>{t('cardName')}</FormLabel>
                   <FormControl>
                     <Input
-                      placeholder="Ex.: Nubank, Itaú Platinum"
+                      placeholder={t('eGNubankVisaPlatinum')}
                       maxLength={40}
                       autoComplete="off"
                       {...field}
@@ -213,49 +217,49 @@ function CreditCardDialog({
               form={form}
               currency={currency}
               name="creditLimit"
-              label={currency === 'BRL' ? 'Limite em reais' : 'Limite'}
-              placeholder={`${currencySymbol} 0,00`}
+              label={currency === 'BRL' ? t('limitInBrazilianReais') : t('limit')}
+              placeholder={formatter.format(0)}
             />
 
             <div className="grid grid-cols-2 gap-3">
               <DayField
                 control={form.control}
                 name="closingDay"
-                label="Dia do fechamento"
+                label={t('closingDay')}
               />
               <DayField
                 control={form.control}
                 name="dueDay"
-                label="Dia do vencimento"
+                label={t('dueDay')}
               />
             </div>
             <p className="-mt-2 text-xs text-muted-foreground">
-              Dia 29, 30 ou 31 em mês mais curto vira o último dia do mês.
+              {t('day2930Or31Becomes')}
             </p>
 
             {nextDates && (
               <div className="flex items-center gap-2 rounded-lg border bg-muted/40 p-3 text-sm">
                 <CalendarClock className="h-4 w-4 shrink-0 text-muted-foreground" />
                 <span>
-                  Próxima fatura fecha em{' '}
-                  <strong>{formatDayMonth(nextDates.closing)}</strong> e vence
-                  em <strong>{formatDayMonth(nextDates.due)}</strong>
+                  {t('nextStatementClosesOn')}{' '}
+                  <strong>{formatDayMonth(nextDates.closing, locale)}</strong> {t('andIsDueOn')} <strong>{formatDayMonth(nextDates.due, locale)}</strong>
                 </span>
               </div>
             )}
 
-            <FormField
+            {/* uma arte já tem as próprias cores */}
+            {!isCardArt(card?.cardStyle) && <FormField
               control={form.control}
               name="color"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Cor</FormLabel>
+                  <FormLabel>{t('color')}</FormLabel>
                   <div className="flex flex-wrap gap-2">
                     {CARD_COLORS.map((color) => (
                       <button
                         key={color}
                         type="button"
-                        aria-label={`Cor ${color}`}
+                        aria-label={t('colorOption', { color })}
                         aria-pressed={field.value === color}
                         onClick={() => field.onChange(color)}
                         className={cn(
@@ -272,7 +276,7 @@ function CreditCardDialog({
                   </div>
                 </FormItem>
               )}
-            />
+            />}
 
             {!card?.isDefault && (
               <FormField
@@ -287,9 +291,9 @@ function CreditCardDialog({
                       />
                     </FormControl>
                     <div className="space-y-0.5">
-                      <FormLabel>Cartão padrão</FormLabel>
+                      <FormLabel>{t('defaultCard')}</FormLabel>
                       <FormDescription>
-                        Já vem selecionado ao criar transações
+                        {t('preselectedWhenYouCreateTransactions')}
                       </FormDescription>
                     </div>
                   </FormItem>
@@ -302,7 +306,7 @@ function CreditCardDialog({
         <DialogFooter className="gap-2 sm:gap-0">
           <DialogClose asChild>
             <Button type="button" variant="secondary">
-              Cancelar
+              {t('cancel')}
             </Button>
           </DialogClose>
           <Button
@@ -313,9 +317,9 @@ function CreditCardDialog({
             {isPending ? (
               <Loader2 className="animate-spin" />
             ) : isEdit ? (
-              'Salvar alterações'
+              t('saveChanges')
             ) : (
-              'Cadastrar cartão'
+              t('addCard')
             )}
           </Button>
         </DialogFooter>
@@ -335,6 +339,7 @@ function DayField({
   name: 'closingDay' | 'dueDay'
   label: string
 }) {
+  const t = useTranslations('CreditCardDialog')
   return (
     <FormField
       control={control}
@@ -348,13 +353,13 @@ function DayField({
           >
             <FormControl>
               <SelectTrigger>
-                <SelectValue placeholder="Dia" />
+                <SelectValue placeholder={t('day')} />
               </SelectTrigger>
             </FormControl>
             <SelectContent className="max-h-64">
               {DAYS.map((day) => (
                 <SelectItem key={day} value={String(day)}>
-                  Dia {String(day).padStart(2, '0')}
+                  {t('dayOption', { value: String(day).padStart(2, '0') })}
                 </SelectItem>
               ))}
             </SelectContent>

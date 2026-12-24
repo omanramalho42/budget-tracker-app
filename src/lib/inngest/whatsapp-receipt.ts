@@ -1,9 +1,13 @@
 import { MAX_UPLOAD_BYTES } from '@/lib/compress-image'
+import { PlanAccessError, spendCredits } from '@/lib/billing-access'
+import { featureCredits } from '@/lib/plan-catalog'
+import { planLimitReply } from '@/lib/whatsapp-assistant/plan-limit'
 import { inngest } from '@/lib/inngest/client'
 import { prisma } from '@/lib/prisma'
 import {
   findReceiptUserId,
   getWhatsAppConfig,
+  mediaSidPattern,
   messageSidPattern,
   receiptImageTypes,
   sendWhatsAppMessage,
@@ -14,79 +18,16 @@ import {
   companyContextFor,
   type CompanyContext,
 } from '@/lib/whatsapp-assistant/company'
-import type {
-  DocumentReading,
-  UnreadableReason,
-} from '@/lib/whatsapp-assistant/document'
+import { userChatLanguage, userTexts } from '@/lib/whatsapp-assistant/contact'
+import type { DocumentReading } from '@/lib/whatsapp-assistant/document'
 import { createDraft, draftSummary } from '@/lib/whatsapp-assistant/drafts'
+import { downloadMedia } from '@/lib/whatsapp-assistant/media'
 import {
   sendConfirmation,
   templateFor,
 } from '@/lib/whatsapp-assistant/templates'
+import { TEXTS } from '@/lib/whatsapp-assistant/texts'
 import { NonRetriableError } from 'inngest'
-
-async function downloadImage(
-  config: ReturnType<typeof getWhatsAppConfig>,
-  messageSid: string,
-  mediaSid: string,
-) {
-  const url = `https://api.twilio.com/2010-04-01/Accounts/${config.accountSid}/Messages/${messageSid}/Media/${mediaSid}`
-  const response = await fetch(url, {
-    headers: {
-      Authorization: `Basic ${Buffer.from(`${config.accountSid}:${config.authToken}`).toString('base64')}`,
-    },
-    signal: AbortSignal.timeout(15_000),
-    cache: 'no-store',
-  })
-  if (!response.ok) throw new Error('Falha no download da mídia do Twilio')
-
-  const contentType = response.headers.get('content-type')?.split(';')[0]
-  if (!response.body || !contentType || !receiptImageTypes.has(contentType)) {
-    await response.body?.cancel()
-    return null
-  }
-
-  const chunks: Uint8Array[] = []
-  const reader = response.body.getReader()
-  let size = 0
-  try {
-    for (;;) {
-      const { done, value } = await reader.read()
-      if (done) break
-      size += value.byteLength
-      if (size > MAX_UPLOAD_BYTES) {
-        await reader.cancel()
-        return null
-      }
-      chunks.push(value)
-    }
-  } finally {
-    reader.releaseLock()
-  }
-
-  return size
-    ? `data:${contentType};base64,${Buffer.concat(chunks).toString('base64')}`
-    : null
-}
-
-const unreadable: Record<UnreadableReason, string> = {
-  image:
-    'Não consegui abrir essa imagem. Envie a foto em JPG, PNG ou WEBP, de até 10 MB.',
-  document:
-    'Não consegui identificar um cupom, nota fiscal, fatura de cartão ou comprovante nesta imagem. Envie uma foto mais nítida, com o documento inteiro.',
-  amount:
-    'Reconheci o documento, mas não consegui ler o valor total. Envie outra foto com o total visível, sem cortar as bordas.',
-  date: 'Reconheci o documento, mas não consegui ler a data. Envie outra foto em que a data apareça inteira.',
-}
-
-const processingFailed =
-  'Não consegui processar o documento agora. Tente enviar a foto de novo em alguns minutos.'
-
-const savedWithoutReply =
-  'Sua despesa foi registrada. Confira os dados no histórico do app.'
-
-const notBrl =
-  'A importação pelo WhatsApp só registra valores em reais (BRL), mas a moeda da sua conta é outra. Lance esta despesa pelo app.'
 
 export const registerWhatsAppReceipt = inngest.createFunction(
   {
@@ -113,10 +54,11 @@ export const registerWhatsAppReceipt = inngest.createFunction(
           },
           select: { id: true },
         })
+        const t = await userTexts(userId)
         await sendWhatsAppMessage(
           config,
           from,
-          saved ? savedWithoutReply : processingFailed,
+          saved ? t.savedWithoutReply : t.documentFailed,
         )
       })
     },
@@ -131,7 +73,7 @@ export const registerWhatsAppReceipt = inngest.createFunction(
       !whatsappAddress.test(from) ||
       linkedUserId !== userId ||
       !messageSidPattern.test(messageSid) ||
-      !/^ME[a-fA-F0-9]{32}$/.test(mediaSid) ||
+      !mediaSidPattern.test(mediaSid) ||
       !receiptImageTypes.has(mediaType)
     )
       throw new NonRetriableError(
@@ -147,6 +89,11 @@ export const registerWhatsAppReceipt = inngest.createFunction(
     )
     if (registered) return
 
+    const chat = await step.run('find-language', () =>
+      userChatLanguage(userId),
+    )
+    const t = TEXTS[chat]
+
     // o extrator lê cupons em reais: não grava valores em BRL numa conta em outra moeda
     const currency = await step.run('find-currency', async () => {
       const settings = await prisma.userSettings.findUnique({
@@ -157,8 +104,22 @@ export const registerWhatsAppReceipt = inngest.createFunction(
     })
     if (currency !== 'BRL') {
       await step.run('reply-currency-on-whatsapp', async () => {
-        await sendWhatsAppMessage(config, from, notBrl)
+        await sendWhatsAppMessage(config, from, t.onlyBrl)
       })
+      return
+    }
+
+    const billingError = await step.run('check-plan-credits', async () => {
+      try {
+        await spendCredits(userId, featureCredits.whatsappReceipt, 'receipt:' + messageSid)
+        return null
+      } catch (error) {
+        if (error instanceof PlanAccessError) return planLimitReply(t, error.reason, config)
+        throw error
+      }
+    })
+    if (billingError) {
+      await step.run('reply-plan-limit', () => sendWhatsAppMessage(config, from, billingError))
       return
     }
 
@@ -166,8 +127,12 @@ export const registerWhatsAppReceipt = inngest.createFunction(
     const readDocument = async (
       effort: 'low' | 'medium',
     ): Promise<DocumentReading> => {
-      const image = await downloadImage(config, messageSid, mediaSid)
-      if (!image) return { ok: false, reason: 'image' }
+      const media = await downloadMedia(config, messageSid, mediaSid, {
+        types: receiptImageTypes,
+        maxBytes: MAX_UPLOAD_BYTES,
+      })
+      if (!media) return { ok: false, reason: 'image' }
+      const image = `data:${media.type};base64,${media.bytes.toString('base64')}`
       const [user, categories] = await Promise.all([
         prisma.user.findUnique({
           where: { id: userId },
@@ -216,7 +181,7 @@ export const registerWhatsAppReceipt = inngest.createFunction(
     if (!reading.ok) {
       const { reason } = reading
       await step.run('reply-unreadable', async () => {
-        await sendWhatsAppMessage(config, from, unreadable[reason])
+        await sendWhatsAppMessage(config, from, t.unreadable[reason])
       })
       // aparece na execução do Inngest, para investigar recusas
       return { unreadable: reason }
@@ -242,7 +207,7 @@ export const registerWhatsAppReceipt = inngest.createFunction(
         analysis,
         company,
       })
-      return draftSummary(context)
+      return draftSummary(t, context)
     })
 
     await step.run('ask-confirmation', async () => {
@@ -251,6 +216,7 @@ export const registerWhatsAppReceipt = inngest.createFunction(
         from,
         templateFor(analysis.kind, analysis.direction),
         summary,
+        chat,
       )
     })
   },

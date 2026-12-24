@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import Link from 'next/link'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -21,6 +22,7 @@ import {
 import { readBudgetNotifications } from '@/app/(dashboard)/_actions/settings'
 
 export function NotificationDialog() {
+  const t = useTranslations('NotificationDialog')
   const [open, setOpen] = useState(false)
   const notifications = useQuery({
     queryKey: ['budget-notifications'],
@@ -34,7 +36,7 @@ export function NotificationDialog() {
         signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]),
       })
       if (!response.ok || response.redirected)
-        throw new Error('Não foi possível consultar os avisos.')
+        throw new Error(t('couldntCheckTheAlerts'))
       return response.json()
     },
   })
@@ -47,16 +49,16 @@ export function NotificationDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative rounded-full" aria-label={unread ? `Notificações (${unread} não lidas)` : 'Notificações'}>
+        <Button variant="ghost" size="icon" className="relative" aria-label={unread ? t('unreadNotifications', { unread }) : t('notifications')}>
           <Bell className="h-5 w-5" />
           {unread > 0 && <span aria-hidden className="absolute right-0.5 top-0.5 rounded-full bg-primary px-1 text-[10px] text-primary-foreground">{unread}</span>}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Notificações</DialogTitle>
+          <DialogTitle>{t('notifications')}</DialogTitle>
           <DialogDescription>
-            Avisos recentes dos seus orçamentos.
+            {t('recentAlertsFromYourBudgets')}
           </DialogDescription>
         </DialogHeader>
         <div
@@ -65,20 +67,20 @@ export function NotificationDialog() {
         >
           {notifications.isLoading && (
             <p role="status" className="text-sm text-muted-foreground">
-              Carregando avisos…
+              {t('loadingAlerts')}
             </p>
           )}
           {notifications.isError && (
             <div className="space-y-2">
               <p role="alert" className="text-sm">
-                Não foi possível consultar os avisos.
+                {t('couldntCheckTheAlerts')}
               </p>
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => notifications.refetch()}
               >
-                Tentar novamente
+                {t('tryAgain')}
               </Button>
             </div>
           )}
@@ -88,13 +90,13 @@ export function NotificationDialog() {
         </div>
         {markRead.isError && (
           <p role="alert" className="text-sm">
-            Não foi possível marcar os avisos como lidos.
+            {t('couldntMarkTheAlertsAsRead')}
           </p>
         )}
         <DialogFooter className="gap-2">
           <Button asChild variant="ghost">
             <Link href="/configuracoes" onClick={() => setOpen(false)}>
-              Configurar push
+              {t('setUpPush')}
             </Link>
           </Button>
           {notifications.data?.some((item) => !item.readAt) && (
@@ -103,7 +105,7 @@ export function NotificationDialog() {
               disabled={markRead.isPending}
               onClick={() => markRead.mutate()}
             >
-              {markRead.isPending ? 'Atualizando…' : 'Marcar todas como lidas'}
+              {markRead.isPending ? t('updating') : t('markAllAsRead')}
             </Button>
           )}
         </DialogFooter>

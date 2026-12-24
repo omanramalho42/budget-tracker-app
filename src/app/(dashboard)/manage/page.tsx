@@ -1,11 +1,13 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import React from 'react'
 import Link from 'next/link'
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { CurrencyComboBox } from '@/components/currency-combo-box'
+import { RegionPicker } from '@/components/region-picker'
 
 import {
   Card,
@@ -33,12 +35,13 @@ import {
   TrendingUp,
 } from 'lucide-react'
 import { Separator } from '@/components/ui/separator'
+import { useCategoryName } from '@/hooks/use-category-name'
 import { cn } from '@/lib/utils'
-import { translate } from '../_components/create-transaction-dialog'
 import { Category } from '@prisma/client'
 import DeleteCategoryDialog from '../_components/delete-category-dialog'
 import CreditCardDialog from '../_components/credit-card-dialog'
 import { CreditCardVisual } from '@/components/credit-card-visual'
+import CardStyleDialog from '../_components/card-style-dialog'
 import DeleteAccountDialog from '../_components/delete-account-dialog'
 import { useAccounts } from '../_components/account-picker'
 import { SetDefaultBankAccount } from '../_actions/accounts'
@@ -49,25 +52,35 @@ import WhatsAppLinkCard from './_components/whatsapp-link-card'
 import CompaniesCard from './_components/companies-card'
 
 function page() {
+  const t = useTranslations('ManagePage')
   return (
     <>
-      <div className="border-b bg-card/60">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-6 sm:px-6">
+      <div className="border-b bg-card">
+        <div className="mx-4 flex flex-col gap-2 py-6 sm:mx-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Gerenciar</h1>
+            <p className="text-2xl font-bold sm:text-3xl">{t('manage')}</p>
             <p className="text-sm text-muted-foreground sm:text-base">
-              Gerencie as configurações, cartões e categorias
+              {t('manageYourSettingsCardsAndCategories')}
             </p>
           </div>
         </div>
       </div>
 
-      <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 sm:px-6">
+      <div className="mx-4 flex flex-col gap-4 p-4 sm:mx-8">
         <Card>
           <CardHeader>
-            <CardTitle>Moeda</CardTitle>
+            <CardTitle>{t('countryTitle')}</CardTitle>
+            <CardDescription>{t('countryDescription')}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <RegionPicker />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>{t('currency')}</CardTitle>
             <CardDescription>
-              Escolhe a sua moeda padrão para transações
+              {t('chooseYourDefaultCurrencyForTransactions')}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -78,12 +91,12 @@ function page() {
         <CompaniesCard />
         <Card>
           <CardHeader>
-            <CardTitle>Orçamentos por categoria</CardTitle>
-            <CardDescription>Configure limites mensais e o percentual que dispara o aviso.</CardDescription>
+            <CardTitle>{t('budgetsByCategory')}</CardTitle>
+            <CardDescription>{t('setMonthlyLimitsAndThePercentage')}</CardDescription>
           </CardHeader>
           <CardContent>
             <Button asChild variant="outline">
-              <Link href="/assistente#meus-assistentes">Gerenciar orçamentos</Link>
+              <Link href="/assistente#meus-assistentes">{t('manageBudgets')}</Link>
             </Button>
           </CardContent>
         </Card>
@@ -98,6 +111,8 @@ function page() {
 export default page
 
 function CategoryList({ type }: { type: TransactionType }) {
+  const t = useTranslations('ManagePage')
+  const tType = useTranslations('TransactionType')
   const categoriesQuery = useQuery({
     queryKey: ['categories', type],
     queryFn: () =>
@@ -118,9 +133,9 @@ function CategoryList({ type }: { type: TransactionType }) {
                 <TrendingUp className="h-12 w-12 items-center rounded-lg bg-emerald-400/10 p-2 text-emerald-500" />
               )}
               <div>
-                {type === 'expanse' ? 'Retiradas' : 'Depósitos'}
+                {type === 'expanse' ? t('withdrawals') : t('deposits')}
                 <div className="text-sm text-muted-foreground">
-                  Ordenado pelo nome
+                  {t('sortedByName')}
                 </div>
               </div>
             </div>
@@ -131,7 +146,7 @@ function CategoryList({ type }: { type: TransactionType }) {
               trigger={
                 <Button className="w-full gap-2 text-sm sm:w-auto">
                   <PlusSquare className="h-4 w-4" />
-                  Criar categoria
+                  {t('createCategory')}
                 </Button>
               }
             />
@@ -141,20 +156,20 @@ function CategoryList({ type }: { type: TransactionType }) {
         {!dataAvaliable && (
           <div className="flex h-40 w-full flex-col items-center justify-center">
             <p>
-              Sem categorias de
+              {t('noCategoriesFor')}
               <span
                 className={cn(
                   'm-1',
                   type === 'income' ? 'text-emerald-500' : 'text-rose-500',
                 )}
               >
-                {translate[type]}
+                {tType(type)}
               </span>
-              ainda
+              {t('yet')}
             </p>
 
             <p className="text-sm text-muted-foreground">
-              Crie uma para começar
+              {t('createOneToGetStarted')}
             </p>
           </div>
         )}
@@ -171,6 +186,7 @@ function CategoryList({ type }: { type: TransactionType }) {
 }
 
 function CardList() {
+  const t = useTranslations('ManagePage')
   const accountsQuery = useAccounts()
   const cards = Array.isArray(accountsQuery.data) ? accountsQuery.data : []
   const queryClient = useQueryClient()
@@ -178,10 +194,10 @@ function CardList() {
   const setDefault = useMutation({
     mutationFn: (values: { id: string }) => SetDefaultBankAccount(values),
     onSuccess: async () => {
-      toast.success('Cartão padrão atualizado')
+      toast.success(t('defaultCardUpdated'))
       await queryClient.invalidateQueries({ queryKey: ['accounts'] })
     },
-    onError: () => toast.error('Aconteceu algo de errado'),
+    onError: () => toast.error(t('somethingWentWrong')),
   })
 
   return (
@@ -197,9 +213,9 @@ function CardList() {
             <div className="flex items-center gap-2">
               <CreditCardIcon className="h-12 w-12 items-center rounded-lg bg-orange-400/10 p-2 text-orange-500" />
               <div>
-                Cartões
+                {t('cards')}
                 <div className="text-sm text-muted-foreground">
-                  Limite, fechamento e vencimento de cada cartão
+                  {t('limitClosingDayAndDueDay')}
                 </div>
               </div>
             </div>
@@ -210,9 +226,9 @@ function CardList() {
         <Separator />
         {cards.length === 0 && (
           <div className="flex h-40 w-full flex-col items-center justify-center text-center">
-            <p>Você ainda não cadastrou nenhum cartão</p>
+            <p>{t('youHaventAddedAnyCardsYet')}</p>
             <p className="text-sm text-muted-foreground">
-              Cadastre um para acompanhar o limite e as datas da fatura
+              {t('addOneToTrackTheLimit')}
             </p>
           </div>
         )}
@@ -227,13 +243,14 @@ function CardList() {
                   <CreditCardVisual
                     name={card.name}
                     color={card.color}
+                    cardStyle={card.cardStyle}
                     closingDay={card.closingDay}
                     dueDay={card.dueDay}
-                    amountLabel={hasLimit ? 'Limite disponível' : 'Saldo'}
+                    amountLabel={hasLimit ? t('availableLimit') : t('balance')}
                     amount={formatter.format(
                       hasLimit ? card.availableCredit! : card.balance,
                     )}
-                    secondaryLabel={hasLimit ? 'Limite total' : undefined}
+                    secondaryLabel={hasLimit ? t('totalLimit') : undefined}
                     secondary={
                       hasLimit ? formatter.format(card.creditLimit!) : undefined
                     }
@@ -243,10 +260,11 @@ function CardList() {
                         : null
                     }
                   />
+                  <CardStyleDialog card={card} />
                   <div className="flex items-center gap-1">
                     {card.isDefault ? (
                       <Badge variant="secondary" className="mr-auto">
-                        Padrão
+                        {t('default')}
                       </Badge>
                     ) : (
                       <Button
@@ -257,7 +275,7 @@ function CardList() {
                         onClick={() => setDefault.mutate({ id: card.id })}
                       >
                         <Star className="h-4 w-4" />
-                        Tornar padrão
+                        {t('makeDefault')}
                       </Button>
                     )}
                     <CreditCardDialog
@@ -269,7 +287,7 @@ function CardList() {
                           className="gap-1 text-muted-foreground"
                         >
                           <Pencil className="h-4 w-4" />
-                          Editar
+                          {t('edit')}
                         </Button>
                       }
                     />
@@ -282,7 +300,7 @@ function CardList() {
                           className="gap-1 text-muted-foreground hover:bg-rose-500/20 hover:text-rose-500"
                         >
                           <TrashIcon className="h-4 w-4" />
-                          Remover
+                          {t('remove')}
                         </Button>
                       }
                     />
@@ -298,11 +316,15 @@ function CardList() {
 }
 
 function CategoryCard({ category }: { category: Category }) {
+  const t = useTranslations('ManagePage')
+  const categoryName = useCategoryName()
   return (
     <div className="flex border-separate flex-col justify-between rounded-md border shadow-md shadow-black/[0.1] dark:shadow-white/[0.1]">
       <div className="flex flex-col items-center gap-2 p-4">
         <span className="text-4xl">{category.icon}</span>
-        <span className="text-sm font-medium">{category.name}</span>
+        <span className="text-sm font-medium">
+          {categoryName(category.name)}
+        </span>
       </div>
       <DeleteCategoryDialog
         category={category}
@@ -312,7 +334,7 @@ function CategoryCard({ category }: { category: Category }) {
             variant={'secondary'}
           >
             <TrashIcon className="h-4 w-4" />
-            Remover
+            {t('remove')}
           </Button>
         }
       />

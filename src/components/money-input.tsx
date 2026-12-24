@@ -10,7 +10,8 @@ import {
 } from './ui/form'
 import { Input } from './ui/input'
 import { UseFormReturn } from 'react-hook-form'
-import { Currencies } from '@/lib/currencies'
+import { useUserSettings } from '@/hooks/use-money'
+import { Currencies, DEFAULT_CURRENCY } from '@/lib/currencies'
 
 type TextInputProps = {
   form: UseFormReturn<any>
@@ -19,12 +20,12 @@ type TextInputProps = {
   placeholder: string
   // permite valores negativos (ex.: saldo inicial de conta no cheque especial)
   allowNegative?: boolean
-  // moeda usada na máscara (padrão: real)
+  // moeda usada na máscara (padrão: a escolhida pela pessoa)
   currency?: string
 }
 
 const formatters = new Map<string, Intl.NumberFormat>()
-function getMoneyFormatter(currency = 'BRL') {
+function getMoneyFormatter(currency: string) {
   let formatter = formatters.get(currency)
   if (!formatter) {
     const locale = Currencies.find((c) => c.value === currency)?.locale
@@ -40,7 +41,10 @@ function getMoneyFormatter(currency = 'BRL') {
 }
 
 export default function MoneyInput(props: TextInputProps) {
-  const moneyFormatter = getMoneyFormatter(props.currency)
+  const settings = useUserSettings()
+  const moneyFormatter = getMoneyFormatter(
+    props.currency ?? (settings.data?.currency || DEFAULT_CURRENCY),
+  )
   const [value, setValue] = useReducer((_: any, next: string) => {
     const negative = props.allowNegative && next.trim().startsWith('-')
     const digits = next.replace(/\D/g, '')

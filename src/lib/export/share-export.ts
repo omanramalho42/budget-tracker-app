@@ -1,4 +1,7 @@
+import type { Translate } from '@/i18n/types'
 import { asString, generateCsv, mkConfig } from 'export-to-csv'
+
+import { GetFormatterForCurrency } from '@/lib/helpers'
 
 /**
  * Uma linha de exportação: as chaves viram o cabeçalho das colunas,
@@ -18,6 +21,8 @@ export interface ExportDocumentOptions {
   currencyColumns?: string[]
   /** Moeda usada nas colunas de dinheiro do PDF */
   currency?: string
+  /** Idioma e país das datas e dos números, ex.: "pt-BR" */
+  locale: string
 }
 
 export const sanitizeFilename = (value: string) =>
@@ -29,7 +34,7 @@ export const sanitizeFilename = (value: string) =>
     .replace(/-+/g, '-')
     .replace(/^-|-$/g, '') || 'exportacao'
 
-export function buildCsvBlob(rows: ExportRow[]) {
+export function buildCsvBlob(rows: ExportRow[], t: Translate<'ExportDocument'>) {
   const config = mkConfig({
     fieldSeparator: ';',
     decimalSeparator: ',',
@@ -40,7 +45,7 @@ export function buildCsvBlob(rows: ExportRow[]) {
     Object.fromEntries(
       Object.entries(row).map(([key, value]) => [
         key,
-        typeof value === 'boolean' ? (value ? 'Sim' : 'Não') : (value ?? ''),
+        typeof value === 'boolean' ? (value ? t('yes') : t('no')) : (value ?? ''),
       ]),
     ),
   )
@@ -59,18 +64,19 @@ const toPdfText = (value: string) =>
 export function formatCell(
   key: string,
   value: ExportCell,
-  options: Pick<ExportDocumentOptions, 'currencyColumns' | 'currency'>,
+  options: Pick<
+    ExportDocumentOptions,
+    'currencyColumns' | 'currency' | 'locale'
+  >,
+  t: Translate<'ExportDocument'>,
 ) {
   if (value === null || value === undefined) return ''
-  if (typeof value === 'boolean') return value ? 'Sim' : 'Não'
+  if (typeof value === 'boolean') return value ? t('yes') : t('no')
   if (typeof value === 'number') {
     if (options.currencyColumns?.includes(key)) {
-      return new Intl.NumberFormat('pt-BR', {
-        style: 'currency',
-        currency: options.currency || 'BRL',
-      }).format(value)
+      return GetFormatterForCurrency(options.currency || 'BRL').format(value)
     }
-    return value.toLocaleString('pt-BR')
+    return value.toLocaleString(options.locale)
   }
   return String(value)
 }
@@ -78,6 +84,7 @@ export function formatCell(
 export async function buildPdfBlob(
   rows: ExportRow[],
   options: ExportDocumentOptions,
+  t: Translate<'ExportDocument'>,
 ) {
   // Carregados sob demanda para não pesar no bundle inicial
   const [{ jsPDF: JsPDF }, { autoTable }] = await Promise.all([
@@ -99,11 +106,11 @@ export async function buildPdfBlob(
 
   doc.setFontSize(10)
   doc.setTextColor(110)
-  const generatedAt = new Date().toLocaleString('pt-BR')
+  const generatedAt = new Date().toLocaleString(options.locale)
   const subtitle = [
     options.subtitle,
-    `${rows.length} item(ns)`,
-    `Gerado em ${generatedAt}`,
+    t('itemCount', { count: rows.length }),
+    t('generatedAt', { generatedAt }),
   ]
     .filter(Boolean)
     .join('  •  ')
@@ -111,20 +118,20 @@ export async function buildPdfBlob(
   doc.setTextColor(0)
 
   const body = rows.map((row) =>
-    headers.map((key) => toPdfText(formatCell(key, row[key], options))),
+    headers.map((key) => toPdfText(formatCell(key, row[key], options, t))),
   )
 
   const foot: { content: string; styles?: { halign: 'right' } }[][] = []
   if (options.currencyColumns?.length) {
     const totals = headers.map((key, index) => {
-      if (index === 0) return { content: 'Total' }
+      if (index === 0) return { content: t('total') }
       if (!options.currencyColumns?.includes(key)) return { content: '' }
       const sum = rows.reduce((acc, row) => {
         const value = row[key]
         return acc + (typeof value === 'number' ? value : 0)
       }, 0)
       return {
-        content: formatCell(key, sum, options),
+        content: formatCell(key, sum, options, t),
         styles: { halign: 'right' as const },
       }
     })
@@ -152,7 +159,7 @@ export async function buildPdfBlob(
       doc.setFontSize(8)
       doc.setTextColor(150)
       doc.text(
-        `Budget Tracker  •  página ${doc.getNumberOfPages()}`,
+        t('pageFooter', { doc: doc.getNumberOfPages() }),
         pageWidth - 40,
         pageHeight - 20,
         { align: 'right' },
@@ -191,6 +198,7 @@ export function blobToBase64(blob: Blob): Promise<string> {
 export function buildSummaryText(
   rows: ExportRow[],
   options: ExportDocumentOptions,
+  t: Translate<'ExportDocument'>,
   maxLines = 15,
 ) {
   const headers = rows.length ? Object.keys(rows[0]) : []
@@ -200,15 +208,15 @@ export function buildSummaryText(
     options.currencyColumns?.find((key) => headers.includes(key)) ?? undefined
 
   const lines = rows.slice(0, maxLines).map((row) => {
-    const description = formatCell(descriptionKey, row[descriptionKey], options)
+    const description = formatCell(descriptionKey, row[descriptionKey], options, t)
     const amount = amountKey
-      ? formatCell(amountKey, row[amountKey], options)
+      ? formatCell(amountKey, row[amountKey], options, t)
       : ''
     return `• ${description}${amount ? ` — ${amount}` : ''}`
   })
 
   if (rows.length > maxLines) {
-    lines.push(`… e mais ${rows.length - maxLines} item(ns)`)
+    lines.push(t('moreItems', { count: rows.length - maxLines }))
   }
 
   const parts = [`*${options.title}*`]
@@ -220,7 +228,7 @@ export function buildSummaryText(
       const value = row[amountKey]
       return acc + (typeof value === 'number' ? value : 0)
     }, 0)
-    parts.push('', `*Total:* ${formatCell(amountKey, total, options)}`)
+    parts.push('', t('totalLine', { amountKey: formatCell(amountKey, total, options, t) }))
   }
 
   return parts.join('\n')

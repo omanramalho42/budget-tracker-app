@@ -1,5 +1,6 @@
 "use client"
 
+import { useTranslations } from 'next-intl'
 import { useState } from "react"
 import { useRouter } from "next/navigation"
 import axios from "axios"
@@ -7,31 +8,31 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Loader2, ShieldCheck, Wallet, Receipt, Tag } from "lucide-react"
 
-const SCOPE_LABELS: Record<string, { label: string; icon: React.ReactNode; description: string }> = {
+const SCOPE_LABELS = {
   "expenses:read": {
-    label: "Ler seus gastos",
+    label: 'readYourExpenses' as const,
     icon: <Receipt className="h-4 w-4" />,
-    description: "Ver o histórico de despesas cadastradas no Budget Tracker.",
+    description: 'seeTheExpenseHistoryRecordedIn' as const,
   },
   "incomes:read": {
-    label: "Ler suas receitas",
+    label: 'readYourIncome' as const,
     icon: <Wallet className="h-4 w-4" />,
-    description: "Ver o histórico de entradas cadastradas no Budget Tracker.",
+    description: 'seeTheIncomeHistoryRecordedIn' as const,
   },
   "categories:read": {
-    label: "Ler categorias",
+    label: 'readCategories' as const,
     icon: <Tag className="h-4 w-4" />,
-    description: "Ver as categorias de gastos e receitas que você já criou.",
+    description: 'seeTheExpenseAndIncomeCategories' as const,
   },
   "expenses:write": {
-    label: "Criar gastos",
+    label: 'createExpenses' as const,
     icon: <Receipt className="h-4 w-4" />,
-    description: "Registrar novas despesas em seu nome.",
+    description: 'recordNewExpensesOnYourBehalf' as const,
   },
   "incomes:write": {
-    label: "Criar receitas",
+    label: 'createIncome' as const,
     icon: <Wallet className="h-4 w-4" />,
-    description: "Registrar novas entradas em seu nome.",
+    description: 'recordNewIncomeOnYourBehalf' as const,
   },
 }
 
@@ -56,6 +57,7 @@ export default function ConsentForm({
   userEmail,
   userExists,
 }: ConsentFormProps) {
+  const t = useTranslations('ConsentForm')
   const router = useRouter()
   const [loading, setLoading] = useState<"approve" | "deny" | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -79,7 +81,7 @@ export default function ConsentForm({
         return
       }
     } catch (err: any) {
-      setError(err?.response?.data?.error ?? "Não foi possível processar sua decisão.")
+      setError(err?.response?.data?.error ?? t('couldntProcessYourDecision'))
       setLoading(null)
     }
   }
@@ -95,27 +97,26 @@ export default function ConsentForm({
           </div>
           <div>
             <h1 className="text-lg font-bold text-foreground">
-              <span className="text-primary">{clientName}</span> quer se conectar
+              <span className="text-primary">{clientName}</span> {t('wantsToConnect')}
             </h1>
             <p className="mt-1 text-xs text-muted-foreground">
-              Conectando como <span className="font-medium text-foreground">{userEmail}</span>
+              {t('connectingAs')} <span className="font-medium text-foreground">{userEmail}</span>
             </p>
           </div>
         </div>
 
         {!userExists && (
           <div className="rounded-lg border border-amber-500/20 bg-amber-500/5 px-3 py-2.5 text-xs text-amber-300">
-            Você ainda não tem uma conta no Budget Tracker. Ao continuar, uma conta será criada
-            automaticamente usando este e-mail.
+            {t('youDontHaveABudgetTracker')}
           </div>
         )}
 
         <div className="flex flex-col gap-2">
           <p className="text-xs font-medium text-muted-foreground">
-            Este app poderá:
+            {t('thisAppWillBeAbleTo')}
           </p>
           {scopes.map((scope) => {
-            const info = SCOPE_LABELS[scope]
+            const info = SCOPE_LABELS[scope as keyof typeof SCOPE_LABELS]
             if (!info) return null
             return (
               <div
@@ -126,8 +127,8 @@ export default function ConsentForm({
                   {info.icon}
                 </div>
                 <div>
-                  <p className="text-xs font-semibold text-foreground">{info.label}</p>
-                  <p className="text-[11px] text-muted-foreground">{info.description}</p>
+                  <p className="text-xs font-semibold text-foreground">{t(info.label)}</p>
+                  <p className="text-[11px] text-muted-foreground">{t(info.description)}</p>
                 </div>
               </div>
             )
@@ -145,7 +146,7 @@ export default function ConsentForm({
             disabled={loading !== null}
             onClick={() => handleDecision("approve")}
           >
-            {loading === "approve" ? <Loader2 className="h-4 w-4 animate-spin" /> : "Autorizar"}
+            {loading === "approve" ? <Loader2 className="h-4 w-4 animate-spin" /> : t('authorize')}
           </Button>
           <Button
             type="button"
@@ -154,12 +155,12 @@ export default function ConsentForm({
             disabled={loading !== null}
             onClick={() => handleDecision("deny")}
           >
-            {loading === "deny" ? <Loader2 className="h-4 w-4 animate-spin" /> : "Cancelar"}
+            {loading === "deny" ? <Loader2 className="h-4 w-4 animate-spin" /> : t('cancel')}
           </Button>
         </div>
 
         <p className="text-center text-[10px] text-muted-foreground">
-          Você pode revogar este acesso a qualquer momento nas configurações da sua conta.
+          {t('youCanRevokeThisAccessAt')}
         </p>
       </Card>
     </div>

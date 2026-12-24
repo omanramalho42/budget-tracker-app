@@ -1,6 +1,7 @@
 import { z } from "zod"
 import { currentUser } from "@clerk/nextjs/server"
 import { prisma } from "@/lib/prisma"
+import { getUserTranslator } from "@/i18n/region"
 import { generateOpaqueToken } from "@/lib/oauth"
 import { sendAccountLinkConfirmationEmail } from "@/lib/email/account-link-confirmation"
 
@@ -64,6 +65,7 @@ export async function POST(request: Request) {
       confirmToken: confirmation.token,
       requestingAppName: "Lab Habits",
       scopes: body.scopes,
+      t: await getUserTranslator(existingByEmail.id),
     })
 
     // Lab Habits recebe isso via erro OAuth customizado — não é um "code"

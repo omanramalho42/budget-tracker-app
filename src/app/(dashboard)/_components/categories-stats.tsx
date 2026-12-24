@@ -1,5 +1,8 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
+
+import { useCategoryName } from '@/hooks/use-category-name'
 import React, { useMemo } from 'react'
 
 import { UserSettings } from '@prisma/client'
@@ -8,9 +11,9 @@ import { useQuery } from '@tanstack/react-query'
 import { GetCategoriesStatsResponseType } from '@/app/api/stats/categories/route'
 
 import SkeletonWrapper from '@/components/skeleton-wrapper'
-import { Card, CardContent, CardHeader } from '@/components/ui/card'
+import { Card, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
-import { ArrowDownLeft, ArrowUpRight } from 'lucide-react'
+import { ScrollArea } from '@/components/ui/scroll-area'
 
 import { DateToUTCDate, GetFormatterForCurrency } from '@/lib/helpers'
 import { TransactionType } from '@/lib/types'
@@ -71,69 +74,69 @@ function CategoriesCard({
   data: GetCategoriesStatsResponseType
   type: TransactionType
 }) {
+  const t = useTranslations('CategoriesStats')
+  const categoryName = useCategoryName()
+  const tType = useTranslations('TransactionType')
   const filteredData = data.filter((item) => item.type === type)
   const total = filteredData.reduce(
     (acc, total) => acc + (total._sum?.amount || 0),
     0,
   )
-  const isIncome = type === 'income'
-  const Icon = isIncome ? ArrowDownLeft : ArrowUpRight
 
   return (
-    <Card className="h-full w-full min-w-0 rounded-2xl">
-      <CardHeader className="p-4 sm:px-5">
-        <h3 className="flex items-center gap-2 font-semibold">
-          <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
-          {isIncome ? 'Depósitos por categoria' : 'Retiradas por categoria'}
-        </h3>
+    <Card className="h-80 w-full min-w-0">
+      <CardHeader>
+        <CardTitle className="grid grid-flow-row justify-between gap-2 text-muted-foreground md:grid-flow-col">
+          {type === 'income' ? t('deposits') : t('withdrawals')}
+        </CardTitle>
       </CardHeader>
 
-      <CardContent className="px-4 pb-4 sm:px-5 sm:pb-5">
-        {filteredData.length === 0 ? (
-          <p className="rounded-xl bg-muted/50 px-4 py-5 text-sm text-muted-foreground">
-            {isIncome
-              ? 'Nenhum depósito no período.'
-              : 'Nenhuma retirada no período.'}
-          </p>
-        ) : (
-          <ul className="space-y-4">
+      <div className="flex items-center justify-between gap-2 p-4">
+        {filteredData.length === 0 && (
+          <div className="flex h-60 w-full flex-col items-center justify-center text-center">
+            {t('noDataForTheSelectedPeriod')}
+            <p className="text-sm text-muted-foreground">
+              {t('tryAnotherPeriod')}{' '}
+              {tType(`${type}Plural`)}
+            </p>
+          </div>
+        )}
+      </div>
+
+      {filteredData.length > 0 && (
+        <ScrollArea className="h-52 w-full px-4">
+          <div className="flex w-full flex-col gap-4 p-4">
             {filteredData.map((item) => {
               const amount = item._sum.amount || 0
-              const percentage = total ? (amount * 100) / total : 0
-              const name = item.category?.name ?? 'Sem categoria'
+              const percentage = (amount * 100) / (total || amount)
 
               return (
-                <li
-                  key={item.category?.id ?? 'uncategorized'}
-                  className="space-y-2"
-                >
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-sm">
-                    <span className="min-w-0 break-words font-medium">
-                      <span aria-hidden="true">{item.category?.icon} </span>
-                      {name}
-                    </span>
-                    <span className="font-semibold tabular-nums">
-                      {formatter.format(amount)}
-                      <span className="ml-2 font-normal text-muted-foreground">
-                        ({percentage.toFixed(0)}%)
+                <div key={item.category?.id} className="flex flex-col">
+                  <div className="flex items-center justify-between">
+                    <span className="flex items-center text-gray-400">
+                      {item.category?.icon} {categoryName(item.category?.name ?? '')}
+                      <span className="ml-2 text-xs text-muted-foreground">
+                        ({percentage.toFixed(0)} %)
                       </span>
+                    </span>
+
+                    <span className="text-sm text-gray-400">
+                      {formatter.format(amount)}
                     </span>
                   </div>
 
                   <Progress
-                    aria-hidden="true"
-                    className="h-2"
                     value={percentage}
                     indicator={
                       type === 'income' ? 'bg-emerald-500' : 'bg-rose-500'
                     }
                   />
-                </li>
+                </div>
               )
             })}
-          </ul>
-        )}
-      </CardContent>
+          </div>
+        </ScrollArea>
+      )}
     </Card>
   )
 }

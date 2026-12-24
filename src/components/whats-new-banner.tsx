@@ -1,5 +1,6 @@
 'use client'
 
+import { useTranslations } from 'next-intl'
 import React, { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 
@@ -34,49 +35,50 @@ const AUTO_HIDE_MS = 12_000
 const FEATURES = [
   {
     icon: CreditCard,
-    title: 'Importar fatura do cartão',
+    title: 'importYourCardStatement' as const,
     description:
-      'Envie a fatura mensal (fotos ou o PDF do banco, de qualquer tamanho). A IA lista cada lançamento, separa parcelas e assinaturas e não duplica o que já foi importado.',
+      'uploadTheMonthlyStatementPhotosOr' as const,
   },
   {
     icon: ReceiptText,
-    title: 'Itens do cupom fiscal',
+    title: 'receiptItems' as const,
     description:
-      'Ao escanear uma nota de mercado, cada item vem com quantidade e valor, somados e conferidos com o total. Dá para comparar preços dos itens.',
+      'whenYouScanAGroceryReceipt' as const,
   },
   {
     icon: Landmark,
-    title: 'Várias contas bancárias',
+    title: 'multipleBankAccounts' as const,
     description:
-      'Cadastre Bradesco, Santander, cartões e carteiras, cada um com saldo, limite de crédito e moeda. Filtre o painel por conta.',
+      'addBanksCardsAndWalletsEach' as const,
   },
   {
     icon: ListChecks,
-    title: 'Revisão com filtros',
+    title: 'reviewWithFilters' as const,
     description:
-      'Na importação, filtre por selecionados, sem categoria, recorrentes, parcelados ou possíveis duplicadas e aplique categorias em lote.',
+      'whenImportingFilterBySelectedUncategorized' as const,
   },
   {
     icon: Share2,
-    title: 'Exportar e compartilhar',
+    title: 'exportAndShare' as const,
     description:
-      'Exporte transações ou itens selecionados em planilha ou PDF e compartilhe por e-mail ou WhatsApp.',
+      'exportTransactionsOrSelectedItemsAs' as const,
   },
   {
     icon: CalendarRange,
-    title: 'Período de até 1 ano',
+    title: 'periodsOfUpTo1Year' as const,
     description:
-      'O seletor de datas aceita até 12 meses e o filtro escolhido fica salvo para a próxima visita.',
+      'theDatePickerAcceptsUpTo' as const,
   },
   {
     icon: FileSpreadsheet,
-    title: 'Histórico mais prático',
+    title: 'handierHistory' as const,
     description:
-      'Paginação ajustável e ações em lote nas transações do histórico.',
+      'adjustablePaginationAndBulkActionsOn' as const,
   },
 ]
 
 export function WhatsNewBanner() {
+  const t = useTranslations('WhatsNewBanner')
   const [visible, setVisible] = useState(false)
   const [entered, setEntered] = useState(false)
   const [tooltipOpen, setTooltipOpen] = useState(false)
@@ -139,10 +141,10 @@ export function WhatsNewBanner() {
         <DialogContent className="max-h-[90vh] w-[95vw] max-w-lg overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
-              <Sparkles className="h-5 w-5 text-primary" /> Novidades
+              <Sparkles className="h-5 w-5 text-primary" /> {t('whatsNew')}
             </DialogTitle>
             <DialogDescription>
-              O que chegou nesta atualização do app.
+              {t('whatArrivedInThisAppUpdate')}
             </DialogDescription>
           </DialogHeader>
 
@@ -153,8 +155,10 @@ export function WhatsNewBanner() {
                   <Icon className="h-5 w-5" />
                 </div>
                 <div>
-                  <p className="text-sm font-medium">{title}</p>
-                  <p className="text-sm text-muted-foreground">{description}</p>
+                  <p className="text-sm font-medium">{t(title)}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {t(description)}
+                  </p>
                 </div>
               </li>
             ))}

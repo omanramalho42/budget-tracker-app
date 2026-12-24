@@ -1,3 +1,4 @@
+import { useTranslations } from 'next-intl'
 import React from 'react'
 
 import { Category } from '@prisma/client'
@@ -31,6 +32,7 @@ function DeleteCategoryDialog({
   category,
   trigger,
 }: DeleteCategoryDialogProps) {
+  const t = useTranslations('DeleteCategoryDialog')
   const categoryIdentifier = `${category.name}-${category.type}`
   const queryClient = useQueryClient()
 
@@ -39,7 +41,7 @@ function DeleteCategoryDialog({
       return await DeleteCategory(values)
     },
     onSuccess: async () => {
-      toast.success('Categoria deletada com sucesso! 🎉', {
+      toast.success(t('categoryDeleted'), {
         id: categoryIdentifier,
       })
 
@@ -48,7 +50,7 @@ function DeleteCategoryDialog({
       })
     },
     onError: () => {
-      toast.error('Aconteceu algo de errado', {
+      toast.error(t('somethingWentWrong'), {
         id: categoryIdentifier,
       })
     },
@@ -58,17 +60,16 @@ function DeleteCategoryDialog({
       <AlertDialogTrigger asChild>{trigger}</AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Você têm certeza absoluta?</AlertDialogTitle>
+          <AlertDialogTitle>{t('areYouAbsolutelySure')}</AlertDialogTitle>
           <AlertDialogDescription>
-            Está ação não poderá ser desfeita. Isso vai exlcuir permanentemente
-            sua categoria.
+            {t('thisActionCantBeUndoneIt')}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+          <AlertDialogCancel>{t('cancel')}</AlertDialogCancel>
           <AlertDialogAction
             onClick={() => {
-              toast.loading('Deletando categoria...', {
+              toast.loading(t('deletingCategory'), {
                 id: categoryIdentifier,
               })
               deleteMutation.mutate({
@@ -77,7 +78,7 @@ function DeleteCategoryDialog({
               })
             }}
           >
-            Continuar
+            {t('continue')}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

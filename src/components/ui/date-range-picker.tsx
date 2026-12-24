@@ -2,6 +2,7 @@
 /* eslint-disable max-lines */
 'use client'
 
+import { useLocale, useTranslations } from 'next-intl'
 import { endOfDay, startOfDay, subMonths } from 'date-fns'
 import React, { type FC, useState, useEffect, useRef } from 'react'
 import { Button } from './button'
@@ -80,22 +81,22 @@ interface Preset {
 }
 
 // Define presets
-const PRESETS: Preset[] = [
-  { name: 'today', label: 'Hoje' },
-  { name: 'yesterday', label: 'Ontem' },
-  { name: 'last7', label: 'Últimos 7 dias' },
-  { name: 'last14', label: 'Últimos 14 dias' },
-  { name: 'last30', label: 'Últimos 30 dias' },
-  { name: 'thisWeek', label: 'Esta semana' },
-  { name: 'lastWeek', label: 'Semana passada' },
-  { name: 'thisMonth', label: 'Este mês' },
-  { name: 'lastMonth', label: 'Mês passado' },
-  { name: 'last3', label: 'Últimos 3 meses' },
-  { name: 'last6', label: 'Últimos 6 meses' },
-  { name: 'last12', label: 'Últimos 12 meses' },
-  { name: 'thisYear', label: 'Este ano' },
-  { name: 'lastYear', label: 'Ano passado' },
-]
+const PRESETS = [
+  { name: 'today', label: 'today' as const },
+  { name: 'yesterday', label: 'yesterday' as const },
+  { name: 'last7', label: 'last7' as const },
+  { name: 'last14', label: 'last14' as const },
+  { name: 'last30', label: 'last30' as const },
+  { name: 'thisWeek', label: 'thisWeek' as const },
+  { name: 'lastWeek', label: 'lastWeek' as const },
+  { name: 'thisMonth', label: 'thisMonth' as const },
+  { name: 'lastMonth', label: 'lastMonth' as const },
+  { name: 'last3', label: 'last3' as const },
+  { name: 'last6', label: 'last6' as const },
+  { name: 'last12', label: 'last12' as const },
+  { name: 'thisYear', label: 'thisYear' as const },
+  { name: 'lastYear', label: 'lastYear' as const },
+] satisfies Preset[]
 
 export type DateRangePresetName = string
 export const isDateRangePreset = (
@@ -187,9 +188,12 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
   initialCompareTo,
   onUpdate,
   align = 'end',
-  locale = 'pt-BR',
+  locale: localeOption,
   showCompare = true,
 }): JSX.Element => {
+  const t = useTranslations('DateRangePicker')
+  const appLocale = useLocale()
+  const locale = localeOption ?? appLocale
   const [isOpen, setIsOpen] = useState(false)
 
   const [range, setRange] = useState<DateRange>({
@@ -452,7 +456,7 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
                       }}
                       id="compare-mode"
                     />
-                    <Label htmlFor="compare-mode">Comparar</Label>
+                    <Label htmlFor="compare-mode">{t('compare')}</Label>
                   </div>
                 )}
                 <div className="flex flex-col gap-2">
@@ -536,12 +540,12 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
                   }}
                 >
                   <SelectTrigger className="mx-auto mb-2 w-[180px]">
-                    <SelectValue placeholder="Selecione o período" />
+                    <SelectValue placeholder={t('selectAPeriod')} />
                   </SelectTrigger>
                   <SelectContent>
                     {PRESETS.map((preset) => (
                       <SelectItem key={preset.name} value={preset.name}>
-                        {preset.label}
+                        {t(preset.label)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -576,7 +580,7 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
                   <PresetButton
                     key={preset.name}
                     preset={preset.name}
-                    label={preset.label}
+                    label={t(preset.label)}
                     isSelected={selectedPreset === preset.name}
                   />
                 ))}
@@ -592,7 +596,7 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
             }}
             variant="ghost"
           >
-            Cancelar
+            {t('cancel')}
           </Button>
           <Button
             onClick={() => {
@@ -611,7 +615,7 @@ export const DateRangePicker: FC<DateRangePickerProps> & {
               }
             }}
           >
-            Atualizar
+            {t('update')}
           </Button>
         </div>
       </PopoverContent>

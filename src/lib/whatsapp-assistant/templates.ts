@@ -1,6 +1,15 @@
 import 'server-only'
 import twilio from 'twilio'
 import type { WhatsAppConfig } from '@/lib/twilio-whatsapp'
+import {
+  chatLanguages,
+  languageOptionId,
+  languageQuestion,
+  languageQuestionAsText,
+  normalizeReply,
+  type ChatLanguage,
+} from './languages'
+import { TEXTS, type Texts } from './texts'
 
 // Respostas dos botões (ButtonPayload) que o webhook entende
 export const buttonActions = ['confirm', 'flip', 'cancel'] as const
@@ -23,57 +32,65 @@ const templates: Record<
   TemplateName,
   {
     env: string
-    actions: { id: ButtonAction | CompanyAction; title: string }[]
+    actions: {
+      id: ButtonAction | CompanyAction
+      title: keyof Texts['buttons']
+    }[]
   }
 > = {
   confirm_expense: {
     env: 'TWILIO_CONTENT_SID_CONFIRM_EXPENSE',
     actions: [
-      { id: 'confirm', title: 'Confirmar gasto' },
-      { id: 'flip', title: 'É uma entrada' },
-      { id: 'cancel', title: 'Cancelar' },
+      { id: 'confirm', title: 'confirmExpense' },
+      { id: 'flip', title: 'isIncome' },
+      { id: 'cancel', title: 'cancel' },
     ],
   },
   confirm_income: {
     env: 'TWILIO_CONTENT_SID_CONFIRM_INCOME',
     actions: [
-      { id: 'confirm', title: 'Confirmar entrada' },
-      { id: 'flip', title: 'É um gasto' },
-      { id: 'cancel', title: 'Cancelar' },
+      { id: 'confirm', title: 'confirmIncome' },
+      { id: 'flip', title: 'isExpense' },
+      { id: 'cancel', title: 'cancel' },
     ],
   },
   confirm_statement: {
     env: 'TWILIO_CONTENT_SID_CONFIRM_STATEMENT',
     actions: [
-      { id: 'confirm', title: 'Importar tudo' },
-      { id: 'cancel', title: 'Cancelar' },
+      { id: 'confirm', title: 'importAll' },
+      { id: 'cancel', title: 'cancel' },
     ],
   },
   save_company: {
     env: 'TWILIO_CONTENT_SID_SAVE_COMPANY',
     actions: [
-      { id: 'save_company', title: 'Cadastrar empresa' },
-      { id: 'skip_company', title: 'Agora não' },
+      { id: 'save_company', title: 'saveCompany' },
+      { id: 'skip_company', title: 'skipCompany' },
     ],
   },
 }
 
-const friendlyName = (name: TemplateName) => `budget_tracker_${name}_v1`
+// o português mantém o nome dos modelos que já existem na conta
+const friendlyName = (name: TemplateName, chat: ChatLanguage) =>
+  `budget_tracker_${name}${chat === 'pt' ? '' : `_${chat}`}_v1`
+const languageListName = 'budget_tracker_choose_language_v1'
 const contentApi = 'https://content.twilio.com/v1/Content'
-const sidCache = new Map<TemplateName, string>()
+const sidCache = new Map<string, string>()
 
 function authHeader(config: WhatsAppConfig) {
   return `Basic ${Buffer.from(`${config.accountSid}:${config.authToken}`).toString('base64')}`
 }
 
 /**
- * Content SID do modelo: o da variável de ambiente, se houver; senão procura
- * pelo nome na conta e, se não existir, cria. Assim os modelos padrão surgem
- * sozinhos no primeiro uso, sem passo manual no console.
+ * Content SID do modelo com esse nome: procura na conta e, se não existir,
+ * cria. Assim os modelos padrão surgem sozinhos no primeiro uso, sem passo
+ * manual no console.
  */
-export async function templateSid(config: WhatsAppConfig, name: TemplateName) {
-  const fromEnv = process.env[templates[name].env]
-  if (fromEnv && /^HX[a-fA-F0-9]{32}$/.test(fromEnv)) return fromEnv
+async function findOrCreateContent(
+  config: WhatsAppConfig,
+  name: string,
+  content: { language: string; variables: object; types: object },
+) {
   const cached = sidCache.get(name)
   if (cached) return cached
 
@@ -86,9 +103,7 @@ export async function templateSid(config: WhatsAppConfig, name: TemplateName) {
       contents: { sid: string; friendly_name: string }[]
       meta?: { next_page_url?: string | null }
     }
-    const found = body.contents.find(
-      (c) => c.friendly_name === friendlyName(name),
-    )
+    const found = body.contents.find((c) => c.friendly_name === name)
     if (found) {
       sidCache.set(name, found.sid)
       return found.sid
@@ -99,18 +114,7 @@ export async function templateSid(config: WhatsAppConfig, name: TemplateName) {
   const created = await fetch(contentApi, {
     method: 'POST',
     headers: { ...headers, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      friendly_name: friendlyName(name),
-      language: 'pt_BR',
-      variables: { '1': 'Resumo do documento' },
-      types: {
-        'twilio/quick-reply': {
-          body: '{{1}}',
-          actions: templates[name].actions,
-        },
-        'twilio/text': { body: '{{1}}' },
-      },
-    }),
+    body: JSON.stringify({ friendly_name: name, ...content }),
   })
   if (!created.ok) throw new Error('Falha ao criar o modelo na Twilio')
   const { sid } = (await created.json()) as { sid: string }
@@ -118,36 +122,68 @@ export async function templateSid(config: WhatsAppConfig, name: TemplateName) {
   return sid
 }
 
+/** Modelo dos botões no idioma da conversa. */
+function templateSid(
+  config: WhatsAppConfig,
+  name: TemplateName,
+  chat: ChatLanguage,
+) {
+  // as variáveis de ambiente apontam para os modelos em português
+  const fromEnv = chat === 'pt' && process.env[templates[name].env]
+  if (fromEnv && /^HX[a-fA-F0-9]{32}$/.test(fromEnv)) return fromEnv
+  return findOrCreateContent(config, friendlyName(name, chat), {
+    language: chatLanguages.find(({ id }) => id === chat)!.code,
+    variables: { '1': 'Resumo do documento' },
+    types: {
+      'twilio/quick-reply': {
+        body: '{{1}}',
+        actions: templates[name].actions.map(({ id, title }) => ({
+          id,
+          title: TEXTS[chat].buttons[title],
+        })),
+      },
+      'twilio/text': { body: '{{1}}' },
+    },
+  })
+}
+
 /** Texto equivalente aos botões, para quando o modelo não puder ser usado. */
-export function buttonsAsText(name: TemplateName) {
+export function buttonsAsText(name: TemplateName, t: Texts) {
   // sem números aqui: um "1" poderia confirmar outro documento pendente
-  if (name === 'save_company')
-    return 'Responda “cadastrar empresa” ou “agora não”.'
+  if (name === 'save_company') return t.company.answerInText
   const options = templates[name].actions
-    .map((action, index) => `${index + 1}. ${action.title}`)
+    .map((action, index) => `${index + 1}. ${t.buttons[action.title]}`)
     .join('\n')
-  return `Responda com o número:\n${options}`
+  return `${t.replyWithNumber}\n${options}`
 }
 
 /** Interpreta o botão tocado, ou o texto que o usuário digitou no lugar. */
 export function parseReply(
+  t: Texts,
   name: DraftTemplateName | null,
   payload: string | undefined,
   text: string | undefined,
 ): ButtonAction | null {
   if (payload && (buttonActions as readonly string[]).includes(payload))
     return payload as ButtonAction
-  const normalized = (text ?? '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim()
-    .toLowerCase()
+  const normalized = normalizeReply(text)
   if (!normalized) return null
   if (name && /^\d$/.test(normalized))
     return (
       (templates[name].actions[Number(normalized) - 1]?.id as ButtonAction) ??
       null
     )
+  const says = (words: string[]) =>
+    words.map(normalizeReply).includes(normalized)
+  const typed =
+    name &&
+    templates[name].actions.find(({ title }) => says([t.buttons[title]]))
+  if (typed) return typed.id as ButtonAction
+  if (says(t.words.yes)) return 'confirm'
+  if (says(t.words.no)) return 'cancel'
+  // frases inteiras ("sim, pode registrar") só são lidas em português: nos
+  // outros idiomas quem as entende é a IA
+  if (t !== TEXTS.pt) return null
   if (
     /^(sim|s|ok|confirm|confirmar|confirma|importar|importar tudo|pode|isso)\b/.test(
       normalized,
@@ -169,6 +205,7 @@ export function parseReply(
  * escrito por inteiro.
  */
 export function parseCompanyReply(
+  t: Texts,
   payload: string | undefined,
   text: string | undefined,
   hasPendingDraft: boolean,
@@ -177,18 +214,17 @@ export function parseCompanyReply(
     return (companyActions as readonly string[]).includes(payload)
       ? (payload as CompanyAction)
       : null
-  const normalized = (text ?? '')
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .trim()
-    .toLowerCase()
+  const normalized = normalizeReply(text)
+  const says = (words: string[]) =>
+    words.map(normalizeReply).includes(normalized)
+  if (says([t.buttons.saveCompany])) return 'save_company'
+  if (says([t.buttons.skipCompany])) return 'skip_company'
   if (/^(cadastrar|cadastra|salvar) (a )?empresa$/.test(normalized))
     return 'save_company'
-  if (normalized === 'agora nao') return 'skip_company'
   if (hasPendingDraft) return null
-  if (/^(sim|s|ok|quero|pode|cadastrar|cadastra|salvar)$/.test(normalized))
+  if (says(t.words.yes) || /^(cadastrar|cadastra|salvar)$/.test(normalized))
     return 'save_company'
-  if (/^(nao|n|nao quero)$/.test(normalized)) return 'skip_company'
+  if (says(t.words.no) || normalized === 'nao quero') return 'skip_company'
   return null
 }
 
@@ -209,10 +245,11 @@ export async function sendConfirmation(
   to: string,
   name: TemplateName,
   summary: string,
+  chat: ChatLanguage,
 ) {
   const client = twilio(config.accountSid, config.authToken)
   try {
-    const contentSid = await templateSid(config, name)
+    const contentSid = await templateSid(config, name, chat)
     return await client.messages.create({
       from: config.from,
       to,
@@ -224,7 +261,51 @@ export async function sendConfirmation(
     return client.messages.create({
       from: config.from,
       to,
-      body: `${summary}\n\n${buttonsAsText(name)}`,
+      body: `${summary}\n\n${buttonsAsText(name, TEXTS[chat])}`,
+    })
+  }
+}
+
+/**
+ * Pergunta o idioma com a lista do WhatsApp, ou em texto com as opções
+ * numeradas se a lista falhar. `intro` vem antes da pergunta.
+ */
+export async function sendLanguageQuestion(
+  config: WhatsAppConfig,
+  to: string,
+  intro?: string,
+) {
+  const client = twilio(config.accountSid, config.authToken)
+  const body = [intro, languageQuestion.body].filter(Boolean).join('\n\n')
+  try {
+    const contentSid = await findOrCreateContent(config, languageListName, {
+      language: 'pt_BR',
+      variables: { '1': languageQuestion.body },
+      types: {
+        'twilio/list-picker': {
+          body: '{{1}}',
+          button: languageQuestion.button,
+          items: chatLanguages.map(({ code, name, description }) => ({
+            id: languageOptionId(code),
+            item: name,
+            description,
+          })),
+        },
+        'twilio/text': { body: '{{1}}' },
+      },
+    })
+    await client.messages.create({
+      from: config.from,
+      to,
+      contentSid,
+      contentVariables: JSON.stringify({ '1': body }),
+    })
+  } catch (error) {
+    console.error('Falha ao enviar a lista de idiomas do WhatsApp', error)
+    await client.messages.create({
+      from: config.from,
+      to,
+      body: languageQuestionAsText(body),
     })
   }
 }

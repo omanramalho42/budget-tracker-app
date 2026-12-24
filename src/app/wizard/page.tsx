@@ -1,3 +1,4 @@
+import { RegionPicker } from '@/components/region-picker'
 import { currentUser } from '@clerk/nextjs/server'
 import { redirect } from 'next/navigation'
 import { BadgeCheck, CreditCard, Mail, Sparkles, Wallet } from 'lucide-react'
@@ -46,6 +47,11 @@ export default async function WizardPage() {
           <EmailSettings suggestedEmail={socialEmail} />
         </section>
       )}
+
+      <section aria-labelledby="wizard-region-title" className="rounded-3xl border bg-card p-5 sm:p-6">
+        <h2 id="wizard-region-title" className="mb-3 text-lg font-semibold">País e idioma</h2>
+        <RegionPicker applyDefaults />
+      </section>
 
       <section aria-labelledby="wizard-currency-title" className="rounded-3xl border bg-card p-5 sm:p-6">
         <div className="mb-5 flex items-start gap-3"><StepNumber>1</StepNumber><div><h2 id="wizard-currency-title" className="flex items-center gap-2 text-lg font-semibold"><Wallet className="size-5 text-violet-300" aria-hidden="true" /> Moeda padrão</h2><p className="mt-1 text-sm leading-6 text-muted-foreground">Define como os valores aparecem nas transações e nos novos cartões.</p></div></div>

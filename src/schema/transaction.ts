@@ -29,7 +29,7 @@ export const CreateTransactionSchema = z.object({
     .transform(normalizeCnpj)
     .refine(
       (value) => !value || isValidCnpj(value),
-      'CNPJ inválido. Confira os números ou deixe em branco.',
+      'cnpj' as const,
     )
     .optional(),
   type: z.union([z.literal('income'), z.literal('expanse')]),

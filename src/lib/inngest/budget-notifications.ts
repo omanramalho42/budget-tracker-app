@@ -58,7 +58,7 @@ export const deliverBudgetPush = inngest.createFunction(
       push: Boolean(getVapidConfig()),
       email: isMailConfigured,
       sms: Boolean(smsSender()),
-      whatsapp: Boolean(whatsappSender()),
+      whatsapp: Boolean(await whatsappSender('en')),
     }
     const configured = channels.filter((channel) => available[channel])
     if (!configured.length) return

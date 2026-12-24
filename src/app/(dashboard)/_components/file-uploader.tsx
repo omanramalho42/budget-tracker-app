@@ -1,5 +1,6 @@
 "use client"
  
+import { useTranslations } from 'next-intl'
 import { Upload, X } from "lucide-react"
 import * as React from "react"
 import { toast } from "sonner"
@@ -21,9 +22,10 @@ interface FileUpLoaderProps {
 }
  
 const FileUploader:React.FC<FileUpLoaderProps> = ({ files = [], onChange }) => {
+  const t = useTranslations('FileUploader')
   const onFileReject = React.useCallback((file: File, message: string) => {
     toast(message, {
-      description: `"${file.name.length > 20 ? `${file.name.slice(0, 20)}...` : file.name}" has been rejected`,
+      description: t('fileRejected', { value: file.name.length > 20 ? `${file.name.slice(0, 20)}...` : file.name }),
     })
   }, [])
  
@@ -42,9 +44,9 @@ const FileUploader:React.FC<FileUpLoaderProps> = ({ files = [], onChange }) => {
           <div className="flex items-center justify-center rounded-full border p-2.5">
             <Upload className="size-6 text-muted-foreground" />
           </div>
-          <p className="font-medium text-sm">Drag & drop files here</p>
+          <p className="font-medium text-sm">{t('dragAndDropFilesHere')}</p>
           <p className="text-muted-foreground text-xs">
-            Or click to browse (max 1 files, up to 5MB each)
+            {t('orClickToBrowseUpTo')}
           </p>
         </div>
         <FileUploadTrigger asChild>
@@ -53,7 +55,7 @@ const FileUploader:React.FC<FileUpLoaderProps> = ({ files = [], onChange }) => {
             size="sm"
             className="mt-2 w-fit"
           >
-            Browse files
+            {t('browseFiles')}
           </Button>
         </FileUploadTrigger>
       </FileUploadDropzone>

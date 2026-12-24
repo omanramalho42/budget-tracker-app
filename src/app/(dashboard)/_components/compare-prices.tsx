@@ -1,13 +1,13 @@
 'use client'
 
+import { usePlanGate, usePlansDialog } from '@/components/plans/plans-dialog'
+import { featureCredits } from '@/lib/plan-catalog'
+import { planErrorReason } from '@/lib/plan-error'
+import { useLocale, useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { useMoney } from '@/hooks/use-money'
 import { comparePrices } from '../_actions/compare-prices'
-
-const money = new Intl.NumberFormat('pt-BR', {
-  style: 'currency',
-  currency: 'BRL',
-})
 
 export default function ComparePrices({
   cnpj,
@@ -20,8 +20,11 @@ export default function ComparePrices({
   date: Date
   transactionId?: string
 }) {
+  const t = useTranslations('ComparePrices')
+  const allowed = usePlanGate()
+  const showPlans = usePlansDialog()
   const [pending, setPending] = useState(false)
-  const [error, setError] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [result, setResult] = useState<{
     key: string
     data: Awaited<ReturnType<typeof comparePrices>>
@@ -31,7 +34,7 @@ export default function ComparePrices({
   if (!/^[A-Z0-9]{12}\d{2}$/.test(id)) {
     return (
       <p className="text-xs text-muted-foreground">
-        Informe o CNPJ para comparar preços de compras no mesmo estabelecimento.
+        {t('enterTheCnpjToComparePrices')}
       </p>
     )
   }
@@ -51,22 +54,25 @@ export default function ComparePrices({
         variant="outline"
         disabled={pending || items.some((item) => !item.name.trim())}
         onClick={async () => {
+          if (!(await allowed(featureCredits.savings))) return
           setPending(true)
-          setError(false)
+          setError(null)
           try {
             setResult({ key, data: await comparePrices(input) })
-          } catch {
-            setError(true)
+          } catch (cause) {
+            const reason = planErrorReason(cause)
+            if (reason) showPlans(reason)
+            else setError(t('couldntLoadYourPurchasesTryAgain'))
           } finally {
             setPending(false)
           }
         }}
       >
-        {pending ? 'Comparando…' : 'Comparar preços com IA'}
+        {pending ? t('comparing') : t('comparePricesWithAi')}
       </Button>
       {error && (
         <p role="alert">
-          Não foi possível consultar as compras. Tente novamente.
+          {error}
         </p>
       )}
       {data && (
@@ -75,17 +81,15 @@ export default function ComparePrices({
           aria-live="polite"
         >
           <p>
-            Preço por unidade · até 500 itens anteriores deste CNPJ e das outras
-            empresas do seu catálogo
+            {t('pricePerUnitScope')}
           </p>
           {data.aiFailed && (
             <p>
-              IA indisponível em parte da comparação. Nela, só nomes iguais
-              contam.
+              {t('aiWasUnavailableForPartOf')}
             </p>
           )}
           {!data.matches.some(Boolean) && !data.others.some(Boolean) && (
-            <p>Nenhum produto equivalente encontrado.</p>
+            <p>{t('noEquivalentProductFound')}</p>
           )}
           {items.map((item, index) => {
             const previous = data.matches[index]
@@ -96,7 +100,7 @@ export default function ComparePrices({
                 <strong>{item.name}</strong>
                 {previous && (
                   <PriceChange
-                    label="Neste estabelecimento"
+                    label={t('atThisStore')}
                     purchase={previous}
                     price={Number(item.unitPrice)}
                   />
@@ -133,30 +137,37 @@ function PriceChange({
   price: number
   otherStore?: boolean
 }) {
+  const t = useTranslations('ComparePrices')
+  const locale = useLocale()
+  const money = useMoney()
   const percent = (price / purchase.unitPrice - 1) * 100
-  const size = `${Math.abs(percent).toLocaleString('pt-BR', {
+  const size = `${Math.abs(percent).toLocaleString(locale, {
     maximumFractionDigits: 2,
   })}%`
   const change = otherStore
     ? percent === 0
-      ? 'Mesmo preço'
-      : `Aqui está ${size} mais ${percent > 0 ? 'caro' : 'barato'}`
+      ? t('samePrice')
+      : t(percent > 0 ? 'moreExpensive' : 'cheaper', { size })
     : percent === 0
-      ? 'Sem alteração'
-      : `${percent > 0 ? 'Alta' : 'Queda'} de ${size}`
+      ? t('noChange')
+      : t(percent > 0 ? 'wentUp' : 'wentDown', { size })
+  const before = money.format(purchase.unitPrice)
+  const now = money.format(price)
   return (
     <>
       <p>
-        {label}: {purchase.name} em{' '}
-        {new Date(purchase.transaction.date).toLocaleDateString('pt-BR', {
-          timeZone: 'UTC',
+        {t('purchaseOn', {
+          label,
+          name: purchase.name,
+          date: new Date(purchase.transaction.date).toLocaleDateString(locale, {
+            timeZone: 'UTC',
+          }),
         })}
       </p>
       <p>
-        {money.format(purchase.unitPrice)}
-        {otherStore ? ' lá, ' : ' → '}
-        {money.format(price)}
-        {otherStore ? ' aqui' : ''} · {change}
+        {otherStore
+          ? t('thereAndHere', { before, now, change })
+          : `${before} → ${now} · ${change}`}
       </p>
     </>
   )

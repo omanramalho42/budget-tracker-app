@@ -1,3 +1,4 @@
+import { useLocale, useTranslations } from 'next-intl'
 import React from 'react'
 import { useQuery } from '@tanstack/react-query'
 
@@ -28,6 +29,7 @@ function HistoryPeriodSelector({
   setTimeframe,
   timeframe,
 }: HistoryPeriodSelectorProps) {
+  const t = useTranslations('HistoryPeriodSelector')
   const historyPeriods = useQuery<GetHistoryPeriodsResponseType>({
     queryKey: ['overview', 'history', 'periods'],
     queryFn: () => fetch(`/api/history-periods`).then((res) => res.json()),
@@ -40,16 +42,9 @@ function HistoryPeriodSelector({
           value={timeframe}
           onValueChange={(value) => setTimeframe(value as Timeframe)}
         >
-          <TabsList
-            aria-label="Agrupar histórico por"
-            className="h-auto rounded-xl"
-          >
-            <TabsTrigger value="year" className="min-h-11 rounded-lg">
-              Ano
-            </TabsTrigger>
-            <TabsTrigger value="month" className="min-h-11 rounded-lg">
-              Mês
-            </TabsTrigger>
+          <TabsList>
+            <TabsTrigger value="year">{t('year')}</TabsTrigger>
+            <TabsTrigger value="month">{t('month')}</TabsTrigger>
           </TabsList>
         </Tabs>
       </SkeletonWrapper>
@@ -98,10 +93,7 @@ function YearSelector({
         })
       }}
     >
-      <SelectTrigger
-        aria-label="Ano do histórico"
-        className="h-11 w-24 rounded-xl sm:w-28"
-      >
+      <SelectTrigger className="w-28 sm:w-36">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -122,6 +114,7 @@ function MonthSelector({
   period: Period
   setPeriod: (period: Period) => void
 }) {
+  const locale = useLocale()
   return (
     <Select
       value={period.month.toString()}
@@ -132,16 +125,13 @@ function MonthSelector({
         })
       }}
     >
-      <SelectTrigger
-        aria-label="Mês do histórico"
-        className="h-11 w-36 rounded-xl"
-      >
+      <SelectTrigger className="w-[180px]">
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
         {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((month) => {
           const monthStr = new Date(period.year, month, 1).toLocaleString(
-            'pt-BR',
+            locale,
             { month: 'long' },
           )
 

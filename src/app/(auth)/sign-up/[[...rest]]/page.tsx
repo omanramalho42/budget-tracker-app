@@ -2,6 +2,8 @@ import AuthForm from '../../auth-form'
 import { authDestination } from '../../auth-destination'
 import { currentUser } from '@clerk/nextjs/server'
 import { redirect } from 'next/navigation'
+import { plans } from '@/lib/plan-catalog'
+import { planChoiceFrom } from '@/lib/plan-choice'
 
 export default async function Page({ searchParams }: {
   searchParams: { redirect_url?: string; redirect?: string }
@@ -18,5 +20,6 @@ export default async function Page({ searchParams }: {
       // Keep the published in-app terms if the override is invalid.
     }
   }
-  return <AuthForm mode="register" destination={destination} termsUrl={termsUrl} />
+  const choice = planChoiceFrom(destination)
+  return <AuthForm mode="register" destination={destination} termsUrl={termsUrl} chosenPlan={choice ? plans[choice.plan].label : undefined} />
 }
