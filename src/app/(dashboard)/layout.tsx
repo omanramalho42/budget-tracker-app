@@ -6,6 +6,7 @@ import { PlansDialogProvider } from '@/components/plans/plans-dialog'
 import { WhatsNewBanner } from '@/components/whats-new-banner'
 import { WhatsAppLiveSync } from '@/components/whatsapp-live-sync'
 import { RegisterServiceWorker } from '@/components/register-service-worker'
+import { RouteReveal } from '@/components/screen-transition'
 
 export default async function DashLayout({
   children,
@@ -15,6 +16,7 @@ export default async function DashLayout({
     <PlansDialogProvider>
       <div className="relative flex min-h-screen w-full flex-col has-[[data-fill-screen]]:h-dvh has-[[data-fill-screen]]:min-h-0">
         <RegisterServiceWorker />
+        <RouteReveal />
         <WhatsAppLiveSync />
         <WhatsNewBanner />
         <Navbar isAdmin={await isAdmin()} />

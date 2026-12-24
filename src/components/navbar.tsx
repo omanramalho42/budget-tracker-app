@@ -1,13 +1,14 @@
 "use client";
 
 import { useUser } from "@clerk/nextjs";
-import { Menu, Settings, ShieldCheck, UserRound } from "lucide-react";
+import { HelpCircle, Menu, Settings, ShieldCheck, UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
+import { coverScreen, plainClick } from "@/components/cover-screen";
 import { usePlanGate } from "./plans/plans-dialog";
 import { Logo } from "./logo";
 import { NotificationDialog } from "./notification-dialog";
@@ -46,16 +47,27 @@ function NavigationLinks({ onSelect }: { onSelect?: () => void }) {
         href={link}
         aria-current={active ? "page" : undefined}
         onClick={async (event) => {
+          const ordinaryClick = plainClick(event);
+          const box = event.currentTarget.getBoundingClientRect();
+          const x = event.clientX || box.left + box.width / 2;
+          const y = event.clientY || box.top + box.height / 2;
           onSelect?.();
           selected.current = link;
-          // o Economizar só abre com plano; em outra aba, a própria página avisa
-          if (link !== "/economizar" || event.metaKey || event.ctrlKey || event.shiftKey) return;
+          if (!ordinaryClick || active) return;
           event.preventDefault();
-          if ((await allowed()) && selected.current === link) router.push(link);
+          // O Economizar continua respeitando a checagem de acesso.
+          if (link === "/economizar" && !(await allowed())) return;
+          if (selected.current !== link) return;
+          await coverScreen({
+            x,
+            y,
+            label: t(label),
+          });
+          router.push(link);
         }}
         className={cn(
-          "flex min-h-11 items-center whitespace-nowrap rounded-xl px-3 text-sm font-semibold text-muted-foreground transition-colors hover:bg-violet-500/10 hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500",
-          active && "bg-violet-500/15 text-violet-800 dark:text-violet-200",
+          "flex min-h-11 items-center whitespace-nowrap rounded-xl px-3 text-sm font-semibold text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring",
+          active && "bg-primary/10 text-primary",
         )}
       >
         {t(label)}
@@ -78,7 +90,7 @@ function AccountMenu({ isAdmin }: { isAdmin: boolean }) {
           variant="outline"
           size="icon"
           aria-label={t("accountMenu")}
-          className="size-11 rounded-full border-violet-400/40 bg-violet-500/10 font-bold text-violet-800 dark:text-violet-200"
+          className="size-11 rounded-full border-border bg-card font-bold text-foreground"
         >
           <Avatar className="size-10">
             {user?.hasImage && <AvatarImage src={user.imageUrl} alt="" />}
@@ -90,7 +102,7 @@ function AccountMenu({ isAdmin }: { isAdmin: boolean }) {
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align="end"
-        className="min-w-56 rounded-xl border-violet-500/25"
+        className="min-w-56 rounded-xl border-border"
       >
         <DropdownMenuItem asChild>
           <Link href="/configuracoes">
@@ -115,7 +127,7 @@ export function Navbar({ isAdmin }: { isAdmin: boolean }) {
   const t = useTranslations("Navbar");
   const [menuOpen, setMenuOpen] = useState(false);
   return (
-    <header className="sticky top-0 z-40 border-b border-violet-500/20 bg-gradient-to-r from-violet-50/95 via-background to-blue-50/95 backdrop-blur-xl dark:from-[#13102a]/95 dark:to-[#0d1a32]/95">
+    <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur-xl">
       <nav
         aria-label={t("mainNavigation")}
         className="mx-auto flex min-h-16 w-full max-w-screen-2xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6"
@@ -134,7 +146,7 @@ export function Navbar({ isAdmin }: { isAdmin: boolean }) {
             </SheetTrigger>
             <SheetContent
               side="left"
-              className="w-[min(85vw,380px)] border-violet-500/25"
+              className="w-[min(85vw,380px)] border-border"
             >
               <SheetTitle className="mb-5">{t("navigation")}</SheetTitle>
               <div className="grid gap-1">
@@ -147,10 +159,13 @@ export function Navbar({ isAdmin }: { isAdmin: boolean }) {
           </Sheet>
           <Logo compact />
         </div>
-        <div className="hidden items-center gap-1 rounded-2xl border border-violet-500/15 bg-background/60 p-1 xl:flex">
+        <div className="hidden items-center gap-1 rounded-2xl border bg-card/60 p-1 xl:flex">
           <NavigationLinks />
         </div>
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
+          <Button variant="ghost" size="icon" aria-label="Ver guia desta página" title="Ver guia desta página" onClick={() => window.dispatchEvent(new Event('budget:replay-tour'))}>
+            <HelpCircle aria-hidden="true" className="size-5" />
+          </Button>
           <div className="hidden md:block">
             <ThemeSwitch />
           </div>

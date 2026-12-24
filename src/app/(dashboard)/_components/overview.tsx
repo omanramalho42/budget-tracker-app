@@ -98,7 +98,7 @@ function Overview({ userSettings }: OverviewProps) {
   }
 
   return (
-    <section className="min-w-0">
+    <section data-tour="home-overview" className="min-w-0">
       <div className="flex flex-col gap-4 pb-4 sm:flex-row sm:items-end sm:justify-between">
         <h2 className="text-2xl font-bold sm:text-3xl">{t('overview')}</h2>
 

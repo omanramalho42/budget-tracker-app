@@ -59,7 +59,7 @@ export default function DiagnosisQuiz({ initialCredits, initialSummary, previous
   }
 
   return (
-    <main className="mx-auto max-w-2xl space-y-6 px-4 py-8 sm:px-6">
+    <main data-tour="page" className="mx-auto max-w-2xl space-y-6 px-4 py-8 sm:px-6">
       <header className="space-y-2">
         <Link href="/wizard" className="text-sm text-primary underline">Voltar ao início</Link>
         <h1 className="text-3xl font-bold">Diagnóstico financeiro</h1>

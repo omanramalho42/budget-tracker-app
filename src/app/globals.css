@@ -26,31 +26,31 @@ body {
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 240 10% 3.9%;
+    --background: 228 14% 97%;
+    --foreground: 225 15% 11%;
     --card: 0 0% 100%;
-    --card-foreground: 240 10% 3.9%;
+    --card-foreground: 225 15% 11%;
     --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 3.9%;
-    --primary: 240 5.9% 10%;
-    --primary-foreground: 0 0% 98%;
-    --secondary: 240 4.8% 95.9%;
-    --secondary-foreground: 240 5.9% 10%;
-    --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 46.1%;
-    --accent: 240 4.8% 95.9%;
-    --accent-foreground: 240 5.9% 10%;
+    --popover-foreground: 225 15% 11%;
+    --primary: 262 55% 44%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 225 11% 93%;
+    --secondary-foreground: 225 15% 11%;
+    --muted: 225 11% 93%;
+    --muted-foreground: 225 8% 39%;
+    --accent: 225 11% 91%;
+    --accent-foreground: 225 15% 11%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
-    --border: 240 5.9% 90%;
-    --input: 240 5.9% 90%;
-    --ring: 240 10% 3.9%;
+    --border: 225 11% 84%;
+    --input: 225 11% 84%;
+    --ring: 262 55% 44%;
     --chart-1: 12 76% 61%;
     --chart-2: 173 58% 39%;
     --chart-3: 197 37% 24%;
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
-    --radius: 0.5rem;
+    --radius: 0.75rem;
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 240 5.3% 26.1%;
     --sidebar-primary: 240 5.9% 10%;
@@ -61,48 +61,48 @@ body {
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
   .dark {
-    --background: 268 42% 5%;
-    --foreground: 0 0% 98%;
-    --card: 269 36% 9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 269 36% 11%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 270 82% 61%;
+    --background: 228 15% 7%;
+    --foreground: 225 13% 96%;
+    --card: 225 12% 12%;
+    --card-foreground: 225 13% 96%;
+    --popover: 225 12% 14%;
+    --popover-foreground: 225 13% 96%;
+    --primary: 262 57% 57%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 270 30% 17%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 270 23% 18%;
-    --muted-foreground: 265 13% 72%;
-    --accent: 269 34% 21%;
-    --accent-foreground: 0 0% 98%;
+    --secondary: 225 10% 17%;
+    --secondary-foreground: 225 13% 96%;
+    --muted: 225 10% 17%;
+    --muted-foreground: 225 8% 69%;
+    --accent: 225 10% 20%;
+    --accent-foreground: 225 13% 96%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
-    --border: 271 29% 27%;
-    --input: 271 29% 30%;
-    --ring: 270 82% 66%;
+    --border: 225 9% 25%;
+    --input: 225 9% 29%;
+    --ring: 262 57% 67%;
     --chart-1: 220 70% 50%;
     --chart-2: 160 60% 45%;
     --chart-3: 30 80% 55%;
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
-    --sidebar-background: 240 5.9% 10%;
-    --sidebar-foreground: 240 4.8% 95.9%;
-    --sidebar-primary: 224.3 76.3% 48%;
+    --sidebar-background: 228 15% 9%;
+    --sidebar-foreground: 225 13% 96%;
+    --sidebar-primary: 262 57% 61%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 240 3.7% 15.9%;
-    --sidebar-accent-foreground: 240 4.8% 95.9%;
-    --sidebar-border: 240 3.7% 15.9%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --sidebar-accent: 225 10% 17%;
+    --sidebar-accent-foreground: 225 13% 96%;
+    --sidebar-border: 225 9% 25%;
+    --sidebar-ring: 262 57% 67%;
   }
 
   :root[data-accent='red'] { --primary: 0 72% 45%; --ring: 0 72% 50%; }
-  :root[data-accent='green'] { --primary: 158 70% 32%; --ring: 158 70% 38%; }
+  :root[data-accent='green'] { --primary: 158 70% 30%; --ring: 158 70% 38%; }
   :root[data-accent='blue'] { --primary: 221 77% 48%; --ring: 221 77% 55%; }
-  :root[data-accent='orange'] { --primary: 24 90% 44%; --ring: 24 90% 50%; }
-  :root.dark[data-accent='red'] { --primary: 0 78% 58%; --ring: 0 78% 65%; }
-  :root.dark[data-accent='green'] { --primary: 158 70% 44%; --ring: 158 70% 55%; }
-  :root.dark[data-accent='blue'] { --primary: 221 87% 65%; --ring: 221 87% 70%; }
-  :root.dark[data-accent='orange'] { --primary: 24 94% 59%; --ring: 24 94% 65%; }
+  :root[data-accent='orange'] { --primary: 24 90% 39%; --ring: 24 90% 50%; }
+  :root.dark[data-accent='red'] { --primary: 0 78% 52%; --ring: 0 78% 65%; }
+  :root.dark[data-accent='green'] { --primary: 158 70% 44%; --primary-foreground: 228 15% 7%; --ring: 158 70% 55%; }
+  :root.dark[data-accent='blue'] { --primary: 221 87% 65%; --primary-foreground: 228 15% 7%; --ring: 221 87% 70%; }
+  :root.dark[data-accent='orange'] { --primary: 24 94% 59%; --primary-foreground: 228 15% 7%; --ring: 24 94% 65%; }
 }
 
 @layer base {

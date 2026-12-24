@@ -41,7 +41,7 @@ export function CreditsPill({
       <PopoverTrigger
         aria-label={short ? t('credits', { count: data.remaining }) : undefined}
         className={cn(
-          'inline-flex min-h-8 items-center gap-1.5 whitespace-nowrap rounded-full bg-violet-500/15 px-3 text-xs font-semibold text-violet-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500 dark:text-violet-200',
+          'inline-flex min-h-8 items-center gap-1.5 whitespace-nowrap rounded-full bg-primary/10 px-3 text-xs font-semibold text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring',
           data.remaining === 0 &&
             'bg-rose-500/15 text-rose-700 dark:text-rose-300',
           className,
@@ -58,8 +58,8 @@ export function CreditsPill({
         <Progress
           aria-hidden
           value={data.limit ? (data.remaining / data.limit) * 100 : 0}
-          indicator="bg-violet-500"
-          className="h-2 bg-violet-500/15"
+          indicator="bg-primary"
+          className="h-2 bg-primary/15"
         />
         <p>
           {data.endsAt

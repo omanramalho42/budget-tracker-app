@@ -4,5 +4,5 @@ import AdminDashboard from './_components/admin-dashboard'
 
 export default async function AdminPage() {
   if (!(await isAdmin())) notFound()
-  return <AdminDashboard />
+  return <div data-tour="page"><AdminDashboard /></div>
 }

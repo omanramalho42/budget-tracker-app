@@ -17,7 +17,7 @@ export function MonnyButton() {
       href={CHAT}
       aria-label={t('talkToMonny')}
       title={t('talkToMonny')}
-      className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-30 rounded-full bg-gradient-to-br from-violet-500 to-indigo-600 p-1 shadow-xl shadow-violet-900/40 transition-transform hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-500 active:scale-95 motion-reduce:transform-none sm:bottom-6 sm:right-6"
+      className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-30 rounded-full border border-border bg-card p-1 shadow-lg shadow-black/25 transition-transform hover:scale-105 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-95 motion-reduce:transform-none sm:bottom-6 sm:right-6"
     >
       <MonnyFace className="size-14" />
     </Link>

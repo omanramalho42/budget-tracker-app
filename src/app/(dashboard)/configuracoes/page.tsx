@@ -76,13 +76,13 @@ export default async function SettingsPage() {
       canceled: billing.cancelAtPeriodEnd,
     };
   return (
-    <PageContainer>
-      <div className="rounded-3xl border border-primary/20 bg-card/40 p-4 sm:p-6 [&_.bg-card]:border-primary/20">
+    <PageContainer data-tour="page">
+      <div className="rounded-2xl border bg-card/40 p-4 sm:p-6">
         <PageHeader
           title={t("settings")}
           description={t("manageYourProfileAndAlerts")}
         />
-        <AppearanceSettings themeMode={appearance?.themeMode ?? 'dark'} accentColor={appearance?.accentColor ?? 'purple'} />
+        <div data-tour="settings-appearance"><AppearanceSettings themeMode={appearance?.themeMode ?? 'dark'} accentColor={appearance?.accentColor ?? 'purple'} /></div>
         <nav
           aria-label={t("settingsShortcuts")}
           className="mb-6 flex flex-wrap gap-2 text-sm font-semibold"

@@ -64,7 +64,7 @@ export function Composer({
             </button>
           </p>
         )}
-        <div className="flex items-end gap-2 rounded-[28px] border bg-card p-1.5 pl-5 shadow-lg shadow-violet-500/10 transition-colors focus-within:border-violet-500">
+        <div className="flex items-end gap-2 rounded-2xl border bg-card p-1.5 pl-5 shadow-sm transition-colors focus-within:border-primary">
           {/* 16px no celular: abaixo disso o iPhone dá zoom ao focar */}
           <textarea
             ref={textRef}
@@ -92,7 +92,7 @@ export function Composer({
             disabled={busy}
             aria-label={empty ? t('talkLive') : t('send')}
             onClick={empty ? onCall : undefined}
-            className="size-11 shrink-0 rounded-full bg-gradient-to-br from-violet-600 to-indigo-600 text-white hover:from-violet-700 hover:to-indigo-700"
+            className="size-11 shrink-0 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90"
           >
             {empty ? (
               <AudioLines aria-hidden className="size-5" />

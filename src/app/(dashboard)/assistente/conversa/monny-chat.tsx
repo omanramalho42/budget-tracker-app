@@ -253,13 +253,14 @@ export function MonnyChat({
   return (
     <div
       data-fill-screen
+      data-tour="page"
       className="mx-auto flex h-full w-full max-w-screen-2xl overflow-hidden"
     >
       <aside className="hidden w-80 shrink-0 flex-col gap-4 overflow-y-auto border-r p-5 lg:flex">
         <Button
           onClick={() => open()}
           disabled={calling}
-          className="h-12 shrink-0 gap-2 rounded-full bg-violet-600 text-white hover:bg-violet-700"
+          className="h-12 shrink-0 gap-2 rounded-xl"
         >
           <SquarePen aria-hidden className="size-4" />
           {t('newConversation')}
@@ -330,14 +331,14 @@ export function MonnyChat({
               >
                 <Button
                   onClick={startCall}
-                  className="mt-2 h-11 gap-2 rounded-full bg-white px-5 font-semibold text-violet-800 hover:bg-violet-50"
+                  className="mt-2 h-11 gap-2 rounded-xl bg-primary px-5 font-semibold text-primary-foreground hover:bg-primary/90"
                 >
                   <AudioLines aria-hidden className="size-4" />
                   {t('talkLive')}
                 </Button>
               </MonnyBanner>
               {focus && (
-                <p className="w-fit rounded-full bg-violet-500/15 px-3 py-1.5 text-sm font-medium text-violet-800 dark:text-violet-200">
+                <p className="w-fit rounded-full bg-primary/10 px-3 py-1.5 text-sm font-medium text-primary">
                   {t('focus', { name: focus.name })}
                 </p>
               )}
@@ -411,7 +412,7 @@ function Suggestions({
           <button
             type="button"
             onClick={() => onPick(text)}
-            className="flex h-full w-full flex-col gap-3 rounded-3xl border bg-card p-3.5 text-left text-sm font-medium leading-snug shadow-sm transition hover:-translate-y-0.5 hover:border-violet-500/50 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500 active:scale-[0.98] motion-reduce:transform-none"
+            className="flex h-full w-full flex-col gap-3 rounded-2xl border bg-card p-3.5 text-left text-sm font-medium leading-snug shadow-sm transition hover:border-primary/50 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring active:scale-[0.98] motion-reduce:transform-none"
           >
             <span className={cn('w-fit rounded-xl p-2', color)}>
               <Icon aria-hidden className="size-5" />

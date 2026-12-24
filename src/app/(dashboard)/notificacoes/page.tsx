@@ -18,7 +18,7 @@ export default async function NotificationsPage() {
   if (!userId) redirect('/sign-in')
   const notifications = await getBudgetNotifications(userId)
   return (
-    <PageContainer>
+    <PageContainer data-tour="page">
       <PageHeader
         title={t('notifications')}
         description={t('recentAlertsFromYourBudgets')}

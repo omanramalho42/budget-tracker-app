@@ -9,6 +9,7 @@ import { getLocale, getTranslations } from 'next-intl/server'
 
 import { ThemeProvider } from '@/components/providers/theme-provider'
 import { AccentHydrator } from '@/components/accent-hydrator'
+import { GuidedTour } from '@/components/guided-tour'
 import { DEFAULT_LANGUAGE, parseLocale } from '@/i18n/config'
 import { syncCurrentUser } from "@/lib/sync-user"
 
@@ -67,12 +68,13 @@ export default async function RootLayout({
             <QueryClientProvider>
               <ThemeProvider
                 attribute="class"
-                defaultTheme="system"
+                defaultTheme="dark"
                 enableSystem
                 disableTransitionOnChange
               >
                 <TooltipProvider>
-                  <AccentHydrator themeMode={settings?.themeMode ?? 'system'} accentColor={settings?.accentColor ?? 'purple'} />
+                  <AccentHydrator themeMode={settings?.themeMode ?? 'dark'} accentColor={settings?.accentColor ?? 'purple'} />
+                  <GuidedTour />
                   <main>{children}</main>
                 </TooltipProvider>
               </ThemeProvider>

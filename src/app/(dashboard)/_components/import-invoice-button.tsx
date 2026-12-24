@@ -23,7 +23,7 @@ export default function ImportInvoiceButton() {
         trigger={
           <Button
             variant={'outline'}
-            className="flex-1 border-violet-500 bg-violet-950 text-white hover:bg-violet-900 hover:text-white sm:flex-none"
+            className="flex-1 sm:flex-none"
           >
             {t('importStatement')}
           </Button>

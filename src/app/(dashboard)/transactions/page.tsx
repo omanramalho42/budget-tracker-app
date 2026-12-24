@@ -27,11 +27,11 @@ function TransactionHistory({ storageKey }: { storageKey: string }) {
     useSavedDateFilter(storageKey)
 
   return (
-    <>
-      <div className="border-b bg-card">
-        <div className="mx-6 flex flex-wrap items-center justify-between gap-6 py-8">
+    <main data-tour="page" className="min-w-0">
+      <div data-tour="transactions-period" className="border-b bg-card">
+        <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-4 px-4 py-6 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
           <div>
-            <p className="text-3xl font-bold">{t('transactionHistory')}</p>
+            <h1 className="text-2xl font-bold sm:text-3xl">{t('transactionHistory')}</h1>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <SaveFilterButton
@@ -59,12 +59,12 @@ function TransactionHistory({ storageKey }: { storageKey: string }) {
           </div>
         </div>
       </div>
-      <div className="mx-8">
+      <div data-tour="transactions-list" className="mx-auto w-full max-w-screen-2xl px-4 py-6 sm:px-6 lg:px-8">
         {isLoaded && (
           <TransactionTable from={dateRange.from} to={dateRange.to} />
         )}
       </div>
-    </>
+    </main>
   )
 }
 

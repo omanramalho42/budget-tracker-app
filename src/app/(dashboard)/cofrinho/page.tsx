@@ -95,12 +95,12 @@ export default function SavingsPage() {
       : null
 
   return (
-    <>
+    <main data-tour="page" className="min-w-0">
       <div className="border-b bg-card">
-        <div className="mx-4 flex flex-col gap-4 py-6 sm:mx-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-4 px-4 py-6 sm:px-6 sm:flex-row sm:items-center sm:justify-between lg:px-8">
           <div>
             <p className="flex items-center gap-2 text-2xl font-bold sm:text-3xl">
-              <PiggyBank className="h-7 w-7 text-pink-500" />
+              <PiggyBank className="h-7 w-7 text-primary" />
               {t('savingsGoals')}
             </p>
             <p className="text-sm text-muted-foreground sm:text-base">
@@ -110,7 +110,7 @@ export default function SavingsPage() {
           <GoalDialog
             currency={currency}
             trigger={
-              <Button className="w-full gap-2 sm:w-auto">
+              <Button data-tour="savings-create" className="w-full gap-2 sm:w-auto">
                 <PlusSquare className="h-4 w-4" />
                 {t('newGoal')}
               </Button>
@@ -119,8 +119,8 @@ export default function SavingsPage() {
         </div>
       </div>
 
-      <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-4 p-4 sm:px-8">
-        <div className="grid gap-3 sm:grid-cols-3">
+      <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
+        <div data-tour="savings-summary" className="grid gap-3 sm:grid-cols-3">
           <SummaryCard
             title={t('totalSaved')}
             value={totalSaved}
@@ -132,7 +132,7 @@ export default function SavingsPage() {
                   : t('totalTarget', { totalTarget })
             }
             icon={
-              <PiggyBank className="h-10 w-10 rounded-lg bg-pink-400/10 p-2 text-pink-500" />
+              <PiggyBank className="h-10 w-10 rounded-lg bg-primary/10 p-2 text-primary" />
             }
           />
           <SummaryCard
@@ -140,7 +140,7 @@ export default function SavingsPage() {
             value={String(active.length)}
             hint={t('completedCount', { count: active.filter((g) => g.isCompleted).length })}
             icon={
-              <Target className="h-10 w-10 rounded-lg bg-violet-400/10 p-2 text-violet-500" />
+              <Target className="h-10 w-10 rounded-lg bg-primary/10 p-2 text-primary" />
             }
           />
           <SummaryCard
@@ -155,16 +155,16 @@ export default function SavingsPage() {
 
         <Link
           href="/assistente"
-          className="flex items-center gap-3 rounded-lg border border-violet-500/30 bg-violet-500/5 p-3 text-sm hover:bg-violet-500/10"
+          className="flex min-h-14 items-center gap-3 rounded-2xl border bg-card p-4 text-sm transition-colors hover:bg-accent"
         >
-          <Bot className="h-5 w-5 shrink-0 text-violet-500" />
+          <Bot className="h-5 w-5 shrink-0 text-primary" />
           <span>
             {t('notSureWhereTheMoneyCan')}{' '}
             <strong>{t('savingsAssistant')}</strong> {t('showsWhereYouCanCutSpending')}
           </span>
         </Link>
 
-        <SkeletonWrapper isLoading={goalsQuery.isLoading}>
+        <div data-tour="savings-goals"><SkeletonWrapper isLoading={goalsQuery.isLoading}>
           {active.length === 0 ? (
             <Card>
               <CardContent className="flex h-48 flex-col items-center justify-center gap-2 text-center">
@@ -182,7 +182,7 @@ export default function SavingsPage() {
               ))}
             </div>
           )}
-        </SkeletonWrapper>
+        </SkeletonWrapper></div>
 
         {archived.length > 0 && (
           <div className="space-y-3">
@@ -209,7 +209,7 @@ export default function SavingsPage() {
           </div>
         )}
       </div>
-    </>
+    </main>
   )
 }
 

@@ -29,7 +29,7 @@ export default async function WizardPage() {
   )
 
   return (
-    <main className="mx-auto w-full max-w-2xl space-y-5 px-4 pb-14 pt-6 text-foreground sm:px-6 sm:pt-10">
+    <main data-tour="page" className="mx-auto w-full max-w-2xl space-y-5 px-4 pb-14 pt-6 text-foreground sm:px-6 sm:pt-10">
       <header className="rounded-3xl border border-violet-400/25 bg-gradient-to-br from-[#281b42] via-[#1d1730] to-[#181321] p-6 text-white shadow-[0_24px_70px_rgba(18,8,37,.22)] sm:p-8">
         <div className="mb-5 flex items-center gap-2 text-sm font-semibold text-violet-200"><Sparkles className="size-4" aria-hidden="true" /> Primeiros passos</div>
         <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Vamos organizar suas finanças{user.firstName ? `, ${user.firstName}` : ''}.</h1>
@@ -48,7 +48,7 @@ export default async function WizardPage() {
         </section>
       )}
 
-      <section aria-labelledby="wizard-region-title" className="rounded-3xl border bg-card p-5 sm:p-6">
+      <section data-tour="wizard-region" aria-labelledby="wizard-region-title" className="rounded-3xl border bg-card p-5 sm:p-6">
         <h2 id="wizard-region-title" className="mb-3 text-lg font-semibold">País e idioma</h2>
         <RegionPicker applyDefaults />
       </section>
@@ -58,12 +58,12 @@ export default async function WizardPage() {
         <CurrencyComboBox />
       </section>
 
-      <section aria-labelledby="wizard-account-title" className="rounded-3xl border bg-card p-5 sm:p-6">
+      <section data-tour="wizard-account" aria-labelledby="wizard-account-title" className="rounded-3xl border bg-card p-5 sm:p-6">
         <div className="mb-5 flex items-start gap-3"><StepNumber>2</StepNumber><div><h2 id="wizard-account-title" className="flex items-center gap-2 text-lg font-semibold"><CreditCard className="size-5 text-violet-300" aria-hidden="true" /> Conta ou cartão</h2><p className="mt-1 text-sm leading-6 text-muted-foreground">Cadastre pelo menos uma conta ou cartão. Para cartões, informe limite, fechamento e vencimento; você poderá adicionar outros depois.</p></div></div>
         <WizardAccounts />
       </section>
 
-      <section aria-labelledby="wizard-diagnosis-title" className="rounded-3xl border bg-card p-5 sm:p-6">
+      <section data-tour="wizard-diagnosis" aria-labelledby="wizard-diagnosis-title" className="rounded-3xl border bg-card p-5 sm:p-6">
         <div className="mb-5 flex items-start gap-3"><StepNumber>3</StepNumber><div><h2 id="wizard-diagnosis-title" className="flex items-center gap-2 text-lg font-semibold"><BadgeCheck className="size-5 text-violet-300" aria-hidden="true" /> Diagnóstico financeiro</h2><p className="mt-1 text-sm leading-6 text-muted-foreground">Responda ao questionário para entender seus gastos e planejar objetivos. Você tem três diagnósticos disponíveis.</p></div></div>
         <DiagnosisLink />
       </section>
