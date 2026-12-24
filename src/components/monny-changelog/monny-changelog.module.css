@@ -1,0 +1,134 @@
+/* Acima do menu da página e abaixo das janelas. Nada aqui recebe clique, fora
+   as áreas `.hit` e o botão de fechar. */
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
+  overflow: hidden;
+  pointer-events: none;
+  perspective: 1100px;
+}
+.canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.ship,
+.sign {
+  position: absolute;
+  visibility: hidden;
+  will-change: transform;
+  user-select: none;
+}
+.ship {
+  --size: clamp(180px, min(46vw, 52vh), 420px);
+  left: 50%;
+  top: 50%;
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2);
+}
+.ship img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.sign {
+  --size: clamp(170px, min(50vw, 42vh), 340px);
+  right: max(8px, env(safe-area-inset-right));
+  bottom: max(6px, env(safe-area-inset-bottom));
+  width: var(--size);
+  transform-origin: 50% 100%;
+}
+.sign img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.parked {
+  visibility: visible;
+  animation: breathe 2.8s ease-in-out infinite;
+}
+.leaving {
+  animation: leave 0.45s cubic-bezier(0.5, 0, 0.9, 0.5) forwards;
+}
+
+/* O recorte também vale para o clique: só o desenho responde. */
+.hit {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.ship .hit {
+  clip-path: polygon(
+    22% 6%,
+    72% 6%,
+    78% 42%,
+    97% 58%,
+    92% 78%,
+    60% 92%,
+    30% 88%,
+    5% 72%,
+    6% 58%,
+    4% 26%
+  );
+}
+.sign .hit {
+  clip-path: polygon(
+    14% 0,
+    64% 0,
+    69% 16%,
+    100% 16%,
+    100% 43%,
+    94% 45%,
+    94% 62%,
+    72% 70%,
+    72% 100%,
+    12% 100%,
+    18% 74%,
+    0 66%,
+    0 48%,
+    13% 40%
+  );
+}
+.hit:focus {
+  outline: none;
+}
+/* o recorte esconderia o contorno do botão */
+:is(.ship, .sign):has(.hit:focus-visible)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 3px solid #fff;
+  border-radius: 24px;
+  box-shadow: 0 0 0 3px #5a2be2;
+}
+.close {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: auto;
+}
+
+@keyframes breathe {
+  50% {
+    transform: rotate(1.6deg) scale(1.015, 0.985);
+  }
+}
+@keyframes leave {
+  to {
+    transform: translateY(115%) rotate(14deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .parked,
+  .leaving {
+    animation: none;
+  }
+}

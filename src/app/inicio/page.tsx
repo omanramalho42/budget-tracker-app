@@ -7,6 +7,10 @@ import { monnyArt } from '@/lib/monny-art'
 import { refundDays, trialCredits, trialDays } from '@/lib/plan-catalog'
 import { publicOffers } from '@/lib/plan-offers'
 import { cn } from '@/lib/utils'
+import {
+  MonnyChangelogEasterEgg,
+  PlayChangelogButton,
+} from '@/components/monny-changelog/monny-changelog-easter-egg'
 
 import { authDestination } from '../(auth)/auth-destination'
 import { AskMonny } from './_components/ask-monny'
@@ -37,8 +41,9 @@ export default async function LandingPage({
 }: {
   searchParams: { redirect_url?: string | string[] }
 }) {
-  const [t, { userId }, offers] = await Promise.all([
+  const [t, news, { userId }, offers] = await Promise.all([
     getTranslations('Landing'),
+    getTranslations('MonnyChangelog'),
     auth(),
     publicOffers(),
   ])
@@ -50,7 +55,10 @@ export default async function LandingPage({
   }
 
   return (
-    <div className="dark overflow-x-clip bg-[#1a0b47] font-[family-name:var(--font-geist-sans)] text-white">
+    <div
+      data-landing
+      className="dark overflow-x-clip bg-[#1a0b47] font-[family-name:var(--font-geist-sans)] text-white"
+    >
       <LandingNav
         signedIn={signedIn}
         destination={authDestination({
@@ -154,14 +162,20 @@ export default async function LandingPage({
       <footer className="px-5 py-8 text-sm text-violet-100 sm:px-8">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-2">
           <p>© 2026 Budget Tracker</p>
-          <Link
-            href="/termos-de-servico"
-            className="inline-flex min-h-11 items-center underline underline-offset-4"
-          >
-            {t('terms')}
-          </Link>
+          <div className="flex flex-wrap items-center gap-x-6">
+            <PlayChangelogButton className="inline-flex min-h-11 items-center underline underline-offset-4">
+              {news('news')}
+            </PlayChangelogButton>
+            <Link
+              href="/termos-de-servico"
+              className="inline-flex min-h-11 items-center underline underline-offset-4"
+            >
+              {t('terms')}
+            </Link>
+          </div>
         </div>
       </footer>
+      <MonnyChangelogEasterEgg shakeSelector="[data-landing] > *" />
     </div>
   )
 }
