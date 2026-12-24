@@ -3,7 +3,6 @@
 import Link from 'next/link'
 import { Sparkles } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
-import { useQuery } from '@tanstack/react-query'
 
 import {
   Popover,
@@ -11,14 +10,8 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 import { Progress } from '@/components/ui/progress'
+import { useCredits } from '@/hooks/use-credits'
 import { cn } from '@/lib/utils'
-
-import { GetAssistantCredits } from '../_actions/assistant-chat'
-
-export const creditsKey = ['monny', 'credits'] as const
-
-export const useCredits = () =>
-  useQuery({ queryKey: creditsKey, queryFn: () => GetAssistantCredits() })
 
 export function useRenewalDate() {
   const format = useFormatter()

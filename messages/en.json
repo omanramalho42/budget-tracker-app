@@ -1623,12 +1623,13 @@
     "trialEnds": "The free trial ends on {date}.",
     "trialSpent": "You have used all your free trial credits.",
     "noPlan": "Your free trial is over and you have no active plan.",
-    "seePlans": "See plans"
+    "seePlans": "See plans",
+    "learnMore": "Learn more"
   },
   "PlanErrors": {
     "expired": "Your access to the paid tools has ended. Choose a plan in Settings.",
     "credits": "You don't have enough credits for this. See the plans in Settings.",
-    "seePlans": "See plans"
+    "seeOptions": "Learn more"
   },
   "Plans": {
     "title": "Plans and credits",
@@ -1648,13 +1649,26 @@
     "pricesUnavailable": "Couldn't load the prices right now. Try again in a moment.",
     "perMonth": "{credits} credits per month",
     "voice": "Voice calls with Monny",
-    "price": "{price} {months, plural, one {per month} =12 {per year} other {every # months}}",
     "subscribe": "Subscribe",
     "costs": "Each answer from Monny uses {chat, plural, one {# credit} other {# credits}}, and each minute of a voice call uses {chat} more. A search in Save money uses {savings} and a receipt scan uses {scan}. Card statements use {invoicePage} per page. On WhatsApp, text, audio and receipts use {text}, {audio} and {receipt} credits, respectively.",
     "sharingPrices": "You are still sharing the prices from your purchases with Save money.",
     "stopSharing": "Stop and delete my prices",
     "endsOn": "Subscription canceled. You have access until {date}, and it won’t renew.",
-    "cancelPolicy": "You can cancel in Settings. In the first {days} days, you get your payment back, once per account. Otherwise, the plan runs to the end of the period and doesn’t renew."
+    "cancelPolicy": "You can cancel in Settings. In the first {days} days, you get your payment back, once per account. Otherwise, the plan runs to the end of the period and doesn’t renew.",
+    "confirmed": "Payment confirmed. Your plan is active.",
+    "alreadySubscribed": "You're already subscribed to {plan}. There's no need to pay again.",
+    "paymentPending": "Your {plan} subscription has a payment pending. Settle it instead of subscribing again.",
+    "fixPayment": "Settle payment",
+    "period": "Billing period",
+    "per": "{months, plural, one {per month} =12 {per year} other {every # months}}",
+    "save": "Save {percent}%",
+    "yourPlan": "Your plan",
+    "periodUnavailable": "This plan isn't available for this period.",
+    "allTools": "Receipt and statement scanning, Save money and WhatsApp",
+    "subscribeTo": "Subscribe to {plan}",
+    "period1": "Monthly",
+    "period3": "Quarterly",
+    "period12": "Yearly"
   },
   "SubscriptionSettings": {
     "title": "Subscription",
@@ -1695,6 +1709,30 @@
     "user": "User",
     "startedOn": "Subscribed on",
     "canceledOn": "Canceled on",
-    "accessUntil": "Access until"
+    "accessUntil": "Access until",
+    "duplicate": "duplicate",
+    "duplicatesPending": "{count, plural, one {# duplicate charge hasn't been refunded yet} other {# duplicate charges haven't been refunded yet}}. Check Stripe.",
+    "duplicatesSettled": "{count, plural, one {# duplicate charge was} other {# duplicate charges were}} canceled and refunded automatically."
+  },
+  "PlansDialog": {
+    "plansTitle": "Choose your plan",
+    "expiredTitle": "This tool is part of the paid plans",
+    "voiceTitle": "Voice chat is part of the paid plans",
+    "plansText": "Subscribe and start right away. You can cancel anytime in Settings.",
+    "ownedTitle": "You already have a plan",
+    "ownedText": "To avoid paying twice, manage the subscription you already have.",
+    "noCreditsTitle": "You're out of credits",
+    "fewCreditsTitle": "Not enough credits for this",
+    "creditsLeft": "{remaining} of {limit} credits left.",
+    "creditsNeeded": "You need at least {cost} here.",
+    "planStillActive": "Your plan is still active, so there's no need to subscribe again. Credits renew on {date}.",
+    "accessStillActive": "Your access is still active. Credits renew on {date}.",
+    "trialCredits": "Free trial credits don't renew. With a plan, you get new credits every month.",
+    "seePlans": "See plans",
+    "gotIt": "Got it",
+    "loading": "Loading plans…",
+    "loadFailed": "Couldn't load the plans.",
+    "tryAgain": "Try again",
+    "pendingTitle": "A payment needs your attention"
   }
 }

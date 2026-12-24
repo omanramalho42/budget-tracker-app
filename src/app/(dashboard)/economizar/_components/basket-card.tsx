@@ -1,5 +1,7 @@
 'use client'
 
+import { usePlanGate } from '@/components/plans/plans-dialog'
+import { featureCredits } from '@/lib/plan-catalog'
 import { usePlanErrorToast } from '@/lib/use-plan-error'
 import { useTranslations } from 'next-intl'
 import { useEffect } from 'react'
@@ -229,6 +231,7 @@ export default function BasketCard({
 }) {
   const t = useTranslations('BasketCard')
   const showError = usePlanErrorToast()
+  const allowed = usePlanGate()
   const addForm = useForm<z.infer<typeof addSchema>>({
     resolver: zodResolver(addSchema),
     defaultValues: { name: '' },
@@ -259,11 +262,12 @@ export default function BasketCard({
       onChange([...items, { name, quantity: 1 }])
     addForm.reset()
   })
-  const compare = tripForm.handleSubmit(({ fuel, kmPerLiter, fuelPrice }) => {
+  const compare = tripForm.handleSubmit(async ({ fuel, kmPerLiter, fuelPrice }) => {
     if (items.some((item) => !(item.quantity > 0 && item.quantity <= 1000))) {
       toast.error(t('checkTheQuantitiesInTheList'))
       return
     }
+    if (!(await allowed(featureCredits.savings))) return
     plan.mutate({
       items,
       origin,

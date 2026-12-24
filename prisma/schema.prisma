@@ -585,6 +585,8 @@ model PlanSubscription {
   endsAt        DateTime?
   refundedAt    DateTime?
   refundedCents Int            @default(0)
+  /// Paga por engano enquanto outra estava em vigor: é cancelada e devolvida.
+  duplicate     Boolean        @default(false)
   billing       BillingAccount @relation(fields: [userId], references: [userId], onDelete: Cascade)
 
   @@index([userId, refundedAt])

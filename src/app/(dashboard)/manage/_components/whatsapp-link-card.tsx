@@ -1,5 +1,6 @@
 'use client'
 
+import { usePlanGate } from '@/components/plans/plans-dialog'
 import { usePlanErrorToast } from '@/lib/use-plan-error'
 import { useLocale, useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -31,6 +32,7 @@ function formatPhone(digits: string) {
 export default function WhatsAppLinkCard() {
   const t = useTranslations('WhatsAppLinkCard')
   const showError = usePlanErrorToast()
+  const allowed = usePlanGate()
   const locale = useLocale()
   const queryClient = useQueryClient()
   const query = useQuery({
@@ -122,7 +124,9 @@ export default function WhatsAppLinkCard() {
                 </p>
                 <Button
                   disabled={start.isPending}
-                  onClick={() => start.mutate()}
+                  onClick={async () => {
+                    if (await allowed()) start.mutate()
+                  }}
                 >
                   {t('linkNumber')}
                 </Button>

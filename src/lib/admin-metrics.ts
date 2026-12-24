@@ -62,6 +62,7 @@ export async function getAdminOverview(period: number) {
     priceTotals,
     recent,
     subscriptions,
+    duplicates,
     latestCanceled,
   ] = await Promise.all([
     prisma.user.count(),
@@ -138,6 +139,11 @@ export async function getAdminOverview(period: number) {
         coalesce(sum("refundedCents") filter (where "refundedAt" >= ${since}), 0)
           ::float8 as "refundedCents"
       from "PlanSubscription" group by 1 order by 1 desc`,
+    prisma.planSubscription.groupBy({
+      by: ['refundedAt'],
+      where: { duplicate: true },
+      _count: { _all: true },
+    }),
     prisma.planSubscription.findMany({
       where: { canceledAt: { gte: since } },
       orderBy: { canceledAt: 'desc' },
@@ -149,6 +155,7 @@ export async function getAdminOverview(period: number) {
         canceledAt: true,
         endsAt: true,
         refundedCents: true,
+        duplicate: true,
         billing: { select: { user: { select: { email: true } } } },
       },
     }),
@@ -199,6 +206,11 @@ export async function getAdminOverview(period: number) {
         ...row,
         label: plans[row.plan].label,
       })),
+      /** Cobranças em dobro, de todo o histórico: devolvidas e ainda por devolver. */
+      duplicates: {
+        settled: duplicates.reduce((sum, row) => sum + (row.refundedAt ? row._count._all : 0), 0),
+        pending: duplicates.reduce((sum, row) => sum + (row.refundedAt ? 0 : row._count._all), 0),
+      },
       canceled: latestCanceled.map(({ billing, plan, ...row }) => ({
         ...row,
         plan: plans[plan].label,

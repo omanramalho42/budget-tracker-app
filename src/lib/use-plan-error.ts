@@ -1,15 +1,13 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
+import { usePlansDialog } from '@/components/plans/plans-dialog'
 import { planErrorReason } from '@/lib/plan-error'
 
-/** Mostra o erro. Se faltou plano ou créditos, diz o motivo e leva aos planos. */
+/** Mostra o erro. Se faltou plano ou créditos, abre o aviso certo. */
 export function usePlanErrorToast() {
-  const t = useTranslations('PlanErrors')
-  const router = useRouter()
+  const showPlans = usePlansDialog()
   return (
     error: unknown,
     fallback: string,
@@ -17,9 +15,7 @@ export function usePlanErrorToast() {
   ) => {
     const reason = planErrorReason(error)
     if (!reason) return toast.error(fallback, options)
-    toast.error(t(reason), {
-      ...options,
-      action: { label: t('seePlans'), onClick: () => router.push('/planos') },
-    })
+    if (options.id !== undefined) toast.dismiss(options.id)
+    showPlans(reason)
   }
 }

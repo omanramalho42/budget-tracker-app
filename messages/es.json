@@ -1623,12 +1623,13 @@
     "trialEnds": "La prueba gratis termina el {date}.",
     "trialSpent": "Se acabaron los créditos de la prueba gratis.",
     "noPlan": "Tu prueba gratis terminó y no tienes un plan activo.",
-    "seePlans": "Ver planes"
+    "seePlans": "Ver planes",
+    "learnMore": "Más información"
   },
   "PlanErrors": {
     "expired": "Tu acceso a las herramientas de pago terminó. Elige un plan en Configuración.",
     "credits": "No tienes créditos suficientes para esta operación. Consulta los planes en Configuración.",
-    "seePlans": "Ver planes"
+    "seeOptions": "Más información"
   },
   "Plans": {
     "title": "Planes y créditos",
@@ -1648,13 +1649,26 @@
     "pricesUnavailable": "No se pudieron cargar los precios ahora. Inténtalo de nuevo en unos instantes.",
     "perMonth": "{credits} créditos por mes",
     "voice": "Conversación por voz con Monny",
-    "price": "{price} {months, plural, one {por mes} =12 {por año} other {cada # meses}}",
     "subscribe": "Suscribirse",
     "costs": "Cada respuesta de Monny usa {chat, plural, one {# crédito} other {# créditos}}, y cada minuto de llamada de voz usa {chat} más. Una consulta en Ahorrar usa {savings} y una lectura de comprobante usa {scan}. Los estados de cuenta usan {invoicePage} por página. En WhatsApp, el texto, el audio y el comprobante usan {text}, {audio} y {receipt} créditos, respectivamente.",
     "sharingPrices": "Todavía compartes los precios de tus compras con Ahorrar.",
     "stopSharing": "Dejar de compartir y borrar mis precios",
     "endsOn": "Suscripción cancelada. Tienes acceso hasta el {date} y no se renueva.",
-    "cancelPolicy": "Puedes cancelar en Ajustes. En los primeros {days} días se devuelve el pago, una vez por cuenta. Fuera de eso, el plan sigue hasta el final del período y no se renueva."
+    "cancelPolicy": "Puedes cancelar en Ajustes. En los primeros {days} días se devuelve el pago, una vez por cuenta. Fuera de eso, el plan sigue hasta el final del período y no se renueva.",
+    "confirmed": "Pago confirmado. Tu plan ya está activo.",
+    "alreadySubscribed": "Ya tienes el plan {plan}. No necesitas pagar de nuevo.",
+    "paymentPending": "Tu suscripción {plan} tiene un pago pendiente. Regularízala en lugar de contratar otra.",
+    "fixPayment": "Regularizar pago",
+    "period": "Período de cobro",
+    "per": "{months, plural, one {al mes} =12 {al año} other {cada # meses}}",
+    "save": "Ahorra {percent}%",
+    "yourPlan": "Tu plan",
+    "periodUnavailable": "Este plan no tiene esta opción de período.",
+    "allTools": "Lectura de comprobantes y facturas, Ahorrar y WhatsApp",
+    "subscribeTo": "Suscribirse a {plan}",
+    "period1": "Mensual",
+    "period3": "Trimestral",
+    "period12": "Anual"
   },
   "SubscriptionSettings": {
     "title": "Suscripción",
@@ -1695,6 +1709,30 @@
     "user": "Usuario",
     "startedOn": "Se suscribió el",
     "canceledOn": "Canceló el",
-    "accessUntil": "Acceso hasta"
+    "accessUntil": "Acceso hasta",
+    "duplicate": "duplicada",
+    "duplicatesPending": "{count, plural, one {# cobro duplicado aún no se ha devuelto} other {# cobros duplicados aún no se han devuelto}}. Revisa Stripe.",
+    "duplicatesSettled": "{count, plural, one {# cobro duplicado fue cancelado y devuelto} other {# cobros duplicados fueron cancelados y devueltos}} automáticamente."
+  },
+  "PlansDialog": {
+    "plansTitle": "Elige tu plan",
+    "expiredTitle": "Esta herramienta es parte de los planes",
+    "voiceTitle": "La conversación por voz es parte de los planes",
+    "plansText": "Suscríbete y úsala al momento. Puedes cancelar cuando quieras en Ajustes.",
+    "ownedTitle": "Ya tienes un plan",
+    "ownedText": "Para no pagar dos veces, gestiona la suscripción que ya tienes.",
+    "noCreditsTitle": "Se acabaron tus créditos",
+    "fewCreditsTitle": "Faltan créditos para esto",
+    "creditsLeft": "Quedan {remaining} de {limit} créditos.",
+    "creditsNeeded": "Aquí necesitas al menos {cost}.",
+    "planStillActive": "Tu plan sigue activo y no necesitas suscribirte de nuevo. Los créditos se renuevan el {date}.",
+    "accessStillActive": "Tu acceso sigue activo. Los créditos se renuevan el {date}.",
+    "trialCredits": "Los créditos de la prueba gratis no se renuevan. Con un plan, recibes créditos nuevos cada mes.",
+    "seePlans": "Ver planes",
+    "gotIt": "Entendido",
+    "loading": "Cargando los planes…",
+    "loadFailed": "No se pudieron cargar los planes.",
+    "tryAgain": "Intentar de nuevo",
+    "pendingTitle": "Falta regularizar un pago"
   }
 }

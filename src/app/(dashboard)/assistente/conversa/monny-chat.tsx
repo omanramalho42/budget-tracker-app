@@ -1,25 +1,28 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { ArrowLeft, AudioLines, SquarePen } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
 import { MonnyFace } from '@/components/monny'
+import { usePlanGate, usePlansDialog } from '@/components/plans/plans-dialog'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { creditsKey, useCredits } from '@/hooks/use-credits'
 import type { ChatEvent } from '@/lib/assistant/api'
 import {
   ASSISTANT_PRESETS,
   type AssistantInput,
 } from '@/lib/financial-assistant-rules'
 import { monnyArt } from '@/lib/monny-art'
+import { featureCredits } from '@/lib/plan-catalog'
 import { cn } from '@/lib/utils'
 
 import { GetConversation } from '../../_actions/assistant-chat'
-import { creditsKey, CreditsPill, useCredits } from '../credits-pill'
+import { CreditsPill } from '../credits-pill'
 import { takeHandoff } from '../handoff'
 import { MonnyBanner } from '../monny-banner'
 import { SUGGESTIONS } from '../suggestions'
@@ -61,7 +64,8 @@ export function MonnyChat({
   const t = useTranslations('Monny')
   const tErrors = useTranslations('AssistantErrors')
   const client = useQueryClient()
-  const router = useRouter()
+  const showPlans = usePlansDialog()
+  const allowed = usePlanGate()
   // o endereço guarda a conversa aberta, então o botão voltar funciona
   const conversationId = useSearchParams().get('c') ?? undefined
   const { data: credits } = useCredits()
@@ -120,11 +124,12 @@ export function MonnyChat({
   const send = async (value: string) => {
     const question = value.trim()
     if (!question || pending || calling) return
-    if (credits?.remaining === 0) return
+    if (!(await allowed(featureCredits.chat))) return
     setText('')
     let id = conversationId
     let answer = ''
     let failure: string | undefined
+    let blocked = false
     const show = () =>
       setPending({
         conversationId: id,
@@ -153,7 +158,8 @@ export function MonnyChat({
           text: question,
         }),
       })
-      if (!response.ok) {
+      if (response.status === 402) blocked = true
+      else if (!response.ok) {
         const body = await response.json().catch(() => null)
         failure = body?.error ?? t('connectionFailed')
       } else {
@@ -170,23 +176,20 @@ export function MonnyChat({
     } catch {
       failure = t('connectionFailed')
     }
-    if (failure) {
-      toast.error(failure)
+    if (blocked) showPlans('credits')
+    if (failure) toast.error(failure)
+    if (failure || blocked) {
       setText((typed) => typed || question)
     }
     await refresh(id)
     setPending(null)
   }
 
-  const startCall = () => {
+  const startCall = async () => {
     if (pending || calling || callIn) return
+    if (!(await allowed(featureCredits.chat))) return
     if (credits && !credits.canUseVoice) {
-      toast.info(tErrors('voiceNotInPlan'), {
-        action: {
-          label: t('seePlans'),
-          onClick: () => router.push('/planos'),
-        },
-      })
+      showPlans('voice')
       return
     }
     callConversation.current = undefined
@@ -213,7 +216,7 @@ export function MonnyChat({
     const timer = window.setTimeout(() => {
       const { question, voice } = takeHandoff()
       if (question) void actions.current.send(question)
-      else if (voice) actions.current.startCall()
+      else if (voice) void actions.current.startCall()
     })
     return () => window.clearTimeout(timer)
   }, [])

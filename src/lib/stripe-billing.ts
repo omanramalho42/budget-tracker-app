@@ -5,6 +5,7 @@ import { prisma } from '@/lib/prisma'
 import { loadBillingAccount } from '@/lib/billing-access'
 import { plans, planPrice, refundDeadline, type BillingInterval, type PaidPlan } from '@/lib/plan-catalog'
 import { currentOffers, type PlanOffers } from '@/lib/stripe-prices'
+import { duplicateSubscriptions, hasOpenSubscription } from '@/lib/duplicate-subscriptions'
 
 export function stripeClient() {
   const key = process.env.STRIPE_SECRET_KEY
@@ -51,6 +52,8 @@ export async function openCheckout(userId: string, plan: PaidPlan, months: Billi
     const account = await tx.billingAccount.findUniqueOrThrow({
       where: { userId }, include: { user: { select: { email: true } } },
     })
+    // Vale mesmo que a Stripe não liste a assinatura, como em uma troca de chave.
+    if (hasOpenSubscription(account)) return null
     let customerId = account.stripeCustomerId
     if (!customerId) {
       const customer = await stripe.customers.create(
@@ -148,7 +151,7 @@ export async function usedRefund(
   db: Prisma.TransactionClient = prisma,
 ) {
   const other = await db.planSubscription.findFirst({
-    where: { userId, refundedAt: { not: null }, NOT: { id: currentSubscription ?? '' } },
+    where: { userId, refundedAt: { not: null }, duplicate: false, NOT: { id: currentSubscription ?? '' } },
     select: { id: true },
   })
   return other !== null
@@ -267,7 +270,18 @@ export async function reconcileStripeCustomer(customer: string) {
       await saveSubscription(tx, account.userId, current)
       started.push(current)
     }
-    const subscription = started.find((item) => item.status === 'active') ?? started[0]
+    const extras = duplicateSubscriptions(started.map(({ id, status, start_date }) => ({
+      id, status, startedAt: new Date(start_date * 1000),
+    })))
+    if (extras.length) {
+      console.error('Assinatura em dobro', { userId: account.userId, extras })
+      await tx.planSubscription.updateMany({ where: { id: { in: extras } }, data: { duplicate: true } })
+    }
+    const marked = await tx.planSubscription.findMany({
+      where: { userId: account.userId, duplicate: true }, select: { id: true },
+    })
+    const wanted = started.filter(({ id }) => !marked.some((item) => item.id === id))
+    const subscription = wanted.find((item) => item.status === 'active') ?? wanted[0]
     if (!subscription || !isPlan(subscription.metadata.plan)) return
     const periodEnd = subscription.items.data[0]?.current_period_end
     await tx.billingAccount.update({
@@ -283,4 +297,36 @@ export async function reconcileStripeCustomer(customer: string) {
       },
     })
   }, { timeout: 30_000 })
+}
+
+/**
+ * Cancela e devolve o que foi pago em dobro. Se a Stripe falhar, lança: o aviso
+ * dela é reenviado e a devolução continua de onde parou.
+ */
+export async function settleDuplicates(customer: string) {
+  const pending = await prisma.planSubscription.findMany({
+    where: { duplicate: true, refundedAt: null, billing: { stripeCustomerId: customer } },
+    select: { id: true, userId: true },
+  })
+  const stripe = stripeClient()
+  for (const { id, userId } of pending) {
+    await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "userId" FROM "BillingAccount" WHERE "userId" = ${userId} FOR UPDATE`
+      const waiting = await tx.planSubscription.findFirst({ where: { id, refundedAt: null }, select: { id: true } })
+      if (!waiting) return
+      // Cancela antes, para não renovar enquanto a devolução não sai.
+      const current = await stripe.subscriptions.retrieve(id)
+      await saveSubscription(tx, userId, current.status === 'canceled' ? current : await stripe.subscriptions.cancel(id))
+      const refundedCents = await refundSubscription(stripe, id)
+      await tx.planSubscription.update({ where: { id }, data: { refundedAt: new Date(), refundedCents } })
+    }, { timeout: 60_000 })
+  }
+}
+
+/** Ao voltar do pagamento, libera o plano sem esperar o aviso da Stripe. */
+export async function confirmPayment(userId: string) {
+  const { stripeCustomerId } = await loadBillingAccount(userId)
+  if (!stripeCustomerId) return
+  await reconcileStripeCustomer(stripeCustomerId)
+  await settleDuplicates(stripeCustomerId)
 }

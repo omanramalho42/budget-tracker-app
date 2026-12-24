@@ -4,12 +4,15 @@ import { z } from 'zod'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { getNotificationUserId } from '@/lib/notifications'
+import { ownedPlan } from '@/lib/billing-access'
+import { getCredits } from '@/lib/assistant/credits'
+import { allOffers, stripeReady } from '@/lib/plan-offers'
 import { SetSharedPrices } from '../_actions/shared-prices'
 import { cancelPlan, openBillingPortal, openCheckout } from '@/lib/stripe-billing'
 
 export async function startSubscription(form: FormData) {
   const userId = await getNotificationUserId()
-  if (!userId) redirect('/sign-in')
+  if (!userId) redirect('/sign-in?redirect_url=/planos')
   const plan = z.enum(['PREMIUM', 'DELUXE']).parse(form.get('plan'))
   const interval = z.enum(['1', '3', '12']).parse(form.get('months'))
   const months = interval === '1' ? 1 : interval === '3' ? 3 : 12
@@ -48,4 +51,16 @@ export async function cancelSubscription(refund: boolean) {
 export async function stopSharingPrices() {
   await SetSharedPrices(false)
   revalidatePath('/planos')
+}
+
+/** O que o aviso de planos mostra: saldo, assinatura atual e preços da Stripe. */
+export async function GetPlansOverview() {
+  const userId = await getNotificationUserId()
+  if (!userId) redirect('/sign-in')
+  const [credits, owned, offers] = await Promise.all([
+    getCredits(userId),
+    ownedPlan(userId),
+    allOffers(),
+  ])
+  return { credits, owned, offers, stripeReady: stripeReady() }
 }
