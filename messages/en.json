@@ -1141,6 +1141,24 @@
     "seeLater": "See later",
     "gotItDontShowAgain": "Got it, don't show again"
   },
+  "MonnyChangelog": {
+    "title": "Monny brought news",
+    "description": "The ship didn't make it back in one piece, but the news did.",
+    "open": "See what's new",
+    "dismiss": "Dismiss Monny",
+    "done": "Got it",
+    "news": "What's new",
+    "cardsTitle": "Cards that look like you",
+    "cardsText": "Pick a premium look for each card and bank account.",
+    "voiceTitle": "Talk to Monny out loud",
+    "voiceText": "Speak with him live, or type, to find out how your money is doing.",
+    "whatsappTitle": "More through WhatsApp",
+    "whatsappText": "Log expenses by text or voice message and ask everyday questions without opening the app.",
+    "mapTitle": "Stores on the map",
+    "mapText": "The savings finder shows where the cheapest stores are and how to get there.",
+    "languagesTitle": "Portuguese, English and Spanish",
+    "languagesText": "Choose your country and language, and the whole app follows."
+  },
   "WhatsAppLiveSync": {
     "arrivedFromWhatsApp": "{value} of {amount} arrived from WhatsApp",
     "income": "Income",

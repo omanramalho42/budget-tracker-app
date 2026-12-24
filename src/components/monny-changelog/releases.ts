@@ -1,0 +1,38 @@
+import {
+  AudioLines,
+  CreditCard,
+  Languages,
+  type LucideIcon,
+  MapPin,
+  MessageCircle,
+} from 'lucide-react'
+
+import type { Messages } from '@/i18n/messages'
+
+type Text = keyof Messages['MonnyChangelog']
+
+export type Release = {
+  /** Guardado em quem já viu. Nunca reaproveite um id. */
+  id: string
+  /** Dia do lançamento, em AAAA-MM-DD. */
+  date: string
+  changes: { icon: LucideIcon; title: Text; text: Text }[]
+}
+
+/**
+ * Novidades do sistema, da mais nova para a mais antiga. Uma entrada nova no
+ * topo faz o Monny voar de novo para todo mundo.
+ */
+export const RELEASES: [Release, ...Release[]] = [
+  {
+    id: '2026-12-24-natal',
+    date: '2026-12-24',
+    changes: [
+      { icon: CreditCard, title: 'cardsTitle', text: 'cardsText' },
+      { icon: AudioLines, title: 'voiceTitle', text: 'voiceText' },
+      { icon: MessageCircle, title: 'whatsappTitle', text: 'whatsappText' },
+      { icon: MapPin, title: 'mapTitle', text: 'mapText' },
+      { icon: Languages, title: 'languagesTitle', text: 'languagesText' },
+    ],
+  },
+]
