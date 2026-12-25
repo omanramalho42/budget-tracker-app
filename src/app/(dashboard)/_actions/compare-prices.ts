@@ -9,6 +9,7 @@ import OpenAI from 'openai'
 import { z } from 'zod'
 import { recordAiUsage } from '@/lib/ai-usage'
 import { recordPriceSearch } from '@/lib/company-search'
+import { measuredName } from '@/lib/item-measures'
 import { prisma } from '@/lib/prisma'
 import { listCompanies } from '@/services/microservice/companies'
 import { microserviceEnabled } from '@/services/microservice/request'
@@ -127,20 +128,27 @@ export async function comparePrices(input: z.infer<typeof inputSchema>) {
   if (transactionId && !current) throw new Error(t('purchaseNotFound'))
 
   const companies = await otherCompanies(userDb.id, cnpj)
-  const listItems = (where: Prisma.TransactionWhereInput) =>
-    prisma.transactionItem.findMany({
+  const listItems = async (where: Prisma.TransactionWhereInput) => {
+    const rows = await prisma.transactionItem.findMany({
       where: {
         unitPrice: { gt: 0 },
         transaction: { ...where, isActive: true },
       },
       select: {
         name: true,
+        quantity: true,
         unitPrice: true,
+        unit: true,
+        size: true,
+        kind: true,
         transaction: { select: { date: true, sourceRefId: true } },
       },
       orderBy: [{ transaction: { date: 'desc' } }, { createdAt: 'desc' }],
       take: 500,
     })
+    // o preço do quilo só se compara com o do quilo
+    return rows.map((row) => ({ ...row, name: measuredName(row) }))
+  }
   const [sameStore, otherStores] = await Promise.all([
     listItems({
       ...store,

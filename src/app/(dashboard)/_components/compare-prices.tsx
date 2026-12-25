@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { useMoney } from '@/hooks/use-money'
+import { measuredName } from '@/lib/item-measures'
 import { comparePrices } from '../_actions/compare-prices'
 
 export default function ComparePrices({
@@ -16,7 +17,7 @@ export default function ComparePrices({
   transactionId,
 }: {
   cnpj?: string | null
-  items: { name: string; unitPrice: number }[]
+  items: Parameters<typeof measuredName>[0][]
   date: Date
   transactionId?: string
 }) {
@@ -41,7 +42,7 @@ export default function ComparePrices({
   const input = {
     cnpj: id,
     date: new Date(date),
-    names: items.map((item) => item.name),
+    names: items.map(measuredName),
     transactionId,
   }
   const key = JSON.stringify(input)
@@ -97,7 +98,7 @@ export default function ComparePrices({
             if (!previous && !other) return null
             return (
               <div className="border-t pt-2" key={index}>
-                <strong>{item.name}</strong>
+                <strong>{measuredName(item)}</strong>
                 {previous && (
                   <PriceChange
                     label={t('atThisStore')}

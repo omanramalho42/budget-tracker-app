@@ -13,7 +13,7 @@ import { Transaction } from '@prisma/client'
 
 import { toast } from 'sonner'
 import { Switch } from '@/components/ui/switch'
-import { SetItemKind } from '../../_actions/shared-prices'
+import { SetItemKind, SetItemMeasure } from '../../_actions/shared-prices'
 import { SetTransactionStatus } from '../_actions/delete-transaction'
 import DeleteTransactionDialog from './delete-transaction-dialog'
 
@@ -62,9 +62,17 @@ import {
 
 import ComparePrices from '../../_components/compare-prices'
 import ItemKindSelect from '../../_components/item-kind-select'
+import ItemMeasureField from '../../_components/item-measure-field'
 
 import { DateToUTCDate, GetFormatterForCurrency } from '@/lib/helpers'
 import { itemKindSchema, type ItemKind } from '@/lib/item-kinds'
+import {
+  itemSize,
+  itemSizeSchema,
+  itemUnit,
+  measuredName,
+  pricePerMeasure,
+} from '@/lib/item-measures'
 import type { Translate } from '@/i18n/types'
 import { useCategoryName } from '@/hooks/use-category-name'
 import { cn } from '@/lib/utils'
@@ -390,7 +398,7 @@ function TransactionTable({ from, to }: TransactionTableProps) {
                 [tColumns('items')]: (original.items || [])
                   .map(
                     (item) =>
-                      `${item.quantity}x ${item.name} (${item.totalPrice})`,
+                      `${item.quantity}${itemUnit(item) === 'un' ? 'x' : ` ${itemUnit(item)}`} ${measuredName(item)} (${item.totalPrice})`,
                   )
                   .join(' | '),
               }))
@@ -620,6 +628,33 @@ function RowActions({ transaction }: { transaction: Transaction }) {
   )
 }
 
+/** "0,174 kg × R$ 26,90/kg" ou "1 × R$ 7,95 · 1 L · R$ 7,95/L". */
+function ItemPrice({
+  item,
+  format,
+}: {
+  item: TransactionHistoryRow['items'][number]
+  format: (value: number) => string
+}) {
+  const locale = useLocale()
+  const quantity = item.quantity.toLocaleString(locale, {
+    maximumFractionDigits: 3,
+  })
+  const price = format(item.unitPrice)
+  const perMeasure = pricePerMeasure(item)
+  if (itemUnit(item) !== 'un' && perMeasure) {
+    const { measure } = perMeasure
+    return `${quantity} ${measure} × ${price}/${measure}`
+  }
+  return [
+    `${quantity} × ${price}`,
+    itemSize(item)?.text,
+    perMeasure && `${format(perMeasure.price)}/${perMeasure.measure}`,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
 function TransactionItemsHover({ row }: { row: TransactionHistoryRow }) {
   const t = useTranslations('TransactionTable')
   const items = row.items
@@ -634,6 +669,16 @@ function TransactionItemsHover({ row }: { row: TransactionHistoryRow }) {
         queryClient.invalidateQueries({ queryKey: ['shared-prices'] }),
       ]),
     onError: () => toast.error(t('couldntChangeTheType')),
+  })
+  const setMeasure = useMutation({
+    mutationFn: (input: Parameters<typeof SetItemMeasure>[0]) =>
+      SetItemMeasure(input),
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['transactions'] }),
+        queryClient.invalidateQueries({ queryKey: ['shared-prices'] }),
+      ]),
+    onError: () => toast.error(t('couldntChangeTheMeasure')),
   })
   // o tipo só é usado para comparar gastos com CNPJ
   const canSetKind = row.type === 'expanse' && Boolean(row.sourceRefId)
@@ -684,7 +729,7 @@ function TransactionItemsHover({ row }: { row: TransactionHistoryRow }) {
                   {item.name}
                   {item.detail && ` (${item.detail})`}
                   <span className="block text-muted-foreground">
-                    {item.quantity} × {formatter.format(item.unitPrice)}
+                    <ItemPrice item={item} format={formatter.format} />
                   </span>
                 </span>
                 <span className="shrink-0">
@@ -698,6 +743,17 @@ function TransactionItemsHover({ row }: { row: TransactionHistoryRow }) {
                   disabled={setKind.isPending}
                   onChange={(kind) =>
                     setKind.mutate({ itemId: item.id, kind })
+                  }
+                />
+              )}
+              {canSetKind && item.kind !== 'service' && (
+                <ItemMeasureField
+                  unit={itemUnit(item)}
+                  size={itemSizeSchema.parse(item.size)}
+                  itemName={item.name}
+                  disabled={setMeasure.isPending}
+                  onChange={(measure) =>
+                    setMeasure.mutate({ itemId: item.id, ...measure })
                   }
                 />
               )}

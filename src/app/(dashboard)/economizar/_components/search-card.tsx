@@ -29,7 +29,7 @@ import { featureCredits } from '@/lib/plan-catalog'
 import { type ItemKind } from '@/lib/item-kinds'
 import type { Point, PriceSearch } from '@/services/microservice/prices'
 
-import { money, place, useFormats } from './format'
+import { measurePrice, money, place, priceOf, useFormats } from './format'
 import PriceHistory from './price-history'
 
 const formSchema = z.object({
@@ -68,8 +68,113 @@ function PriceChange({ result }: { result: Result }) {
       }
     >
       {change > 0 ? t('up') : t('down')} {t('percentWas', { percent })}{' '}
-      {t('priceOn', { priceCents: money(previous.priceCents), observedOn: day(previous.observedOn), source })}
+      {t('priceOn', { priceCents: priceOf(previous.priceCents, previous), observedOn: day(previous.observedOn), source })}
     </p>
+  )
+}
+
+/** Uma loja com o preço do que foi buscado. */
+function ResultRow({
+  result,
+  index,
+  heading,
+}: {
+  result: Result
+  index: number
+  /** Nome já escrito no título da opção: não se repete em cada loja. */
+  heading?: string
+}) {
+  const t = useTranslations('SearchCard')
+  const { day, distance } = useFormats()
+  const perMeasure = measurePrice(result)
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.2, delay: Math.min(index, 8) * 0.03 }}
+      className="flex items-start justify-between gap-3 border-t pt-3"
+    >
+      <div className="min-w-0 space-y-0.5">
+        {result.product !== heading && (
+          <p className="font-medium">
+            {result.product}
+            {result.detail && ` (${result.detail})`}
+          </p>
+        )}
+        <p className="text-muted-foreground">
+          {result.store.name}
+          {result.store.distanceKm !== null &&
+            t('away', { distance: distance(result.store.distanceKm) })}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          {[
+            place(result.store.district, result.store.city),
+            t('seenOn', { observedOn: day(result.observedOn) }),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+        <PriceChange result={result} />
+      </div>
+      <div className="shrink-0 text-right">
+        <p className="text-base font-semibold">
+          {priceOf(result.priceCents, result)}
+        </p>
+        {perMeasure && (
+          <p className="text-xs text-muted-foreground">{perMeasure}</p>
+        )}
+        {result.mine && <Badge variant="secondary">{t('yourPurchase')}</Badge>}
+      </div>
+    </motion.div>
+  )
+}
+
+/** Um produto em um tamanho, com as lojas que o vendem. */
+function OptionGroup({
+  option,
+  results,
+  onAdd,
+}: {
+  option: PriceSearch['options'][number]
+  results: Result[]
+  onAdd: (name: string) => void
+}) {
+  const t = useTranslations('SearchCard')
+  const perMeasure = measurePrice(option)
+  const size = option.soldBy
+    ? t(option.soldBy === 'kg' ? 'soldByKg' : 'soldByLiter')
+    : (option.size ?? t('sizeNotGiven'))
+  return (
+    <section className="space-y-3 rounded-lg border p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0 space-y-0.5">
+          <h3 className="text-base font-medium">{option.product}</h3>
+          <Badge variant={option.size ? 'secondary' : 'outline'}>{size}</Badge>
+          <p>
+            {t('startingAt')} <strong>{priceOf(option.lowCents, option)}</strong>
+            {perMeasure && ` (${perMeasure})`} {t('at')}{' '}
+            {t('stores', { count: option.stores })}
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          aria-label={t('addToList', { query: option.product })}
+          onClick={() => onAdd(option.product.slice(0, 120))}
+        >
+          <Plus className="mr-1 h-4 w-4" />
+          {t('addOption')}
+        </Button>
+      </div>
+      {results.map((result, index) => (
+        <ResultRow
+          key={`${result.cnpj}-${result.product}`}
+          result={result}
+          index={index}
+          heading={option.product}
+        />
+      ))}
+    </section>
   )
 }
 
@@ -131,7 +236,7 @@ export default function SearchCard({
   const tKind = useTranslations('ItemKinds')
   const allowed = usePlanGate()
   const showPlans = usePlansDialog()
-  const { day, distance } = useFormats()
+  const { distance } = useFormats()
   const { query, kind } = filter
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -159,10 +264,13 @@ export default function SearchCard({
     history = [],
     cities = [],
     kinds = [],
+    options = [],
     relatedStores = [],
   } = search.data ?? {}
   const recurring = search.data?.kind === 'recurring'
   const size = search.data?.referenceSize
+  // 1 L e 2 L não são a mesma compra: cada opção tem o seu menor preço
+  const separate = options.length > 1
   const stores = new Set(results.map((result) => result.cnpj)).size
 
   return (
@@ -248,10 +356,15 @@ export default function SearchCard({
           </p>
         )}
         {search.data && <PriceRange data={search.data} />}
-        {results.length > 0 && recurring && (
+        {separate && (
+          <p>{t('differentOptions', { count: options.length, query })}</p>
+        )}
+        {results.length > 0 && recurring && !separate && (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p>
-              {t('startingAt')} <strong>{money(results[0].priceCents)}</strong> {t('at')}{' '}
+              {t('startingAt')}{' '}
+              <strong>{priceOf(results[0].priceCents, results[0])}</strong>{' '}
+              {t('at')}{' '}
               {t('stores', { count: stores })}
             </p>
             <Button variant="outline" size="sm" onClick={() => onAdd(query)}>
@@ -261,42 +374,22 @@ export default function SearchCard({
           </div>
         )}
         {history.length > 1 && <PriceHistory data={history} size={size} />}
-        {results.map((result, index) => (
-          <motion.div
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2, delay: Math.min(index, 8) * 0.03 }}
-            key={`${result.cnpj}-${result.product}-${result.size}`}
-            className="flex items-start justify-between gap-3 border-t pt-3"
-          >
-            <div className="min-w-0 space-y-0.5">
-              <p className="font-medium">
-                {result.product}
-                {result.detail && ` (${result.detail})`}
-              </p>
-              <p className="text-muted-foreground">
-                {result.store.name}
-                {result.store.distanceKm !== null &&
-                  t('away', { distance: distance(result.store.distanceKm) })}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {[
-                  place(result.store.district, result.store.city),
-                  t('seenOn', { observedOn: day(result.observedOn) }),
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </p>
-              <PriceChange result={result} />
-            </div>
-            <div className="shrink-0 text-right">
-              <p className="text-base font-semibold">
-                {money(result.priceCents)}
-              </p>
-              {result.mine && <Badge variant="secondary">{t('yourPurchase')}</Badge>}
-            </div>
-          </motion.div>
-        ))}
+        {separate
+          ? options.map((option) => (
+              <OptionGroup
+                key={option.id}
+                option={option}
+                results={results.filter(({ option: id }) => id === option.id)}
+                onAdd={onAdd}
+              />
+            ))
+          : results.map((result, index) => (
+              <ResultRow
+                key={`${result.cnpj}-${result.product}-${result.size}`}
+                result={result}
+                index={index}
+              />
+            ))}
         {relatedStores.length > 0 && (
           <div className="space-y-2 border-t pt-3">
             <p className="font-medium">

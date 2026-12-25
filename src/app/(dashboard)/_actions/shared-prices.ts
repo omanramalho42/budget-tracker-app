@@ -8,6 +8,7 @@ import { z } from 'zod'
 
 import { recordPriceSearch } from '@/lib/company-search'
 import { itemKinds } from '@/lib/item-kinds'
+import { itemSizeInput, itemUnits } from '@/lib/item-measures'
 import { prisma } from '@/lib/prisma'
 import {
   locateStores,
@@ -62,6 +63,12 @@ const basketSchema = z.object({
 const itemKindInput = z.object({
   itemId: z.string().uuid(),
   kind: z.enum(itemKinds),
+})
+
+const itemMeasureInput = z.object({
+  itemId: z.string().uuid(),
+  unit: z.enum(itemUnits),
+  size: itemSizeInput,
 })
 
 export type SharedPricesStatus = 'unavailable' | 'off' | 'on'
@@ -135,6 +142,20 @@ export async function SetItemKind(input: z.infer<typeof itemKindInput>) {
     where: { id: itemId, transaction: { userId } },
     // o detalhe só faz sentido em serviços
     data: { kind, ...(kind !== 'service' && { detail: null }) },
+  })
+  if (!count) throw new Error(t('itemNotFound'))
+  await requestPriceSync(userId)
+}
+
+/** Corrige a unidade ou o tamanho da embalagem de um item já registrado. */
+export async function SetItemMeasure(input: z.infer<typeof itemMeasureInput>) {
+  const t = await getTranslations('SharedPricesErrors')
+  const { itemId, unit, size } = itemMeasureInput.parse(input)
+  const userId = await getUserId()
+  const { count } = await prisma.transactionItem.updateMany({
+    where: { id: itemId, transaction: { userId } },
+    // pesado ou por litro não tem embalagem
+    data: { unit, size: unit === 'un' ? size : null },
   })
   if (!count) throw new Error(t('itemNotFound'))
   await requestPriceSync(userId)

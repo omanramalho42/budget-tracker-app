@@ -308,6 +308,15 @@
     "automaticType": "Tipo automático",
     "unnamedItem": "item sem nome"
   },
+  "ItemMeasure": {
+    "un": "Por unidade",
+    "kg": "Por quilo (kg)",
+    "l": "Por litro (L)",
+    "soldAs": "Como foi vendido: {itemName}",
+    "sizeOf": "Tamanho da embalagem: {itemName}",
+    "sizeExample": "Tamanho, ex.: 1,5 L",
+    "invalidSize": "Use um número e a medida, como 1,5 L ou 500 g."
+  },
   "Overview": {
     "couldntRestoreTheFilters": "Não foi possível recuperar os filtros.",
     "couldntSaveTheFiltersInThis": "Não foi possível salvar os filtros neste navegador.",
@@ -1068,7 +1077,12 @@
     "places": "{count, plural, one {# lugar} other {# lugares}}",
     "stores": "{count, plural, one {# loja} other {# lojas}}",
     "to": "a",
-    "away": ", a {distance}"
+    "away": ", a {distance}",
+    "soldByKg": "Preço por kg",
+    "soldByLiter": "Preço por litro",
+    "sizeNotGiven": "Tamanho não informado",
+    "addOption": "Pôr na lista",
+    "differentOptions": "{count, plural, one {# opção diferente} other {# opções diferentes}} para “{query}”"
   },
   "StoreMapCard": {
     "calculatingTheTime": "Calculando o tempo…",
@@ -1442,7 +1456,8 @@
     "mostFrequentStoresInThisPeriod": "Estabelecimentos mais frequentes no período",
     "receiptsByCnpjAndStatementsBy": "Cupons por CNPJ e faturas por descrição. Parcelas e assinaturas contam como lançamentos, não necessariamente visitas.",
     "storeEntries": "{name} · {count, plural, one {# lançamento} other {# lançamentos}}",
-    "amountAverage": "{amount} · média de"
+    "amountAverage": "{amount} · média de",
+    "couldntChangeTheMeasure": "Não foi possível mudar a medida"
   },
   "TransactionsPage": {
     "transactionHistory": "Histórico de transações",

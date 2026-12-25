@@ -51,6 +51,39 @@ test('usa a soma dos itens quando o total está cortado na foto', () => {
   assert.equal(result.amountFromItems, true)
 })
 
+test('lê peso, tamanho e desconto dos itens', () => {
+  const { items, amount } = analysis({
+    amount: 12.63,
+    items: [
+      {
+        name: 'Refrigerante Coca-Cola',
+        quantity: 1,
+        unitPrice: 8.29,
+        totalPrice: 8.29,
+        unit: 'un',
+        size: '1,',
+        discount: 0.34,
+      },
+      {
+        name: 'Pão carioca',
+        quantity: 0.174,
+        unitPrice: 26.9,
+        totalPrice: 4.68,
+        unit: 'kg',
+        size: null,
+        discount: 0,
+      },
+    ],
+  })
+  assert.equal(amount, 12.63)
+  assert.equal(items[0].totalPrice, 7.95)
+  // cortado no papel: melhor sem tamanho do que com um inventado
+  assert.equal(items[0].size, null)
+  assert.equal(items[1].unit, 'kg')
+  // vai direto para o banco, que não tem a coluna do desconto
+  assert.ok(!('discount' in items[0]))
+})
+
 test('não soma os itens se algum deles não foi lido', () => {
   const items = [...answer.items, { name: 'Calça', quantity: 1 }]
   assert.deepEqual(read({ amount: null, items }), {

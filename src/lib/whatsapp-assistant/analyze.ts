@@ -2,6 +2,7 @@ import 'server-only'
 import OpenAI from 'openai'
 import { recordAiUsage } from '@/lib/ai-usage'
 import { itemKindPrompt } from '@/lib/item-kinds'
+import { itemMeasurePrompt } from '@/lib/item-measures'
 import {
   documentJsonSchema,
   interpretDocument,
@@ -46,8 +47,9 @@ Datas:
 - Leia cada dígito do ano com atenção. Uma compra enviada pelo usuário quase sempre é recente: se o ano estiver borrado e puder ser lido de mais de um jeito, prefira o que fica mais perto de hoje.
 - Se o dia ou o mês não estiver visível, use null.
 Regras:
-- "items": em cupons e notas, liste TODOS os produtos e serviços com quantidade, preço unitário e total líquidos. Em outros tipos, [].
+- "items": em cupons e notas, liste TODOS os produtos e serviços com quantidade, preço unitário e total. Em outros tipos, [].
 ${itemKindPrompt}
+${itemMeasurePrompt}
 - "entries": só em "card_statement", um por lançamento de compra da fatura (ignore pagamentos, estornos, juros de pagamento anterior e o total). Em outros tipos, [].
 - Em "card_statement", "amount" é o total da fatura e "date" o vencimento.
 - Em "transfer", use "issuer" apenas quando a instituição do próprio titular estiver identificada. Ignore o banco da contraparte. A empresa da maquininha e a bandeira do cartão não são "issuer". Se não estiver claro, use null.

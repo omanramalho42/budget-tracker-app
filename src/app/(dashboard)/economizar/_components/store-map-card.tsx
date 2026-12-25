@@ -20,7 +20,7 @@ import type { Point } from '@/services/microservice/prices'
 import type { Travel } from '@/services/microservice/stores'
 
 import type { BasketItem } from './basket-card'
-import { duration, money, place, useFormats } from './format'
+import { duration, money, place, priceOf, useFormats } from './format'
 import type { SearchFilter } from './search-card'
 import { validQuantity, valueStores, type StoreValue } from './store-values'
 
@@ -83,7 +83,7 @@ function StoreRow({
         </span>
         {store.match && (
           <span className="block text-xs text-muted-foreground">
-            {t('productSeenOn', { product: store.match.product, priceCents: money(store.match.priceCents) })}{' '}
+            {t('productSeenOn', { product: store.match.product, priceCents: priceOf(store.match.priceCents, store.match) })}{' '}
             {day(store.match.observedOn)}
           </span>
         )}

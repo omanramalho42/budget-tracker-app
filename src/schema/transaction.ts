@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { itemDetailSchema, itemKindSchema } from '@/lib/item-kinds'
+import { itemSizeInput, itemUnitSchema } from '@/lib/item-measures'
 
 import { isValidCnpj, normalizeCnpj } from '@/lib/cnpj'
 
@@ -11,6 +12,8 @@ export const TransactionItemSchema = z.object({
   totalPrice: z.coerce.number().min(0),
   kind: itemKindSchema.optional(),
   detail: itemDetailSchema.optional(),
+  unit: itemUnitSchema.optional(),
+  size: itemSizeInput.optional(),
 })
 
 export type TransactionItemSchemaType = z.infer<typeof TransactionItemSchema>

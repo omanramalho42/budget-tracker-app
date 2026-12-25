@@ -308,6 +308,15 @@
     "automaticType": "Automatic type",
     "unnamedItem": "unnamed item"
   },
+  "ItemMeasure": {
+    "un": "By unit",
+    "kg": "By kilo (kg)",
+    "l": "By liter (L)",
+    "soldAs": "How it was sold: {itemName}",
+    "sizeOf": "Package size: {itemName}",
+    "sizeExample": "Size, e.g. 1.5 L",
+    "invalidSize": "Use a number and a measure, like 1.5 L or 500 g."
+  },
   "Overview": {
     "couldntRestoreTheFilters": "Couldn't restore the filters.",
     "couldntSaveTheFiltersInThis": "Couldn't save the filters in this browser.",
@@ -1068,7 +1077,12 @@
     "places": "{count, plural, one {# place} other {# places}}",
     "stores": "{count, plural, one {# store} other {# stores}}",
     "to": "to",
-    "away": ", {distance} away"
+    "away": ", {distance} away",
+    "soldByKg": "Price per kg",
+    "soldByLiter": "Price per liter",
+    "sizeNotGiven": "Size not given",
+    "addOption": "Add to list",
+    "differentOptions": "{count, plural, one {# different option} other {# different options}} for “{query}”"
   },
   "StoreMapCard": {
     "calculatingTheTime": "Calculating the time…",
@@ -1442,7 +1456,8 @@
     "mostFrequentStoresInThisPeriod": "Most frequent stores in this period",
     "receiptsByCnpjAndStatementsBy": "Receipts by CNPJ and statements by description. Installments and subscriptions count as entries, not necessarily visits.",
     "storeEntries": "{name} · {count, plural, one {# entry} other {# entries}}",
-    "amountAverage": "{amount} · average of"
+    "amountAverage": "{amount} · average of",
+    "couldntChangeTheMeasure": "Couldn't change the measure"
   },
   "TransactionsPage": {
     "transactionHistory": "Transaction history",
