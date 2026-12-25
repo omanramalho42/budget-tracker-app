@@ -19,54 +19,55 @@ model UserUsage {
 }
 
 model User {
-  id                   String         @id @default(uuid())
-  email                String
-  createdAt            DateTime       @default(now())
-  updatedAt            DateTime       @updatedAt
-  clerkUserId          String         @unique
-  firstName            String?
-  imageUrl             String?
-  lastName             String?
-  role                 Role           @default(USER)
-  habits_clerk_user_id String?        @unique
-  habits_linked_at     DateTime?
-  habits_user_id       String?        @unique
-  whatsappNumber            String?   @unique
-  whatsappLinkedAt          DateTime?
+  id                           String                        @id @default(uuid())
+  email                        String
+  createdAt                    DateTime                      @default(now())
+  updatedAt                    DateTime                      @updatedAt
+  clerkUserId                  String                        @unique
+  firstName                    String?
+  imageUrl                     String?
+  lastName                     String?
+  role                         Role                          @default(USER)
+  habits_clerk_user_id         String?                       @unique
+  habits_linked_at             DateTime?
+  habits_user_id               String?                       @unique
+  whatsappNumber               String?                       @unique
+  whatsappLinkedAt             DateTime?
   // quando o vídeo de boas-vindas foi enviado ao número vinculado
-  whatsappWelcomedAt        DateTime?
-  whatsappLinkCode          String?   @unique
-  whatsappLinkCodeExpiresAt DateTime?
+  whatsappWelcomedAt           DateTime?
+  whatsappLinkCode             String?                       @unique
+  whatsappLinkCodeExpiresAt    DateTime?
   // idioma dos avisos, em src/lib/alert-languages.ts. Nulo: segue o do app
-  messageLanguage           String?
-  categories           Category[]
-  monthHistory         MonthHistory[]
-  transactions         Transaction[]
-  settings             UserSettings?
-  usage                UserUsage?
-  billing              BillingAccount?
-  yearHistory          YearHistory[]
-  oauthAuthorizationCodes OAuthAuthorizationCode[]
-  oauthAccessTokens       OAuthAccessToken[]
-  accountLinkConfirmations AccountLinkConfirmation[]
-  bankAccounts         BankAccount[]
-  invoiceImports       InvoiceImport[]
-  savingsGoals         SavingsGoal[]
-  activityDays         ActivityDay[]
-  achievements         Achievement[]
-  whatsappDrafts       WhatsAppDraft[]
-  financialAssistants  FinancialAssistant[]
-  reminders            Reminder[]
-  reminderCalls        ReminderCall[]
-  budgetNotifications  BudgetNotification[]
+  messageLanguage              String?
+  categories                   Category[]
+  monthHistory                 MonthHistory[]
+  transactions                 Transaction[]
+  settings                     UserSettings?
+  usage                        UserUsage?
+  billing                      BillingAccount?
+  yearHistory                  YearHistory[]
+  oauthAuthorizationCodes      OAuthAuthorizationCode[]
+  oauthAccessTokens            OAuthAccessToken[]
+  accountLinkConfirmations     AccountLinkConfirmation[]
+  bankAccounts                 BankAccount[]
+  invoiceImports               InvoiceImport[]
+  savingsGoals                 SavingsGoal[]
+  activityDays                 ActivityDay[]
+  achievements                 Achievement[]
+  whatsappDrafts               WhatsAppDraft[]
+  financialAssistants          FinancialAssistant[]
+  reminders                    Reminder[]
+  reminderCalls                ReminderCall[]
+  reminderOptOuts              ReminderOptOut[]
+  budgetNotifications          BudgetNotification[]
   budgetNotificationPreference BudgetNotificationPreference?
-  webPushSubscriptions WebPushSubscription[]
-  aiUsages             AiUsage[]
-  companySearches      CompanySearch[]
-  assistantConversations AssistantConversation[]
-  assistantMemories    AssistantMemory[]
-  voiceCalls           VoiceCall[]
-  diagnosis            Diagnosis?
+  webPushSubscriptions         WebPushSubscription[]
+  aiUsages                     AiUsage[]
+  companySearches              CompanySearch[]
+  assistantConversations       AssistantConversation[]
+  assistantMemories            AssistantMemory[]
+  voiceCalls                   VoiceCall[]
+  diagnosis                    Diagnosis?
 }
 
 // Quiz da página pública, trazido para o app por quem assina
@@ -85,12 +86,12 @@ model Diagnosis {
 
 // Conversas com o Monny, por texto ou por voz
 model AssistantConversation {
-  id          String   @id @default(uuid())
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @default(now())
+  id          String              @id @default(uuid())
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @default(now())
   title       String
   userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   // assistente personalizado escolhido em /assistente, se houver
   assistantId String?
   assistant   FinancialAssistant? @relation(fields: [assistantId], references: [id], onDelete: SetNull)
@@ -101,14 +102,14 @@ model AssistantConversation {
 }
 
 model AssistantMessage {
-  id             String   @id @default(uuid())
+  id             String                @id @default(uuid())
   // ordem da conversa: várias falas podem ser gravadas no mesmo instante
-  position       Int      @default(autoincrement())
-  createdAt      DateTime @default(now())
+  position       Int                   @default(autoincrement())
+  createdAt      DateTime              @default(now())
   // user | assistant
   role           String
   content        String
-  voice          Boolean  @default(false)
+  voice          Boolean               @default(false)
   conversationId String
   conversation   AssistantConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
 
@@ -128,15 +129,15 @@ model AssistantMemory {
 
 // Chamadas de voz. O áudio não é guardado
 model VoiceCall {
-  id             String    @id @default(uuid())
+  id             String                @id @default(uuid())
   // identificador da sessão na OpenAI
-  sessionId      String    @unique
-  startedAt      DateTime  @default(now())
+  sessionId      String                @unique
+  startedAt      DateTime              @default(now())
   // último sinal do navegador; sem ele, a chamada é encerrada
-  lastSeenAt     DateTime  @default(now())
+  lastSeenAt     DateTime              @default(now())
   endedAt        DateTime?
   userId         String
-  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user           User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
   conversationId String
   conversation   AssistantConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
 
@@ -196,16 +197,16 @@ model OAuthClient {
   createdAt    DateTime @default(now())
 
   authorizationCodes OAuthAuthorizationCode[]
-  accessTokens      OAuthAccessToken[]
+  accessTokens       OAuthAccessToken[]
 }
 
 model OAuthAuthorizationCode {
-  id            String   @id @default(uuid())
-  code          String   @unique
+  id            String      @id @default(uuid())
+  code          String      @unique
   clientId      String
   client        OAuthClient @relation(fields: [clientId], references: [id])
   userId        String
-  user          User @relation(fields: [userId], references: [id])
+  user          User        @relation(fields: [userId], references: [id])
   redirectUri   String
   scopes        String[]
   codeChallenge String
@@ -216,68 +217,68 @@ model OAuthAuthorizationCode {
 }
 
 model OAuthAccessToken {
-  id              String   @id @default(uuid())
-  accessToken     String   @unique
-  refreshToken    String   @unique
-  clientId        String
-  client          OAuthClient @relation(fields: [clientId], references: [id])
-  userId          String
-  user            User @relation(fields: [userId], references: [id])
-  scopes          String[]
-  accessExpiresAt DateTime
+  id               String      @id @default(uuid())
+  accessToken      String      @unique
+  refreshToken     String      @unique
+  clientId         String
+  client           OAuthClient @relation(fields: [clientId], references: [id])
+  userId           String
+  user             User        @relation(fields: [userId], references: [id])
+  scopes           String[]
+  accessExpiresAt  DateTime
   refreshExpiresAt DateTime
-  revokedAt       DateTime?
-  createdAt       DateTime @default(now())
+  revokedAt        DateTime?
+  createdAt        DateTime    @default(now())
 
   @@index([userId])
 }
 
 model AccountLinkConfirmation {
-  id              String   @id @default(uuid())
-  token           String   @unique
+  id              String    @id @default(uuid())
+  token           String    @unique
   userId          String
-  user            User     @relation(fields: [userId], references: [id])
+  user            User      @relation(fields: [userId], references: [id])
   requestingApp   String
   requestClientId String
   scopes          String[]
   redirectUri     String
   state           String
-  status          String   @default("pending")
+  status          String    @default("pending")
   expiresAt       DateTime
   respondedAt     DateTime?
-  createdAt       DateTime @default(now())
+  createdAt       DateTime  @default(now())
 
   @@index([token])
   @@index([userId, status])
 }
 
 model UserSettings {
-  currency  String
-  themeMode String @default("dark")
-  accentColor String @default("purple")
-  tourProgress Json @default("{}")
+  currency     String
+  themeMode    String   @default("dark")
+  accentColor  String   @default("purple")
+  tourProgress Json     @default("{}")
   // país (ISO 3166) e idioma (pt, en, es) escolhidos no /wizard; null em contas
   // antigas, que seguem em português do Brasil
-  country   String?
-  language  String?
-  userId    String   @id
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  country      String?
+  language     String?
+  userId       String   @id
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model Category {
-  createdAt    DateTime      @default(now())
-  name         String
-  type         String        @default("income")
-  icon         String
-  userId       String
-  id           String        @id @default(uuid())
-  updatedAt    DateTime      @updatedAt
-  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  transactions Transaction[]
+  createdAt           DateTime             @default(now())
+  name                String
+  type                String               @default("income")
+  icon                String
+  userId              String
+  id                  String               @id @default(uuid())
+  updatedAt           DateTime             @updatedAt
+  user                User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions        Transaction[]
   financialAssistants FinancialAssistant[]
-  reminders    Reminder[]
+  reminders           Reminder[]
 
   @@unique([name, userId, type])
 }
@@ -289,21 +290,21 @@ enum FinancialAssistantKind {
 }
 
 model FinancialAssistant {
-  id           String                 @id @default(uuid())
-  userId       String
-  name         String
-  kind         FinancialAssistantKind
-  enabled      Boolean                @default(true)
-  categoryId   String?
-  limitCents   Int?
-  threshold    Int
-  currency     String
-  createdAt    DateTime               @default(now())
-  updatedAt    DateTime               @updatedAt
-  user         User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
-  category     Category?              @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  id            String                  @id @default(uuid())
+  userId        String
+  name          String
+  kind          FinancialAssistantKind
+  enabled       Boolean                 @default(true)
+  categoryId    String?
+  limitCents    Int?
+  threshold     Int
+  currency      String
+  createdAt     DateTime                @default(now())
+  updatedAt     DateTime                @updatedAt
+  user          User                    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category      Category?               @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   conversations AssistantConversation[]
-  diagnosis    Diagnosis?
+  diagnosis     Diagnosis?
 
   @@index([userId, createdAt])
   @@index([categoryId])
@@ -311,36 +312,71 @@ model FinancialAssistant {
 
 // Conta a pagar ou valor que alguém deve à pessoa. Os avisos vão só para ela
 model Reminder {
-  id             String              @id @default(uuid())
-  createdAt      DateTime            @default(now())
-  updatedAt      DateTime            @updatedAt
+  id            String              @id @default(uuid())
+  createdAt     DateTime            @default(now())
+  updatedAt     DateTime            @updatedAt
   // payable | receivable
-  kind           String
+  kind          String
   // nome da conta ou de quem deve
-  title          String
-  amount         Float
+  title         String
+  amount        Float
   // quanto já foi recebido da cobrança atual
-  paidAmount     Float               @default(0)
-  currency       String
-  dueDate        DateTime            @db.Date
+  paidAmount    Float               @default(0)
+  currency      String
+  dueDate       DateTime            @db.Date
   // dia combinado: em meses curtos o vencimento é o último dia do mês
-  dueDay         Int
+  dueDay        Int
   // vazio: acontece uma vez só
-  recurrence     RECURRENCEINTERVAL?
-  daysBefore     Int                 @default(3)
+  recurrence    RECURRENCEINTERVAL?
+  daysBefore    Int                 @default(3)
   // último aviso do vencimento atual: before | due | late
-  notifiedStage  String?
+  notifiedStage String?
   // E.164 de quem deve, só para abrir a conversa no WhatsApp da pessoa
-  phone          String?
+  phone         String?
   // preenchido quando não há mais nada a pagar ou receber
-  settledAt      DateTime?
-  categoryId     String?
-  category       Category?           @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  userId         String
-  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  settledAt     DateTime?
+  categoryId    String?
+  category      Category?           @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  userId        String
+  user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  invite        ReminderInvite?
 
   @@index([userId, settledAt, dueDate])
   @@index([settledAt, dueDate])
+}
+
+// Convite para quem deve receber um lembrete por email no dia combinado. Nada é
+// enviado sem que a própria pessoa informe e confirme o endereço
+model ReminderInvite {
+  id                String    @id @default(uuid())
+  createdAt         DateTime  @default(now())
+  // vai no link que o dono do lembrete manda pelo próprio WhatsApp
+  token             String    @unique @default(uuid())
+  // vai só no email: quem fez o convite não consegue aceitar pela outra pessoa
+  emailToken        String    @unique @default(uuid())
+  // apagado se a pessoa recusar ou pedir para parar
+  email             String?
+  language          String?
+  country           String?
+  confirmationsSent Int       @default(0)
+  acceptedAt        DateTime?
+  declinedAt        DateTime?
+  // vencimento do último lembrete enviado: repetir a tarefa não envia de novo
+  sentFor           DateTime? @db.Date
+  reminderId        String    @unique
+  reminder          Reminder  @relation(fields: [reminderId], references: [id], onDelete: Cascade)
+}
+
+// Quem pediu para não receber mais lembretes desta conta. Vale também para
+// convites futuros, por isso não fica preso ao lembrete
+model ReminderOptOut {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  emailHash String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, emailHash])
 }
 
 // Ligação de lembrete. Só para o telefone verificado da própria pessoa, que não
@@ -365,39 +401,39 @@ model ReminderCall {
 }
 
 model BudgetNotification {
-  id              String    @id @default(uuid())
-  userId          String
-  dedupeKey       String    @unique
-  title           String
-  message         String
+  id                  String    @id @default(uuid())
+  userId              String
+  dedupeKey           String    @unique
+  title               String
+  message             String
   // valores do aviso, para escrevê-lo no idioma de cada canal (src/lib/notices.ts)
-  data            Json?
-  createdAt       DateTime  @default(now())
-  readAt          DateTime?
-  pushProcessedAt DateTime?
-  emailProcessedAt DateTime?
-  smsProcessedAt DateTime?
+  data                Json?
+  createdAt           DateTime  @default(now())
+  readAt              DateTime?
+  pushProcessedAt     DateTime?
+  emailProcessedAt    DateTime?
+  smsProcessedAt      DateTime?
   whatsappProcessedAt DateTime?
-  dismissedAt DateTime?
-  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dismissedAt         DateTime?
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
   @@index([pushProcessedAt, createdAt])
 }
 
 model BudgetNotificationPreference {
-  dailyExpensesEnabled Boolean @default(false)
+  dailyExpensesEnabled Boolean   @default(false)
   // só tem efeito para o admin: avisar quando chega um lead do diagnóstico
-  leadAlertsEnabled Boolean @default(true)
+  leadAlertsEnabled    Boolean   @default(true)
   // push de sequência prestes a acabar e de conquista nova
-  habitAlertsEnabled Boolean @default(true)
-  userId        String    @id
-  emailEnabledAt DateTime?
-  smsEnabledAt   DateTime?
-  whatsappEnabledAt DateTime?
+  habitAlertsEnabled   Boolean   @default(true)
+  userId               String    @id
+  emailEnabledAt       DateTime?
+  smsEnabledAt         DateTime?
+  whatsappEnabledAt    DateTime?
   // autorização para o Monny ligar para a própria pessoa no vencimento
-  callEnabledAt  DateTime?
-  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  callEnabledAt        DateTime?
+  user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model WebPushSubscription {
@@ -497,17 +533,17 @@ model BankAccount {
 }
 
 model InvoiceImport {
-  id             String        @id @default(uuid())
-  createdAt      DateTime      @default(now())
-  issuer         String?
-  dueDate        DateTime?
-  totalAmount    Float?
-  imageUrls      String[]
-  userId         String
-  accountId      String?
-  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  account        BankAccount?  @relation(fields: [accountId], references: [id], onDelete: SetNull)
-  transactions   Transaction[]
+  id           String        @id @default(uuid())
+  createdAt    DateTime      @default(now())
+  issuer       String?
+  dueDate      DateTime?
+  totalAmount  Float?
+  imageUrls    String[]
+  userId       String
+  accountId    String?
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account      BankAccount?  @relation(fields: [accountId], references: [id], onDelete: SetNull)
+  transactions Transaction[]
 
   @@index([userId])
 }
@@ -670,16 +706,16 @@ enum PaidPlan {
 }
 
 model BillingAccount {
-  userId               String        @id
-  trialStartedAt       DateTime      @default(now())
+  userId               String             @id
+  trialStartedAt       DateTime           @default(now())
   plan                 PaidPlan?
   subscriptionStatus   String?
-  stripeCustomerId     String?       @unique
-  stripeSubscriptionId String?       @unique
+  stripeCustomerId     String?            @unique
+  stripeSubscriptionId String?            @unique
   paidStartedAt        DateTime?
   paidThrough          DateTime?
-  cancelAtPeriodEnd    Boolean       @default(false)
-  user                 User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cancelAtPeriodEnd    Boolean            @default(false)
+  user                 User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   creditWindows        CreditWindow[]
   creditDebits         CreditDebit[]
   subscriptions        PlanSubscription[]

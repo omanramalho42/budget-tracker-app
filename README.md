@@ -109,7 +109,9 @@ O mapa mostra as lojas com preço compartilhado, a posição da pessoa, o trajet
 
 Em **Assistente**, a pessoa cadastra o que tem a pagar e quem deve a ela. Todo dia às 8h, no horário de Fortaleza, a função `notify-reminders` do Inngest junta em um aviso só o que está perto de vencer, vence no dia ou acabou de atrasar. Cada vencimento gera no máximo um aviso de cada tipo. **Paguei** e **Recebi** criam o lançamento e, se a conta se repete, passam para o próximo vencimento.
 
-Os avisos vão só para a própria pessoa. A [política do WhatsApp Business](https://whatsappbusiness.com/policy/) proíbe cobrança de dívidas, então **Enviar lembrete** abre a conversa no WhatsApp de quem cobra, com o texto pronto para revisar. O número do app nunca escreve para quem deve.
+Esses avisos vão só para a própria pessoa. A [política do WhatsApp Business](https://whatsappbusiness.com/policy/) proíbe cobrança de dívidas, então **Enviar lembrete** abre a conversa no WhatsApp de quem cobra, com o texto pronto para revisar. O número do app nunca escreve para quem deve.
+
+Quem deve pode receber um lembrete por email, se aceitar. Em **Convidar para receber lembrete por email**, a pessoa manda um link pelo próprio WhatsApp. Quem abre vê o nome, o valor e a data, informa o email e confirma pelo botão que chega nele, para ninguém aceitar no lugar de outro. Às 9h de Fortaleza do dia combinado, `remind-debtors` pede os envios e `send-debtor-reminder` manda cada email, só se ainda estiver em aberto. Todo email traz o link para parar, que apaga o endereço e bloqueia novos convites da mesma conta. Quem convidou nunca vê o email. Os envios usam as variáveis SMTP existentes e `APP_URL`.
 
 #### Ligação do Monny
 

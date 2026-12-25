@@ -474,7 +474,7 @@
   },
   "Reminders": {
     "title": "Bills and money owed to you",
-    "description": "Monny reminds you before, on the day and if it is late. Nobody else gets these alerts.",
+    "description": "Monny lets you know before, on the day and if it is late. Someone else only gets an email on the agreed day if they accept your invitation.",
     "payable": "To pay",
     "receivable": "Owed to me",
     "newPayable": "New bill",
@@ -536,7 +536,27 @@
     "deleted": "Reminder deleted.",
     "couldntDelete": "Couldn't delete the reminder.",
     "whatsappMessage": "Hi, {name}! How are you? Just a reminder about the {amount} we agreed on for {date}. Could you let me know when you can?",
-    "whatsappLate": "Hi, {name}! How are you? Just a reminder about the {amount} we had agreed on for {date}. Could you let me know?"
+    "whatsappLate": "Hi, {name}! How are you? Just a reminder about the {amount} we had agreed on for {date}. Could you let me know?",
+    "invite": {
+      "invited": "Invite to get an email reminder",
+      "pending": "Waiting for them to confirm the email",
+      "accepted": "Gets an email on the agreed day",
+      "declined": "Does not want reminders",
+      "title": "Reminder for {name}",
+      "text": "Send this link from your own WhatsApp. They see your name, the amount and the date, and choose whether to get an email on the agreed day. Without their yes, the app sends no reminders.",
+      "acceptedText": "They accepted and get an email at 9 am on the agreed day, Fortaleza time. They can stop at any time. If you mark it as received before that, nothing is sent.",
+      "declinedText": "They chose not to get reminders. Please talk to them directly.",
+      "pendingText": "They entered an email and still need to tap the confirmation button we sent them.",
+      "link": "Invitation link",
+      "copy": "Copy link",
+      "copied": "Link copied.",
+      "couldntCopy": "Could not copy. Select the link and copy it.",
+      "send": "Send on WhatsApp",
+      "loading": "Creating the link",
+      "failed": "Could not create the link.",
+      "tryAgain": "Try again",
+      "message": "Hi, {name}! How are you? Would you like an email reminder on {date} about the {amount} we agreed on? If so, just accept here: {link}"
+    }
   },
   "AssistantPage": {
     "priority": "Priority",
@@ -2536,5 +2556,55 @@
     "answered": "answered",
     "missed": "not answered",
     "callFailed": "not completed"
+  },
+  "DebtorInvite": {
+    "pageTitle": "Invitation to get a reminder",
+    "someone": "Someone who uses Budget Tracker",
+    "title": "{name} would like to remind you of something you agreed on",
+    "agreedFor": "agreed for {date}",
+    "text": "If you accept, Budget Tracker sends one email on that day, only if it is still open. You can stop at any time.",
+    "textRecurring": "If you accept, Budget Tracker sends an email on each agreed date, only if it is still open. You can stop at any time.",
+    "email": "Your email",
+    "accept": "Yes, remind me",
+    "decline": "No, thanks",
+    "privacy": "Your email is used only for these reminders and is not shown to {name}. Budget Tracker does not collect debts or take payments.",
+    "errors": {
+      "email": "Check the email and try again.",
+      "blocked": "This email asked not to get reminders from {name}.",
+      "tooMany": "Too many attempts. Try again later.",
+      "failed": "Could not send the confirmation email. Try again."
+    },
+    "sentTitle": "One more step",
+    "sentText": "We sent you an email. Open it and tap Confirm to start getting the reminder. If it does not arrive in a few minutes, check your spam folder.",
+    "changeEmail": "Use another email",
+    "declinedTitle": "All good, nothing will be sent",
+    "declinedText": "You will not get reminders about this.",
+    "acceptedTitle": "Reminder is on",
+    "acceptedText": "You get an email on the agreed day. To stop, use the link in any of the emails.",
+    "closedTitle": "This invitation is no longer available",
+    "closedText": "It was already settled or the link changed. Nothing will be sent.",
+    "confirmTitle": "Confirm the reminder?",
+    "confirmText": "{name} invited you to get an email on the agreed day. Tap Confirm if it was you who accepted.",
+    "confirm": "Confirm",
+    "stopTitle": "Stop the reminders?",
+    "stopText": "You will stop getting any reminder from {name} through Budget Tracker.",
+    "stop": "Do not send reminders",
+    "stoppedTitle": "You will not get reminders",
+    "stoppedText": "We deleted your email from this invitation, and new invitations from the same person to this address will be blocked."
+  },
+  "DebtorEmail": {
+    "someone": "Someone who uses Budget Tracker",
+    "stop": "Do not send reminders",
+    "confirmSubject": "Confirm to get the reminder",
+    "confirmTitle": "One more step",
+    "confirmText": "This email was entered in an invitation from {name} to get a reminder on the agreed day. If it was you, tap the button below.",
+    "confirmIgnore": "If it was not you, ignore this email. Without your confirmation, no reminder will be sent.",
+    "confirmAction": "Confirm",
+    "confirmWhy": "You got this email because someone entered this address in an invitation.",
+    "reminderSubject": "Reminder of what you agreed with {name}",
+    "reminderTitle": "Today is the agreed day",
+    "reminderText": "This is the reminder you asked for: {amount}, agreed with {name} for {date}.",
+    "reminderContact": "If it is already settled or you need another date, talk to {name} directly. Budget Tracker only sends the reminder. It does not collect debts or take payments.",
+    "reminderWhy": "You got this email because you accepted the invitation from {name}."
   }
 }

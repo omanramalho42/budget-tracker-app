@@ -116,3 +116,36 @@ export const whatsappLink = (phone: string | null, text: string) =>
 export const formatMoney = (amount: number, currency: string) =>
   // o espaço da moeda não quebra linha, e alguns SMS não o reconhecem
   GetFormatterForCurrency(currency).format(amount).replace(/\s/g, " ");
+
+/** Situação do convite para quem deve receber lembretes por email. */
+export type InviteStatus = "invited" | "pending" | "accepted" | "declined";
+
+export const inviteStatus = (invite: {
+  email: string | null;
+  acceptedAt: Date | null;
+  declinedAt: Date | null;
+}): InviteStatus =>
+  invite.declinedAt
+    ? "declined"
+    : invite.acceptedAt
+      ? "accepted"
+      : invite.email
+        ? "pending"
+        : "invited";
+
+/**
+ * Nome de quem convida, para mostrar a outra pessoa. Só letras: um endereço de
+ * site no nome viraria link no email.
+ */
+export const inviterName = (user: {
+  firstName: string | null;
+  lastName: string | null;
+}) =>
+  [user.firstName, user.lastName]
+    .filter(Boolean)
+    .join(" ")
+    .replace(/[^\p{L}\p{M}\s'-]/gu, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 40)
+    .trim();
