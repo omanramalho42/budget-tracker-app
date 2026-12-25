@@ -5,6 +5,7 @@ import twilio from 'twilio'
 import { sendNotification } from 'web-push'
 import { savedRegion } from '@/i18n/region'
 import {
+  ALERT_LANGUAGES,
   alertLanguageFor,
   alertText,
   creditsRenewedText,
@@ -13,11 +14,19 @@ import {
   type AlertLanguage,
 } from '@/lib/alert-languages'
 import {
+  alertTemplateName,
   chooseAlertTemplate,
-  listAlertTemplates,
+  listTemplates,
   type AlertTemplate,
+  type TwilioCredentials,
 } from '@/lib/alert-templates'
 import { LEAD_NOTICE } from '@/lib/lead-notice'
+import {
+  chooseNoticeTemplate,
+  NOTICE_TEMPLATE_NAMES,
+  noticeText,
+  parseNoticeData,
+} from '@/lib/notices'
 import { prisma } from '@/lib/prisma'
 import { countUnreadNotifications } from '@/lib/notifications'
 import { pushNotice } from '@/lib/push-notices'
@@ -27,30 +36,39 @@ import { getWhatsAppConfig } from '@/lib/twilio-whatsapp'
 
 // A aprovação da Meta demora horas, então basta reler de tempos em tempos
 const TEMPLATES_TTL = 10 * 60_000
+// os de orçamento ficam pelo idioma; os de lembrete e resumo, pelo nome
+const TEMPLATE_KEYS = new Map<string, string>([
+  ...ALERT_LANGUAGES.map(
+    (language) => [alertTemplateName(language), language] as const,
+  ),
+  ...NOTICE_TEMPLATE_NAMES.map((name) => [name, name] as const),
+])
 let templatesCache:
-  | { at: number; templates: Map<AlertLanguage, AlertTemplate> }
+  | { at: number; templates: Map<string, AlertTemplate> }
   | undefined
 
-async function approvedTemplates(
-  config: Parameters<typeof listAlertTemplates>[0],
-) {
+async function approvedTemplates(config: TwilioCredentials) {
   if (templatesCache && Date.now() - templatesCache.at < TEMPLATES_TTL)
     return templatesCache.templates
   try {
-    const templates = await listAlertTemplates(config)
+    const templates = await listTemplates(config, TEMPLATE_KEYS)
     templatesCache = { at: Date.now(), templates }
     return templates
   } catch (error) {
     // sem resposta da Twilio, vale a última lista ou o template geral
     console.error('Falha ao listar os templates de aviso', error)
-    return templatesCache?.templates ?? new Map<AlertLanguage, AlertTemplate>()
+    return templatesCache?.templates ?? new Map<string, AlertTemplate>()
   }
 }
 
-/** Remetente e template do WhatsApp no idioma, ou nulo se não houver nenhum. */
+/**
+ * Remetente e template do WhatsApp, ou nulo se não houver nenhum. `notice` é um
+ * lembrete ou resumo, que tem template próprio.
+ */
 export async function whatsappSender(
   language: AlertLanguage,
   summary?: { title: string; message: string },
+  notice?: ReturnType<typeof noticeText>,
 ) {
   const generalSid = process.env.TWILIO_CONTENT_SID_BUDGET_ALERT
   let config
@@ -59,12 +77,12 @@ export async function whatsappSender(
   } catch {
     return null
   }
-  const template = chooseAlertTemplate(
-    await approvedTemplates(config),
-    language,
-    generalSid && /^HX[a-f0-9]{32}$/i.test(generalSid) ? generalSid : undefined,
-    summary,
-  )
+  const templates = await approvedTemplates(config)
+  const general =
+    generalSid && /^HX[a-f0-9]{32}$/i.test(generalSid) ? generalSid : undefined
+  const template = notice
+    ? chooseNoticeTemplate(templates, notice, general)
+    : chooseAlertTemplate(templates, language, general, summary)
   return template && { ...config, template }
 }
 
@@ -172,6 +190,7 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
       userId: true,
       createdAt: true,
       dedupeKey: true,
+      data: true,
       title: true,
       message: true,
       user: { select: { clerkUserId: true } },
@@ -209,6 +228,8 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
       ? creditsRenewedText
       : null
   const textFor = ownText ?? alertText
+  // lembretes e resumos guardam os valores e são escritos no idioma dos avisos
+  const data = parseNoticeData(notice.data)
   if (channel === 'push') {
     const vapidDetails = getVapidConfig()
     if (!vapidDetails) return
@@ -219,7 +240,8 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
     // quem já recebeu receberia o aviso de novo. Só repetimos se nenhum
     // aparelho recebeu.
     const { language } = await userAlertLanguage(notice.userId)
-    const { title, text: body } = textFor(language)
+    const { title, text } = textFor(language)
+    const body = (data && noticeText(data, language).text) ?? text
     const payload = JSON.stringify({
       id,
       ...pushNotice(notice.dedupeKey, language, { title, body }),
@@ -265,14 +287,15 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
         notice.user.clerkUserId,
       )
       const { language } = await userAlertLanguage(notice.userId)
-      const { title, message: genericMessage } = textFor(language)
+      const detailed = data ? noticeText(data, language) : undefined
+      const { title, message } = detailed ?? textFor(language)
       try {
         if (channel === 'email' && isMailConfigured && destination.email) {
           await transporter.sendMail({
             from: mailSender,
             to: destination.email,
             subject: title,
-            text: genericMessage,
+            text: message,
           })
         }
         const sms = channel === 'sms' ? smsSender() : null
@@ -280,15 +303,16 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
           await twilio(sms.sid, sms.token, { timeout: 8000 }).messages.create({
             ...sms.sender,
             to: destination.phone,
-            body: genericMessage,
+            body: message,
           })
         }
         const whatsapp =
           channel === 'whatsapp'
-            ? await whatsappSender(language, ownText?.(language))
+            ? await whatsappSender(language, ownText?.(language), detailed)
             : null
         // sem o template geral, o aviso falaria de orçamento, um assunto errado
-        const wrongText = ownText && !whatsapp?.template.contentVariables
+        const wrongText =
+          !detailed && ownText && !whatsapp?.template.contentVariables
         if (whatsapp && destination.whatsapp && !wrongText) {
           await twilio(whatsapp.accountSid, whatsapp.authToken, { timeout: 8000 }).messages.create({
             from: whatsapp.from,

@@ -1,0 +1,94 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import {
+  daysUntil,
+  formatDay,
+  nextDueDate,
+  parseDay,
+  pendingStage,
+  remainingAmount,
+  settle,
+  todayIn,
+  whatsappLink,
+} from "./reminders";
+
+const next = (
+  day: string,
+  recurrence: Parameters<typeof nextDueDate>[1],
+  dueDay: number,
+) => formatDay(nextDueDate(parseDay(day), recurrence, dueDay));
+
+test("o próximo vencimento respeita meses curtos e volta ao dia combinado", () => {
+  assert.equal(next("2027-01-31", "MONTHLY", 31), "2027-02-28");
+  assert.equal(next("2027-02-28", "MONTHLY", 31), "2027-03-31");
+  assert.equal(next("2026-12-10", "MONTHLY", 10), "2027-01-10");
+  assert.equal(next("2028-02-29", "YEARLY", 29), "2029-02-28");
+  assert.equal(next("2026-12-28", "WEEKLY", 28), "2027-01-04");
+});
+
+test("cada aviso sai uma vez: antes, no dia e no atraso", () => {
+  const stage = (today: string, notifiedStage: string | null = null) =>
+    pendingStage(
+      { dueDate: parseDay("2027-01-10"), daysBefore: 3, notifiedStage },
+      parseDay(today),
+    );
+  assert.equal(stage("2027-01-06"), null);
+  assert.equal(stage("2027-01-07"), "before");
+  assert.equal(stage("2027-01-08", "before"), null);
+  assert.equal(stage("2027-01-10", "before"), "due");
+  assert.equal(stage("2027-01-10", "due"), null);
+  assert.equal(stage("2027-01-11", "due"), "late");
+  assert.equal(stage("2027-01-12", "late"), null);
+  assert.equal(stage("2027-03-10"), null);
+});
+
+test("hoje segue o fuso pedido", () => {
+  const now = new Date("2026-12-26T01:00:00Z");
+  assert.equal(todayIn("America/Fortaleza", now), "2026-12-25");
+  assert.equal(daysUntil(parseDay("2026-12-26"), parseDay("2026-12-25")), 1);
+});
+
+test("conta paga fecha ou passa para o mês seguinte, com qualquer valor", () => {
+  const now = new Date();
+  const bill = {
+    kind: "payable",
+    amount: 120,
+    paidAmount: 0,
+    dueDate: parseDay("2027-01-31"),
+    dueDay: 31,
+    recurrence: null,
+  };
+  assert.deepEqual(settle(bill, 98.4, now), {
+    paidAmount: 98.4,
+    settledAt: now,
+  });
+  assert.deepEqual(settle({ ...bill, recurrence: "MONTHLY" }, 98.4, now), {
+    paidAmount: 0,
+    notifiedStage: null,
+    dueDate: parseDay("2027-02-28"),
+  });
+});
+
+test("dívida recebida em partes só fecha quando o total chega", () => {
+  const now = new Date();
+  const debt = {
+    kind: "receivable",
+    amount: 0.3,
+    paidAmount: 0.1,
+    dueDate: parseDay("2027-01-31"),
+    dueDay: 31,
+    recurrence: null,
+  };
+  assert.equal(remainingAmount(debt), 0.2);
+  assert.deepEqual(settle(debt, 0.1, now), { paidAmount: 0.2 });
+  assert.deepEqual(settle(debt, 0.2, now), { paidAmount: 0.3, settledAt: now });
+});
+
+test("a mensagem abre no WhatsApp com o texto pronto", () => {
+  assert.equal(
+    whatsappLink("+5585999999999", "Oi, Zé & cia"),
+    "https://wa.me/5585999999999?text=Oi%2C%20Z%C3%A9%20%26%20cia",
+  );
+  assert.equal(whatsappLink(null, "Oi"), "https://wa.me/?text=Oi");
+});

@@ -1,0 +1,118 @@
+// Contas a pagar e valores a receber. É cálculo puro (sem rede nem banco), para
+// poder ser testado e usado na tela. As datas são dias, em meia-noite UTC.
+import { GetFormatterForCurrency } from "@/lib/helpers";
+
+export const REMINDER_KINDS = ["payable", "receivable"] as const;
+export type ReminderKind = (typeof REMINDER_KINDS)[number];
+
+export const RECURRENCES = ["WEEKLY", "MONTHLY", "YEARLY"] as const;
+export type Recurrence = (typeof RECURRENCES)[number];
+
+/** Quantos dias antes avisar; 0 avisa só no dia. */
+export const DAYS_BEFORE = [0, 1, 3, 7] as const;
+
+const STAGES = ["before", "due", "late"] as const;
+export type ReminderStage = (typeof STAGES)[number];
+
+/** Um atraso mais antigo que isso não gera mais aviso. */
+const MAX_LATE_DAYS = 30;
+const DAY_MS = 86_400_000;
+
+/** Fuso dos avisos, o mesmo do resumo diário. */
+export const REMINDER_TIME_ZONE = "America/Fortaleza";
+
+export const parseDay = (day: string) => new Date(`${day}T00:00:00Z`);
+export const formatDay = (date: Date) => date.toISOString().slice(0, 10);
+
+/** Hoje, em AAAA-MM-DD. */
+export const todayIn = (timeZone: string, now = new Date()) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone }).format(now);
+
+/** Dia de hoje no aparelho de quem usa o app. */
+export const localToday = () =>
+  todayIn(Intl.DateTimeFormat().resolvedOptions().timeZone);
+
+/** Chave da consulta dos lembretes na tela. */
+export const remindersKey = ["reminders"] as const;
+
+export const daysUntil = (due: Date, today: Date) =>
+  Math.round((due.getTime() - today.getTime()) / DAY_MS);
+
+/** Próximo vencimento. `dueDay` faz o dia 31 voltar depois de um mês curto. */
+export function nextDueDate(due: Date, recurrence: Recurrence, dueDay: number) {
+  if (recurrence === "WEEKLY") return new Date(due.getTime() + 7 * DAY_MS);
+  const year = due.getUTCFullYear();
+  const month = due.getUTCMonth() + (recurrence === "MONTHLY" ? 1 : 12);
+  const lastDay = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(year, month, Math.min(dueDay, lastDay)));
+}
+
+/** Aviso que cabe hoje, ou nulo se não há nenhum ou se ele já foi dado. */
+export function pendingStage(
+  reminder: {
+    dueDate: Date;
+    daysBefore: number;
+    notifiedStage: string | null;
+  },
+  today: Date,
+): ReminderStage | null {
+  const days = daysUntil(reminder.dueDate, today);
+  if (days > reminder.daysBefore || days < -MAX_LATE_DAYS) return null;
+  const stage = days > 0 ? "before" : days === 0 ? "due" : "late";
+  return stage === reminder.notifiedStage ? null : stage;
+}
+
+const toCents = (value: number) => Math.round(value * 100);
+
+export const remainingAmount = ({
+  amount,
+  paidAmount,
+}: {
+  amount: number;
+  paidAmount: number;
+}) => Math.max(0, toCents(amount) - toCents(paidAmount)) / 100;
+
+/**
+ * O que muda no lembrete depois de um pagamento. Uma conta fica paga com
+ * qualquer valor, porque o da luz muda todo mês; uma dívida, só quando o total
+ * chega. Se repete, passa para o próximo vencimento.
+ */
+export function settle(
+  reminder: {
+    kind: string;
+    amount: number;
+    paidAmount: number;
+    dueDate: Date;
+    dueDay: number;
+    recurrence: string | null;
+  },
+  payment: number,
+  now: Date,
+) {
+  if (
+    reminder.kind === "receivable" &&
+    toCents(payment) < toCents(remainingAmount(reminder))
+  )
+    return {
+      paidAmount: (toCents(reminder.paidAmount) + toCents(payment)) / 100,
+    };
+  const recurrence = RECURRENCES.find((item) => item === reminder.recurrence);
+  return recurrence
+    ? {
+        paidAmount: 0,
+        notifiedStage: null,
+        dueDate: nextDueDate(reminder.dueDate, recurrence, reminder.dueDay),
+      }
+    : {
+        paidAmount: (toCents(reminder.paidAmount) + toCents(payment)) / 100,
+        settledAt: now,
+      };
+}
+
+/** Conversa no WhatsApp da própria pessoa, com o texto pronto para revisar. */
+export const whatsappLink = (phone: string | null, text: string) =>
+  `https://wa.me/${(phone ?? "").replace(/\D/g, "")}?text=${encodeURIComponent(text)}`;
+
+export const formatMoney = (amount: number, currency: string) =>
+  // o espaço da moeda não quebra linha, e alguns SMS não o reconhecem
+  GetFormatterForCurrency(currency).format(amount).replace(/\s/g, " ");

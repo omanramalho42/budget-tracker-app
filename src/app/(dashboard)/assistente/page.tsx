@@ -38,6 +38,7 @@ import {
 import { PageContainer, PageHeader } from '@/components/page-layout'
 import CustomAssistants from './custom-assistants'
 import { MonnyLauncher } from './monny-launcher'
+import Reminders from './reminders'
 
 const SEVERITY = {
   high: {
@@ -109,6 +110,7 @@ export default function AssistantPage() {
 
       <div className="flex flex-col gap-4">
         <div data-tour="assistant-custom"><CustomAssistants /></div>
+        <Reminders />
         {analysisQuery.isError && (
           <Card className="border-rose-500/50">
             <CardContent className="p-4 text-sm">
