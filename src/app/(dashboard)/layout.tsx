@@ -1,5 +1,6 @@
 import React from 'react'
 import { isAdmin } from '@/lib/admin'
+import { Celebration } from '@/components/achievements/celebration'
 import { CallIsland } from '@/components/monny-call/call-island'
 import { VoiceCallProvider } from '@/components/monny-call/voice-call-provider'
 import { MonnyButton } from '@/components/monny-button'
@@ -27,6 +28,7 @@ export default async function DashLayout({
             {children}
           </div>
           <MonnyButton />
+          <Celebration />
         </div>
       </VoiceCallProvider>
     </PlansDialogProvider>

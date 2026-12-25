@@ -8,6 +8,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
+import { StreakPill } from "./achievements/streak-pill";
 import { usePlanGate } from "./plans/plans-dialog";
 import { Logo } from "./logo";
 import { NotificationDialog } from "./notification-dialog";
@@ -154,6 +155,7 @@ export function Navbar({ isAdmin }: { isAdmin: boolean }) {
           <div className="hidden md:block">
             <ThemeSwitch />
           </div>
+          <StreakPill />
           <NotificationDialog />
           <AccountMenu isAdmin={isAdmin} />
         </div>

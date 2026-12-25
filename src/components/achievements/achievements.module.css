@@ -1,0 +1,86 @@
+.ember {
+  position: absolute;
+  bottom: 0;
+  border-radius: 50%;
+  background: #ff7a3d;
+  opacity: 0;
+  animation: rise 8s linear infinite;
+}
+@keyframes rise {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.9;
+  }
+  70% {
+    opacity: 0.5;
+  }
+  100% {
+    transform: translate(18px, -420px);
+    opacity: 0;
+  }
+}
+
+.flame {
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 6px 22px rgb(255 72 32 / 0.75));
+  animation: flicker 2.4s ease-in-out infinite;
+}
+@keyframes flicker {
+  0%,
+  100% {
+    transform: scale(1, 1) rotate(0);
+  }
+  30% {
+    transform: scale(0.97, 1.05) rotate(-1.5deg);
+  }
+  65% {
+    transform: scale(1.03, 0.97) rotate(1.5deg);
+  }
+}
+
+.burst {
+  background:
+    conic-gradient(
+      from 55deg at 50% 46%,
+      rgb(255 255 255 / 0.16) 0 24deg,
+      transparent 24deg 46deg,
+      rgb(255 255 255 / 0.16) 46deg 70deg,
+      transparent 70deg 180deg,
+      rgb(255 255 255 / 0.16) 180deg 204deg,
+      transparent 204deg 226deg,
+      rgb(255 255 255 / 0.16) 226deg 250deg,
+      transparent 250deg
+    ),
+    radial-gradient(
+      ellipse 85% 48% at 50% 46%,
+      #ff6a26,
+      #d81f16 45%,
+      #5c0a08 78%,
+      #0c0202
+    );
+}
+
+.pop {
+  animation: pop 0.6s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+@keyframes pop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ember {
+    animation: none;
+    opacity: 0.5;
+    bottom: 40%;
+  }
+  .flame,
+  .pop {
+    animation: none;
+  }
+}

@@ -52,6 +52,8 @@ model User {
   bankAccounts         BankAccount[]
   invoiceImports       InvoiceImport[]
   savingsGoals         SavingsGoal[]
+  activityDays         ActivityDay[]
+  achievements         Achievement[]
   whatsappDrafts       WhatsAppDraft[]
   financialAssistants  FinancialAssistant[]
   budgetNotifications  BudgetNotification[]
@@ -457,6 +459,32 @@ model SavingsDeposit {
   goal      SavingsGoal @relation(fields: [goalId], references: [id], onDelete: Cascade)
 
   @@index([goalId, date])
+}
+
+// Um dia em que a pessoa usou o app, no fuso do país dela. Fica guardado mesmo
+// que as transações daquele dia sejam apagadas
+model ActivityDay {
+  userId     String
+  day        DateTime @db.Date
+  // criou ao menos uma transação: é o que conta para a sequência
+  recorded   Boolean  @default(false)
+  // a comemoração do dia já apareceu
+  celebrated Boolean  @default(false)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, day])
+}
+
+// Conquista desbloqueada, que não se perde mais
+model Achievement {
+  userId     String
+  // chaves em src/lib/achievements.ts
+  key        String
+  unlockedAt DateTime @default(now())
+  celebrated Boolean  @default(false)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, key])
 }
 
 // Número que já conversou pelo WhatsApp, com ou sem conta vinculada
