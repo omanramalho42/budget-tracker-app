@@ -2513,5 +2513,28 @@
     "turnedOn": "Avisos de leads activados.",
     "turnedOff": "Avisos de leads desactivados.",
     "failed": "No se pudo guardar."
+  },
+  "ReminderCalls": {
+    "title": "Llamada de Monny en el vencimiento",
+    "maintenance": "En mantenimiento",
+    "hint": "A las 10 h, hora de Fortaleza, Monny te llama si algo vence ese día. La voz es generada por IA y nunca llama a otra persona.",
+    "maintenanceHint": "Estamos preparando el número de teléfono. Las llamadas estarán disponibles pronto.",
+    "needsPlan": "Forma parte del plan Deluxe.",
+    "seePlans": "Ver planes",
+    "needsPhone": "Verifica un teléfono de Brasil en tu cuenta o vincula tu número en Gestionar → WhatsApp.",
+    "details": "Llama a {phone}. Cada llamada atendida usa {credits} créditos.",
+    "detailsAdmin": "Llama a {phone}. No usa créditos por ser la cuenta de admin.",
+    "on": "Llamadas activadas.",
+    "off": "Llamadas desactivadas.",
+    "failed": "No se pudo guardar. Inténtalo de nuevo.",
+    "test": "Llamar ahora para probar",
+    "testing": "Llamando…",
+    "testRequested": "Monny te llamará en unos instantes.",
+    "testFailed": "No se pudo pedir la llamada.",
+    "last": "Última llamada, {date}: {status}",
+    "calling": "en curso",
+    "answered": "atendida",
+    "missed": "no atendida",
+    "callFailed": "no completada"
   }
 }

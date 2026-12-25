@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
@@ -30,6 +30,7 @@ export function NotificationChannels({
   language,
   appLanguage,
   languages,
+  children,
 }: {
   email: Channel
   sms: Channel
@@ -39,6 +40,7 @@ export function NotificationChannels({
   language: AlertLanguage | null
   appLanguage: AlertLanguage
   languages: AlertLanguageOption[]
+  children?: ReactNode
 }) {
   const t = useTranslations('NotificationChannels')
   const [values, setValues] = useState({
@@ -128,6 +130,7 @@ export function NotificationChannels({
           off={t('habitAlertsOff')}
           failed={t('couldntSaveHabitAlerts')}
         />
+        {children}
       </CardContent>
     </Card>
   )

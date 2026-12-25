@@ -57,6 +57,7 @@ model User {
   whatsappDrafts       WhatsAppDraft[]
   financialAssistants  FinancialAssistant[]
   reminders            Reminder[]
+  reminderCalls        ReminderCall[]
   budgetNotifications  BudgetNotification[]
   budgetNotificationPreference BudgetNotificationPreference?
   webPushSubscriptions WebPushSubscription[]
@@ -342,6 +343,27 @@ model Reminder {
   @@index([settledAt, dueDate])
 }
 
+// Ligação de lembrete. Só para o telefone verificado da própria pessoa, que não
+// fica guardado aqui
+model ReminderCall {
+  id         String    @id @default(uuid())
+  createdAt  DateTime  @default(now())
+  // uma por pessoa e dia: repetir a tarefa nunca liga de novo
+  dedupeKey  String    @unique
+  // calling | answered | missed | failed
+  status     String    @default("calling")
+  // motivo técnico de uma falha, sem dados da pessoa
+  error      String?
+  // identificador da sessão na OpenAI
+  sessionId  String?
+  answeredAt DateTime?
+  endedAt    DateTime?
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
 model BudgetNotification {
   id              String    @id @default(uuid())
   userId          String
@@ -373,6 +395,8 @@ model BudgetNotificationPreference {
   emailEnabledAt DateTime?
   smsEnabledAt   DateTime?
   whatsappEnabledAt DateTime?
+  // autorização para o Monny ligar para a própria pessoa no vencimento
+  callEnabledAt  DateTime?
   user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 

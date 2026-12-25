@@ -52,6 +52,8 @@ export const featureCredits = {
   whatsappText: 12,
   whatsappAudio: 17,
   whatsappReceipt: 20,
+  /** Só se a pessoa atender. */
+  reminderCall: 30,
 } as const
 
 export function creditMonth(anchor: Date, offset: number) {

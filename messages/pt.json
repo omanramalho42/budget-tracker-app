@@ -2513,5 +2513,28 @@
     "turnedOn": "Avisos de leads ativados.",
     "turnedOff": "Avisos de leads desativados.",
     "failed": "Não foi possível salvar."
+  },
+  "ReminderCalls": {
+    "title": "Ligação do Monny no vencimento",
+    "maintenance": "Em manutenção",
+    "hint": "Às 10h, no horário de Fortaleza, o Monny liga para você se uma conta ou cobrança vence no dia. A voz é gerada por IA e ele nunca liga para outra pessoa.",
+    "maintenanceHint": "Estamos preparando o número de telefone. A ligação será liberada em breve.",
+    "needsPlan": "Faz parte do plano Deluxe.",
+    "seePlans": "Ver planos",
+    "needsPhone": "Verifique um telefone do Brasil na sua conta ou vincule seu número em Gerenciar → WhatsApp.",
+    "details": "Liga para {phone}. Cada ligação atendida usa {credits} créditos.",
+    "detailsAdmin": "Liga para {phone}. Sem gastar créditos, por ser a conta de admin.",
+    "on": "Ligações ativadas.",
+    "off": "Ligações desativadas.",
+    "failed": "Não foi possível salvar. Tente de novo.",
+    "test": "Ligar agora para testar",
+    "testing": "Chamando…",
+    "testRequested": "O Monny vai ligar para você em instantes.",
+    "testFailed": "Não foi possível pedir a ligação.",
+    "last": "Última ligação, {date}: {status}",
+    "calling": "em andamento",
+    "answered": "atendida",
+    "missed": "não atendida",
+    "callFailed": "não completada"
   }
 }

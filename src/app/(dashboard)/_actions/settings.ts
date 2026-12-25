@@ -10,6 +10,10 @@ import { prisma } from '@/lib/prisma'
 import { isAlertLanguage } from '@/lib/alert-languages'
 import { smsSender, userAlertLanguage, verifiedNotificationContact, whatsappSender } from '@/lib/budget-delivery'
 import { isMailConfigured } from '@/lib/nodemailer'
+import { inngest } from '@/lib/inngest/client'
+import { REMINDER_CALL_EVENT } from '@/lib/inngest/reminder-calls'
+import { callAccess, callConfig, callsOpen, canCall } from '@/lib/reminder-call'
+import { REMINDER_TIME_ZONE, todayIn } from '@/lib/reminders'
 
 export async function saveAppearance(input: { themeMode: string; accentColor: string }) {
   const values = z.object({
@@ -118,6 +122,47 @@ export async function saveHabitAlerts(enabled: boolean) {
     update: { habitAlertsEnabled },
   })
   revalidatePath('/configuracoes')
+}
+
+export async function saveReminderCalls(enabled: boolean) {
+  const t = await getTranslations('SettingsErrors')
+  const on = z.boolean().parse(enabled)
+  const { userId: clerkId } = await auth()
+  const userId = await getNotificationUserId()
+  if (!userId || !clerkId) throw new Error(t('pleaseSignInAgain'))
+  // desativar funciona sempre, mesmo sem plano ou com a ligação fora do ar
+  if (on) {
+    const { email, phone } = await verifiedNotificationContact(clerkId)
+    const access = await callAccess(userId, email)
+    if (!access || !callsOpen(access) || !canCall(phone))
+      throw new Error(t('channelNeedsContact'))
+  }
+  const callEnabledAt = on ? new Date() : null
+  await prisma.budgetNotificationPreference.upsert({
+    where: { userId },
+    create: { userId, callEnabledAt },
+    update: { callEnabledAt },
+  })
+  revalidatePath('/configuracoes')
+}
+
+/** Liga agora para o telefone do próprio admin, para ouvir a voz e ver o custo. */
+export async function testReminderCall() {
+  const t = await getTranslations('SettingsErrors')
+  const userId = await getNotificationUserId()
+  if (!userId || !callConfig() || !(await isAdmin()))
+    throw new Error(t('pleaseSignInAgain'))
+  // um toque repetido no mesmo minuto cai na mesma ligação
+  const minute = new Date().toISOString().slice(0, 16)
+  await inngest.send({
+    name: REMINDER_CALL_EVENT,
+    data: {
+      userId,
+      day: todayIn(REMINDER_TIME_ZONE),
+      dedupeKey: `test:${userId}:${minute}`,
+      test: true,
+    },
+  })
 }
 
 export async function saveLeadAlerts(enabled: boolean) {
