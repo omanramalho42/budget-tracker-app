@@ -1,8 +1,10 @@
 import 'server-only'
 
 import { savedRegion } from '@/i18n/region'
+import { inngest } from '@/lib/inngest/client'
 import { paidDetail, type NoticeData } from '@/lib/notices'
 import { prisma } from '@/lib/prisma'
+import { paidNoticeKey } from '@/lib/push-notices'
 import { remainingAmount, REMINDER_TIME_ZONE, todayIn } from '@/lib/reminders'
 
 /** Só quem aceitou o convite pode avisar, e só enquanto está em aberto. */
@@ -43,7 +45,8 @@ export async function claimPaid(token: string) {
     country: null,
   }
   const region = savedRegion({ language, country })
-  await prisma.$transaction([
+  const dedupeKey = paidNoticeKey(invite.id, todayIn(REMINDER_TIME_ZONE))
+  const [, { count }] = await prisma.$transaction([
     prisma.reminderInvite.updateMany({
       where: open,
       data: { paidClaimedAt: new Date() },
@@ -53,10 +56,24 @@ export async function claimPaid(token: string) {
       skipDuplicates: true,
       data: {
         userId: reminder.userId,
-        dedupeKey: `reminders:paid:${invite.id}:${todayIn(REMINDER_TIME_ZONE)}`,
+        dedupeKey,
         ...paidDetail(data, region.language),
         data,
       },
     }),
   ])
+  if (!count) return
+  // na hora, sem esperar a fila de 5 em 5 minutos, que ainda entrega se falhar
+  try {
+    const { id } = await prisma.budgetNotification.findUniqueOrThrow({
+      where: { dedupeKey },
+      select: { id: true },
+    })
+    await inngest.send({
+      name: 'app/budget.notification.created',
+      data: { notificationId: id },
+    })
+  } catch (error) {
+    console.error('Falha ao adiantar o aviso de pagamento.', error)
+  }
 }
