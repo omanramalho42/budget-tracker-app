@@ -80,23 +80,30 @@ const FEATURES = [
 export function WhatsNewBanner() {
   const t = useTranslations('WhatsNewBanner')
   const [visible, setVisible] = useState(false)
+  const [imageReady, setImageReady] = useState(false)
   const [entered, setEntered] = useState(false)
   const [tooltipOpen, setTooltipOpen] = useState(false)
   const [open, setOpen] = useState(false)
-  const startedThisMount = useRef(false)
   const hideTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
-    if (!startedThisMount.current) {
-      try {
-        if (localStorage.getItem(STORAGE_KEY)) return
-        localStorage.setItem(STORAGE_KEY, '1')
-      } catch {
-        // A private browsing session may not allow persistent storage.
-      }
-      startedThisMount.current = true
+    try {
+      if (localStorage.getItem(STORAGE_KEY)) return
+    } catch {
+      // A private browsing session may not allow persistent storage.
     }
     setVisible(true)
+  }, [])
+
+  // The countdown and the "seen" mark wait for the image: on a slow connection
+  // the notice would otherwise leave before Monny shows up, and never return.
+  useEffect(() => {
+    if (!imageReady) return
+    try {
+      localStorage.setItem(STORAGE_KEY, '1')
+    } catch {
+      // Without storage, the notice shows again on the next visit.
+    }
     const enter = setTimeout(() => setEntered(true), 180)
     const showTip = setTimeout(() => setTooltipOpen(true), 1100)
     const hideTip = setTimeout(() => setTooltipOpen(false), 5200)
@@ -111,7 +118,7 @@ export function WhatsNewBanner() {
       clearTimeout(hideTip)
       if (hideTimer.current) clearTimeout(hideTimer.current)
     }
-  }, [])
+  }, [imageReady])
 
   const dismiss = () => {
     if (hideTimer.current) clearTimeout(hideTimer.current)
@@ -124,11 +131,11 @@ export function WhatsNewBanner() {
   return (
     <>
       {visible && (
-        <div className={`fixed bottom-0 left-3 z-40 w-36 origin-bottom motion-safe:transition-[transform,opacity] motion-safe:duration-700 motion-safe:ease-out sm:left-6 sm:w-44 ${entered ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0'}`}>
+        <div className={`fixed bottom-0 left-3 z-40 w-36 origin-bottom motion-safe:transition-[transform,opacity] motion-safe:duration-700 motion-safe:ease-out sm:left-6 sm:w-44 ${entered ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0'} ${imageReady ? '' : 'invisible'}`}>
           <Tooltip open={tooltipOpen} onOpenChange={setTooltipOpen}>
             <TooltipTrigger asChild>
               <button type="button" onClick={() => { if (hideTimer.current) clearTimeout(hideTimer.current); setTooltipOpen(false); setVisible(false); setOpen(true) }} onMouseEnter={() => setTooltipOpen(true)} onMouseLeave={() => setTooltipOpen(false)} onFocus={() => setTooltipOpen(true)} onBlur={() => setTooltipOpen(false)} aria-label="Monny: ver novidades desta atualização" className="relative block w-full cursor-pointer rounded-t-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400">
-                <Image src="/monny/whats-new.png" alt="" aria-hidden="true" width={176} height={176} className="h-auto w-full" priority />
+                <Image src="/monny/whats-new.webp" alt="" aria-hidden="true" width={176} height={176} className="h-auto w-full" priority onLoad={() => setImageReady(true)} onError={() => setVisible(false)} />
                 <Badge className="absolute right-0 top-3 gap-1 border border-violet-200/40 bg-violet-600 px-2 py-1 text-[11px] text-white shadow-lg shadow-violet-950/40"><Sparkles className="size-3" aria-hidden="true" /> Novidade</Badge>
               </button>
             </TooltipTrigger>
