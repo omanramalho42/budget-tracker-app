@@ -13,6 +13,7 @@ export const KEPT_MODELS = [
   'CreditDebit',
   'AiUsage',
   'ReminderCall',
+  'DebtorMessage',
   'ReminderOptOut',
   'BudgetNotificationPreference',
   'WebPushSubscription',

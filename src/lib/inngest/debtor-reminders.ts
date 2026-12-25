@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { MESSAGES } from '@/i18n/messages'
 import { savedRegion } from '@/i18n/region'
 import { debtorReminderEmail } from '@/lib/debtor-emails'
+import { logDebtorMessage } from '@/lib/debtor-log'
 import { sendDebtorWhatsApp } from '@/lib/debtor-whatsapp'
 import { inngest } from '@/lib/inngest/client'
 import { isMailConfigured, mailSender, transporter } from '@/lib/nodemailer'
@@ -114,6 +115,10 @@ export async function remindDebtor(inviteId: string, day: string) {
   const { reminder } = invite
   const region = savedRegion(invite)
   const name = inviterName(reminder.user)
+  const message = {
+    userId: reminder.userId,
+    dedupeKey: `${inviteId}:${day}`,
+  }
   if (invite.whatsapp) {
     const t = createTranslator({
       locale: region.language,
@@ -131,7 +136,21 @@ export async function remindDebtor(inviteId: string, day: string) {
         language: region.language,
         name: name || t('someoneInText'),
       },
-      async () => (await mark(parseDay(day), dueOn(day))).count > 0,
+      async () => {
+        const { count } = await mark(parseDay(day), dueOn(day))
+        if (!count) return null
+        try {
+          return await logDebtorMessage({
+            ...message,
+            channel: 'whatsapp',
+            status: 'sending',
+          })
+        } catch (error) {
+          // nada saiu ainda: sem desfazer, a pessoa ficaria sem o lembrete
+          await mark(invite.sentFor)
+          throw error
+        }
+      },
       () => mark(invite.sentFor),
     )
     // já marcado, antes de enviar
@@ -139,17 +158,28 @@ export async function remindDebtor(inviteId: string, day: string) {
   }
   if (!invite.email) return false
   if (!isMailConfigured) throw new Error('Envio de email não configurado.')
-  await transporter.sendMail({
-    from: { name: 'Budget Tracker', address: mailSender },
-    to: invite.email,
-    ...debtorReminderEmail({
-      region,
-      emailToken: invite.emailToken,
-      name,
-      amount: remainingAmount(reminder),
-      currency: reminder.currency,
-      dueDate: reminder.dueDate,
-    }),
-  })
+  // sem o registro o lembrete vale do mesmo jeito: falhar aqui o repetiria
+  const log = (status: 'sent' | 'failed', error?: string) =>
+    logDebtorMessage({ ...message, channel: 'email', status, error }).catch(
+      (reason) => console.error('Falha ao registrar o lembrete.', reason),
+    )
+  try {
+    await transporter.sendMail({
+      from: { name: 'Budget Tracker', address: mailSender },
+      to: invite.email,
+      ...debtorReminderEmail({
+        region,
+        emailToken: invite.emailToken,
+        name,
+        amount: remainingAmount(reminder),
+        currency: reminder.currency,
+        dueDate: reminder.dueDate,
+      }),
+    })
+  } catch (error) {
+    await log('failed', 'email')
+    throw error
+  }
+  await log('sent')
   return true
 }

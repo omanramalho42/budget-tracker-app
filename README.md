@@ -89,6 +89,8 @@ Em **Ebook grátis**, na página pública, a pessoa deixa email e celular, aceit
 
 `/admin` mostra usuários, consumo de IA, transações criadas e a qualidade das consultas de empresas e preços. Só abre para a conta cujo e-mail principal, verificado no Clerk, é igual a `ADMIN_EMAIL`. Sem essa variável, ninguém tem acesso.
 
+O quadro **Ligações e lembretes amigáveis** conta, por usuário, os convites criados, aceitos e recusados, os lembretes enviados e as ligações do Monny, com o motivo das falhas. Ele não mostra nome, contato nem valor de quem recebe. A entrega e a leitura no WhatsApp chegam da Twilio em `/api/twilio/lembretes/entrega`; por email, só se sabe que a mensagem saiu.
+
 O consumo de IA e as consultas são registrados a partir da migration `add_admin_metrics`. O custo é uma estimativa pelos preços em [`src/lib/ai-pricing.ts`](src/lib/ai-pricing.ts): ao trocar de modelo, atualize a tabela.
 
 Em cupons e notas de gastos com CNPJ legível, o serviço informa o ramo da empresa. Se a IA não achar uma categoria adequada entre as do usuário, o ramo (CNAE) sugere uma existente ou uma nova, que só é criada quando o gasto é confirmado. Depois da confirmação, a conversa oferece cadastrar a empresa no catálogo do usuário, com os botões **Cadastrar empresa** e **Agora não**. O modelo desses botões é criado na conta Twilio no primeiro uso, ou definido em `TWILIO_CONTENT_SID_SAVE_COMPANY`.

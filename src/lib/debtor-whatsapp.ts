@@ -2,6 +2,7 @@ import 'server-only'
 import twilio from 'twilio'
 
 import { isLanguage, type Language } from '@/i18n/config'
+import { appUrl } from '@/lib/app-url'
 import { approvedTemplates } from '@/lib/budget-delivery'
 import {
   debtorTemplateName,
@@ -9,6 +10,7 @@ import {
   parseRequest,
   requestText,
 } from '@/lib/debtor-messages'
+import { failDebtorMessage, updateDebtorMessage } from '@/lib/debtor-log'
 import { asksToLeave } from '@/lib/lead-gifts'
 import { prisma } from '@/lib/prisma'
 import { whatsappAddress, whatsappDigits } from '@/lib/twilio-whatsapp'
@@ -89,18 +91,19 @@ export async function answerDebtor(from: string, text: string | undefined) {
 }
 
 /**
- * Envia o lembrete no máximo uma vez. `claim` marca o envio antes de ele sair, e
- * só é desfeito quando a Twilio responde que não aceitou: sem resposta, a
+ * Envia o lembrete no máximo uma vez. `claim` marca o envio antes de ele sair,
+ * devolve o registro dele (nulo se já saiu) e só é desfeito quando a Twilio responde que não aceitou: sem resposta, a
  * mensagem pode ter saído, e repetir incomodaria a pessoa.
  */
 export async function sendDebtorWhatsApp(
   { to, language, name }: { to: string; language: Language; name: string },
-  claim: () => Promise<boolean>,
+  claim: () => Promise<string | null>,
   release: () => Promise<unknown>,
 ) {
   const sender = await approvedSender(language)
   if (!sender) throw new Error('Lembrete por WhatsApp fora do ar.')
-  if (!(await claim())) return
+  const id = await claim()
+  if (!id) return
   try {
     await twilio(sender.accountSid, sender.authToken, {
       timeout: 8000,
@@ -109,9 +112,14 @@ export async function sendDebtorWhatsApp(
       to,
       contentSid: sender.contentSid,
       contentVariables: JSON.stringify({ 1: name }),
+      statusCallback: appUrl(`/api/twilio/lembretes/entrega?id=${id}`),
     })
+    await updateDebtorMessage(id, 'sent', undefined).catch((reason) =>
+      console.error('Falha ao registrar o lembrete.', reason),
+    )
   } catch (error) {
     if (!(error instanceof twilio.RestException)) throw error
+    await failDebtorMessage(id, `twilio_${error.code ?? error.status}`)
     // número ou modelo recusado: repetir não mudaria o resultado
     if (error.status === 400) {
       console.error(`A Twilio recusou o lembrete (código ${error.code})`)

@@ -58,6 +58,7 @@ model User {
   financialAssistants          FinancialAssistant[]
   reminders                    Reminder[]
   reminderCalls                ReminderCall[]
+  debtorMessages               DebtorMessage[]
   reminderOptOuts              ReminderOptOut[]
   budgetNotifications          BudgetNotification[]
   budgetNotificationPreference BudgetNotificationPreference?
@@ -402,6 +403,26 @@ model ReminderCall {
   user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
+}
+
+// Lembrete enviado a quem aceitou o convite, para o painel de admin. Não guarda
+// nome, contato nem valor de quem recebeu
+model DebtorMessage {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  // uma por convite e dia: tentar de novo atualiza a mesma linha
+  dedupeKey String   @unique
+  // whatsapp | email
+  channel   String
+  // sending | sent | delivered | read | failed; por email, só até sent
+  status    String   @default("sending")
+  // código da falha, sem dados da pessoa
+  error     String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([createdAt])
 }
 
 model BudgetNotification {
