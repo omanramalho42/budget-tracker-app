@@ -1590,7 +1590,9 @@
     "mainNavigation": "Navegación principal",
     "openMenu": "Abrir el menú de navegación",
     "navigation": "Navegación",
-    "talkToMonny": "Hablar con Monny"
+    "talkToMonny": "Hablar con Monny",
+    "monnyName": "Monny IA",
+    "monnyReady": "Listo para ayudar"
   },
   "NotificationDialog": {
     "couldntCheckTheAlerts": "No se pudieron consultar los avisos.",

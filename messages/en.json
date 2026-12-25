@@ -1590,7 +1590,9 @@
     "mainNavigation": "Main navigation",
     "openMenu": "Open navigation menu",
     "navigation": "Navigation",
-    "talkToMonny": "Chat with Monny"
+    "talkToMonny": "Chat with Monny",
+    "monnyName": "Monny AI",
+    "monnyReady": "Ready to help"
   },
   "NotificationDialog": {
     "couldntCheckTheAlerts": "Couldn't check the alerts.",
