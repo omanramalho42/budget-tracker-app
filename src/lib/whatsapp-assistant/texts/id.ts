@@ -144,6 +144,12 @@ export const id: Texts = {
   balanceTitle: '🏦 Saldo saat ini, dari transaksi di aplikasi',
   cardMark: '(kartu)',
   otherAccounts: (count) => `Dan ${count} lagi. Lihat semuanya di aplikasi.`,
+  receiptNotFound:
+    'Saya tidak menemukan foto struk pada transaksi seperti itu. Coba sebutkan nama toko, tanggal, atau jumlahnya.',
+  receiptFailed:
+    'Fotonya ada, tetapi belum bisa saya buka sekarang. Minta lagi beberapa menit lagi.',
+  moreReceipts: (count) =>
+    `Ada ${count} transaksi lain yang cocok dan memiliki foto. Sebutkan toko, tanggal, atau jumlahnya agar saya menemukan yang tepat.`,
   accountNotFound: (name) =>
     `Saya tidak menemukan rekening “${name}” di aplikasi. Periksa namanya di Manage.`,
 

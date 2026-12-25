@@ -146,6 +146,12 @@ export const pt = {
   balanceTitle: '🏦 Saldo atual, pelos lançamentos do app',
   cardMark: '(cartão)',
   otherAccounts: (count: number) => `E mais ${count}. Veja todas no app.`,
+  receiptNotFound:
+    'Não encontrei foto de nota ou comprovante anexada a um lançamento assim. Tente com o nome da loja, o dia ou o valor.',
+  receiptFailed:
+    'A foto existe, mas não consegui abrir agora. Peça de novo em alguns minutos.',
+  moreReceipts: (count: number) =>
+    `Há mais ${count} com foto que combinam. Diga a loja, o dia ou o valor para eu achar a certa.`,
   accountNotFound: (name: string) =>
     `Não encontrei a conta “${name}” no app. Confira o nome em Gerenciar.`,
 

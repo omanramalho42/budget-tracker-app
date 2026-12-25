@@ -1,6 +1,7 @@
 import 'server-only'
 import { prisma } from '@/lib/prisma'
 import { HISTORY_LIMIT } from './config'
+import type { FoundReceipt } from '@/lib/receipt-photo-store'
 import type { Draft } from './reminder-tool'
 import type { Turn } from './transcript'
 
@@ -64,11 +65,12 @@ export async function saveTurns(
   ])
 }
 
-/** A resposta escrita, com as contas e cobranças que esperam o toque da pessoa. */
+/** A resposta escrita, com as contas e cobranças que esperam o toque e as fotos. */
 export const saveAnswer = (
   conversationId: string,
   content: string,
   drafts: Draft[],
+  receipts: FoundReceipt[],
 ) =>
   prisma.assistantConversation.update({
     where: { id: conversationId },
@@ -79,6 +81,12 @@ export const saveAnswer = (
           role: 'assistant',
           content,
           reminderDrafts: { create: drafts },
+          receipts: {
+            create: receipts.map(({ transactionId }, position) => ({
+              transactionId,
+              position,
+            })),
+          },
         },
       },
     },

@@ -7,6 +7,7 @@ import { getCredits } from '@/lib/assistant/credits'
 import { listMemories } from '@/lib/assistant/memory'
 import { sessionUserId } from '@/lib/assistant/session'
 import { prisma } from '@/lib/prisma'
+import { isReceiptPhoto } from '@/lib/receipt-photos'
 import { ReminderSchema } from '@/schema/reminder'
 
 async function requireUserId() {
@@ -64,6 +65,15 @@ export async function GetConversation(id: string) {
             orderBy: { createdAt: 'asc' },
             select: { id: true, data: true, currency: true, reminderId: true },
           },
+          receipts: {
+            orderBy: { position: 'asc' },
+            select: {
+              id: true,
+              transaction: {
+                select: { receiptUrl: true, description: true, date: true },
+              },
+            },
+          },
         },
       },
     },
@@ -77,6 +87,10 @@ export async function GetConversation(id: string) {
           ...draft,
           data: ReminderSchema.parse(draft.data),
         })),
+        receipts: message.receipts.flatMap(
+          ({ id, transaction: { receiptUrl: url, description, date } }) =>
+            isReceiptPhoto(url) ? [{ id, url, description, date }] : [],
+        ),
       })),
     }
   )
@@ -85,6 +99,10 @@ export async function GetConversation(id: string) {
 export type SavedReminderDraft = NonNullable<
   Awaited<ReturnType<typeof GetConversation>>
 >['messages'][number]['reminderDrafts'][number]
+
+export type ShownReceipt = NonNullable<
+  Awaited<ReturnType<typeof GetConversation>>
+>['messages'][number]['receipts'][number]
 
 export async function DeleteConversation(id: string) {
   const userId = await requireUserId()

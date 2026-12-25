@@ -8,7 +8,8 @@ import { Monny, MonnyFace } from '@/components/monny'
 import { ASSISTANT_NAME } from '@/lib/assistant/config'
 import { cn } from '@/lib/utils'
 
-import type { SavedReminderDraft } from '../../_actions/assistant-chat'
+import type { SavedReminderDraft, ShownReceipt } from '../../_actions/assistant-chat'
+import { ReceiptPhoto } from './receipt-photo'
 import { ReminderDraftCard } from './reminder-draft-card'
 
 export type ChatMessage = {
@@ -18,6 +19,7 @@ export type ChatMessage = {
   voice: boolean
   createdAt?: Date
   reminderDrafts?: SavedReminderDraft[]
+  receipts?: ShownReceipt[]
 }
 
 /** Só **negrito** e listas com "- ", que é o que o Monny usa. */
@@ -78,7 +80,15 @@ export function MessageList({
     const list = listRef.current
     if (list && (follow.current || last?.role === 'user'))
       list.scrollTop = list.scrollHeight
-  }, [last?.content, last?.role, messages.length, thinking])
+    // as fotos e os cartões chegam depois do texto, na mesma mensagem
+  }, [
+    last?.content,
+    last?.role,
+    last?.receipts?.length,
+    last?.reminderDrafts?.length,
+    messages.length,
+    thinking,
+  ])
 
   return (
     <div
@@ -127,6 +137,9 @@ export function MessageList({
               </div>
               {message.reminderDrafts?.map((draft) => (
                 <ReminderDraftCard key={draft.id} draft={draft} />
+              ))}
+              {message.receipts?.map((receipt) => (
+                <ReceiptPhoto key={receipt.id} receipt={receipt} />
               ))}
             </div>
           ),

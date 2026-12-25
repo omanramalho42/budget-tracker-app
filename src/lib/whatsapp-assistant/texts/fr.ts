@@ -146,6 +146,12 @@ export const fr: Texts = {
   cardMark: '(carte)',
   otherAccounts: (count) =>
     `Et ${count} de plus. Voyez-les tous dans l’application.`,
+  receiptNotFound:
+    'Je n’ai trouvé aucune photo de reçu jointe à une opération de ce type. Essayez avec le nom du magasin, le jour ou le montant.',
+  receiptFailed:
+    'La photo existe, mais je n’ai pas pu l’ouvrir. Redemandez-la dans quelques minutes.',
+  moreReceipts: (count) =>
+    `Autres opérations correspondantes avec photo : ${count}. Indiquez le magasin, le jour ou le montant pour trouver la bonne.`,
   accountNotFound: (name) =>
     `Je n’ai pas trouvé le compte « ${name} » dans l’application. Vérifiez le nom dans Manage.`,
 

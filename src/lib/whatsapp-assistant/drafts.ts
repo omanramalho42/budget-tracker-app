@@ -17,6 +17,7 @@ import {
   type CompanyContext,
 } from './company'
 import { notifyBudgetAfterExpense } from '@/lib/budget-after-write'
+import { inngest } from '@/lib/inngest/client'
 import { requestPriceSync } from '@/lib/shared-prices'
 
 export const DRAFT_TTL_MS = 24 * 60 * 60 * 1000
@@ -612,6 +613,18 @@ export async function applyDraftAction(
   ) {
     await notifyBudgetAfterExpense(userId, { enqueueOnly: true })
     await requestPriceSync(userId)
+  }
+  if (created && draft.kind !== 'message') {
+    try {
+      await inngest.send({
+        id: `receipt-photo-${draft.messageSid}`,
+        name: 'app/whatsapp.receipt.confirmed',
+        data: { userId, messageSid: draft.messageSid },
+      })
+    } catch {
+      // o lançamento já foi salvo, e a foto ainda é buscada quando pedirem
+      console.error('Falha ao pedir para guardar a foto do comprovante')
+    }
   }
   let companyOffer: string | null = null
   if (created && draft.direction === 'expanse') {
