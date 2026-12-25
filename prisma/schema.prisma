@@ -366,6 +366,7 @@ model Reminder {
   userId        String
   user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   invite        ReminderInvite?
+  callEntries   CallEntry[]
 
   @@index([userId, settledAt, dueDate])
   @@index([settledAt, dueDate])
@@ -455,6 +456,10 @@ model CallEntry {
   date        DateTime
   categoryId  String?
   category    Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  // conta ou valor a receber que este lançamento quita, no vencimento da época
+  reminderId  String?
+  reminderDue DateTime?
+  reminder    Reminder? @relation(fields: [reminderId], references: [id], onDelete: SetNull)
   userId      String
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -514,8 +519,10 @@ model BudgetNotificationPreference {
   whatsappEnabledAt    DateTime?
   // autorização para o Monny ligar para a própria pessoa no vencimento
   callEnabledAt        DateTime?
-  // noites em que o Monny liga para saber do dia; 0 é domingo
+  // dias em que o Monny liga para conversar sobre o dia; 0 é domingo
   nightCallDays        Int[]     @default([])
+  // hora dessa ligação, no fuso dos avisos
+  nightCallHour        Int       @default(20)
   user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 

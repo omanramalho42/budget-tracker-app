@@ -669,7 +669,7 @@
       "limit": "You already have 5 active amounts owed to you. Pause, receive or delete one first.",
       "save": "Couldn't save. Check the details and try again."
     },
-    "debtorCallHint": "Monny calls once on the day, between 9 AM and 8 PM, for up to 2 minutes, and only mentions the agreement, not the amount. Each answered call uses 30 of your credits."
+    "debtorCallHint": "Monny calls once on the day, between 9 AM and 8 PM, for up to 2 minutes, and only mentions the agreement, not the amount. Each answered call uses 70 of your credits."
   },
   "AssistantPage": {
     "priority": "Priority",
@@ -1864,6 +1864,8 @@
     "creditsRenewedNoPlan": "You have {credits} credits to use until {date}."
   },
   "PushNotices": {
+    "callEntriesTitle": "Confirm what you told Monny",
+    "callEntriesText": "{count, plural, one {There is # transaction from your chat with Monny to confirm.} other {There are # transactions from your chat with Monny to confirm.}}",
     "streakTitle": "Don't let the fire go out! 🔥",
     "streakText": "Your {count}-day streak ends today. Add a transaction and Monny keeps the flame alive.",
     "achievementTitle": "{count, plural, one {Achievement unlocked! 🏆} other {# achievements unlocked! 🏆}}",
@@ -2778,9 +2780,10 @@
   },
   "MonnyCall": {
     "title": "Monny, call me",
-    "description": "Monny calls your phone, you say what you spent or received, and you confirm it here.",
+    "description": "Monny calls to chat about your day. He shares what you spent today, who should pay you and upcoming bills, and keeps what you tell him to confirm here.",
     "call": "Monny, call me",
-    "calling": "Monny is calling you. Pick up and share your expenses in up to 2 minutes.",
+    "calling": "Monny is calling you. Pick up and chat for up to 2 minutes.",
+    "settles": "Marks it as settled in Reminders",
     "reading": "Sorting the transactions from your conversation…",
     "details": "Calls {phone}. Each answered call uses {credits} credits. The conversation is deleted once the transactions are sorted.",
     "detailsAdmin": "Calls {phone}. No credits used, since this is the admin account. The conversation is deleted once the transactions are sorted.",
@@ -2804,18 +2807,16 @@
     "couldntDiscard": "Couldn't discard it. Try again.",
     "editHint": "If Monny misheard something, discard it here or edit it in Transactions after confirming."
   },
-  "NightCalls": {
-    "title": "Evening call",
-    "hint": "At 8 PM, Fortaleza time, Monny calls and asks how your day went. If there are entries, he asks whether you want to hear them and ends with a tip based on your own history. It lasts up to 2 minutes. Choose the evenings:",
-    "cost": "Each answered call uses {credits} credits.",
-    "costMonth": "Each answered call uses {credits} credits. On these evenings, that is about {total} per month. Without credits, Monny doesn't call.",
+  "DayCalls": {
+    "title": "Daily chat with Monny",
+    "hint": "Monny calls to hear about your day. He tells you how much you spent, who agreed to pay you today or tomorrow, and which bills are due soon. What you tell him becomes transactions to confirm in the app. It lasts up to 2 minutes. Choose the days:",
+    "hour": "Time (Fortaleza)",
+    "cost": "Each answered call uses {credits} credits. The {plan} included in Deluxe cover up to {calls} per month, if you don't use credits elsewhere. Without credits, Monny doesn't call until they renew.",
     "costAdmin": "No credits used, since this is the admin account.",
-    "saved": "Evenings saved.",
-    "off": "Evening call turned off.",
+    "saved": "Call saved.",
+    "off": "Call turned off.",
     "failed": "Couldn't save. Try again.",
-    "test": "Test the evening call",
-    "testRequested": "Monny will call you shortly.",
-    "testFailed": "Couldn't request the call."
+    "tryNow": "Want to talk now? Tap <link>Monny, call me</link> under Assistant."
   },
   "ReminderCalls": {
     "title": "Monny's call on the due date",

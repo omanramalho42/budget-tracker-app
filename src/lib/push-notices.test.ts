@@ -6,6 +6,7 @@ import { noticeText } from './notices'
 import {
   achievementNoticeKey,
   achievementsInNotice,
+  callEntriesNoticeKey,
   paidNoticeKey,
   pushNotice,
   pushTtl,
@@ -80,4 +81,10 @@ test('quem avisou que pagou aparece no push, sem o valor', () => {
   assert.match(push.body, /^João avisou que já resolveu o combinado com você/)
   assert.doesNotMatch(push.body, /150/)
   assert.equal(push.url, '/assistente#lembretes')
+})
+
+test('os lançamentos da ligação abrem a tela de confirmar, sem valores', () => {
+  const push = pushNotice(callEntriesNoticeKey(user, 2), 'pt_BR', fallback)
+  assert.match(push.body, /2 lançamentos/)
+  assert.equal(push.url, '/assistente#monny-me-liga')
 })

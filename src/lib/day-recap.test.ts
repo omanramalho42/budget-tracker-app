@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { dayRecap } from './day-recap'
+import { dayAhead, dayRecap } from './day-recap'
 
 const today = '2026-12-25'
 const entry = (
@@ -84,4 +84,41 @@ test('não soma moedas diferentes', () => {
   )
   assert.equal(recap?.total_gasto.length, 2)
   assert.equal(recap?.historico?.gasto_de_hoje, 'R$ 50,00')
+})
+
+test('lembra do que venceu, de quem paga até amanhã e das contas da semana', () => {
+  const reminder = (kind: string, title: string, day: string) => ({
+    kind,
+    title,
+    amount: 100,
+    paidAmount: 30,
+    currency: 'BRL',
+    dueDate: new Date(`${day}T00:00:00Z`),
+  })
+  const { a_receber, a_pagar } = dayAhead(
+    [
+      reminder('receivable', 'João', '2026-12-26'),
+      reminder('receivable', 'Bia', '2026-12-27'),
+      reminder('payable', 'Internet', '2027-01-01'),
+      reminder('payable', 'Luz', '2026-12-22'),
+      reminder('payable', 'Aluguel', '2027-01-02'),
+      reminder('payable', 'Antiga', '2026-10-01'),
+    ],
+    today,
+  )
+  assert.deepEqual(a_receber.itens, [
+    {
+      nome: 'João',
+      valor: 'R$ 70,00',
+      vencimento: '2026-12-26',
+      quando: 'amanhã',
+    },
+  ])
+  assert.deepEqual(
+    a_pagar.itens.map(({ nome, quando }) => [nome, quando]),
+    [
+      ['Luz', 'venceu há 3 dias'],
+      ['Internet', 'em 7 dias'],
+    ],
+  )
 })

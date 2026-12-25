@@ -1,6 +1,14 @@
-// O dia de uma pessoa em números, para a ligação da noite. Sem rede nem banco,
+// O dia de uma pessoa em números, para a conversa por telefone. Sem rede nem banco,
 // para poder ser testado.
-import { formatMoney, parseDay, REMINDER_TIME_ZONE, todayIn } from '@/lib/reminders'
+import {
+  daysUntil,
+  formatDay,
+  formatMoney,
+  parseDay,
+  remainingAmount,
+  REMINDER_TIME_ZONE,
+  todayIn,
+} from '@/lib/reminders'
 
 /** Dias anteriores usados na comparação. */
 export const HISTORY_DAYS = 30
@@ -116,5 +124,60 @@ function compare(value: number, average: number) {
     ? 'na média'
     : `${Math.abs(percent)}% ${percent > 0 ? 'acima' : 'abaixo'} da média`
 }
+
+type Reminder = {
+  kind: string
+  title: string
+  amount: number
+  paidAmount: number
+  currency: string
+  dueDate: Date
+}
+
+/** Até quantos dias antes do vencimento vale lembrar na conversa. */
+const AHEAD = { receivable: 1, payable: 7 }
+/** Um atraso mais antigo que isso não é novidade para ninguém. */
+const MAX_LATE = 30
+const MAX_REMINDERS = 5
+
+/** O que está atrasado ou vence logo, do mais antigo ao mais distante. */
+export function dayAhead(reminders: Reminder[], today: string) {
+  const list = (kind: keyof typeof AHEAD) => {
+    const near = reminders
+      .map((reminder) => ({
+        ...reminder,
+        days: daysUntil(reminder.dueDate, parseDay(today)),
+      }))
+      .filter(
+        (reminder) =>
+          reminder.kind === kind &&
+          reminder.days >= -MAX_LATE &&
+          reminder.days <= AHEAD[kind],
+      )
+      .sort((a, b) => a.days - b.days)
+    return {
+      itens: near.slice(0, MAX_REMINDERS).map((reminder) => ({
+        nome: reminder.title.slice(0, 80),
+        valor: formatMoney(remainingAmount(reminder), reminder.currency),
+        vencimento: formatDay(reminder.dueDate),
+        quando: when(reminder.days),
+      })),
+      outros_no_app: Math.max(0, near.length - MAX_REMINDERS),
+    }
+  }
+  return { a_receber: list('receivable'), a_pagar: list('payable') }
+}
+
+function when(days: number) {
+  if (days === 0) return 'hoje'
+  if (days === 1) return 'amanhã'
+  if (days > 0) return `em ${days} dias`
+  return days === -1 ? 'venceu ontem' : `venceu há ${-days} dias`
+}
+
+export type DayContext = {
+  hoje: string
+  lancamentos_de_hoje: DayRecap | null
+} & ReturnType<typeof dayAhead>
 
 export type DayRecap = NonNullable<ReturnType<typeof dayRecap>>

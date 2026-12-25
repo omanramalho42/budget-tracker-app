@@ -77,6 +77,6 @@ Os nomes dos menus podem mudar um pouco no painel da Twilio.
 
 - [ ] Se gostar da voz e do custo, defina `REMINDER_CALLS_RELEASED=1` na Vercel e publique de novo.
 
-Cada ligação atendida usa 30 créditos do plano. A da noite e a do botão **Monny, me liga** usam 60. Para mudar, altere `reminderCall`, `nightCall` e `talkCall` em `featureCredits`, em [`src/lib/plan-catalog.ts`](../src/lib/plan-catalog.ts).
+Cada aviso atendido usa 70 créditos do plano, e cada conversa do dia usa 140. Para mudar, altere `reminderCall` e `dayCall` em `featureCredits`, em [`src/lib/plan-catalog.ts`](../src/lib/plan-catalog.ts).
 
 Para bloquear de novo, apague `REMINDER_CALLS_RELEASED` e publique. Os assinantes voltam a ver **Em manutenção**.

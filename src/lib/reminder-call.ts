@@ -15,14 +15,13 @@ import type { Turn } from '@/lib/assistant/transcript'
 import {
   callGreeting,
   callInstructions,
+  dayTalkInstructions,
   exampleReminder,
   GOODBYE_MS,
-  nightInstructions,
   TALK_MS,
   TALK_WRAP_UP,
-  talkInstructions,
 } from '@/lib/call-script'
-import { dayRecap, HISTORY_DAYS } from '@/lib/day-recap'
+import { dayAhead, dayRecap, HISTORY_DAYS } from '@/lib/day-recap'
 import { reminderDetail } from '@/lib/notices'
 import { callConfig, canCall, endCall, placeCall } from '@/lib/phone-call'
 import { featureCredits } from '@/lib/plan-catalog'
@@ -55,17 +54,15 @@ export async function callAccess(
 }
 
 /**
- * `reminder`: o que vence hoje. `night`: como foi o dia. `talk`: a pessoa pediu
- * no app para contar o que gastou.
+ * `reminder`: o que vence hoje. `night`: conversa sobre o dia, no
+ * horário marcado. `talk`: a mesma conversa, pedida no app.
  */
 export type CallKind = 'reminder' | 'night' | 'talk'
-/** As que saem sozinhas, em um horário. */
-export type ScheduledCall = Exclude<CallKind, 'talk'>
 
 const CREDITS: Record<CallKind | 'debtor', number> = {
   reminder: featureCredits.reminderCall,
-  night: featureCredits.nightCall,
-  talk: featureCredits.talkCall,
+  night: featureCredits.dayCall,
+  talk: featureCredits.dayCall,
   debtor: featureCredits.reminderCall,
 }
 
@@ -147,15 +144,13 @@ export async function dialCall(request: Request) {
     language,
     prepare: async () => ({
       instructions:
-        kind === 'talk'
-          ? talkInstructions(language, name)
-          : kind === 'night'
-            ? nightInstructions(
-                language,
-                name,
-                await recapOf(userId, day, user.settings?.currency || 'BRL'),
-              )
-            : callInstructions(language, name, reminders()),
+        kind === 'reminder'
+          ? callInstructions(language, name, reminders())
+          : dayTalkInstructions(
+              language,
+              name,
+              await dayOf(userId, day, user.settings?.currency || 'BRL'),
+            ),
       greeting: callGreeting(language, name),
     }),
   })
@@ -242,7 +237,7 @@ export async function runCall({
           where: { id: call.id },
           data: { sessionId },
         }),
-      ...(kind === 'talk' && {
+      ...((kind === 'talk' || kind === 'night') && {
         listening: {
           onTurns: (turns: Turn[]) => {
             heard = turns
@@ -276,29 +271,39 @@ export async function runCall({
   return null
 }
 
-async function recapOf(userId: string, day: string, currency: string) {
+/** O que o Monny precisa saber para conversar sobre o dia. */
+async function dayOf(userId: string, day: string, currency: string) {
   const today = parseDay(day).getTime()
   const DAY_MS = 86_400_000
-  const entries = await prisma.transaction.findMany({
-    where: {
-      userId,
-      isActive: true,
-      // um dia a mais de cada lado: o fuso é acertado no cálculo
-      date: {
-        gte: new Date(today - (HISTORY_DAYS + 1) * DAY_MS),
-        lt: new Date(today + 2 * DAY_MS),
+  const [entries, reminders] = await Promise.all([
+    prisma.transaction.findMany({
+      where: {
+        userId,
+        isActive: true,
+        // um dia a mais de cada lado: o fuso é acertado no cálculo
+        date: {
+          gte: new Date(today - (HISTORY_DAYS + 1) * DAY_MS),
+          lt: new Date(today + 2 * DAY_MS),
+        },
       },
-    },
-    select: {
-      type: true,
-      amount: true,
-      date: true,
-      description: true,
-      category: { select: { name: true } },
-      account: { select: { currency: true } },
-    },
-  })
-  return dayRecap(entries, day, currency)
+      select: {
+        type: true,
+        amount: true,
+        date: true,
+        description: true,
+        category: { select: { name: true } },
+        account: { select: { currency: true } },
+      },
+    }),
+    prisma.reminder.findMany({
+      where: { userId, settledAt: null, pausedAt: null },
+    }),
+  ])
+  return {
+    hoje: day,
+    lancamentos_de_hoje: dayRecap(entries, day, currency),
+    ...dayAhead(reminders, day),
+  }
 }
 
 /** Desliga a chamada que passou do tempo e registra o custo da voz. */
