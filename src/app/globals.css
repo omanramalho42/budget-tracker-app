@@ -124,19 +124,10 @@ body {
     calc(1 + var(--level, 0) * 0.12)
   );
 }
-/* na chamada, os anéis e as barras seguem o volume da voz */
-.monny-ring {
-  position: absolute;
-  inset: 2%;
-  border: 1px solid rgb(139 92 246 / 0.35);
-  border-radius: 9999px;
-  transform: scale(calc(1 + var(--level, 0) * 0.12));
-  transition: transform 120ms ease-out;
-}
-.monny-ring + .monny-ring {
-  inset: -9%;
-  opacity: 0.5;
-  transform: scale(calc(1 + var(--level, 0) * 0.28));
+/* na chamada, as barras seguem o volume de quem está falando */
+.monny-bars.mic,
+.monny-wave.mic {
+  --level: var(--mic);
 }
 .monny-bars {
   display: flex;
@@ -162,14 +153,122 @@ body {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .monny.speaking,
-  .monny-ring,
-  .monny-ring + .monny-ring {
+  .monny.speaking {
     transform: none;
   }
 }
 @keyframes monny-breathe {
   50% {
     transform: scale(0.985, 1.025);
+  }
+}
+.monny-stage {
+  background:
+    linear-gradient(rgb(139 124 200 / 0.09) 1px, transparent 1px) 0 0 / 100% 34px,
+    linear-gradient(90deg, rgb(139 124 200 / 0.09) 1px, transparent 1px) 0 0 /
+      34px 100%,
+    radial-gradient(75% 85% at 50% 60%, #4b2a86, #231a4d 75%, #1a1740);
+}
+.monny-stage.muted .monny-wave {
+  opacity: 0.35;
+}
+.monny-wave rect {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scaleY(calc(0.25 + var(--level, 0) * 1.1));
+  transition: transform 90ms ease-out;
+}
+.monny-bulb,
+.monny-pop,
+.monny-dot,
+.monny-arc {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .monny-props,
+  .monny-pose {
+    animation: monny-fade 300ms ease-out;
+  }
+  .monny-pop {
+    animation: monny-pop 450ms cubic-bezier(0.3, 1.5, 0.5, 1);
+  }
+  .monny-wave rect {
+    animation: monny-wave 900ms ease-in-out infinite alternate;
+  }
+  .monny-dot {
+    animation: monny-dot 1.1s ease-in-out infinite;
+  }
+  .monny-arc {
+    animation: monny-blink 1.2s ease-in-out infinite;
+  }
+  .monny-bulb {
+    animation: monny-bulb 1.8s ease-in-out infinite;
+  }
+  .monny-circuit path {
+    stroke-dasharray: 26 6;
+    animation: monny-circuit 1.4s linear infinite;
+  }
+  .monny-spark {
+    animation: monny-blink 2s ease-in-out infinite;
+  }
+  .monny-check {
+    stroke-dasharray: 1;
+    animation: monny-check 600ms 200ms ease-out backwards;
+  }
+  .monny-island {
+    animation: monny-island 550ms cubic-bezier(0.25, 1.35, 0.45, 1);
+  }
+}
+@keyframes monny-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes monny-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+/* a altura vem do volume; isto só a faz ondular */
+@keyframes monny-wave {
+  from {
+    scale: 1 0.65;
+  }
+}
+@keyframes monny-dot {
+  30% {
+    transform: translateY(-5px);
+  }
+  60% {
+    transform: none;
+  }
+}
+@keyframes monny-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+@keyframes monny-bulb {
+  50% {
+    transform: scale(1.07);
+    filter: brightness(1.2);
+  }
+}
+@keyframes monny-circuit {
+  to {
+    stroke-dashoffset: -32;
+  }
+}
+@keyframes monny-check {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes monny-island {
+  from {
+    opacity: 0;
+    transform: translateY(-3rem) scale(0.35, 0.6);
   }
 }

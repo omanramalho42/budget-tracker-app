@@ -4,8 +4,9 @@ import { cn } from '@/lib/utils'
 
 import { BillItems, MonthsChart, Reminders, SendTabs } from './flow-cards'
 import { FlowStage } from './flow-stage'
+import { GoalMonny } from './goal-monny'
 import styles from './money-flow.module.css'
-import { PiggyBank } from './piggy-bank'
+
 import { PriceMap } from './price-map'
 
 /** Tudo que entra e sai: o Monny equilibra o mês e cada cartão funciona. */
@@ -36,7 +37,7 @@ export async function MoneyFlow() {
             <SendTabs />
           </article>
           <article className={cn(styles.card, styles.ora, styles.w2)}>
-            <PiggyBank />
+            <GoalMonny />
           </article>
           <article
             className={cn(styles.card, styles.dark, styles.w4, styles.mapwrap)}

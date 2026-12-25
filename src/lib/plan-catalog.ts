@@ -9,6 +9,13 @@ export type BillingInterval = (typeof intervals)[number]
 export const trialCredits = 50
 export const trialDays = 14
 export const refundDays = 7
+/** Oferta de quem termina o diagnóstico: desconto só no primeiro pagamento. */
+export const offerPercent = 20
+export const offerMinutes = 90
+
+/** Primeiro pagamento com a oferta, em centavos, arredondado como na Stripe. */
+export const offerPrice = (amount: number) =>
+  amount - Math.round((amount * offerPercent) / 100)
 
 /** Até quando cancelar devolve o valor pago, contando do início da assinatura. */
 export function refundDeadline(startedAt: Date) {

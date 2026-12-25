@@ -7,8 +7,11 @@
   touch-action: manipulation;
 }
 #secao :focus-visible {
-  outline: 3px solid var(--laranja);
+  outline: 3px solid var(--tinta);
   outline-offset: 3px;
+}
+#secao #conversa:focus-visible {
+  outline-offset: -3px;
 }
 #secao {
   --roxo: #3a1899;
@@ -83,6 +86,53 @@
 #epa {
   font-size: 84px;
   color: var(--laranja);
+}
+#palco canvas,
+#palco > img {
+  transition:
+    transform 0.4s ease-in,
+    opacity 0.3s 0.08s;
+}
+#palco.saiu canvas,
+#palco.saiu > img {
+  transform: translateX(45%) scale(0.9);
+  opacity: 0;
+}
+
+/* o Monny do lado de dentro do monitor */
+#vidro {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  display: none;
+  background: radial-gradient(circle at 50% 35%, #6a3df0, #2a1078 75%);
+}
+#vidro[data-open] {
+  display: block;
+}
+#vidro canvas,
+#vidro > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#vidro > img {
+  object-fit: cover;
+  object-position: top;
+}
+#vidro > i {
+  position: absolute;
+  left: -60px;
+  top: -60px;
+  width: 120px;
+  height: 120px;
+  border: 5px solid #fff;
+  border-radius: 50%;
+  opacity: 0;
+}
+#vidro .som {
+  font-size: 54px;
 }
 
 /* celular do Monny, ampliado */
@@ -228,6 +278,7 @@
   );
 }
 #app {
+  position: relative;
   height: min(560px, calc(100svh - 265px));
   min-height: 420px;
   border-radius: 13px;
@@ -446,6 +497,19 @@
     transform: scale(1.16, 1.42);
   }
 }
+@keyframes convite {
+  0%,
+  70%,
+  100% {
+    transform: none;
+  }
+  80% {
+    transform: scale(1.1);
+  }
+  90% {
+    transform: scale(0.97);
+  }
+}
 #nota {
   position: absolute;
   right: 0;
@@ -542,6 +606,20 @@
     width: 1px;
     height: 1px;
     overflow: hidden;
+  }
+  /* sem o anel laranja: no celular o convite é um pulinho do botão */
+  #enviar:not(:disabled)::after {
+    content: none;
+  }
+  #enviar:not(:disabled) {
+    animation: convite 2.4s ease-in-out infinite;
+  }
+  #palco.saiu canvas,
+  #palco.saiu > img {
+    transform: translateY(40%) scale(0.9);
+  }
+  #vidro .som {
+    font-size: 42px;
   }
   #enviar.refaz {
     width: auto;

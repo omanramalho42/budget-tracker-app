@@ -12,6 +12,9 @@ import {
   whatsappAddress,
   whatsappReply,
 } from '@/lib/twilio-whatsapp'
+import { leaveListByPhone, markEbookSent } from '@/lib/leads'
+import { asksForEbook, asksToLeave, leadTexts } from '@/lib/lead-gifts'
+import { leadGiftMessages } from '@/lib/lead-messages'
 import { audioTypes, baseMediaType } from '@/lib/whatsapp-assistant/audio'
 import {
   getContact,
@@ -87,6 +90,19 @@ export async function POST(request: Request) {
     const askLanguage = async (intro?: string) => {
       await sendLanguageQuestion(config, from, intro)
       await markLanguageAsked(from)
+    }
+
+    // lista da página pública: quem pede ainda não tem conta nem idioma escolhido
+    if (params.NumMedia === '0') {
+      const language = asksForEbook(params.Body)
+      if (language) {
+        await markEbookSent(from)
+        return whatsappReply(undefined, leadGiftMessages(language))
+      }
+      if (asksToLeave(params.Body)) {
+        const left = await leaveListByPhone(from)
+        if (left) return whatsappReply(leadTexts[left].left)
+      }
     }
 
     const command = params.NumMedia === '0' && linkCommand.exec(params.Body)

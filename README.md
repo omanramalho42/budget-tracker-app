@@ -73,6 +73,14 @@ Pelo WhatsApp, depois dos botões de confirmação do gasto ou da entrada, a con
 
 Os dados de empresas ficam em um microsserviço com banco próprio, o [`microservice-budget-tracker`](https://github.com/omanramalho42/microservice-budget-tracker). Os clientes dele ficam em `src/services/microservice`. O Budget o consulta com `MICROSERVICE_API_URL` e `MICROSERVICE_API_KEY`. Sem essas variáveis, ou com o serviço fora do ar, os gastos continuam sendo registrados, só sem as sugestões.
 
+## Lista do ebook
+
+Em **Ebook grátis**, na página pública, a pessoa deixa email e celular, aceita receber as mensagens e baixa o ebook na hora. O contato fica na tabela `Lead`. O Inngest envia o email (`NODEMAILER_*`) e o WhatsApp, com o trailer e os links do ebook e dos planos. Cada contato recebe no máximo um envio por dia, e sai da lista pelo link do email ou respondendo SAIR no WhatsApp.
+
+- A primeira mensagem de WhatsApp exige um template de marketing aprovado pela Meta. Depois de publicar o site, rode `pnpm whatsapp:templates --enviar`, que cria o de cada idioma do app. Até a aprovação, o botão **Receber no WhatsApp** funciona sem template, porque é a pessoa quem escreve primeiro.
+- Para trocar o ebook ou o trailer, substitua os arquivos em `public/lista` (até 16 MB, em MP4 com H.264 e AAC). O template guarda uma cópia do vídeo: ao trocar o trailer, suba a versão em [`src/lib/lead-templates.ts`](src/lib/lead-templates.ts) e envie de novo.
+- Os links usam `APP_URL` ou, na Vercel, o domínio de produção.
+
 ## Painel de admin
 
 `/admin` mostra usuários, consumo de IA, transações criadas e a qualidade das consultas de empresas e preços. Só abre para a conta cujo e-mail principal, verificado no Clerk, é igual a `ADMIN_EMAIL`. Sem essa variável, ninguém tem acesso.

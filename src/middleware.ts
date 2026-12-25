@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server'
 import { landingRedirect } from '@/lib/landing-redirect'
 
 // Rotas acessadas via navegador, sem exigir sessão (páginas públicas)
-const isPublicRoute = createRouteMatcher(['/', '/inicio', '/sign-in(.*)', '/sign-up(.*)', '/sso-callback', '/forgot-password', '/termos-de-servico'])
+const isPublicRoute = createRouteMatcher(['/', '/inicio', '/sign-in(.*)', '/sign-up(.*)', '/sso-callback', '/forgot-password', '/termos-de-servico', '/lista/(.*)', '/api/lista/sair'])
 
 // Rotas server-to-server: autenticadas por client_secret/access_token
 // no corpo/header da própria request, NUNCA por sessão Clerk.
@@ -13,7 +13,6 @@ const isPublicRoute = createRouteMatcher(['/', '/inicio', '/sign-in(.*)', '/sign
 const isServerToServerRoute = createRouteMatcher([
   '/api/twilio/whatsapp', // assinatura do Twilio
   '/api/inngest', // assinatura do Inngest
-  '/api/webhooks', // assinatura Svix do Clerk verificada na própria rota
   '/api/stripe/webhook', // assinatura da Stripe
   '/api/internal(.*)', // legado, se ainda usado
   '/api/oauth/token', // troca code por token — chamada do backend do Habits

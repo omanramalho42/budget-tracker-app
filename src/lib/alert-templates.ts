@@ -17,7 +17,7 @@ export type AlertTemplate = { sid: string; status: string };
 export const alertTemplateName = (language: AlertLanguage) =>
   `budget_tracker_budget_alert_v1_${language.toLowerCase()}`;
 
-async function twilioContent<T>(
+export async function twilioContent<T>(
   { accountSid, authToken }: TwilioCredentials,
   url: string,
   body?: object,
@@ -44,11 +44,20 @@ async function twilioContent<T>(
 }
 
 /** Templates de aviso que já existem na conta, com a situação na Meta. */
-export async function listAlertTemplates(credentials: TwilioCredentials) {
-  const languages = new Map(
-    ALERT_LANGUAGES.map((language) => [alertTemplateName(language), language]),
+export const listAlertTemplates = (credentials: TwilioCredentials) =>
+  listTemplates(
+    credentials,
+    new Map(
+      ALERT_LANGUAGES.map((language) => [alertTemplateName(language), language]),
+    ),
   );
-  const templates = new Map<AlertLanguage, AlertTemplate>();
+
+/** Os templates com esses nomes, pela chave dada a cada nome. */
+export async function listTemplates<Key>(
+  credentials: TwilioCredentials,
+  names: ReadonlyMap<string, Key>,
+) {
+  const templates = new Map<Key, AlertTemplate>();
   let url: string | null = `${API}/ContentAndApprovals?PageSize=500`;
   while (url) {
     const page: {
@@ -60,12 +69,12 @@ export async function listAlertTemplates(credentials: TwilioCredentials) {
       meta?: { next_page_url?: string | null };
     } = await twilioContent(credentials, url);
     for (const content of page.contents) {
-      const language = languages.get(content.friendly_name);
-      if (!language) continue;
+      const key = names.get(content.friendly_name);
+      if (key === undefined) continue;
       const status = content.approval_requests?.status ?? "unsubmitted";
       // com nomes repetidos, vale o aprovado
-      if (templates.get(language)?.status !== "approved")
-        templates.set(language, { sid: content.sid, status });
+      if (templates.get(key)?.status !== "approved")
+        templates.set(key, { sid: content.sid, status });
     }
     url = page.meta?.next_page_url ?? null;
   }

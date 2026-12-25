@@ -1,17 +1,19 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { useSearchParams } from 'next/navigation'
-import { ArrowLeft, AudioLines, SquarePen } from 'lucide-react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { ArrowLeft, AudioLines, ChevronDown, SquarePen } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
 import { MonnyFace } from '@/components/monny'
+import { CHAT_PATH, useCall } from '@/components/monny-call/voice-call-provider'
 import { usePlanGate, usePlansDialog } from '@/components/plans/plans-dialog'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { creditsKey, useCredits } from '@/hooks/use-credits'
+import { conversationKey, refreshConversation } from '@/hooks/use-conversation'
+import { useCredits } from '@/hooks/use-credits'
 import type { ChatEvent } from '@/lib/assistant/api'
 import {
   ASSISTANT_PRESETS,
@@ -29,13 +31,9 @@ import { MonnyBanner } from '../monny-banner'
 import { SUGGESTIONS } from '../suggestions'
 import { CallPanel } from './call-panel'
 import { Composer } from './composer'
-import { History, historyKey } from './history'
+import { History } from './history'
 import { MemoryDialog } from './memory-dialog'
 import { MessageList, type ChatMessage } from './message-list'
-import { useVoiceCall } from './use-voice-call'
-
-const PATH = '/assistente/conversa'
-const conversationKey = (id?: string) => ['monny', 'conversation', id] as const
 
 /** Mensagens que ainda não vieram do servidor. */
 type Pending = { conversationId?: string; messages: ChatMessage[] }
@@ -65,6 +63,7 @@ export function MonnyChat({
   const t = useTranslations('Monny')
   const tErrors = useTranslations('AssistantErrors')
   const client = useQueryClient()
+  const router = useRouter()
   const showPlans = usePlansDialog()
   const allowed = usePlanGate()
   // o endereço guarda a conversa aberta, então o botão voltar funciona
@@ -72,49 +71,19 @@ export function MonnyChat({
   const { data: credits } = useCredits()
   const [text, setText] = useState('')
   const [pending, setPending] = useState<Pending | null>(null)
-  const [callIn, setCallIn] = useState<{ conversationId?: string } | null>(null)
 
   const open = (id?: string, replace = false) => {
-    const url = id ? `${PATH}?c=${id}` : PATH
+    const url = id ? `${CHAT_PATH}?c=${id}` : CHAT_PATH
     window.history[replace ? 'replaceState' : 'pushState'](null, '', url)
   }
-  const refresh = async (id?: string) => {
-    await Promise.all([
-      client.invalidateQueries({ queryKey: creditsKey }),
-      client.invalidateQueries({ queryKey: historyKey }),
-      // buscada mesmo se a tela ainda não a mostrou
-      id &&
-        client.fetchQuery({
-          queryKey: conversationKey(id),
-          queryFn: () => GetConversation(id),
-          staleTime: 0,
-        }),
-    ]).catch(() => {})
-  }
-
-  const callConversation = useRef<string>()
-  const call = useVoiceCall({
-    answerFailed: tErrors('couldntReachTheAssistantRightNow'),
-    onStarted: (id) => {
-      callConversation.current = id
-      setCallIn({ conversationId: id })
-      open(id, true)
-    },
-    onCredits: (value) => client.setQueryData(creditsKey, value),
-    onProblem: (problem) => {
-      if (problem.kind === 'callEnded') toast.info(t('callEnded'))
-      else
-        toast.error(
-          problem.kind === 'server' ? problem.message : t(problem.kind),
-        )
-      if (!callConversation.current) setCallIn(null)
-    },
-    onOver: async () => {
-      await refresh(callConversation.current)
-      setCallIn(null)
-    },
-  })
-  const calling = call.status !== 'off'
+  const call = useCall()
+  const { calling, callIn } = call
+  // ao voltar para cá, a tela é a da conversa que está na chamada
+  const calledId = calling ? callIn?.conversationId : undefined
+  useEffect(() => {
+    if (calledId && calledId !== conversationId)
+      window.history.replaceState(null, '', `${CHAT_PATH}?c=${calledId}`)
+  }, [calledId, conversationId])
 
   const conversation = useQuery({
     queryKey: conversationKey(conversationId),
@@ -184,7 +153,7 @@ export function MonnyChat({
     if (failure || blocked) {
       setText((typed) => typed || question)
     }
-    await refresh(id)
+    await refreshConversation(client, id)
     setPending(null)
   }
 
@@ -195,9 +164,7 @@ export function MonnyChat({
       showPlans('voice')
       return
     }
-    callConversation.current = undefined
-    setCallIn({ conversationId })
-    void call.start({
+    call.begin({
       conversationId,
       assistantId: conversationId ? undefined : focus?.id,
     })
@@ -206,19 +173,21 @@ export function MonnyChat({
   // baixadas antes, para já estarem prontas quando ele pensar ou falar
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const { thinking, listening, speaking } = monnyArt().moods
-    for (const animation of calling ? [listening, speaking] : [thinking])
+    const { moods } = monnyArt()
+    for (const animation of calling ? Object.values(moods) : [moods.thinking])
       if (animation) new Image().src = animation
   }, [calling])
 
   // faz o que a pessoa pediu na página de análise
-  const actions = useRef({ send, startCall })
-  actions.current = { send, startCall }
+  const actions = useRef({ send, startCall, calling })
+  actions.current = { send, startCall, calling }
   useEffect(() => {
     // espera o StrictMode montar de vez, para não pedir duas vezes
     const timer = window.setTimeout(() => {
       const { question, voice } = takeHandoff()
-      if (question) void actions.current.send(question)
+      // durante a chamada ela fica no campo, para depois
+      if (question && actions.current.calling) setText(question)
+      else if (question) void actions.current.send(question)
       else if (voice) void actions.current.startCall()
     })
     return () => window.clearTimeout(timer)
@@ -244,6 +213,7 @@ export function MonnyChat({
       activeId={conversationId}
       onOpen={(id) => !calling && open(id)}
       onDeleted={(id) => {
+        if (id === calledId) call.stop()
         client.removeQueries({ queryKey: conversationKey(id) })
         if (id === conversationId) open(undefined, true)
       }}
@@ -291,12 +261,16 @@ export function MonnyChat({
               <Button
                 variant="ghost"
                 size="icon"
-                aria-label={t('back')}
-                disabled={calling}
-                onClick={() => open()}
+                aria-label={calling ? t('minimizeCall') : t('back')}
+                title={calling ? t('minimizeCall') : undefined}
+                onClick={() => (calling ? router.push('/') : open())}
                 className="-ml-2 size-11 shrink-0 rounded-full"
               >
-                <ArrowLeft aria-hidden className="size-5" />
+                {calling ? (
+                  <ChevronDown aria-hidden className="size-6" />
+                ) : (
+                  <ArrowLeft aria-hidden className="size-5" />
+                )}
               </Button>
               {!calling && (
                 <MonnyFace className="hidden size-9 min-[360px]:block" />
@@ -316,7 +290,6 @@ export function MonnyChat({
             status={call.status}
             muted={call.muted}
             startedAt={call.startedAt}
-            levelRef={call.levelRef}
             messages={spoken}
             onMute={call.toggleMute}
             onEnd={call.stop}

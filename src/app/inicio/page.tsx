@@ -3,25 +3,33 @@ import Link from 'next/link'
 import { auth } from '@clerk/nextjs/server'
 import { getTranslations } from 'next-intl/server'
 
-import { monnyArt } from '@/lib/monny-art'
+import { COUNTRIES } from '@/i18n/config'
+import { getRegion } from '@/i18n/region'
+import { getNotificationUserId } from '@/lib/notifications'
 import { refundDays, trialCredits, trialDays } from '@/lib/plan-catalog'
 import { publicOffers } from '@/lib/plan-offers'
+import { quizOfferEnd } from '@/lib/quiz-offer'
 import { cn } from '@/lib/utils'
 import {
   MonnyChangelogEasterEgg,
   PlayChangelogButton,
 } from '@/components/monny-changelog/monny-changelog-easter-egg'
+import { TrustSeals } from '@/components/plans/trust-seals'
 
 import { authDestination } from '../(auth)/auth-destination'
 import { AskMonny } from './_components/ask-monny'
+import { EbookList } from './_components/ebook-list'
 import { Hero } from './_components/hero'
 import { LandingNav } from './_components/landing-nav'
 import { MoneyButton } from './_components/money-button'
 import { MoneyFlow } from './_components/money-flow'
+import { MoneyQuiz } from './_components/money-quiz'
 import { MonnyEats } from './_components/monny-eats'
 import { PlanPicker } from './_components/plan-picker'
+import { ReceiptMonny } from './_components/receipt-monny'
 import { Parallax, Reveal } from './_components/reveal'
 import { ScanStory } from './_components/scan-story'
+import { WorthIt } from './_components/worth-it'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('Landing')
@@ -35,19 +43,34 @@ const QUESTIONS = ['Card', 'Free', 'Credits', 'Cancel', 'Phone'] as const
 const heading =
   'text-balance text-4xl font-black leading-[1.05] tracking-tight sm:text-5xl'
 
+/** A página abre mesmo que não dê para conferir a oferta do diagnóstico. */
+async function savedOffer(signedIn: boolean) {
+  try {
+    return await quizOfferEnd(signedIn ? await getNotificationUserId() : null)
+  } catch (error) {
+    console.error('Oferta do diagnóstico indisponível', error)
+    return null
+  }
+}
+
 /** Página pública. O endereço `/` a mostra para quem não entrou na conta. */
 export default async function LandingPage({
   searchParams,
 }: {
   searchParams: { redirect_url?: string | string[] }
 }) {
-  const [t, news, { userId }, offers] = await Promise.all([
+  const [t, news, { userId }, offers, region] = await Promise.all([
     getTranslations('Landing'),
     getTranslations('MonnyChangelog'),
     auth(),
     publicOffers(),
+    getRegion(),
   ])
   const signedIn = Boolean(userId)
+  const offerEnd = await savedOffer(signedIn)
+  // sem preço da Stripe, não há o que comparar
+  const monthly = offers.PREMIUM[1]?.amount
+  const sender = process.env.TWILIO_WHATSAPP_FROM
   const facts = {
     days: trialDays,
     credits: trialCredits,
@@ -76,6 +99,18 @@ export default async function LandingPage({
       </div>
 
       <section
+        id="diagnostico"
+        className="scroll-mt-16 bg-[#d3c2ff] px-5 py-16 text-[#1a0b47] sm:px-8 sm:py-24"
+      >
+        <MoneyQuiz
+          currency={COUNTRIES[region.country].currency}
+          monthlyPrice={monthly}
+          offerEnd={offerEnd}
+          signedIn={signedIn}
+        />
+      </section>
+
+      <section
         id="precos"
         className="scroll-mt-16 bg-[#120733] px-5 py-20 sm:px-8 sm:py-28"
       >
@@ -87,6 +122,7 @@ export default async function LandingPage({
             </p>
           </Reveal>
           <PlanPicker offers={offers} signedIn={signedIn} />
+          <TrustSeals className="mt-12 text-violet-100" />
           <p className="mt-10 text-center text-violet-200">
             {t('refundLine', facts)}
           </p>
@@ -120,6 +156,12 @@ export default async function LandingPage({
         </div>
       </section>
 
+      <EbookList
+        signedIn={signedIn}
+        whatsapp={sender ? sender.replace(/\D/g, '') : null}
+        days={trialDays}
+      />
+
       <section className="overflow-hidden bg-[#ff8a2b] px-5 pt-16 text-[#1a0b47] sm:px-8 lg:pt-20">
         <div className="mx-auto grid max-w-6xl items-center gap-6 lg:grid-cols-[1.2fr_1fr]">
           <div className="lg:pb-20">
@@ -144,18 +186,14 @@ export default async function LandingPage({
             )}
           </div>
           <Parallax speed={36}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={monnyArt().body}
-              alt=""
-              width={960}
-              height={868}
-              loading="lazy"
-              className="mx-auto -mb-10 w-full max-w-md"
-            />
+            <ReceiptMonny className="mx-auto -mb-3 w-[min(74vw,22rem)]" />
           </Parallax>
         </div>
       </section>
+
+      {monthly && (
+        <WorthIt monthly={monthly / 100} days={trialDays} signedIn={signedIn} />
+      )}
 
       <MonnyEats />
 
