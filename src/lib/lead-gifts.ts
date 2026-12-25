@@ -55,7 +55,7 @@ export const leadTexts: Record<Language, LeadTexts> = {
   },
 }
 
-const plain = (text: string | undefined) =>
+export const plain = (text: string | undefined) =>
   (text ?? '')
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')

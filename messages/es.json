@@ -531,7 +531,7 @@
     "acceptTitle": "Espera su aceptación",
     "acceptText": "En el enlace, la persona elige WhatsApp o email y confirma. Sin eso, la app no le envía nada.",
     "dayTitle": "El recordatorio llega ese día",
-    "dayText": "A las 9:00, hora de Fortaleza, recibe un único mensaje por donde eligió, solo si el importe sigue pendiente.",
+    "dayText": "A la hora elegida, recibe un único mensaje, solo si el importe sigue pendiente. Si avisa que ya pagó, recibes una notificación.",
     "receivedTitle": "Márcalo cuando recibas",
     "receivedText": "Toca <b>{button}</b>. El importe entra en tus transacciones. Si llega solo una parte, el resto sigue pendiente.",
     "direct": "¿Prefieres hablar directamente? Toca <b>{button}</b> y WhatsApp se abre con el mensaje listo para que lo envíes."
@@ -566,7 +566,7 @@
     "delete": "Eliminar",
     "editPayable": "Editar cuenta",
     "editReceivable": "Editar importe por recibir",
-    "formDescription": "Los avisos llegan a las 8:00, hora de Fortaleza.",
+    "formDescription": "Los avisos siguen la hora de Fortaleza.",
     "billName": "Nombre de la cuenta",
     "billExample": "Ej.: Luz",
     "personName": "Quién debe",
@@ -608,7 +608,7 @@
       "declined": "No quiere recibir recordatorios",
       "title": "Recordatorio para {name}",
       "text": "Envía este enlace desde tu WhatsApp. La persona ve tu nombre, el importe y la fecha, y elige si quiere recibir un recordatorio el día acordado. Sin su aceptación, la app no envía recordatorios.",
-      "acceptedText": "La persona aceptó y recibe un recordatorio a las 9 h del día acordado, hora de Fortaleza. Puede parar cuando quiera. Si lo marcas como recibido antes, no se envía nada.",
+      "acceptedText": "La persona aceptó y recibe un recordatorio a las {time} del día acordado, hora de Fortaleza. Puede parar cuando quiera. Si lo marcas como recibido antes, no se envía nada.",
       "declinedText": "La persona prefirió no recibir recordatorios. Habla directamente con ella.",
       "pendingText": "La persona escribió un email y falta que toque el botón de confirmación que le enviamos.",
       "link": "Enlace de la invitación",
@@ -620,7 +620,12 @@
       "failed": "No se pudo crear el enlace.",
       "tryAgain": "Intentar de nuevo",
       "message": "¡Hola, {name}! ¿Cómo estás? ¿Quieres recibir un recordatorio el {date}, sobre los {amount} que acordamos? Si quieres, acepta aquí: {link}"
-    }
+    },
+    "hour": "Hora del recordatorio",
+    "hourPayable": "Si es para hoy y la hora ya pasó, el aviso llega a la siguiente hora en punto, hasta las 21:00.",
+    "hourReceivable": "Es cuando la persona lo recibe, si acepta la invitación. Te avisamos una hora antes. Si acepta hoy después de esa hora, lo recibe a la siguiente hora en punto, hasta las 21:00.",
+    "paidClaim": "{name} avisó que ya pagó. Si el dinero llegó, toca Recibí.",
+    "notReceived": "Aún no lo recibí"
   },
   "AssistantPage": {
     "priority": "Prioridad",
@@ -2684,7 +2689,11 @@
     "stopText": "Dejas de recibir cualquier recordatorio de {name} por Budget Tracker.",
     "stop": "No recibir recordatorios",
     "stoppedTitle": "No recibirás recordatorios",
-    "stoppedText": "Borramos tu email de esta invitación, y las nuevas invitaciones de la misma persona a esta dirección quedarán bloqueadas."
+    "stoppedText": "Borramos tu email de esta invitación, y las nuevas invitaciones de la misma persona a esta dirección quedarán bloqueadas.",
+    "paid": "Ya pagué",
+    "paidText": "¿Ya pagaste? Avisa a {name} por aquí, y no se enviará ningún recordatorio mientras falte la confirmación.",
+    "claimedTitle": "Aviso enviado",
+    "claimedText": "Avisamos a {name} de que ya pagaste. Ahora {name} debe confirmar que el dinero llegó."
   },
   "DebtorEmail": {
     "someone": "Una persona que usa Budget Tracker",

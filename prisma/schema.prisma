@@ -330,6 +330,8 @@ model Reminder {
   // vazio: acontece uma vez só
   recurrence    RECURRENCEINTERVAL?
   daysBefore    Int                 @default(3)
+  // hora do aviso, no fuso dos avisos. Quem deve recebe nela; quem cobra, uma antes
+  hour          Int                 @default(8)
   // último aviso do vencimento atual: before | due | late
   notifiedStage String?
   // E.164 de quem deve, só para abrir a conversa no WhatsApp da pessoa
@@ -366,6 +368,8 @@ model ReminderInvite {
   declinedAt        DateTime?
   // vencimento do último lembrete enviado: repetir a tarefa não envia de novo
   sentFor           DateTime? @db.Date
+  // a pessoa avisou que já pagou; vazio de novo quando o dono do lembrete responde
+  paidClaimedAt     DateTime?
   reminderId        String    @unique
   reminder          Reminder  @relation(fields: [reminderId], references: [id], onDelete: Cascade)
 

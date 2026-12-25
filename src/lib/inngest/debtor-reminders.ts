@@ -10,6 +10,7 @@ import { inngest } from '@/lib/inngest/client'
 import { isMailConfigured, mailSender, transporter } from '@/lib/nodemailer'
 import { prisma } from '@/lib/prisma'
 import {
+  hourIn,
   inviterName,
   parseDay,
   remainingAmount,
@@ -25,25 +26,34 @@ const requestSchema = z.object({
   day: z.string(),
 })
 
-/** Aceitou, não pediu para parar, ainda falta pagar e o combinado é hoje. */
+/**
+ * Aceitou, não pediu para parar nem avisou que pagou, ainda está em aberto, o
+ * combinado é hoje e a hora chegou. Quem aceita depois dela recebe na próxima.
+ */
 const dueOn = (day: string) => ({
   acceptedAt: { not: null },
   declinedAt: null,
+  paidClaimedAt: null,
   AND: [
     { OR: [{ email: { not: null } }, { whatsapp: { not: null } }] },
     { OR: [{ sentFor: null }, { sentFor: { not: parseDay(day) } }] },
   ],
-  reminder: { kind: 'receivable', settledAt: null, dueDate: parseDay(day) },
+  reminder: {
+    kind: 'receivable',
+    settledAt: null,
+    dueDate: parseDay(day),
+    hour: { lte: hourIn(REMINDER_TIME_ZONE) },
+  },
 })
 
 /**
- * Às 9h, uma hora depois dos avisos do dono do lembrete, que assim pode marcar
- * como recebido antes de o lembrete sair.
+ * De hora em hora. O dono do lembrete é avisado uma hora antes e pode marcar como
+ * recebido antes de ele sair.
  */
 export const remindDebtors = inngest.createFunction(
   {
     id: 'remind-debtors',
-    triggers: { cron: `TZ=${REMINDER_TIME_ZONE} 0 9 * * *` },
+    triggers: { cron: `TZ=${REMINDER_TIME_ZONE} 0 8-21 * * *` },
     concurrency: { limit: 1 },
   },
   async ({ event, step }) => {
@@ -170,6 +180,7 @@ export async function remindDebtor(inviteId: string, day: string) {
       ...debtorReminderEmail({
         region,
         emailToken: invite.emailToken,
+        token: invite.token,
         name,
         amount: remainingAmount(reminder),
         currency: reminder.currency,

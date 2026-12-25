@@ -30,7 +30,9 @@ import {
 import { Input } from "@/components/ui/input";
 import {
   DAYS_BEFORE,
+  formatHour,
   RECURRENCES,
+  REMINDER_HOURS,
   remindersKey,
   type ReminderKind,
 } from "@/lib/reminders";
@@ -71,6 +73,7 @@ export function ReminderDialog({
           ? null
           : "MONTHLY",
       daysBefore: reminder?.daysBefore ?? (receivable ? 0 : 3),
+      hour: reminder?.hour ?? (receivable ? 9 : 8),
       phone: reminder?.phone ?? "",
       category: reminder?.category?.name ?? "",
     },
@@ -202,6 +205,34 @@ export function ReminderDialog({
                         ))}
                       </select>
                     </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="hour"
+                render={({ field }) => (
+                  <FormItem className="sm:col-span-2">
+                    <FormLabel>{t("hour")}</FormLabel>
+                    <FormControl>
+                      <select
+                        className={selectClass}
+                        value={field.value}
+                        onChange={(event) =>
+                          field.onChange(Number(event.target.value))
+                        }
+                      >
+                        {REMINDER_HOURS.map((hour) => (
+                          <option key={hour} value={hour}>
+                            {formatHour(hour)}
+                          </option>
+                        ))}
+                      </select>
+                    </FormControl>
+                    <FormDescription>
+                      {t(receivable ? "hourReceivable" : "hourPayable")}
+                    </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}

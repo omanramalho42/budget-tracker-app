@@ -12,16 +12,18 @@ type Copy = {
   subject: string
   title: string
   paragraphs: string[]
-  /** Botão principal, só na confirmação. */
-  action?: string
+  action: { label: string; url: string }
   why: string
   stop: string
 }
 
+// as páginas pedem um toque: leitores de email abrem os links sozinhos
+const emailPage = (emailToken: string) =>
+  appUrl(`/lembrete/email/${emailToken}`)
+
 function render(copy: Copy) {
-  // a página pede um toque: leitores de email abrem os links sozinhos
-  const page = appUrl(`/lembrete/email/${copy.emailToken}`)
-  const stopPage = `${page}?parar`
+  const { action } = copy
+  const stopPage = `${emailPage(copy.emailToken)}?parar`
   const paragraph = (text: string) =>
     `<p style="margin:0 0 20px;${font}font-size:16px;line-height:1.6;color:#d3c8f2;">${escape(text)}</p>`
   const html = `<!DOCTYPE html>
@@ -33,7 +35,7 @@ function render(copy: Copy) {
 <tr><td style="padding:32px 28px;">
 <h1 style="margin:0 0 16px;${font}font-size:26px;line-height:1.2;font-weight:800;color:#ffffff;">${escape(copy.title)}</h1>
 ${copy.paragraphs.map(paragraph).join('\n')}
-${copy.action ? button(page, copy.action, 'background:#ff8a2b;color:#1a0b47;') : ''}
+${button(action.url, action.label, 'background:#ff8a2b;color:#1a0b47;')}
 </td></tr></table>
 <p style="max-width:520px;margin:20px auto 0;${font}font-size:13px;line-height:1.6;color:#b9abe3;">${escape(copy.why)} <a href="${escape(stopPage)}" style="color:#ffffff;">${escape(copy.stop)}</a></p>
 </td></tr></table>
@@ -44,7 +46,7 @@ ${copy.action ? button(page, copy.action, 'background:#ff8a2b;color:#1a0b47;') :
     text: [
       copy.title,
       ...copy.paragraphs,
-      ...(copy.action ? [`${copy.action}: ${page}`] : []),
+      `${action.label}: ${action.url}`,
       `${copy.why} ${copy.stop}: ${stopPage}`,
     ].join('\n\n'),
     headers: {
@@ -73,7 +75,10 @@ export function debtorConfirmationEmail({
       t('DebtorEmail.confirmText', who),
       t('DebtorEmail.confirmIgnore'),
     ],
-    action: t('DebtorEmail.confirmAction'),
+    action: {
+      label: t('DebtorEmail.confirmAction'),
+      url: emailPage(emailToken),
+    },
     why: t('DebtorEmail.confirmWhy'),
     stop: t('DebtorEmail.stop'),
   })
@@ -82,11 +87,17 @@ export function debtorConfirmationEmail({
 export function debtorReminderEmail({
   region,
   emailToken,
+  token,
   name,
   amount,
   currency,
   dueDate,
-}: Recipient & { amount: number; currency: string; dueDate: Date }) {
+}: Recipient & {
+  token: string
+  amount: number
+  currency: string
+  dueDate: Date
+}) {
   const t = regionTranslator(region)
   const facts = {
     name: name || t('DebtorEmail.someone'),
@@ -105,6 +116,10 @@ export function debtorReminderEmail({
       t('DebtorEmail.reminderText', facts),
       t('DebtorEmail.reminderContact', facts),
     ],
+    action: {
+      label: t('DebtorInvite.paid'),
+      url: appUrl(`/lembrete/${token}`),
+    },
     why: t('DebtorEmail.reminderWhy', facts),
     stop: t('DebtorEmail.stop'),
   })

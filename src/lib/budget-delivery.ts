@@ -21,7 +21,7 @@ import {
   type TwilioCredentials,
 } from '@/lib/alert-templates'
 import { dialable } from '@/lib/lead-gifts'
-import { debtorTemplateName } from '@/lib/debtor-messages'
+import { debtorTemplateNames } from '@/lib/debtor-messages'
 import { LEAD_NOTICE } from '@/lib/lead-notice'
 import {
   chooseNoticeTemplate,
@@ -44,7 +44,7 @@ const TEMPLATE_KEYS = new Map<string, string>([
   ...ALERT_LANGUAGES.map(
     (language) => [alertTemplateName(language), language] as const,
   ),
-  ...[...NOTICE_TEMPLATE_NAMES, ...LANGUAGES.map(debtorTemplateName)].map(
+  ...[...NOTICE_TEMPLATE_NAMES, ...LANGUAGES.flatMap(debtorTemplateNames)].map(
     (name) => [name, name] as const,
   ),
 ])

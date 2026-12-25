@@ -5,6 +5,7 @@ import { reminderDetail, type NoticeData } from "@/lib/notices";
 import { prisma } from "@/lib/prisma";
 import {
   formatDay,
+  hourIn,
   parseDay,
   pendingStage,
   remainingAmount,
@@ -15,30 +16,36 @@ import {
 const PAGE = 50;
 
 /**
- * Todo dia, junta em um aviso só o que vence em breve, hoje ou venceu. O envio
- * pelos canais que a pessoa ativou fica com `deliver-budget-push`.
+ * De hora em hora, junta em um aviso só o que vence em breve, hoje ou venceu e
+ * foi marcado para esta hora. O envio pelos canais que a pessoa ativou fica com `deliver-budget-push`.
  */
 export const notifyReminders = inngest.createFunction(
   {
     id: "notify-reminders",
-    triggers: { cron: `TZ=${REMINDER_TIME_ZONE} 0 8 * * *` },
+    triggers: { cron: `TZ=${REMINDER_TIME_ZONE} 0 7-21 * * *` },
     concurrency: { limit: 1 },
   },
   async ({ event, step }) => {
-    const day = todayIn(REMINDER_TIME_ZONE, new Date(event.ts ?? Date.now()));
+    const now = new Date(event.ts ?? Date.now());
+    const day = todayIn(REMINDER_TIME_ZONE, now);
+    const hour = hourIn(REMINDER_TIME_ZONE, now);
     let cursor: string | null = null;
     let page = 0;
     do {
       const after: string | null = cursor;
       cursor = await step.run(`reminders-page-${page++}`, () =>
-        recordReminderNotices(day, after),
+        recordReminderNotices(day, hour, after),
       );
     } while (cursor);
   },
 );
 
 /** Avisa uma página de pessoas e devolve a última, se houver mais. */
-export async function recordReminderNotices(day: string, after: string | null) {
+export async function recordReminderNotices(
+  day: string,
+  hour: number,
+  after: string | null,
+) {
   const today = parseDay(day);
   // o maior prazo de aviso é de 7 dias
   const open = {
@@ -60,7 +67,7 @@ export async function recordReminderNotices(day: string, after: string | null) {
   });
   for (const { id: userId, settings, reminders } of users) {
     const pending = reminders.flatMap((reminder) => {
-      const stage = pendingStage(reminder, today);
+      const stage = pendingStage(reminder, today, hour);
       return stage ? [{ reminder, stage }] : [];
     });
     if (!pending.length) continue;
@@ -82,7 +89,7 @@ export async function recordReminderNotices(day: string, after: string | null) {
         skipDuplicates: true,
         data: {
           userId,
-          dedupeKey: `reminders:${userId}:${day}`,
+          dedupeKey: `reminders:${userId}:${day}:${hour}`,
           ...reminderDetail(data.items, region.language, toLocale(region)),
           data,
         },
