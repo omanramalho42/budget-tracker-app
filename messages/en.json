@@ -1601,7 +1601,9 @@
     "data": "The data provided to Budget Tracker is used to deliver the requested features, such as authentication, financial organization and enabled notifications. Accepting these terms preserves the rights provided by applicable law, including the rights of personal data subjects.",
     "changesTitle": "Changes to these terms",
     "changes": "When there are changes, the updated version will be made available on this page. Relevant changes will be announced in the app before they take effect, when applicable.",
-    "backToSignUp": "Back to sign-up"
+    "backToSignUp": "Back to sign-up",
+    "listTitle": "Ebook list",
+    "list": "The email and phone number left on the ebook list are used to send the ebook, the trailer and Budget Tracker offers, with your consent. You can leave at any time through the link in the email or by replying STOP on WhatsApp."
   },
   "Monny": {
     "talkToMonny": "Chat with Monny",
@@ -2004,10 +2006,63 @@
     "worthPrices": "See plans",
     "worthJudge": "No card needed. Use it, judge for yourself, then decide.",
     "worthSample": "Habit prices are examples.",
-    "worthLess": "That is still less than a month of Monny."
+    "worthLess": "That is still less than a month of Monny.",
+    "navList": "Free ebook"
   },
   "ScreenTransition": {
     "signIn": "Opening sign-in…",
     "signUp": "Getting your sign-up ready…"
+  },
+  "EbookList": {
+    "cover": "Cover of the ebook 10 investment tips with Monny",
+    "title": "Get Monny’s ebook for free",
+    "text": "It has 10 tips, from debt to your first investment, in Portuguese. You also get the app trailer and an invitation to try the app free for {days} days.",
+    "email": "Email",
+    "emailExample": "you@example.com",
+    "phone": "WhatsApp",
+    "phoneExample": "+1 555 123 4567",
+    "consent": "I agree to receive the ebook, the trailer and Budget Tracker offers by email and WhatsApp. I can leave at any time.",
+    "submit": "Get my reward",
+    "sending": "Sending…",
+    "doneTitle": "The ebook is yours!",
+    "doneText": "We also sent it to your email. If it does not show up in a few minutes, check your spam.",
+    "download": "Download the ebook",
+    "whatsapp": "Get it on WhatsApp",
+    "start": "Start {days} days free",
+    "errors": {
+      "email": "Check the email. It looks incomplete.",
+      "phone": "Check the number. Start with + and the country code.",
+      "consent": "Tick the box so we can send you the ebook.",
+      "tooMany": "Too many requests in a row. Try again in an hour.",
+      "failed": "We could not send it now. Try again in a moment."
+    }
+  },
+  "LeaveList": {
+    "title": "Leave the list?",
+    "text": "You will stop getting emails and WhatsApp messages from the ebook list.",
+    "confirm": "Leave the list",
+    "doneTitle": "You left the list",
+    "doneText": "We will not send you messages from the ebook list anymore.",
+    "back": "Go to Budget Tracker"
+  },
+  "LeadEmail": {
+    "subject": "Your ebook is here, with {days} days free",
+    "preview": "Download Monny’s 10 tips and try the app without a card.",
+    "title": "Your ebook is here",
+    "intro": "10 tips from Monny, from debt to your first investment, one per page. The ebook is in Portuguese.",
+    "download": "Download the ebook",
+    "trailer": "Watch the Budget Tracker trailer",
+    "trialTitle": "Now find out where your money goes",
+    "trialText": "Create your account and use Budget Tracker for {days} days, with {credits} AI credits. No card needed, and the trial ends on its own.",
+    "benefitScan": "Snap the receipt and Monny fills in the expense.",
+    "benefitWhatsApp": "Log an expense by text or voice on WhatsApp.",
+    "benefitAsk": "Ask how much you spent and get the answer right away.",
+    "benefitPrices": "Compare prices near you before you buy.",
+    "start": "Start my {days} days free",
+    "plansTitle": "Want more credits already?",
+    "plansText": "Subscribe to Premium or Deluxe for credits every month and to talk to Monny by voice. If you change your mind in the first 7 days, we refund you, once per account.",
+    "plans": "Choose my plan",
+    "why": "You got this email because you joined the ebook list on the Budget Tracker website.",
+    "leave": "Leave the list"
   }
 }

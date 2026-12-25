@@ -22,6 +22,7 @@ const SECTIONS = [
   { id: 'monny', label: 'navMonny' },
   { id: 'precos', label: 'navPrices' },
   { id: 'duvidas', label: 'navQuestions' },
+  { id: 'lista', label: 'navList' },
 ] as const
 
 const focus =
