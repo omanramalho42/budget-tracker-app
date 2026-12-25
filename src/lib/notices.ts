@@ -71,6 +71,8 @@ type Texts = {
     >;
     more: (count: number) => string;
   };
+  /** Lembrete só de contas a pagar, com o botão que registra o pagamento. */
+  bill: { body: string; button: string };
   paid: {
     title: string;
     /** Para a tela bloqueada, sem nome nem valor. */
@@ -110,6 +112,10 @@ const TEXTS: Record<Language, Texts> = {
       },
       more: (count) => `E mais ${count} no app.`,
     },
+    bill: {
+      body: "Você tem uma conta a pagar. Se já pagou, toque no botão para registrar. Os detalhes estão no app.",
+      button: "Já paguei",
+    },
     paid: {
       title: "Confirme um recebimento",
       generic: "Uma pessoa avisou que já pagou você. Abra o app para confirmar.",
@@ -146,6 +152,10 @@ const TEXTS: Record<Language, Texts> = {
       },
       more: (count) => `Plus ${count} more in the app.`,
     },
+    bill: {
+      body: "You have a bill to pay. If you have already paid it, tap the button to record it. The details are in the app.",
+      button: "I have paid",
+    },
     paid: {
       title: "Confirm a payment",
       generic: "Someone says they have paid you. Open the app to confirm.",
@@ -181,6 +191,10 @@ const TEXTS: Record<Language, Texts> = {
         },
       },
       more: (count) => `Y ${count} más en la app.`,
+    },
+    bill: {
+      body: "Tienes una cuenta por pagar. Si ya la pagaste, toca el botón para registrarla. Los detalles están en la app.",
+      button: "Ya pagué",
     },
     paid: {
       title: "Confirma un cobro",
@@ -261,7 +275,14 @@ export function noticeText(data: NoticeData, alertLanguage: AlertLanguage) {
       // o push aparece na tela bloqueada
       text: generic,
       message: `Budget Tracker: ${message}`,
-      template: { name: noticeTemplateName("reminder", language) },
+      template: {
+        names: [
+          ...(data.items.every(({ kind }) => kind === "payable")
+            ? [noticeTemplateName("bill", language)]
+            : []),
+          noticeTemplateName("reminder", language),
+        ],
+      },
     };
   }
   if (data.type === "paid") {
@@ -271,7 +292,7 @@ export function noticeText(data: NoticeData, alertLanguage: AlertLanguage) {
       text: TEXTS[language].paid.generic,
       message: `Budget Tracker: ${message}`,
       // o modelo do lembrete já fala de um recebimento para ver no app
-      template: { name: noticeTemplateName("reminder", language) },
+      template: { names: [noticeTemplateName("reminder", language)] },
     };
   }
   const { title, body } = TEXTS[language].summary;
@@ -287,7 +308,7 @@ export function noticeText(data: NoticeData, alertLanguage: AlertLanguage) {
     text: null,
     message: fill(body, values),
     template: {
-      name: noticeTemplateName("summary", language),
+      names: [noticeTemplateName("summary", language)],
       contentVariables: JSON.stringify(
         Object.fromEntries(values.map((value, index) => [index + 1, value])),
       ),
@@ -295,14 +316,19 @@ export function noticeText(data: NoticeData, alertLanguage: AlertLanguage) {
   };
 }
 
-export const NOTICE_TEMPLATES = ["reminder", "summary"] as const;
+export const NOTICE_TEMPLATES = ["reminder", "bill", "summary"] as const;
 export type NoticeTemplate = (typeof NOTICE_TEMPLATES)[number];
 
 /** Mudar o texto exige um modelo novo: suba a versão aqui. */
 export const noticeTemplateName = (type: NoticeTemplate, language: Language) =>
-  type === "reminder"
-    ? `budget_tracker_reminder_v1_${language}`
-    : `budget_tracker_daily_summary_v1_${language}`;
+  ({
+    reminder: `budget_tracker_reminder_v1_${language}`,
+    bill: `budget_tracker_bill_reminder_v1_${language}`,
+    summary: `budget_tracker_daily_summary_v1_${language}`,
+  })[type];
+
+/** O que chega de volta quando a pessoa toca no botão do lembrete. */
+export const BILL_PAID = "bill_paid";
 
 export const NOTICE_TEMPLATE_NAMES = NOTICE_TEMPLATES.flatMap((type) =>
   LANGUAGES.map((language) => noticeTemplateName(type, language)),
@@ -313,7 +339,7 @@ export async function createNoticeTemplate(
   type: NoticeTemplate,
   language: Language,
 ) {
-  const { reminder, summary } = TEXTS[language];
+  const { reminder, bill, summary } = TEXTS[language];
   const { sid } = await twilioContent<{ sid: string }>(
     credentials,
     "https://content.twilio.com/v1/Content",
@@ -326,14 +352,22 @@ export async function createNoticeTemplate(
           summary.sample.map((value, index) => [index + 1, value]),
         ),
       }),
-      types: {
-        "twilio/text": {
-          body:
-            type === "summary"
-              ? summary.body
-              : `Budget Tracker: ${reminder.generic}`,
-        },
-      },
+      types:
+        type === "bill"
+          ? {
+              "twilio/quick-reply": {
+                body: `Budget Tracker: ${bill.body}`,
+                actions: [{ title: bill.button, id: BILL_PAID }],
+              },
+            }
+          : {
+              "twilio/text": {
+                body:
+                  type === "summary"
+                    ? summary.body
+                    : `Budget Tracker: ${reminder.generic}`,
+              },
+            },
     },
   );
   return sid;
@@ -353,15 +387,17 @@ export async function submitNoticeTemplate(
   return status;
 }
 
-/** O modelo próprio, se aprovado; senão o geral, que leva o texto nas variáveis. */
+/** O primeiro modelo próprio aprovado; senão o geral, que leva o texto nas variáveis. */
 export function chooseNoticeTemplate(
   templates: ReadonlyMap<string, AlertTemplate>,
   notice: ReturnType<typeof noticeText>,
   generalSid?: string,
 ): { contentSid: string; contentVariables?: string } | null {
-  const { name, ...variables } = notice.template;
-  const own = templates.get(name);
-  if (own?.status === "approved") return { contentSid: own.sid, ...variables };
+  const { names, ...variables } = notice.template;
+  const own = names
+    .map((name) => templates.get(name))
+    .find((template) => template?.status === "approved");
+  if (own) return { contentSid: own.sid, ...variables };
   return generalSid
     ? {
         contentSid: generalSid,

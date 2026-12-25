@@ -12,10 +12,12 @@ import {
   whatsappAddress,
   whatsappReply,
 } from '@/lib/twilio-whatsapp'
+import { answerBillPaid } from '@/lib/bill-paid'
 import { answerDebtor, debtorSender } from '@/lib/debtor-whatsapp'
 import { leaveListByPhone, markEbookSent } from '@/lib/leads'
 import { asksForEbook, asksToLeave, leadTexts } from '@/lib/lead-gifts'
 import { leadGiftMessages } from '@/lib/lead-messages'
+import { BILL_PAID } from '@/lib/notices'
 import { audioTypes, baseMediaType } from '@/lib/whatsapp-assistant/audio'
 import {
   getContact,
@@ -210,6 +212,16 @@ export async function POST(request: Request) {
           data: { from, userId, messageSid, text, source: 'text' },
         })
         return whatsappReply()
+      }
+      // conta do lembrete paga. Com um lançamento em aberto, "paguei" sozinho é
+      // sobre ele, e o botão do lembrete continua valendo
+      if (!params.ButtonPayload || params.ButtonPayload === BILL_PAID) {
+        const answer = await answerBillPaid(userId, chat, {
+          text,
+          tapped: params.ButtonPayload === BILL_PAID,
+          named: Boolean(pending),
+        })
+        if (answer) return whatsappReply(answer)
       }
       // antes das respostas: "paguei 30 no uber" não é "paguei", nem
       // "pode registrar 20 reais" é um "pode". Perguntas também passam na

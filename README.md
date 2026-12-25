@@ -109,7 +109,7 @@ O mapa mostra as lojas com preço compartilhado, a posição da pessoa, o trajet
 
 ### Contas a pagar e valores a receber
 
-Em **Assistente**, a pessoa cadastra o que tem a pagar e quem deve a ela. Cada lembrete tem sua hora, das 8h às 21h no fuso de Fortaleza. De hora em hora, a função `notify-reminders` do Inngest junta em um aviso só o que está perto de vencer, vence no dia ou acabou de atrasar. Quando outra pessoa deve, o aviso ao dono sai uma hora antes do lembrete dela. Cada vencimento gera no máximo um aviso de cada tipo. **Paguei** e **Recebi** criam o lançamento e, se a conta se repete, passam para o próximo vencimento.
+Em **Assistente**, a pessoa cadastra o que tem a pagar e quem deve a ela. Cada lembrete tem sua hora, das 8h às 21h no fuso de Fortaleza. De hora em hora, a função `notify-reminders` do Inngest junta em um aviso só o que está perto de vencer, vence no dia ou acabou de atrasar. Quando outra pessoa deve, o aviso ao dono sai uma hora antes do lembrete dela. Cada vencimento gera no máximo um aviso de cada tipo. **Paguei** e **Recebi** criam o lançamento e, se a conta se repete, passam para o próximo vencimento. No WhatsApp do Monny, o botão **Já paguei** do lembrete, ou responder PAGUEI, faz o mesmo com a conta que teve aviso. Com mais de uma, ele pergunta qual; “paguei luz 142,50” registra outro valor. O botão depende do template aprovado por `pnpm whatsapp:templates --enviar`; sem ele, as respostas escritas já funcionam.
 
 Esses avisos vão só para a própria pessoa. A [política do WhatsApp Business](https://whatsappbusiness.com/policy/) proíbe cobrança de dívidas, então **Enviar lembrete** abre a conversa no WhatsApp de quem cobra, com o texto pronto para revisar. O número do app nunca escreve para quem deve.
 
