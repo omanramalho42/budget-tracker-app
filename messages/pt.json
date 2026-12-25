@@ -1772,6 +1772,7 @@
     "couldntUpdateTheSavedFilter": "Não foi possível atualizar o filtro salvo."
   },
   "AiFeatures": {
+    "callEntries": "Lançamentos por ligação",
     "receiptReading": "Leitura de recibo",
     "statementReading": "Leitura de fatura",
     "whatsappDocument": "Documento do WhatsApp",
@@ -2723,6 +2724,34 @@
       },
       "note": "Sem esses filtros, você pode receber mais ligações de telemarketing. Comece por <b>salvar o número</b> e só mude o resto se a ligação ainda não chegar."
     }
+  },
+  "MonnyCall": {
+    "title": "Monny, me liga",
+    "description": "O Monny liga para o seu telefone, você conta o que gastou ou recebeu e confirma aqui.",
+    "call": "Monny, me liga",
+    "calling": "O Monny está ligando para você. Atenda e conte seus gastos em até 2 minutos.",
+    "reading": "Separando os lançamentos da conversa…",
+    "details": "Liga para {phone}. Cada ligação atendida usa {credits} créditos. A conversa é apagada depois que os lançamentos são separados.",
+    "detailsAdmin": "Liga para {phone}. Sem gastar créditos, por ser a conta de admin. A conversa é apagada depois que os lançamentos são separados.",
+    "needsPlan": "Faz parte do plano Deluxe.",
+    "seePlans": "Ver planos",
+    "needsPhone": "Verifique um telefone do Brasil na sua conta para receber a ligação.",
+    "addPhone": "Abrir Configurações",
+    "alreadyCalling": "O Monny já está em uma ligação com você.",
+    "noCredits": "Você não tem créditos suficientes para a ligação.",
+    "failed": "A ligação não foi feita. Tente de novo em instantes.",
+    "missed": "O Monny ligou e a ligação não foi atendida. Nenhum crédito foi usado.",
+    "unread": "Não consegui separar os lançamentos desta conversa. Registre-os pelo app, por favor.",
+    "nothingHeard": "Não ouvi nenhum lançamento com valor nesta ligação.",
+    "toConfirm": "{count, plural, one {# lançamento para confirmar} other {# lançamentos para confirmar}}",
+    "noCategory": "Sem categoria",
+    "discard": "Descartar {title}",
+    "account": "Conta (opcional)",
+    "confirm": "{count, plural, one {Confirmar lançamento} other {Confirmar # lançamentos}}",
+    "confirmed": "{count, plural, one {Lançamento registrado.} other {# lançamentos registrados.}}",
+    "couldntConfirm": "Não foi possível registrar. Confira a lista e tente de novo.",
+    "couldntDiscard": "Não foi possível descartar. Tente de novo.",
+    "editHint": "Se o Monny ouviu algo errado, descarte aqui ou ajuste em Transações depois de confirmar."
   },
   "NightCalls": {
     "title": "Ligação da noite",

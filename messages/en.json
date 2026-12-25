@@ -1772,6 +1772,7 @@
     "couldntUpdateTheSavedFilter": "Couldn't update the saved filter."
   },
   "AiFeatures": {
+    "callEntries": "Transactions by phone call",
     "receiptReading": "Receipt reading",
     "statementReading": "Statement reading",
     "whatsappDocument": "WhatsApp document",
@@ -2723,6 +2724,34 @@
       },
       "note": "Without these filters, you may get more telemarketing calls. Start by <b>saving the number</b> and change the rest only if the call still doesn't arrive."
     }
+  },
+  "MonnyCall": {
+    "title": "Monny, call me",
+    "description": "Monny calls your phone, you say what you spent or received, and you confirm it here.",
+    "call": "Monny, call me",
+    "calling": "Monny is calling you. Pick up and share your expenses in up to 2 minutes.",
+    "reading": "Sorting the transactions from your conversation…",
+    "details": "Calls {phone}. Each answered call uses {credits} credits. The conversation is deleted once the transactions are sorted.",
+    "detailsAdmin": "Calls {phone}. No credits used, since this is the admin account. The conversation is deleted once the transactions are sorted.",
+    "needsPlan": "Included in the Deluxe plan.",
+    "seePlans": "See plans",
+    "needsPhone": "Verify a Brazilian phone number on your account to receive the call.",
+    "addPhone": "Open Settings",
+    "alreadyCalling": "Monny is already on a call with you.",
+    "noCredits": "You don't have enough credits for the call.",
+    "failed": "The call didn't go through. Try again shortly.",
+    "missed": "Monny called and there was no answer. No credits were used.",
+    "unread": "I couldn't sort the transactions from this conversation. Please add them in the app.",
+    "nothingHeard": "I didn't hear any transaction with an amount in this call.",
+    "toConfirm": "{count, plural, one {# transaction to confirm} other {# transactions to confirm}}",
+    "noCategory": "No category",
+    "discard": "Discard {title}",
+    "account": "Account (optional)",
+    "confirm": "{count, plural, one {Confirm transaction} other {Confirm # transactions}}",
+    "confirmed": "{count, plural, one {Transaction recorded.} other {# transactions recorded.}}",
+    "couldntConfirm": "Couldn't record them. Check the list and try again.",
+    "couldntDiscard": "Couldn't discard it. Try again.",
+    "editHint": "If Monny misheard something, discard it here or edit it in Transactions after confirming."
   },
   "NightCalls": {
     "title": "Evening call",

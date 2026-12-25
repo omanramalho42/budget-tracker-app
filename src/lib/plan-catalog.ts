@@ -56,6 +56,8 @@ export const featureCredits = {
   reminderCall: 30,
   /** Só se a pessoa atender. Costuma usar os 2 minutos. */
   nightCall: 60,
+  /** "Monny, me liga": só se a pessoa atender. */
+  talkCall: 60,
 } as const
 
 export function creditMonth(anchor: Date, offset: number) {
