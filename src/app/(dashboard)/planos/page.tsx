@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { PageContainer, PageHeader } from '@/components/page-layout'
+import { PendingDiagnosis } from '@/components/diagnosis/pending-diagnosis'
 import { PlanCards } from '@/components/plans/plan-cards'
 import { Button } from '@/components/ui/button'
 import { getNotificationUserId } from '@/lib/notifications'
@@ -96,6 +97,10 @@ export default async function PlansPage({
           {t('stripeFailed')}
         </p>
       )}
+      <PendingDiagnosis
+        subscriber={Boolean(access) && plan !== 'TRIAL'}
+        onPlansPage
+      />
       <section className="space-y-2 rounded-xl border bg-card p-5">
         <h2 className="text-lg font-semibold">{activeLabel}</h2>
         <p>

@@ -3,6 +3,8 @@ import Link from 'next/link'
 import { auth } from '@clerk/nextjs/server'
 import { getTranslations } from 'next-intl/server'
 
+import { COUNTRIES } from '@/i18n/config'
+import { getRegion } from '@/i18n/region'
 import { refundDays, trialCredits, trialDays } from '@/lib/plan-catalog'
 import { publicOffers } from '@/lib/plan-offers'
 import { cn } from '@/lib/utils'
@@ -17,6 +19,7 @@ import { Hero } from './_components/hero'
 import { LandingNav } from './_components/landing-nav'
 import { MoneyButton } from './_components/money-button'
 import { MoneyFlow } from './_components/money-flow'
+import { MoneyQuiz } from './_components/money-quiz'
 import { MonnyEats } from './_components/monny-eats'
 import { PlanPicker } from './_components/plan-picker'
 import { ReceiptMonny } from './_components/receipt-monny'
@@ -42,11 +45,12 @@ export default async function LandingPage({
 }: {
   searchParams: { redirect_url?: string | string[] }
 }) {
-  const [t, news, { userId }, offers] = await Promise.all([
+  const [t, news, { userId }, offers, region] = await Promise.all([
     getTranslations('Landing'),
     getTranslations('MonnyChangelog'),
     auth(),
     publicOffers(),
+    getRegion(),
   ])
   const signedIn = Boolean(userId)
   // sem preço da Stripe, não há o que comparar
@@ -77,6 +81,17 @@ export default async function LandingPage({
       <div id="monny">
         <AskMonny />
       </div>
+
+      <section
+        id="diagnostico"
+        className="scroll-mt-16 bg-[#d3c2ff] px-5 py-16 text-[#1a0b47] sm:px-8 sm:py-24"
+      >
+        <MoneyQuiz
+          currency={COUNTRIES[region.country].currency}
+          monthlyPrice={monthly && monthly / 100}
+          signedIn={signedIn}
+        />
+      </section>
 
       <section
         id="precos"

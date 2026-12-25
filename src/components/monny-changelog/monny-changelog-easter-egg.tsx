@@ -27,6 +27,13 @@ const TAKE_OFF = 5000
 /** Quanto ele segura a placa antes de ir embora, em ms. */
 const PATIENCE = 14_000
 
+/** Há algo na tela, marcado com `data-busy`, que o voo atrapalharia. */
+const busy = () =>
+  Array.from(document.querySelectorAll('[data-busy]')).some((element) => {
+    const { top, bottom } = element.getBoundingClientRect()
+    return bottom > 0 && top < innerHeight
+  })
+
 const prefersStill = () =>
   matchMedia('(prefers-reduced-motion: reduce)').matches
 
@@ -95,6 +102,10 @@ export function MonnyChangelogEasterEgg({
     let left = TAKE_OFF
     let since = 0
     const takeOff = () => {
+      if (busy()) {
+        timer = window.setTimeout(takeOff, 2000)
+        return
+      }
       control.abort()
       markShownInTab(latestReleaseId)
       setStage((now) =>
