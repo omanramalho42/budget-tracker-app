@@ -1613,6 +1613,8 @@
     "openMenu": "Abrir el menú de navegación",
     "navigation": "Navegación",
     "talkToMonny": "Hablar con Monny",
+    "monnyName": "Monny IA",
+    "monnyReady": "Listo para ayudar",
     "firstSteps": "Primeros pasos"
   },
   "NotificationDialog": {
