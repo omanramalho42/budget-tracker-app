@@ -13,8 +13,8 @@ import { isMailConfigured } from '@/lib/nodemailer'
 import { inngest } from '@/lib/inngest/client'
 import { REMINDER_CALL_EVENT } from '@/lib/inngest/reminder-calls'
 import { callConfig, canCall } from '@/lib/phone-call'
-import { callAccess, callsOpen, type ScheduledCall } from '@/lib/reminder-call'
-import { REMINDER_TIME_ZONE, todayIn } from '@/lib/reminders'
+import { callAccess, callsOpen } from '@/lib/reminder-call'
+import { REMINDER_HOURS, REMINDER_TIME_ZONE, todayIn } from '@/lib/reminders'
 
 export async function saveAppearance(input: { themeMode: string; accentColor: string }) {
   const values = z.object({
@@ -153,23 +153,26 @@ export async function saveReminderCalls(enabled: boolean) {
   revalidatePath('/configuracoes')
 }
 
-/** Noites da ligação, de 0 (domingo) a 6. Vazio desativa. */
-export async function saveNightCalls(days: number[]) {
+/** Dias da conversa por telefone, de 0 (domingo) a 6, e a hora. Vazio desativa. */
+export async function saveDayCalls(days: number[], hour: number) {
+  const nightCallHour = z
+    .number()
+    .refine((value) => REMINDER_HOURS.includes(value))
+    .parse(hour)
   const nightCallDays = Array.from(
     new Set(z.array(z.number().int().min(0).max(6)).max(7).parse(days)),
   ).sort()
   const userId = await callSettingsUser(nightCallDays.length > 0)
   await prisma.budgetNotificationPreference.upsert({
     where: { userId },
-    create: { userId, nightCallDays },
-    update: { nightCallDays },
+    create: { userId, nightCallDays, nightCallHour },
+    update: { nightCallDays, nightCallHour },
   })
   revalidatePath('/configuracoes')
 }
 
 /** Liga agora para o telefone do próprio admin, para ouvir a voz e ver o custo. */
-export async function testCall(input: ScheduledCall) {
-  const kind = z.enum(['reminder', 'night']).parse(input)
+export async function testCall() {
   const t = await getTranslations('SettingsErrors')
   const userId = await getNotificationUserId()
   if (!userId || !callConfig() || !(await isAdmin()))
@@ -180,7 +183,6 @@ export async function testCall(input: ScheduledCall) {
     name: REMINDER_CALL_EVENT,
     data: {
       userId,
-      kind,
       day: todayIn(REMINDER_TIME_ZONE),
       dedupeKey: `test:${userId}:${minute}`,
       test: true,

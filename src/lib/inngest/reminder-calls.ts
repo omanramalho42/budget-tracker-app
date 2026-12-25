@@ -4,7 +4,7 @@ import { GOODBYE_MS, TALK_MS, WATCH_MS } from '@/lib/call-script'
 import { inngest } from '@/lib/inngest/client'
 import { prisma } from '@/lib/prisma'
 import { callConfig, wrapUpCall } from '@/lib/phone-call'
-import { dialCall, finishDial, type ScheduledCall } from '@/lib/reminder-call'
+import { dialCall, finishDial } from '@/lib/reminder-call'
 import {
   hourIn,
   parseDay,
@@ -17,64 +17,57 @@ export const REMINDER_CALL_EVENT = 'app/reminder.call.requested'
 
 const requestSchema = z.object({
   userId: z.string().uuid(),
-  kind: z.enum(['reminder', 'night']).default('reminder'),
   dedupeKey: z.string(),
   day: z.string(),
   test: z.boolean(),
 })
 
-/** Quando cada ligação pode sair: uma fila atrasada não liga fora disso. */
-const HOURS: Record<ScheduledCall, { from: number; until: number }> = {
-  reminder: { from: 9, until: 18 },
-  night: { from: 20, until: 21 },
-}
+/** Uma fila atrasada não liga fora deste horário. */
+const HOURS = { from: 9, until: 18 }
 
-/** Quem recebe hoje, em páginas. */
-const RECIPIENTS = {
-  reminder: (day: string) => ({
-    budgetNotificationPreference: { callEnabledAt: { not: null } },
-    reminders: {
-      some: { settledAt: null, pausedAt: null, dueDate: parseDay(day) },
-    },
-  }),
-  night: (day: string) => ({
-    budgetNotificationPreference: {
-      nightCallDays: { has: parseDay(day).getUTCDay() },
-    },
-  }),
-}
+type Recipients = NonNullable<
+  Parameters<typeof prisma.user.findMany>[0]
+>['where']
 
-const requestCalls = (kind: ScheduledCall, id: string, hour: number) =>
+/** Procura quem recebe a ligação agora, em páginas, e pede uma para cada pessoa. */
+export const requestCalls = ({
+  id,
+  hours,
+  recipients,
+  request,
+}: {
+  id: string
+  /** Horas do cron, no fuso dos avisos. */
+  hours: string
+  recipients: (day: string, hour: number) => Recipients
+  request: (
+    userId: string,
+    day: string,
+    hour: number,
+  ) => { name: string; data: Record<string, unknown> }
+}) =>
   inngest.createFunction(
     {
       id,
-      triggers: { cron: `TZ=${REMINDER_TIME_ZONE} 0 ${hour} * * *` },
+      triggers: { cron: `TZ=${REMINDER_TIME_ZONE} 0 ${hours} * * *` },
       concurrency: { limit: 1 },
     },
     async ({ event, step }) => {
       if (!callConfig()) return
-      const day = todayIn(REMINDER_TIME_ZONE, new Date(event.ts ?? Date.now()))
-      const prefix = kind === 'reminder' ? '' : `${kind}:`
+      const now = new Date(event.ts ?? Date.now())
+      const day = todayIn(REMINDER_TIME_ZONE, now)
+      const hour = hourIn(REMINDER_TIME_ZONE, now)
       let cursor: string | null = null
       let page = 0
       do {
         const after: string | null = cursor
         const userIds: string[] = await step.run(`find-calls-${page}`, () =>
-          usersToCall(kind, day, after),
+          usersToCall(recipients(day, hour), after),
         )
         if (userIds.length)
           await step.sendEvent(
             `request-calls-${page}`,
-            userIds.map((userId) => ({
-              name: REMINDER_CALL_EVENT,
-              data: {
-                userId,
-                kind,
-                day,
-                dedupeKey: `${prefix}${userId}:${day}`,
-                test: false,
-              },
-            })),
+            userIds.map((userId) => request(userId, day, hour)),
           )
         cursor = userIds.length === PAGE ? userIds[PAGE - 1] : null
         page++
@@ -86,18 +79,24 @@ const requestCalls = (kind: ScheduledCall, id: string, hour: number) =>
  * Às 10h, liga para quem autorizou e ainda tem algo vencendo hoje. Uma ligação
  * por pessoa, com tudo junto.
  */
-export const callReminders = requestCalls('reminder', 'call-reminders', 10)
+export const callReminders = requestCalls({
+  id: 'call-reminders',
+  hours: '10',
+  recipients: (day) => ({
+    budgetNotificationPreference: { callEnabledAt: { not: null } },
+    reminders: {
+      some: { settledAt: null, pausedAt: null, dueDate: parseDay(day) },
+    },
+  }),
+  request: (userId, day) => ({
+    name: REMINDER_CALL_EVENT,
+    data: { userId, day, dedupeKey: `${userId}:${day}`, test: false },
+  }),
+})
 
-/** Às 20h, liga para quem escolheu este dia da semana e conta como foi o dia. */
-export const callAtNight = requestCalls('night', 'call-at-night', 20)
-
-export async function usersToCall(
-  kind: ScheduledCall,
-  day: string,
-  after: string | null,
-) {
+async function usersToCall(where: Recipients, after: string | null) {
   const users = await prisma.user.findMany({
-    where: { ...(after ? { id: { gt: after } } : {}), ...RECIPIENTS[kind](day) },
+    where: { ...(after ? { id: { gt: after } } : {}), ...where },
     orderBy: { id: 'asc' },
     take: PAGE,
     select: { id: true },
@@ -117,9 +116,9 @@ export const placeReminderCall = inngest.createFunction(
   async ({ event, step }) => {
     const request = requestSchema.parse(event.data)
     const open = await step.run('dial', async () => {
-      if (!request.test && !withinCallHours(request.kind, request.day))
+      if (!request.test && !withinCallHours(request.day, HOURS))
         return null
-      return dialCall(request)
+      return dialCall({ ...request, kind: 'reminder' })
     })
     if (!open) return
     await limitCall(step, open)
@@ -139,8 +138,11 @@ export async function limitCall(
   await step.run('hang-up', () => finishDial(id))
 }
 
-export function withinCallHours(kind: ScheduledCall, day: string, now = new Date()) {
+export function withinCallHours(
+  day: string,
+  { from, until }: { from: number; until: number },
+  now = new Date(),
+) {
   const hour = hourIn(REMINDER_TIME_ZONE, now)
-  const { from, until } = HOURS[kind]
   return day === todayIn(REMINDER_TIME_ZONE, now) && hour >= from && hour < until
 }
