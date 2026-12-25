@@ -1,5 +1,5 @@
-// Mostra a situação dos templates do WhatsApp na Twilio (avisos de orçamento e
-// lista do ebook) e, com --enviar, cria os que faltam e pede a aprovação da
+// Mostra a situação dos templates do WhatsApp na Twilio (avisos de orçamento,
+// lembretes, resumo diário e lista do ebook) e, com --enviar, cria os que faltam e pede a aprovação da
 // Meta. Pode ser repetido: só mexe no que ainda não foi enviado.
 import "dotenv/config";
 import { LANGUAGES } from "../src/i18n/config";
@@ -7,6 +7,7 @@ import { ALERT_LANGUAGES } from "../src/lib/alert-languages";
 import {
   createAlertTemplate,
   listAlertTemplates,
+  listTemplates,
   submitAlertTemplate,
   type AlertTemplate,
   type TwilioCredentials,
@@ -18,6 +19,11 @@ import {
   listLeadTemplates,
   submitLeadTemplate,
 } from "../src/lib/lead-templates";
+import {
+  createNoticeTemplate,
+  noticeTemplateName,
+  submitNoticeTemplate,
+} from "../src/lib/notices";
 
 async function sync<Language extends string>(
   title: string,
@@ -85,6 +91,25 @@ async function main() {
     create: createAlertTemplate,
     submit: submitAlertTemplate,
   }, submit);
+  for (const [title, type] of [
+    ["Lembretes de contas", "reminder"],
+    ["Resumo diário de gastos", "summary"],
+  ] as const)
+    await sync(title, credentials, LANGUAGES, {
+      list: (c) =>
+        listTemplates(
+          c,
+          new Map(
+            LANGUAGES.map((language) => [
+              noticeTemplateName(type, language),
+              language,
+            ]),
+          ),
+        ),
+      create: (c, language) => createNoticeTemplate(c, type, language),
+      submit: (c, language, sid) =>
+        submitNoticeTemplate(c, type, language, sid),
+    }, submit);
   const publicTrailer = !submit || (await trailerIsPublic());
   if (!publicTrailer) process.exitCode = 1;
   await sync("Lista do ebook", credentials, LANGUAGES, {

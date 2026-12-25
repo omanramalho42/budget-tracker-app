@@ -56,6 +56,7 @@ model User {
   achievements         Achievement[]
   whatsappDrafts       WhatsAppDraft[]
   financialAssistants  FinancialAssistant[]
+  reminders            Reminder[]
   budgetNotifications  BudgetNotification[]
   budgetNotificationPreference BudgetNotificationPreference?
   webPushSubscriptions WebPushSubscription[]
@@ -275,6 +276,7 @@ model Category {
   user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   transactions Transaction[]
   financialAssistants FinancialAssistant[]
+  reminders    Reminder[]
 
   @@unique([name, userId, type])
 }
@@ -306,12 +308,48 @@ model FinancialAssistant {
   @@index([categoryId])
 }
 
+// Conta a pagar ou valor que alguém deve à pessoa. Os avisos vão só para ela
+model Reminder {
+  id             String              @id @default(uuid())
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  // payable | receivable
+  kind           String
+  // nome da conta ou de quem deve
+  title          String
+  amount         Float
+  // quanto já foi recebido da cobrança atual
+  paidAmount     Float               @default(0)
+  currency       String
+  dueDate        DateTime            @db.Date
+  // dia combinado: em meses curtos o vencimento é o último dia do mês
+  dueDay         Int
+  // vazio: acontece uma vez só
+  recurrence     RECURRENCEINTERVAL?
+  daysBefore     Int                 @default(3)
+  // último aviso do vencimento atual: before | due | late
+  notifiedStage  String?
+  // E.164 de quem deve, só para abrir a conversa no WhatsApp da pessoa
+  phone          String?
+  // preenchido quando não há mais nada a pagar ou receber
+  settledAt      DateTime?
+  categoryId     String?
+  category       Category?           @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  userId         String
+  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, settledAt, dueDate])
+  @@index([settledAt, dueDate])
+}
+
 model BudgetNotification {
   id              String    @id @default(uuid())
   userId          String
   dedupeKey       String    @unique
   title           String
   message         String
+  // valores do aviso, para escrevê-lo no idioma de cada canal (src/lib/notices.ts)
+  data            Json?
   createdAt       DateTime  @default(now())
   readAt          DateTime?
   pushProcessedAt DateTime?

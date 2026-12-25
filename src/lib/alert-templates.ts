@@ -120,7 +120,7 @@ export async function submitAlertTemplate(
  * deve pular o WhatsApp.
  */
 export function chooseAlertTemplate(
-  templates: ReadonlyMap<AlertLanguage, AlertTemplate>,
+  templates: Pick<ReadonlyMap<AlertLanguage, AlertTemplate>, "get">,
   language: AlertLanguage,
   generalSid?: string,
   summary?: { title: string; message: string },

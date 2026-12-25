@@ -6,6 +6,7 @@ import { analysisStart, analyzeSpending } from '@/lib/expense-analysis'
 import { evaluateAssistants } from '@/lib/financial-assistants'
 import { GetFormatterForCurrency } from '@/lib/helpers'
 import { prisma } from '@/lib/prisma'
+import { formatDay, remainingAmount } from '@/lib/reminders'
 import { summarizeGoal } from '@/lib/savings'
 import { todayInBrazil } from '@/lib/whatsapp-assistant/understand'
 import { recentTransactions } from './recent-transactions'
@@ -98,7 +99,7 @@ export async function financialSummary(
   userId: string,
   assistantId: string | null,
 ) {
-  const [summary, selected] = await Promise.all([
+  const [summary, selected, reminders] = await Promise.all([
     buildAnalysis(userId),
     assistantId
       ? prisma.financialAssistant.findFirst({
@@ -106,6 +107,11 @@ export async function financialSummary(
           include: { category: { select: { name: true } } },
         })
       : null,
+    prisma.reminder.findMany({
+      where: { userId, settledAt: null },
+      orderBy: { dueDate: 'asc' },
+      take: 30,
+    }),
   ])
   const { analysis, goals, currency, today, recent } = summary
   const [status] = selected
@@ -162,6 +168,15 @@ export async function financialSummary(
       falta: g.remaining,
       prazo: g.targetDate ? g.targetDate.toISOString().slice(0, 10) : null,
       porMesNecessario: g.monthlyNeeded,
+    })),
+    // cadastrados em Assistente; ainda não viraram lançamentos
+    lembretes: reminders.map((reminder) => ({
+      tipo: reminder.kind === 'receivable' ? 'a receber de' : 'conta a pagar',
+      nome: reminder.title,
+      falta: remainingAmount(reminder),
+      moeda: reminder.currency,
+      vencimento: formatDay(reminder.dueDate),
+      repete: reminder.recurrence,
     })),
     dicasCalculadas: analysis.tips.map((tip) => tip.title),
   }

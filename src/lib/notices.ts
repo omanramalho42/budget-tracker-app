@@ -1,0 +1,322 @@
+// Lembretes e resumo diário fora do app: o texto de cada canal e os modelos do
+// WhatsApp. Sem 'server-only' porque `pnpm whatsapp:templates` usa este arquivo.
+import { z } from "zod";
+
+import { LANGUAGES, type Language } from "@/i18n/config";
+import type { AlertLanguage } from "@/lib/alert-languages";
+import {
+  twilioContent,
+  type AlertTemplate,
+  type TwilioCredentials,
+} from "@/lib/alert-templates";
+import { formatMoney, parseDay } from "@/lib/reminders";
+
+const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+/** Guardado em `BudgetNotification.data`. */
+const noticeData = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("reminder"),
+    items: z
+      .array(
+        z.object({
+          kind: z.enum(["payable", "receivable"]),
+          stage: z.enum(["before", "due", "late"]),
+          title: z.string(),
+          amount: z.number(),
+          currency: z.string(),
+          dueDate: day,
+        }),
+      )
+      .min(1),
+  }),
+  z.object({
+    type: z.literal("summary"),
+    day,
+    count: z.number(),
+    totals: z
+      .array(z.object({ currency: z.string(), amount: z.number() }))
+      .min(1),
+  }),
+]);
+export type NoticeData = z.infer<typeof noticeData>;
+export type ReminderNoticeItem = Extract<
+  NoticeData,
+  { type: "reminder" }
+>["items"][number];
+
+export const parseNoticeData = (value: unknown) =>
+  noticeData.safeParse(value).data ?? null;
+
+type ItemText = (item: {
+  title: string;
+  amount: string;
+  date: string;
+}) => string;
+type Texts = {
+  reminder: {
+    title: string;
+    /** Para a tela bloqueada e o WhatsApp, sem nomes nem valores. */
+    generic: string;
+    items: Record<
+      "payable" | "receivable",
+      Record<"before" | "due" | "late", ItemText>
+    >;
+    more: (count: number) => string;
+  };
+  summary: {
+    title: string;
+    /** {{1}} é o dia, {{2}} a quantidade de despesas e {{3}} o total. */
+    body: string;
+    sample: [string, string, string];
+  };
+};
+
+const TEXTS: Record<Language, Texts> = {
+  pt: {
+    reminder: {
+      title: "Lembrete de contas",
+      generic:
+        "Você tem um lembrete de pagamento ou recebimento. Abra o app para ver os detalhes.",
+      items: {
+        payable: {
+          before: ({ title, amount, date }) =>
+            `Pagar ${title}: ${amount}, vence em ${date}.`,
+          due: ({ title, amount }) => `Pagar ${title}: ${amount}, vence hoje.`,
+          late: ({ title, amount, date }) =>
+            `Pagar ${title}: ${amount}, venceu em ${date}.`,
+        },
+        receivable: {
+          before: ({ title, amount, date }) =>
+            `Receber de ${title}: ${amount}, combinado para ${date}.`,
+          due: ({ title, amount }) =>
+            `Receber de ${title}: ${amount}, combinado para hoje.`,
+          late: ({ title, amount, date }) =>
+            `Receber de ${title}: ${amount}, era para ${date}.`,
+        },
+      },
+      more: (count) => `E mais ${count} no app.`,
+    },
+    summary: {
+      title: "Resumo diário de gastos",
+      body: "Budget Tracker: Resumo de gastos de {{1}}. Despesas: {{2}}. Total: {{3}}. Abra o app para ver os detalhes.",
+      sample: ["24/12/2026", "3", "R$ 120,50"],
+    },
+  },
+  en: {
+    reminder: {
+      title: "Bills reminder",
+      generic:
+        "You have a reminder about money to pay or receive. Open the app to see the details.",
+      items: {
+        payable: {
+          before: ({ title, amount, date }) =>
+            `Pay ${title}: ${amount}, due on ${date}.`,
+          due: ({ title, amount }) => `Pay ${title}: ${amount}, due today.`,
+          late: ({ title, amount, date }) =>
+            `Pay ${title}: ${amount}, was due on ${date}.`,
+        },
+        receivable: {
+          before: ({ title, amount, date }) =>
+            `Receive from ${title}: ${amount}, agreed for ${date}.`,
+          due: ({ title, amount }) =>
+            `Receive from ${title}: ${amount}, agreed for today.`,
+          late: ({ title, amount, date }) =>
+            `Receive from ${title}: ${amount}, was agreed for ${date}.`,
+        },
+      },
+      more: (count) => `Plus ${count} more in the app.`,
+    },
+    summary: {
+      title: "Daily spending summary",
+      body: "Budget Tracker: Spending summary for {{1}}. Expenses: {{2}}. Total: {{3}}. Open the app to see the details.",
+      sample: ["12/24/2026", "3", "$120.50"],
+    },
+  },
+  es: {
+    reminder: {
+      title: "Recordatorio de cuentas",
+      generic:
+        "Tienes un recordatorio de dinero por pagar o recibir. Abre la app para ver los detalles.",
+      items: {
+        payable: {
+          before: ({ title, amount, date }) =>
+            `Pagar ${title}: ${amount}, vence el ${date}.`,
+          due: ({ title, amount }) => `Pagar ${title}: ${amount}, vence hoy.`,
+          late: ({ title, amount, date }) =>
+            `Pagar ${title}: ${amount}, venció el ${date}.`,
+        },
+        receivable: {
+          before: ({ title, amount, date }) =>
+            `Recibir de ${title}: ${amount}, acordado para el ${date}.`,
+          due: ({ title, amount }) =>
+            `Recibir de ${title}: ${amount}, acordado para hoy.`,
+          late: ({ title, amount, date }) =>
+            `Recibir de ${title}: ${amount}, era para el ${date}.`,
+        },
+      },
+      more: (count) => `Y ${count} más en la app.`,
+    },
+    summary: {
+      title: "Resumen diario de gastos",
+      body: "Budget Tracker: Resumen de gastos del {{1}}. Gastos: {{2}}. Total: {{3}}. Abre la app para ver los detalles.",
+      sample: ["24/12/2026", "3", "$120,50"],
+    },
+  },
+};
+
+/** Nos idiomas sem tradução própria, o aviso vai em inglês. */
+export function noticeLanguage(language: AlertLanguage): Language {
+  const base = language.split("_")[0];
+  return base === "pt" || base === "es" ? base : "en";
+}
+
+const fill = (body: string, values: readonly string[]) =>
+  body.replace(/\{\{(\d)\}\}/g, (_, index) => values[Number(index) - 1]);
+
+const formatDate = (value: string, locale: string) =>
+  new Intl.DateTimeFormat(locale, {
+    dateStyle: "short",
+    timeZone: "UTC",
+  }).format(parseDay(value));
+
+/** Um SMS longo é cobrado em partes: os primeiros bastam. */
+const MAX_ITEMS = 3;
+
+/** Frases do lembrete, uma por conta. */
+export function reminderDetail(
+  items: ReminderNoticeItem[],
+  language: Language,
+  locale: string,
+  limit = items.length,
+) {
+  const texts = TEXTS[language].reminder;
+  const lines = items.slice(0, limit).map((item) =>
+    texts.items[item.kind][item.stage]({
+      title: item.title,
+      amount: formatMoney(item.amount, item.currency),
+      date: formatDate(item.dueDate, locale),
+    }),
+  );
+  if (items.length > limit) lines.push(texts.more(items.length - limit));
+  return { title: texts.title, message: lines.join(" ") };
+}
+
+/** Texto de cada canal no idioma dos avisos da pessoa. */
+export function noticeText(data: NoticeData, alertLanguage: AlertLanguage) {
+  const language = noticeLanguage(alertLanguage);
+  const locale = language === "en" ? "en" : alertLanguage.replace("_", "-");
+  if (data.type === "reminder") {
+    const { generic } = TEXTS[language].reminder;
+    const { title, message } = reminderDetail(
+      data.items,
+      language,
+      locale,
+      MAX_ITEMS,
+    );
+    return {
+      title,
+      // o push aparece na tela bloqueada
+      text: generic,
+      message: `Budget Tracker: ${message}`,
+      template: { name: noticeTemplateName("reminder", language) },
+    };
+  }
+  const { title, body } = TEXTS[language].summary;
+  const values = [
+    formatDate(data.day, locale),
+    String(data.count),
+    data.totals
+      .map(({ amount, currency }) => formatMoney(amount, currency))
+      .join(" + "),
+  ];
+  return {
+    title,
+    text: null,
+    message: fill(body, values),
+    template: {
+      name: noticeTemplateName("summary", language),
+      contentVariables: JSON.stringify(
+        Object.fromEntries(values.map((value, index) => [index + 1, value])),
+      ),
+    },
+  };
+}
+
+export const NOTICE_TEMPLATES = ["reminder", "summary"] as const;
+export type NoticeTemplate = (typeof NOTICE_TEMPLATES)[number];
+
+/** Mudar o texto exige um modelo novo: suba a versão aqui. */
+export const noticeTemplateName = (type: NoticeTemplate, language: Language) =>
+  type === "reminder"
+    ? `budget_tracker_reminder_v1_${language}`
+    : `budget_tracker_daily_summary_v1_${language}`;
+
+export const NOTICE_TEMPLATE_NAMES = NOTICE_TEMPLATES.flatMap((type) =>
+  LANGUAGES.map((language) => noticeTemplateName(type, language)),
+);
+
+export async function createNoticeTemplate(
+  credentials: TwilioCredentials,
+  type: NoticeTemplate,
+  language: Language,
+) {
+  const { reminder, summary } = TEXTS[language];
+  const { sid } = await twilioContent<{ sid: string }>(
+    credentials,
+    "https://content.twilio.com/v1/Content",
+    {
+      friendly_name: noticeTemplateName(type, language),
+      language: language === "pt" ? "pt_BR" : language,
+      // a Meta analisa o modelo com exemplos no lugar das variáveis
+      ...(type === "summary" && {
+        variables: Object.fromEntries(
+          summary.sample.map((value, index) => [index + 1, value]),
+        ),
+      }),
+      types: {
+        "twilio/text": {
+          body:
+            type === "summary"
+              ? summary.body
+              : `Budget Tracker: ${reminder.generic}`,
+        },
+      },
+    },
+  );
+  return sid;
+}
+
+export async function submitNoticeTemplate(
+  credentials: TwilioCredentials,
+  type: NoticeTemplate,
+  language: Language,
+  sid: string,
+) {
+  const { status } = await twilioContent<{ status: string }>(
+    credentials,
+    `https://content.twilio.com/v1/Content/${sid}/ApprovalRequests/whatsapp`,
+    { name: noticeTemplateName(type, language), category: "UTILITY" },
+  );
+  return status;
+}
+
+/** O modelo próprio, se aprovado; senão o geral, que leva o texto nas variáveis. */
+export function chooseNoticeTemplate(
+  templates: ReadonlyMap<string, AlertTemplate>,
+  notice: ReturnType<typeof noticeText>,
+  generalSid?: string,
+): { contentSid: string; contentVariables?: string } | null {
+  const { name, ...variables } = notice.template;
+  const own = templates.get(name);
+  if (own?.status === "approved") return { contentSid: own.sid, ...variables };
+  return generalSid
+    ? {
+        contentSid: generalSid,
+        contentVariables: JSON.stringify({
+          "1": notice.title,
+          "2": notice.message,
+        }),
+      }
+    : null;
+}
