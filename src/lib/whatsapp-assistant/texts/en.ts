@@ -145,6 +145,12 @@ export const en: Texts = {
   balanceTitle: '🏦 Current balance, from the entries in the app',
   cardMark: '(card)',
   otherAccounts: (count) => `And ${count} more. See them all in the app.`,
+  receiptNotFound:
+    'I found no receipt photo attached to an entry like that. Try the store name, the day or the amount.',
+  receiptFailed:
+    'The photo exists, but I couldn’t open it right now. Ask again in a few minutes.',
+  moreReceipts: (count) =>
+    `There are ${count} more matches with a photo. Tell me the store, the day or the amount to find the right one.`,
   accountNotFound: (name) =>
     `I couldn’t find the account “${name}” in the app. Check the name in Manage.`,
 

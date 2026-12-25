@@ -1,7 +1,7 @@
 "use client";
 
 import { useUser } from "@clerk/nextjs";
-import { HelpCircle, LogOut, Menu, Settings, ShieldCheck, UserRound } from "lucide-react";
+import { Flag, HelpCircle, LogOut, Menu, Settings, ShieldCheck, UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -112,6 +112,12 @@ function AccountMenu({ isAdmin }: { isAdmin: boolean }) {
           <Link href="/configuracoes">
             <Settings aria-hidden="true" className="mr-2 size-4" />
             {t("accountSettings")}
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/primeiros-passos">
+            <Flag aria-hidden="true" className="mr-2 size-4" />
+            {t("firstSteps")}
           </Link>
         </DropdownMenuItem>
         {isAdmin && (

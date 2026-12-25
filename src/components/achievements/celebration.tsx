@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 
 import { MarkCelebrated } from '@/app/(dashboard)/_actions/achievements'
 import { useCall } from '@/components/monny-call/voice-call-provider'
+import { useTrail } from '@/components/trail/use-trail'
 import {
   Dialog,
   DialogContent,
@@ -16,6 +17,7 @@ import {
 } from '@/components/ui/dialog'
 import type { AchievementsData } from '@/lib/achievements-data'
 import { monnyArt } from '@/lib/monny-art'
+import { isTrailStep } from '@/lib/trail'
 import { cn } from '@/lib/utils'
 
 import styles from './achievements.module.css'
@@ -182,6 +184,9 @@ function AchievementsStep({
     data.celebrate.achievements.includes(key),
   )
   const single = fresh.length === 1
+  // leva ao próximo passo enquanto houver um que o plano da pessoa inclui
+  const { trail } = useTrail()
+  const next = !!trail?.current && fresh.some(({ key }) => isTrailStep(key))
   return (
     <>
       <span aria-hidden className="pointer-events-none absolute inset-0">
@@ -266,11 +271,11 @@ function AchievementsStep({
       </div>
       <div className="relative grid gap-2 p-4 sm:p-5">
         <Link
-          href="/conquistas"
+          href={next ? '/primeiros-passos' : '/conquistas'}
           onClick={onClose}
           className={cn(button, 'bg-white text-[#1a0b47]')}
         >
-          {t('seeAll')}
+          {t(next ? 'nextStep' : 'seeAll')}
         </Link>
         <button type="button" onClick={onClose} className={button}>
           {t('continue')}

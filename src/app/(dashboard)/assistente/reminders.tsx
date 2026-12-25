@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -97,6 +97,11 @@ export default function Reminders() {
     queryFn: () => GetReminderAccess(),
   });
   const [kind, setKind] = useState<ReminderKind>("payable");
+  // a trilha de primeiros passos abre direto em "Me devem"
+  useEffect(() => {
+    const asked = new URLSearchParams(location.search).get("lembretes");
+    if (asked === "receivable") setKind(asked);
+  }, []);
   const [editor, setEditor] = useState<ReminderItem | "new" | null>(null);
   const [paying, setPaying] = useState<ReminderItem | null>(null);
   const [removal, setRemoval] = useState<ReminderItem | null>(null);

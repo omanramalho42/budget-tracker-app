@@ -10,7 +10,7 @@ import {
   whatsappAddress,
 } from '@/lib/twilio-whatsapp'
 import { planLimitReply } from '@/lib/whatsapp-assistant/plan-limit'
-import { answerQuestion } from '@/lib/whatsapp-assistant/answer'
+import { answerQuestion, answerReceipt } from '@/lib/whatsapp-assistant/answer'
 import { userChatLanguage, userTexts } from '@/lib/whatsapp-assistant/contact'
 import {
   createDraft,
@@ -134,6 +134,35 @@ export const registerWhatsAppRequest = inngest.createFunction(
         previous,
       })
     })) as RequestReading
+
+    if (reading.action === 'question' && reading.question.kind === 'receipt') {
+      const { photos, note } = await step.run('find-receipts', () =>
+        answerReceipt(t, userId, reading.question, currency),
+      )
+      // uma etapa por foto: se uma falhar, as já enviadas não se repetem
+      for (const [index, { url, caption }] of Array.from(photos.entries()))
+        await step.run(`send-receipt-${index}`, async () => {
+          await sendWhatsAppMessage(
+            config,
+            from,
+            index ? caption : heard + caption,
+            url,
+          )
+        })
+      const pending = await step.run('check-pending-after-receipt', async () =>
+        Boolean(await findPendingDraft(userId)),
+      )
+      const rest = [note, pending && t.draftWaiting].filter(Boolean).join('\n\n')
+      if (rest)
+        await step.run('reply-receipt-note', async () => {
+          await sendWhatsAppMessage(
+            config,
+            from,
+            photos.length ? rest : heard + rest,
+          )
+        })
+      return { action: reading.action, question: 'receipt', sent: photos.length }
+    }
 
     if (reading.action === 'question') {
       const answer = await step.run('answer-question', async () => {

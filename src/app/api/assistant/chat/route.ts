@@ -8,6 +8,7 @@ import {
 } from '@/lib/assistant/conversations'
 import { spendCredit } from '@/lib/assistant/credits'
 import { refundCredits } from '@/lib/billing-access'
+import type { FoundReceipt } from '@/lib/receipt-photo-store'
 import type { Draft } from '@/lib/assistant/reminder-tool'
 import { sessionUserId } from '@/lib/assistant/session'
 
@@ -59,16 +60,17 @@ export async function POST(request: Request) {
       send({ type: 'start', conversationId })
       let content = ''
       const drafts: Draft[] = []
+      const receipts: FoundReceipt[] = []
       try {
         for await (const part of answer(
           userId,
           { id: conversationId, assistantId },
-          { voice: false, drafts },
+          { voice: false, drafts, receipts },
         )) {
           content += part
           send({ type: 'text', text: part })
         }
-        await saveAnswer(conversationId, content, drafts)
+        await saveAnswer(conversationId, content, drafts, receipts)
         send({ type: 'done' })
       } catch (error) {
         console.error('Falha ao responder no chat do assistente.', error)

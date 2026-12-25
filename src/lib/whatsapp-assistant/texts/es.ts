@@ -143,6 +143,12 @@ export const es: Texts = {
   balanceTitle: '🏦 Saldo actual, según los movimientos de la app',
   cardMark: '(tarjeta)',
   otherAccounts: (count) => `Y ${count} más. Míralas todas en la app.`,
+  receiptNotFound:
+    'No encontré ninguna foto de recibo adjunta a un movimiento así. Prueba con el nombre de la tienda, el día o el monto.',
+  receiptFailed:
+    'La foto existe, pero no pude abrirla ahora. Pídela de nuevo en unos minutos.',
+  moreReceipts: (count) =>
+    `Hay ${count} más con foto que coinciden. Dime la tienda, el día o el monto para encontrar la correcta.`,
   accountNotFound: (name) =>
     `No encontré la cuenta “${name}” en la app. Revisa el nombre en Administrar.`,
 

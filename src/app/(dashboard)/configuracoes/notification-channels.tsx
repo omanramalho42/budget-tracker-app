@@ -2,7 +2,9 @@
 
 import { useTranslations } from 'next-intl'
 import { useState, type ReactNode } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import { achievementsKey } from '@/components/achievements/use-achievements'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -53,6 +55,7 @@ export function NotificationChannels({
     language,
   })
   const [saving, setSaving] = useState(false)
+  const client = useQueryClient()
   return (
     <Card>
       <CardHeader>
@@ -69,6 +72,7 @@ export function NotificationChannels({
             setSaving(true)
             try {
               await saveBudgetChannels(values)
+              void client.invalidateQueries({ queryKey: achievementsKey })
               toast.success(t('notificationPreferencesSaved'))
             } catch {
               toast.error(

@@ -1,8 +1,10 @@
 import 'server-only'
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
+import { findReceipts } from '@/lib/receipt-photo-store'
+import { receiptPhotoAt } from '@/lib/receipt-photos'
 import { accountNameKey } from './drafts'
-import { formatMoney } from './format'
+import { formatDate, formatMoney } from './format'
 import {
   LIST_LIMIT,
   balanceReply,
@@ -38,6 +40,46 @@ async function findAccounts(userId: string, cited: string | null) {
       return name && (name.includes(key) || key.includes(name))
     }),
   )
+}
+
+/** As fotos pedidas, com legenda, e o que dizer além delas. */
+export async function answerReceipt(
+  t: Texts,
+  userId: string,
+  question: Question,
+  currency: string,
+): Promise<{ photos: { url: string; caption: string }[]; note: string | null }> {
+  const accounts = question.account
+    ? await findAccounts(userId, question.account)
+    : []
+  if (question.account && !accounts.length)
+    return { photos: [], note: t.accountNotFound(question.account) }
+  const { receipts, failed, more } = await findReceipts(
+    userId,
+    {
+      // a nota do mercado pode estar sem categoria: o nome também vale na busca
+      search: question.search ?? question.category,
+      amount: question.receipt?.amount,
+      from: question.from,
+      to: question.to,
+      ...(question.account && { accountIds: accounts.map(({ id }) => id) }),
+    },
+    question.receipt?.count ?? 1,
+  )
+  const note = failed
+    ? t.receiptFailed
+    : !receipts.length
+      ? t.receiptNotFound
+      : more
+        ? t.moreReceipts(more)
+        : null
+  return {
+    photos: receipts.map(({ url, description, amount, date }) => ({
+      url: receiptPhotoAt(url, 1600),
+      caption: `🧾 ${description.slice(0, 180)}\n${t.amountOn(formatMoney(t, amount, currency), formatDate(t, date))}`,
+    })),
+    note,
+  }
 }
 
 /** Responde com os lançamentos da própria pessoa. Só lê, nunca grava. */

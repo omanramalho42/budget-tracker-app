@@ -78,11 +78,13 @@ export function sendWhatsAppMessage(
   config: ReturnType<typeof getWhatsAppConfig>,
   to: string,
   body: string,
+  mediaUrl?: string,
 ) {
   return twilio(config.accountSid, config.authToken).messages.create({
     from: config.from,
     to,
     body,
+    ...(mediaUrl && { mediaUrl: [mediaUrl] }),
   })
 }
 

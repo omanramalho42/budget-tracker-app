@@ -25,6 +25,16 @@ const nothing: Facts = {
   blue: 0,
   cap: 0,
   invoices: 0,
+  flows: 0,
+  scans: 0,
+  limits: 0,
+  searches: 0,
+  chats: 0,
+  alerts: 0,
+  bills: 0,
+  loans: 0,
+  calls: 0,
+  trail: 0,
 }
 
 test('a sequência conta dias seguidos, atravessando mês e ano', () => {

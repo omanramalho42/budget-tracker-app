@@ -1,6 +1,27 @@
 import 'server-only'
 import type { WhatsAppConfig } from '@/lib/twilio-whatsapp'
 
+const authorization = (config: WhatsAppConfig) =>
+  `Basic ${Buffer.from(`${config.accountSid}:${config.authToken}`).toString('base64')}`
+
+/** Mídias da mensagem. Vazio se ela foi apagada ou não tem nenhuma. */
+export async function listMedia(config: WhatsAppConfig, messageSid: string) {
+  const response = await fetch(
+    `https://api.twilio.com/2010-04-01/Accounts/${config.accountSid}/Messages/${messageSid}/Media.json`,
+    {
+      headers: { Authorization: authorization(config) },
+      signal: AbortSignal.timeout(15_000),
+      cache: 'no-store',
+    },
+  )
+  if (response.status === 404) return []
+  if (!response.ok) throw new Error('Falha ao listar a mídia do Twilio')
+  const { media_list: media } = (await response.json()) as {
+    media_list: { sid: string; content_type: string }[]
+  }
+  return media.map(({ sid, content_type: type }) => ({ sid, type }))
+}
+
 /** Baixa a mídia da mensagem. Null se for de outro tipo, vazia ou grande demais. */
 export async function downloadMedia(
   config: WhatsAppConfig,
@@ -11,7 +32,7 @@ export async function downloadMedia(
   const url = `https://api.twilio.com/2010-04-01/Accounts/${config.accountSid}/Messages/${messageSid}/Media/${mediaSid}`
   const response = await fetch(url, {
     headers: {
-      Authorization: `Basic ${Buffer.from(`${config.accountSid}:${config.authToken}`).toString('base64')}`,
+      Authorization: authorization(config),
     },
     signal: AbortSignal.timeout(15_000),
     cache: 'no-store',

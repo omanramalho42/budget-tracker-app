@@ -29,15 +29,17 @@ export async function POST(request: Request) {
   if (!userId) return Response.json({ error: 'Não autenticado' }, { status: 401 })
   const input = inputSchema.safeParse(await request.json().catch(() => null))
   if (!input.success) return Response.json({ error: 'Página inválida' }, { status: 400 })
-  const settings = await prisma.userSettings.findUnique({
-    where: { userId },
-    select: { tourProgress: true },
-  })
-  const completed = { ...progressFrom(settings?.tourProgress), [input.data.page]: TOUR_VERSION }
   await prisma.userSettings.upsert({
     where: { userId },
-    create: { userId, ...newUserSettings(), tourProgress: completed },
-    update: { tourProgress: completed },
+    create: { userId, ...newUserSettings() },
+    update: {},
   })
-  return Response.json({ completed })
+  // junta no banco, para não desfazer uma escolha da trilha feita ao mesmo tempo
+  const [settings] = await prisma.$queryRaw<{ tourProgress: unknown }[]>`
+    UPDATE "UserSettings"
+    SET "tourProgress" = "tourProgress" || jsonb_build_object(${input.data.page}::text, ${TOUR_VERSION}::int)
+    WHERE "userId" = ${userId}
+    RETURNING "tourProgress"
+  `
+  return Response.json({ completed: progressFrom(settings?.tourProgress) })
 }

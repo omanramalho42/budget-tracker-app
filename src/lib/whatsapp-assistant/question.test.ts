@@ -65,6 +65,19 @@ test('completa e corrige o período', () => {
   assert.equal(shiftDay('2026-12-31', 1), '2027-01-01')
 })
 
+test('o pedido da foto leva o valor e a quantidade', () => {
+  const none = { from: null, to: null, question: 'receipt' }
+  assert.deepEqual(ask({ ...none, amount: 12.63, receiptCount: 3 }).receipt, {
+    amount: 12.63,
+    count: 3,
+  })
+  // sem período dito, vale qualquer nota até hoje
+  const latest = ask({ ...none, amount: null, receiptCount: null })
+  assert.deepEqual(latest.receipt, { amount: null, count: 1 })
+  assert.equal(latest.from, null)
+  assert.equal(ask({ amount: 10 }).receipt, undefined)
+})
+
 test('resume os gastos com o detalhe por categoria', () => {
   const rows = [
     { type: 'expanse', name: 'Transporte', amount: 18.9, count: 1 },
@@ -142,6 +155,9 @@ test('reconhece perguntas com um lançamento pendente', () => {
     'quanto eu tenho na conta',
     'me mostra os últimos lançamentos',
     'meus gastos de hoje',
+    'me manda a nota do São Luiz',
+    'cadê o comprovante do Pix?',
+    'quero ver a foto do cupom de ontem',
   ])
     assert.equal(looksLikeQuestion(text), true, text)
   for (const text of [
