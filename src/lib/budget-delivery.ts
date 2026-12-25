@@ -2,6 +2,7 @@ import 'server-only'
 import { clerkClient } from '@clerk/nextjs/server'
 import { Prisma } from '@prisma/client'
 import twilio from 'twilio'
+import { LANGUAGES } from '@/i18n/config'
 import { savedRegion } from '@/i18n/region'
 import {
   ALERT_LANGUAGES,
@@ -20,6 +21,7 @@ import {
   type TwilioCredentials,
 } from '@/lib/alert-templates'
 import { dialable } from '@/lib/lead-gifts'
+import { debtorTemplateName } from '@/lib/debtor-messages'
 import { LEAD_NOTICE } from '@/lib/lead-notice'
 import {
   chooseNoticeTemplate,
@@ -37,18 +39,20 @@ import { getWhatsAppConfig } from '@/lib/twilio-whatsapp'
 
 // A aprovação da Meta demora horas, então basta reler de tempos em tempos
 const TEMPLATES_TTL = 10 * 60_000
-// os de orçamento ficam pelo idioma; os de lembrete e resumo, pelo nome
+// os de orçamento ficam pelo idioma; os outros, pelo nome
 const TEMPLATE_KEYS = new Map<string, string>([
   ...ALERT_LANGUAGES.map(
     (language) => [alertTemplateName(language), language] as const,
   ),
-  ...NOTICE_TEMPLATE_NAMES.map((name) => [name, name] as const),
+  ...[...NOTICE_TEMPLATE_NAMES, ...LANGUAGES.map(debtorTemplateName)].map(
+    (name) => [name, name] as const,
+  ),
 ])
 let templatesCache:
   | { at: number; templates: Map<string, AlertTemplate> }
   | undefined
 
-async function approvedTemplates(config: TwilioCredentials) {
+export async function approvedTemplates(config: TwilioCredentials) {
   if (templatesCache && Date.now() - templatesCache.at < TEMPLATES_TTL)
     return templatesCache.templates
   try {
