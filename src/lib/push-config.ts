@@ -7,7 +7,12 @@ export function getVapidConfig() {
   } = process.env
   const publicKey = process.env.VAPID_PUBLIC_KEY || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
   if (!subject || !publicKey || !privateKey) return null
-  return { subject, publicKey, privateKey }
+  return {
+    // o envio só aceita um endereço completo, e é comum salvar só o email
+    subject: /^[^\s:@]+@[^\s:@]+$/.test(subject) ? `mailto:${subject}` : subject,
+    publicKey,
+    privateKey,
+  }
 }
 
 const pushHosts = [

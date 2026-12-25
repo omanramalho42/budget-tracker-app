@@ -5,6 +5,7 @@ import test from 'node:test'
 import {
   asksForEbook,
   asksToLeave,
+  dialable,
   leadFiles,
   leadTexts,
   parsePhone,
@@ -37,6 +38,13 @@ test('acha o número do Brasil com ou sem o nono dígito', () => {
   assert.deepEqual(phoneVariants(both[0]), both)
   assert.deepEqual(phoneVariants(both[1]), both)
   assert.deepEqual(phoneVariants('+351912345678'), ['+351912345678'])
+})
+
+test('devolve o nono dígito só ao celular do Brasil', () => {
+  assert.equal(dialable('+558599998888'), '+5585999998888')
+  assert.equal(dialable('+5585999998888'), '+5585999998888')
+  assert.equal(dialable('+558533334444'), '+558533334444')
+  assert.equal(dialable('+351912345678'), '+351912345678')
 })
 
 test('reconhece o pedido do ebook sem confundir com outras mensagens', () => {
