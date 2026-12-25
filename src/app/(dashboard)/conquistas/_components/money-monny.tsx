@@ -6,6 +6,7 @@ import styles from '@/components/achievements/achievements.module.css'
 import { fireArt } from '@/components/achievements/fire-monny'
 import { useMoney } from '@/hooks/use-money'
 import { MONEY_LEVELS, moneyLevel } from '@/lib/achievements'
+import { monnyArt } from '@/lib/monny-art'
 import { cn } from '@/lib/utils'
 
 /** O Monny do mês, do sem um tostão ao milionário, conforme o que sobrou. */
@@ -37,7 +38,7 @@ export function MoneyMonny({
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         key={status?.level ?? 0}
-        src={status ? `/monny/nivel/${status.level}.webp` : fireArt(0)}
+        src={status ? monnyArt().money(status.level) : fireArt(0)}
         alt=""
         width={560}
         height={576}

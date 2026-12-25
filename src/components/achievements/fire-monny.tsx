@@ -1,16 +1,16 @@
 import { FIRE_LEVELS, fireLevel } from '@/lib/achievements'
+import { monnyArt } from '@/lib/monny-art'
 import { cn } from '@/lib/utils'
 
 /** O Monny de cada dia da sequência, de apagado (0) a em chamas (7). */
-export const fireArt = (streak: number) =>
-  `/monny/fogo/${fireLevel(streak)}.webp`
+export const fireArt = (streak: number) => monnyArt().fire(fireLevel(streak))
 
 /** Na comemoração, cada semana completa e os dias depois da primeira têm arte própria. */
 export const partyArt = (streak: number) =>
   streak && streak % FIRE_LEVELS === 0
-    ? '/monny/fogo/tocha.webp'
+    ? monnyArt().torch
     : streak > FIRE_LEVELS
-      ? '/monny/fogo/chamas.webp'
+      ? monnyArt().blaze
       : fireArt(streak)
 
 export function FireMonny({

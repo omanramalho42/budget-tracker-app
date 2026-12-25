@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import type { AchievementsData } from '@/lib/achievements-data'
+import { monnyArt } from '@/lib/monny-art'
 import { cn } from '@/lib/utils'
 
 import styles from './achievements.module.css'
@@ -202,7 +203,7 @@ function AchievementsStep({
           <span aria-hidden className={styles.rays} />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/monny/conquista.webp"
+            src={monnyArt().trophy}
             alt=""
             className={cn('relative size-full', styles.leap)}
           />
