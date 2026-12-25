@@ -152,8 +152,22 @@ export const formatMoney = (amount: number, currency: string) =>
 export const MAX_RECEIVABLES = 5;
 
 /** Por onde quem deve pode aceitar e receber o lembrete. */
-export const DEBTOR_CHANNELS = ["whatsapp", "email", "sms"] as const;
+export const DEBTOR_CHANNELS = ["whatsapp", "email", "sms", "call"] as const;
 export type DebtorChannel = (typeof DEBTOR_CHANNELS)[number];
+
+/** O Monny só liga para outra pessoa a partir das 9h e até as 20h. */
+export const DEBTOR_CALL_HOURS = { from: 9, until: 20 } as const;
+
+/**
+ * Até que hora combinada o lembrete já é devido às `hour` horas. A ligação
+ * marcada para antes ou depois do horário permitido sai no limite dele.
+ */
+export const dueHour = (channel: DebtorChannel, hour: number) => {
+  if (channel !== "call") return hour;
+  const { from, until } = DEBTOR_CALL_HOURS;
+  if (hour < from || hour > until) return -1;
+  return hour === until ? 23 : hour;
+};
 
 /** Canal escolhido por quem deve; vazio antes de informar um contato. */
 export const inviteChannel = (
@@ -164,17 +178,17 @@ export const inviteChannel = (
 /** Situação do convite para quem deve receber lembretes. */
 export type InviteStatus = "invited" | "pending" | "accepted" | "declined";
 
-export const inviteStatus = (invite: {
-  email: string | null;
-  sms: string | null;
-  acceptedAt: Date | null;
-  declinedAt: Date | null;
-}): InviteStatus =>
+export const inviteStatus = (
+  invite: Record<DebtorChannel, string | null> & {
+    acceptedAt: Date | null;
+    declinedAt: Date | null;
+  },
+): InviteStatus =>
   invite.declinedAt
     ? "declined"
     : invite.acceptedAt
       ? "accepted"
-      : invite.email || invite.sms
+      : inviteChannel(invite)
         ? "pending"
         : "invited";
 

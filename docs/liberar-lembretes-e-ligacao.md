@@ -7,7 +7,7 @@ Nunca cole senhas ou tokens em conversas nem no repositório. Eles ficam só na 
 ## Parte 1: lembretes e resumo diário
 
 - [ ] **Confira o deploy.** Na Vercel, o último deploy de produção precisa estar como **Ready**. As migrations do banco rodam sozinhas nele.
-- [ ] **Sincronize o Inngest.** No painel do Inngest, abra o app e confira se aparecem `notify-reminders`, `call-reminders`, `call-at-night`, `place-reminder-call`, `remind-debtors` e `send-debtor-reminder`. Se não, sincronize a URL `/api/inngest` do site.
+- [ ] **Sincronize o Inngest.** No painel do Inngest, abra o app e confira se aparecem `notify-reminders`, `call-reminders`, `call-at-night`, `place-reminder-call`, `remind-debtors`, `send-debtor-reminder` e `call-debtor`. Se não, sincronize a URL `/api/inngest` do site.
 - [ ] **Crie os templates do WhatsApp.** No seu computador, com as chaves da Twilio no `.env`:
 
   ```sh

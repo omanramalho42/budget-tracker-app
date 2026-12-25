@@ -340,7 +340,7 @@ model Reminder {
   settledAt     DateTime?
   // pausado: nenhum aviso sai, nem para a pessoa nem para quem deve
   pausedAt      DateTime?
-  // por onde quem deve pode aceitar e receber: whatsapp | email | sms
+  // por onde quem deve pode aceitar e receber: whatsapp | email | sms | call
   channels      String[]            @default(["whatsapp", "email", "sms"])
   categoryId    String?
   category      Category?           @relation(fields: [categoryId], references: [id], onDelete: SetNull)
@@ -367,6 +367,8 @@ model ReminderInvite {
   whatsapp          String?
   // E.164 de quem informou o celular para receber SMS; apagado do mesmo jeito
   sms               String?
+  // E.164 de quem aceitou receber ligação do Monny; apagado do mesmo jeito
+  call              String?
   language          String?
   country           String?
   confirmationsSent Int       @default(0)
@@ -395,14 +397,14 @@ model ReminderOptOut {
   @@unique([userId, emailHash])
 }
 
-// Ligação de lembrete. Só para o telefone verificado da própria pessoa, que não
-// fica guardado aqui
+// Ligação do Monny para a própria pessoa ou, em `debtor`, para quem aceitou o
+// convite dela. O telefone não fica guardado aqui
 model ReminderCall {
   id         String    @id @default(uuid())
   createdAt  DateTime  @default(now())
-  // reminder | night
+  // reminder | night | debtor
   kind       String    @default("reminder")
-  // uma por pessoa, tipo e dia: repetir a tarefa nunca liga de novo
+  // uma por pessoa ou convite, tipo e dia: repetir a tarefa nunca liga de novo
   dedupeKey  String    @unique
   // calling | answered | missed | failed
   status     String    @default("calling")

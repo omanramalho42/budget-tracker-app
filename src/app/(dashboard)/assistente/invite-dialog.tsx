@@ -72,6 +72,8 @@ export function InviteDialog({
             {t(
               channelOff
                 ? 'channelOffText'
+                : closed === 'accepted' && reminder.inviteChannel === 'call'
+                  ? 'acceptedCallText'
                 : closed
                   ? `${closed}Text`
                   : 'text',

@@ -530,7 +530,7 @@
     "inviteTitle": "Send the invitation",
     "inviteText": "On the new item, tap <b>{button}</b> and send the link from your own WhatsApp.",
     "acceptTitle": "Wait for their yes",
-    "acceptText": "On the link, the person chooses WhatsApp, email or SMS and confirms. Without that, the app sends them nothing.",
+    "acceptText": "On the link, the person chooses WhatsApp, email, SMS or a call and confirms. Without that, the app sends them nothing.",
     "dayTitle": "The reminder arrives on the day",
     "dayText": "At the time you chose, they get a single message, only if the amount is still open. If they say they have paid, you get a notification.",
     "receivedTitle": "Mark it when you get paid",
@@ -621,7 +621,8 @@
       "failed": "Could not create the link.",
       "tryAgain": "Try again",
       "message": "Hi, {name}! How are you? Would you like a reminder on {date} about the {amount} we agreed on? If so, just accept here: {link}",
-      "channelOffText": "The person agreed to get it by {channel}, but you turned that channel off. To send again, turn it on under Edit."
+      "channelOffText": "The person agreed to get it by {channel}, but you turned that channel off. To send again, turn it on under Edit.",
+      "acceptedCallText": "The person accepted and gets a call from Monny on the agreed day, at the chosen time, between 9 AM and 8 PM Fortaleza time. They can stop at any time. If you mark it as received first, Monny does not call."
     },
     "hour": "Reminder time",
     "hourPayable": "If it is for today and the time has passed, the alert arrives at the next full hour, until 9 p.m.",
@@ -658,13 +659,15 @@
     "channelNames": {
       "whatsapp": "WhatsApp",
       "email": "Email",
-      "sms": "SMS"
+      "sms": "SMS",
+      "call": "Call from Monny"
     },
     "errors": {
       "plan": "Bills and money owed to you are part of the Deluxe plan.",
       "limit": "You already have 5 active amounts owed to you. Pause, receive or delete one first.",
       "save": "Couldn't save. Check the details and try again."
-    }
+    },
+    "debtorCallHint": "Monny calls once on the day, between 9 AM and 8 PM, for up to 2 minutes, and only mentions the agreement, not the amount. Each answered call uses 30 of your credits."
   },
   "AssistantPage": {
     "priority": "Priority",
@@ -2727,7 +2730,7 @@
   "ReminderCalls": {
     "title": "Monny's call on the due date",
     "maintenance": "Under maintenance",
-    "hint": "At 10 AM, Fortaleza time, Monny calls you if something is due that day. The voice is AI-generated, and Monny never calls anyone else.",
+    "hint": "At 10 AM, Fortaleza time, Monny calls you if something is due that day. The voice is AI-generated.",
     "maintenanceHint": "We are setting up the phone number. Calls will be available soon.",
     "needsPlan": "Included in the Deluxe plan.",
     "seePlans": "See plans",
@@ -2790,11 +2793,16 @@
     "claimedTitle": "Message sent",
     "claimedText": "We told {name} that you have paid. Now {name} needs to confirm that the money arrived.",
     "phone": "Your mobile number, with area code",
-    "orSms": "Or by SMS",
     "acceptSms": "Get it by SMS",
     "noChannel": "No way of sending is available right now. Try again later.",
     "sentSmsText": "We sent you an SMS. Open the link and tap Confirm to start getting the reminder.",
-    "changeContact": "Use another contact"
+    "changeContact": "Use another contact",
+    "orPhone": "Or on your phone",
+    "acceptCall": "Get a call",
+    "callHint": "On the call, an artificial intelligence voice reminds you of the agreement in up to 2 minutes. First we send you an SMS to confirm the number.",
+    "acceptedCallTitle": "Call turned on",
+    "acceptedCallText": "Monny, an artificial intelligence voice, calls you on the agreed day. Save the number {number} in your contacts so your phone doesn't block the call. To stop, use the link we sent you by SMS.",
+    "confirmCallText": "{name} invited you to get a reminder call on the agreed day, with an artificial intelligence voice. Tap Confirm if it was you who accepted."
   },
   "DebtorEmail": {
     "someone": "Someone who uses Budget Tracker",
@@ -2813,6 +2821,7 @@
   },
   "DebtorSms": {
     "confirm": "Budget Tracker: {name} invited you to get a reminder. If you accept, confirm:",
-    "reminder": "Budget Tracker: today is the day you agreed on with {name}. Already settled or want to stop reminders?"
+    "reminder": "Budget Tracker: today is the day you agreed on with {name}. Already settled or want to stop reminders?",
+    "confirmCall": "Budget Tracker: {name} invited you to get a reminder call, with an AI voice. If you accept, confirm:"
   }
 }

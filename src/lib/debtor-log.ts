@@ -14,7 +14,7 @@ export async function logDebtorMessage({
 }: {
   dedupeKey: string
   userId: string
-  channel: DebtorChannel
+  channel: Exclude<DebtorChannel, 'call'>
   status: 'sending' | 'sent' | 'failed'
   error?: string | null
 }) {

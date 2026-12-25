@@ -3,16 +3,19 @@ import { z } from 'zod'
 
 import { MESSAGES } from '@/i18n/messages'
 import { savedRegion } from '@/i18n/region'
+import { dialDebtor } from '@/lib/debtor-call'
 import { debtorReminderEmail } from '@/lib/debtor-emails'
 import { logDebtorMessage } from '@/lib/debtor-log'
 import { sendDebtorSms } from '@/lib/debtor-sms'
 import { sendDebtorWhatsApp } from '@/lib/debtor-whatsapp'
 import { inngest } from '@/lib/inngest/client'
+import { limitCall } from '@/lib/inngest/reminder-calls'
 import { isMailConfigured, mailSender, transporter } from '@/lib/nodemailer'
 import { prisma } from '@/lib/prisma'
 import { remindersAllowed } from '@/lib/reminder-access'
 import {
   DEBTOR_CHANNELS,
+  dueHour,
   hourIn,
   inviterName,
   parseDay,
@@ -23,6 +26,7 @@ import {
 
 const PAGE = 50
 const DEBTOR_REMINDER_EVENT = 'app/debtor.reminder.requested'
+const DEBTOR_CALL_EVENT = 'app/debtor.call.requested'
 
 const requestSchema = z.object({
   inviteId: z.string().uuid(),
@@ -41,7 +45,10 @@ const dueOn = (day: string) => ({
     {
       OR: DEBTOR_CHANNELS.map((channel) => ({
         [channel]: { not: null },
-        reminder: { channels: { has: channel } },
+        reminder: {
+          channels: { has: channel },
+          hour: { lte: dueHour(channel, hourIn(REMINDER_TIME_ZONE)) },
+        },
       })),
     },
     { OR: [{ sentFor: null }, { sentFor: { not: parseDay(day) } }] },
@@ -51,7 +58,6 @@ const dueOn = (day: string) => ({
     settledAt: null,
     pausedAt: null,
     dueDate: parseDay(day),
-    hour: { lte: hourIn(REMINDER_TIME_ZONE) },
   },
 })
 
@@ -71,18 +77,18 @@ export const remindDebtors = inngest.createFunction(
     let page = 0
     do {
       const after: string | null = cursor
-      const ids: string[] = await step.run(`find-invites-${page}`, () =>
+      const due: { id: string; call: boolean }[] = await step.run(`find-invites-${page}`, () =>
         invitesToRemind(day, after),
       )
-      if (ids.length)
+      if (due.length)
         await step.sendEvent(
           `request-emails-${page}`,
-          ids.map((inviteId) => ({
-            name: DEBTOR_REMINDER_EVENT,
-            data: { inviteId, day },
+          due.map(({ id, call }) => ({
+            name: call ? DEBTOR_CALL_EVENT : DEBTOR_REMINDER_EVENT,
+            data: { inviteId: id, day },
           })),
         )
-      cursor = ids.length === PAGE ? ids[PAGE - 1] : null
+      cursor = due.length === PAGE ? due[PAGE - 1].id : null
       page++
     } while (cursor)
   },
@@ -93,9 +99,9 @@ export async function invitesToRemind(day: string, after: string | null) {
     where: { ...(after ? { id: { gt: after } } : {}), ...dueOn(day) },
     orderBy: { id: 'asc' },
     take: PAGE,
-    select: { id: true },
+    select: { id: true, call: true },
   })
-  return invites.map(({ id }) => id)
+  return invites.map(({ id, call }) => ({ id, call: call !== null }))
 }
 
 export const sendDebtorReminder = inngest.createFunction(
@@ -110,13 +116,42 @@ export const sendDebtorReminder = inngest.createFunction(
     // em outra etapa: se só ela falhar, o lembrete não sai de novo
     if (sent)
       await step.run('save-date', async () => {
-        await prisma.reminderInvite.updateMany({
-          where: { id: inviteId },
-          data: { sentFor: parseDay(day) },
-        })
+        await markSent(inviteId, day)
       })
   },
 )
+
+const markSent = (inviteId: string, day: string) =>
+  prisma.reminderInvite.updateMany({
+    where: { id: inviteId },
+    data: { sentFor: parseDay(day) },
+  })
+
+/** Uma tentativa no dia: se a pessoa não atender, o Monny não insiste. */
+export const callDebtor = inngest.createFunction(
+  {
+    id: 'call-debtor',
+    triggers: { event: DEBTOR_CALL_EVENT },
+    // o tronco da Twilio começa com uma ligação nova por segundo
+    throttle: { limit: 1, period: '1s' },
+    concurrency: { limit: 5 },
+    checkpointing: false,
+  },
+  async ({ event, step }) => {
+    const { inviteId, day } = requestSchema.parse(event.data)
+    const open = await step.run('dial', () => dialInvite(inviteId, day))
+    await step.run('save-date', async () => {
+      await markSent(inviteId, day)
+    })
+    if (open) await limitCall(step, open)
+  },
+)
+
+export const dialInvite = async (inviteId: string, day: string) =>
+  // uma fila atrasada não pode ligar no dia seguinte
+  day === todayIn(REMINDER_TIME_ZONE)
+    ? dialDebtor(inviteId, day, dueOn(day))
+    : null
 
 /** Confere tudo de novo na hora: a pessoa pode ter pago ou pedido para parar. */
 export async function remindDebtor(inviteId: string, day: string) {

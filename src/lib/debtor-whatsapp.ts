@@ -105,6 +105,7 @@ export async function answerDebtor(from: string, text: string | undefined) {
       acceptedAt: new Date(),
       email: null,
       sms: null,
+      call: null,
     },
   })
   return count ? texts.accepted : texts.closed
