@@ -1,6 +1,6 @@
 'use client'
 
-import { toast } from 'sonner'
+import { type ExternalToast, toast } from 'sonner'
 
 import { usePlansDialog } from '@/components/plans/plans-dialog'
 import { planErrorReason } from '@/lib/plan-error'
@@ -11,7 +11,7 @@ export function usePlanErrorToast() {
   return (
     error: unknown,
     fallback: string,
-    options: { id?: string | number } = {},
+    options: Pick<ExternalToast, 'id' | 'position'> = {},
   ) => {
     const reason = planErrorReason(error)
     if (!reason) return toast.error(fallback, options)
