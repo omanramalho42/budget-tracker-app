@@ -251,6 +251,9 @@ model AccountLinkConfirmation {
 
 model UserSettings {
   currency  String
+  themeMode String @default("dark")
+  accentColor String @default("purple")
+  tourProgress Json @default("{}")
   // país (ISO 3166) e idioma (pt, en, es) escolhidos no /wizard; null em contas
   // antigas, que seguem em português do Brasil
   country   String?

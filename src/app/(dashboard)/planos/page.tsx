@@ -85,7 +85,7 @@ export default async function PlansPage({
         : t('noPlan')
 
   return (
-    <PageContainer>
+    <PageContainer data-tour="page">
       <PageHeader title={t('title')} description={t('description')} />
       {searchParams.pagamento === 'confirmando' && (
         <p role="status" className="mb-4 rounded-xl border bg-card p-4 text-sm">

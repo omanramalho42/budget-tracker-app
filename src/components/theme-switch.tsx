@@ -4,6 +4,8 @@ import { useTranslations } from "next-intl";
 import * as React from "react";
 import { Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
+import { toast } from "sonner";
+import { saveAppearance } from "@/app/(dashboard)/_actions/settings";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -15,7 +17,19 @@ import {
 
 export const ThemeSwitch = () => {
   const t = useTranslations("ThemeSwitch");
-  const { setTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
+
+  async function chooseTheme(nextTheme: "light" | "dark" | "system") {
+    const previous = theme ?? "dark";
+    setTheme(nextTheme);
+    const color = document.documentElement.dataset.accent ?? "purple";
+    try {
+      await saveAppearance({ themeMode: nextTheme, accentColor: color });
+    } catch {
+      setTheme(previous);
+      toast.error("Não foi possível salvar o tema.");
+    }
+  }
 
   return (
     <DropdownMenu>
@@ -27,13 +41,13 @@ export const ThemeSwitch = () => {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={() => setTheme("light")}>
+        <DropdownMenuItem onClick={() => void chooseTheme("light")}>
           {t("light")}
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setTheme("dark")}>
+        <DropdownMenuItem onClick={() => void chooseTheme("dark")}>
           {t("dark")}
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setTheme("system")}>
+        <DropdownMenuItem onClick={() => void chooseTheme("system")}>
           {t("system")}
         </DropdownMenuItem>
       </DropdownMenuContent>

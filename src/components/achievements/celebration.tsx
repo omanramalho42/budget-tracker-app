@@ -25,9 +25,9 @@ import { Medal } from './medal'
 import { useAchievements, useAchievementsSync } from './use-achievements'
 import { WeekStrip } from './week-strip'
 
-// janelas e avisos em que a pessoa pode estar mexendo
+// janelas, avisos e o guia da página, em que a pessoa pode estar mexendo
 const BUSY =
-  '[role=dialog][data-state=open],[role=alertdialog][data-state=open],[data-sonner-toast]:not([data-removed=true])'
+  '[role=dialog][data-state=open],[role=alertdialog][data-state=open],[data-sonner-toast]:not([data-removed=true]),[class*=react-joyride__]'
 const button =
   'flex min-h-12 w-full items-center justify-center gap-2 rounded-full font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'
 /** Medalhas mostradas de uma vez; as outras ficam na página. */

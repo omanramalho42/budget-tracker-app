@@ -2,87 +2,54 @@ import { currentUser } from "@clerk/nextjs/server"
 import { prisma } from "./prisma"
 import { inngest } from "./inngest/client"
 import { Role } from "@prisma/client"
+import { Prisma } from "@prisma/client"
 import { isAdmin } from "./admin"
 import { PLAN_CONFIG } from "./plan-limit"
+import { sendWelcomeForNewUser } from './welcome-email'
+import { isPendingEmail, pendingEmailForClerkUser } from './user-email'
 
 
-export async function syncCurrentUser() {
-  try {
-    const clerkUser = await currentUser();
-    if (!clerkUser) return null;
+type ClerkUser = NonNullable<Awaited<ReturnType<typeof currentUser>>>
 
-    const email = (clerkUser.primaryEmailAddress ?? clerkUser.emailAddresses[0])?.emailAddress;
-    const phone = clerkUser.phoneNumbers?.[0]?.phoneNumber ?? "";
-    const firstName = clerkUser.firstName?.trim();
-
-    // 1. Defina o include como uma constante para evitar repetição
-    const userInclude = {
-      usage: true,
-      settings: true, // Se você precisar usar settings depois, inclua aqui também
-    };
-
-    let userDb = await prisma.user.findUnique({
-      where: { clerkUserId: clerkUser.id },
-      include: userInclude,
-    });
-
-    const userCount = await prisma.user.count();
-    const isFirstUser = userCount === 0;
-    // 2. Define a role de forma segura
-    // Se o usuário já existe, MANTEMOS a role que está no banco (userDb.role).
-    // Se é um novo usuário, a role inicial é SEMPRE 'USER'.
-    const assignedRole: Role = userDb ? userDb.role : 'USER';
-    // O dono do app (ADMIN_EMAIL) usa a IA com os limites de admin
-    const plan = PLAN_CONFIG[(await isAdmin()) ? 'ADMIN' : assignedRole];
-
-    if (userDb) {
-      userDb = await prisma.user.update({
-        where: { id: userDb.id },
-        include: userInclude, // <-- ADICIONE ISSO AQUI
+export async function syncCurrentUser(authenticatedUser?: ClerkUser) {
+  const clerkUser = authenticatedUser ?? await currentUser()
+  if (!clerkUser) return null
+  let existing = await prisma.user.findUnique({ where: { clerkUserId: clerkUser.id } })
+  const email = clerkUser.primaryEmailAddress?.emailAddress
+    ?? clerkUser.emailAddresses[0]?.emailAddress
+    ?? clerkUser.externalAccounts.find((account) => account.emailAddress)?.emailAddress
+    ?? existing?.email
+    ?? pendingEmailForClerkUser(clerkUser.id)
+  let created = false
+  if (!existing) {
+    try {
+      existing = await prisma.user.create({
         data: {
-          email,
-          firstName,
-          lastName: clerkUser.lastName,
-          imageUrl: clerkUser.imageUrl,
-          role: assignedRole,
-          usage: {
-            upsert: {
-              create: {
-                aiLimit: plan.aiLimit,
-                canUseVoice: plan.voice,
-              },
-              update: {
-                aiLimit: plan.aiLimit,
-                canUseVoice: plan.voice,
-              }
-            }
-          }
-        }
-      });
-    } else {
-      userDb = await prisma.user.create({
-        include: userInclude, // <-- ADICIONE ISSO AQUI TAMBÉM
-        data: {
-          clerkUserId: clerkUser.id,
-          email,
-          firstName,
-          lastName: clerkUser.lastName,
-          imageUrl: clerkUser.imageUrl,
-          role: assignedRole,
-          usage: {
-            create: {
-              aiLimit: plan.aiLimit,
-              canUseVoice: plan.voice,
-            }
-          }
-        }
-      });
-
-      // ... Restante da lógica do Inngest
+          clerkUserId: clerkUser.id, email, firstName: clerkUser.firstName?.trim(),
+          lastName: clerkUser.lastName, imageUrl: clerkUser.imageUrl,
+          usage: { create: { aiLimit: PLAN_CONFIG.USER.aiLimit, canUseVoice: PLAN_CONFIG.USER.voice } },
+        },
+      })
+      created = true
+    } catch (error) {
+      if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2002') throw error
+      existing = await prisma.user.findUnique({ where: { clerkUserId: clerkUser.id } })
+      if (!existing) throw error
     }
-
-    return userDb;
-  } catch (error) {
-    // ... catch error
   }
+  const role: Role = (await isAdmin()) ? 'ADMIN' : existing.role
+  const user = await prisma.user.update({
+    where: { clerkUserId: clerkUser.id },
+    data: {
+      email, firstName: clerkUser.firstName?.trim(), lastName: clerkUser.lastName,
+      imageUrl: clerkUser.imageUrl,
+      usage: { upsert: {
+        create: { aiLimit: PLAN_CONFIG[role].aiLimit, canUseVoice: PLAN_CONFIG[role].voice },
+        update: { aiLimit: PLAN_CONFIG[role].aiLimit, canUseVoice: PLAN_CONFIG[role].voice },
+      } },
+    },
+    include: { usage: true, settings: true },
+  })
+  if (created && !isPendingEmail(email)) await sendWelcomeForNewUser(email, clerkUser.firstName ?? '')
+  return user
 }

@@ -40,7 +40,10 @@ export function StreakHero({ data }: { data: AchievementsData }) {
             </span>
           </h2>
         </div>
-        <div className="rounded-3xl bg-white/[0.07] p-4 ring-1 ring-white/10">
+        <div
+          data-tour="achievements-streak"
+          className="rounded-3xl bg-white/[0.07] p-4 ring-1 ring-white/10"
+        >
           <WeekStrip data={data} />
           <p className="mt-4 border-t border-white/15 pt-4">
             {t(

@@ -3,6 +3,7 @@
 import { useEffect, type ComponentProps } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 
 import {
@@ -49,5 +50,12 @@ export function ScreenReveal({ ready }: { ready: boolean }) {
     const timer = setTimeout(uncoverScreen, ready ? 0 : 5000)
     return () => clearTimeout(timer)
   }, [ready])
+  return null
+}
+
+/** Libera a transição após qualquer mudança de rota no aplicativo. */
+export function RouteReveal() {
+  const pathname = usePathname()
+  useEffect(() => { void uncoverScreen() }, [pathname])
   return null
 }

@@ -51,7 +51,9 @@ export function AchievementList({ achievements }: { achievements: Item[] }) {
         </section>
       )}
       <section>
-        <h2 className="mb-3 text-lg font-bold">{t('all')}</h2>
+        <h2 data-tour="achievements-list" className="mb-3 text-lg font-bold">
+          {t('all')}
+        </h2>
         <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
           {achievements.map((item) => (
             <li

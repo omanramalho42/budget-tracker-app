@@ -2,10 +2,10 @@ import { Webhook } from 'svix'
 import { headers } from 'next/headers'
 import { WebhookEvent } from '@clerk/nextjs/server'
 import { prisma } from '@/lib/prisma'
-import { inngest } from '@/lib/inngest/client';
+import { sendWelcomeForNewUser } from '@/lib/welcome-email'
+import { Prisma } from '@prisma/client'
 
 export async function POST(req: Request) {
-  console.log("passei aqui");
   const SIGNING_SECRET = process.env.CLERK_WEBHOOK_SIGNING_SECRET
 
   if (!SIGNING_SECRET) {
@@ -27,9 +27,8 @@ export async function POST(req: Request) {
     })
   }
 
-  // Get body
-  const payload = await req.json()
-  const body = JSON.stringify(payload)
+  // Svix signs the exact request body; parsing and stringifying it can change the signature.
+  const body = await req.text()
 
   let evt: WebhookEvent
 
@@ -47,39 +46,32 @@ export async function POST(req: Request) {
     })
   }
 
-  // // Do something with payload
-  // // For this guide, log payload to console
-  // const { id } = evt.data
-  // const eventType = evt.type
-  // console.log(`Received webhook with ID ${id} and event type of ${eventType}`)
-  // console.log('Webhook payload:', body)
-
-  if(evt.type === 'user.created') {
-    const { id, email_addresses, first_name, image_url } = evt.data
+  if(evt.type === 'user.created' || evt.type === 'user.updated') {
+    const { id, email_addresses, primary_email_address_id, first_name, last_name, image_url } = evt.data
     try {
-      const newUser = await prisma.user.create({
-        data: {
+      if (!id) return new Response('Missing user ID', { status: 400 })
+      const email = email_addresses.find((entry) => entry.id === primary_email_address_id)?.email_address
+        ?? email_addresses[0]?.email_address
+      if (!email) return new Response('Missing email', { status: 400 })
+      let created = false
+      try {
+        await prisma.user.create({ data: {
           clerkUserId: id,
-          email: email_addresses[0].email_address,
+          email,
           firstName: first_name,
-          // lastName: last_name,
+          lastName: last_name,
           imageUrl: image_url,
-        }
-      });
-       await inngest.send({
-        name: 'app/user.created',
-        data: {
-          email: email_addresses[0].email_address,
-          name: first_name,
-          // country,
-          // investmentGoals,
-          // riskTolerance,
-          // preferredIndustry
-        }
-      })
-      return new Response(JSON.stringify(newUser), {
-        status: 201,
-      })
+        } })
+        created = true
+      } catch (error) {
+        if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== 'P2002') throw error
+        await prisma.user.update({
+          where: { clerkUserId: id },
+          data: { email, firstName: first_name, lastName: last_name, imageUrl: image_url },
+        })
+      }
+      if (created) await sendWelcomeForNewUser(email, first_name ?? '')
+      return Response.json({ created }, { status: created ? 201 : 200 })
     } catch(error) {
       console.error('Error: Failed to store event in the database:', error)
       return new Response('Error: Failed to store event in the database', {

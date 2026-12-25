@@ -64,7 +64,9 @@ export function DayCalendar({
 
   return (
     <section className="rounded-3xl border bg-card p-4 sm:p-5">
-      <h2 className="text-lg font-bold">{t('calendar')}</h2>
+      <h2 data-tour="achievements-calendar" className="text-lg font-bold">
+        {t('calendar')}
+      </h2>
       <div className="mt-3 flex items-center gap-2">
         <p aria-live="polite" className="flex-1 font-semibold first-letter:uppercase">
           {format(first, { month: 'long', year: 'numeric' })}

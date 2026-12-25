@@ -73,7 +73,7 @@ function Status({ feedback }: { feedback?: Feedback }) {
   );
 }
 
-export function EmailSettings() {
+export function EmailSettings({ suggestedEmail }: { suggestedEmail?: string }) {
   const t = useTranslations("SecuritySettings");
   const { user } = useUser();
   const router = useRouter();
@@ -139,7 +139,8 @@ export function EmailSettings() {
       <CardHeader>
         <CardTitle>{t("primaryEmail")}</CardTitle>
         <CardDescription className="break-all">
-          {user?.primaryEmailAddress?.emailAddress ?? t("loadingEmail")}
+          {user?.primaryEmailAddress?.emailAddress ??
+            (user ? "Nenhum e-mail cadastrado" : "Carregando o e-mail de acesso…")}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -150,8 +151,9 @@ export function EmailSettings() {
         >
           {!candidate && (
             <label className="grid gap-1 text-sm">
+              Novo e-mail
               {t("newEmail")}
-              <Input name="email" type="email" autoComplete="email" required />
+              <Input name="email" type="email" autoComplete="email" defaultValue={suggestedEmail} required />
             </label>
           )}
           {needsCode && (

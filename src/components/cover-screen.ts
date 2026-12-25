@@ -32,7 +32,7 @@ export function coverScreen({
   const element = document.createElement('div')
   element.setAttribute('role', 'status')
   element.className =
-    'fixed inset-0 z-[2147482000] grid place-items-center bg-[#1a0b47] text-white'
+    'fixed inset-0 z-[2147482000] grid place-items-center bg-[#101116] text-white'
   element.innerHTML = `
     <div class="grid justify-items-center gap-7">
       <div class="relative size-36">

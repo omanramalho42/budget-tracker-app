@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useState } from 'react'
 import { CalendarCheck, Flame, Receipt, Trophy } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
@@ -19,8 +20,13 @@ import { StreakHero } from './streak-hero'
 
 export function AchievementsView() {
   const { data, isError, refetch } = useAchievements()
-  if (!data && isError) return <LoadFailed onRetry={() => refetch()} />
-  if (!data)
+  // a chama do topo pode carregar os dados antes de esta parte da página, e o
+  // primeiro desenho precisa ser igual ao do servidor
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
+  if (mounted && !data && isError)
+    return <LoadFailed onRetry={() => refetch()} />
+  if (!mounted || !data)
     return (
       <div className="grid gap-6 lg:grid-cols-2">
         <Skeleton className="h-[30rem] rounded-3xl" />

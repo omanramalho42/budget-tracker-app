@@ -15,8 +15,6 @@ import { BankAccountTypeLabel } from '@/schema/account'
 
 import { CreditCard, Plus } from 'lucide-react'
 
-// Passo opcional do /wizard: cadastrar cartões já com a moeda escolhida no
-// passo anterior.
 export function WizardAccounts() {
   const t = useTranslations('WizardAccounts')
   const tType = useTranslations('Validation')
