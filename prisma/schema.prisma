@@ -613,3 +613,27 @@ model CreditDebit {
 
   @@id([userId, operationId])
 }
+
+/// Quem entrou na lista da página pública para receber o ebook e o trailer.
+model Lead {
+  id             String    @id @default(uuid())
+  email          String    @unique
+  /// E.164 (+55...)
+  phone          String
+  language       String
+  country        String
+  /// Identifica a pessoa no link de saída, que abre sem login.
+  token          String    @unique
+  /// Só para limitar pedidos seguidos. O IP não é guardado.
+  ipHash         String
+  createdAt      DateTime  @default(now())
+  requestedAt    DateTime
+  /// Quando a pessoa marcou que aceita receber as mensagens.
+  consentAt      DateTime
+  emailSentAt    DateTime?
+  whatsappSentAt DateTime?
+  unsubscribedAt DateTime?
+
+  @@index([phone])
+  @@index([ipHash, requestedAt])
+}

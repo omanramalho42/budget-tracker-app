@@ -44,14 +44,14 @@ export function getWhatsAppConfig() {
 
 export function whatsappReply(
   body?: string,
-  video?: { url: string; caption: string } | null,
+  media?: { url: string; caption: string } | { url: string; caption: string }[] | null,
 ) {
   const response = new twilio.twiml.MessagingResponse()
   if (body) response.message(body)
-  if (video) {
+  for (const { url, caption } of [media ?? []].flat()) {
     const message = response.message('')
-    message.body(video.caption)
-    message.media(video.url)
+    if (caption) message.body(caption)
+    message.media(url)
   }
   return new Response(response.toString(), {
     headers: {

@@ -1601,7 +1601,9 @@
     "data": "Os dados fornecidos ao Budget Tracker são usados para disponibilizar os recursos solicitados, como autenticação, organização financeira e notificações habilitadas. O aceite destes termos preserva os direitos previstos na legislação aplicável, inclusive os direitos dos titulares de dados pessoais.",
     "changesTitle": "Alterações destes termos",
     "changes": "Quando houver mudanças, a versão atualizada será disponibilizada nesta página. Mudanças relevantes serão comunicadas pelo aplicativo antes de entrarem em vigor, quando aplicável.",
-    "backToSignUp": "Voltar ao cadastro"
+    "backToSignUp": "Voltar ao cadastro",
+    "listTitle": "Lista do ebook",
+    "list": "O email e o telefone deixados na lista do ebook são usados para enviar o ebook, o trailer e ofertas do Budget Tracker, com o seu consentimento. Você pode sair quando quiser pelo link no email ou respondendo SAIR no WhatsApp."
   },
   "Monny": {
     "talkToMonny": "Converse com o Monny",
@@ -2004,10 +2006,63 @@
     "worthPrices": "Ver os planos",
     "worthJudge": "Sem cartão. Use, avalie por conta própria e só depois decida.",
     "worthSample": "Preços de hábitos são exemplos.",
-    "worthLess": "Ainda é menos que um mês de Monny."
+    "worthLess": "Ainda é menos que um mês de Monny.",
+    "navList": "Ebook grátis"
   },
   "ScreenTransition": {
     "signIn": "Abrindo seu login…",
     "signUp": "Preparando seu cadastro…"
+  },
+  "EbookList": {
+    "cover": "Capa do ebook 10 dicas de investimento com Monny",
+    "title": "Leve o ebook do Monny de graça",
+    "text": "São 10 dicas, das dívidas ao primeiro investimento. Vão junto o trailer do app e o convite para testar o app grátis por {days} dias.",
+    "email": "Email",
+    "emailExample": "voce@exemplo.com",
+    "phone": "WhatsApp",
+    "phoneExample": "(11) 91234-5678",
+    "consent": "Aceito receber o ebook, o trailer e ofertas do Budget Tracker por email e WhatsApp. Posso sair quando quiser.",
+    "submit": "Receber recompensa",
+    "sending": "Enviando…",
+    "doneTitle": "O ebook é seu!",
+    "doneText": "Também mandamos para o seu email. Se não aparecer em alguns minutos, olhe o spam.",
+    "download": "Baixar o ebook",
+    "whatsapp": "Receber no WhatsApp",
+    "start": "Começar {days} dias grátis",
+    "errors": {
+      "email": "Confira o email. Ele parece incompleto.",
+      "phone": "Confira o celular, com DDD. Fora do Brasil, comece com + e o código do país.",
+      "consent": "Marque a caixa para podermos enviar o ebook.",
+      "tooMany": "Foram muitos pedidos seguidos. Tente de novo em uma hora.",
+      "failed": "Não conseguimos enviar agora. Tente de novo em instantes."
+    }
+  },
+  "LeaveList": {
+    "title": "Sair da lista?",
+    "text": "Você deixa de receber emails e mensagens de WhatsApp da lista do ebook.",
+    "confirm": "Sair da lista",
+    "doneTitle": "Você saiu da lista",
+    "doneText": "Não vamos mais enviar mensagens da lista do ebook.",
+    "back": "Ir para o Budget Tracker"
+  },
+  "LeadEmail": {
+    "subject": "Seu ebook chegou, com {days} dias grátis",
+    "preview": "Baixe as 10 dicas do Monny e teste o app sem cadastrar cartão.",
+    "title": "Seu ebook está aqui",
+    "intro": "São 10 dicas do Monny, das dívidas ao primeiro investimento, uma por página.",
+    "download": "Baixar o ebook",
+    "trailer": "Ver o trailer do Budget Tracker",
+    "trialTitle": "Agora descubra para onde vai o seu dinheiro",
+    "trialText": "Crie sua conta e use o Budget Tracker por {days} dias, com {credits} créditos de IA. Não pedimos cartão, e o teste termina sozinho.",
+    "benefitScan": "Fotografe a nota, e o Monny preenche o gasto.",
+    "benefitWhatsApp": "Lance um gasto por mensagem ou áudio no WhatsApp.",
+    "benefitAsk": "Pergunte quanto gastou e receba a resposta na hora.",
+    "benefitPrices": "Compare preços perto de você antes de comprar.",
+    "start": "Começar meus {days} dias grátis",
+    "plansTitle": "Já quer mais créditos?",
+    "plansText": "Assine o Premium ou o Deluxe para ter créditos todo mês e falar com o Monny por voz. Se desistir nos primeiros 7 dias, devolvemos o valor, uma vez por conta.",
+    "plans": "Escolher meu plano",
+    "why": "Você recebeu este email porque entrou na lista do ebook no site do Budget Tracker.",
+    "leave": "Sair da lista"
   }
 }

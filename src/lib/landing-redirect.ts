@@ -15,5 +15,7 @@ export function landingRedirect(method: string, url: URL) {
     'redirect_url',
     url.pathname + (query ? `?${query}` : ''),
   )
+  // os planos aparecem na própria página pública
+  if (url.pathname === '/planos') landing.hash = 'precos'
   return landing
 }
