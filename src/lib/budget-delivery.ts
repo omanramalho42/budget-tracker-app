@@ -17,6 +17,7 @@ import {
   listAlertTemplates,
   type AlertTemplate,
 } from '@/lib/alert-templates'
+import { LEAD_NOTICE } from '@/lib/lead-notice'
 import { prisma } from '@/lib/prisma'
 import { getVapidConfig, isPushEndpoint } from '@/lib/push-config'
 import { isMailConfigured, mailSender, transporter } from '@/lib/nodemailer'
@@ -142,6 +143,15 @@ export async function storedChannelPreferences(userId: string) {
   }
 }
 
+/** O aviso leva o email do lead: só vai para quem ainda é admin e o quer. */
+async function wantsLeadNotices(userId: string, clerkId: string) {
+  const preferences = await storedChannelPreferences(userId)
+  if (preferences?.leadAlertsEnabled === false) return false
+  const { email } = await verifiedNotificationContact(clerkId)
+  const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase()
+  return Boolean(adminEmail) && email?.toLowerCase() === adminEmail
+}
+
 export const channels = ['push', 'email', 'sms', 'whatsapp'] as const
 type Channel = (typeof channels)[number]
 const processedFields = {
@@ -159,6 +169,8 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
       userId: true,
       createdAt: true,
       dedupeKey: true,
+      title: true,
+      message: true,
       user: { select: { clerkUserId: true } },
     },
   })
@@ -171,8 +183,24 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
     })
     return
   }
+  const isLead = notice.dedupeKey.startsWith(LEAD_NOTICE)
+  if (isLead && !(await wantsLeadNotices(notice.userId, notice.user.clerkUserId))) {
+    await prisma.budgetNotification.updateMany({
+      where: { id, [field]: null },
+      data: { [field]: new Date() },
+    })
+    return
+  }
   const creditsRenewed = notice.dedupeKey.startsWith('credits-renewed:')
-  const ownText = dailySummary
+  // o aviso de lead já nasce no idioma do admin e só vai para os contatos dele
+  const lead = isLead && {
+    title: notice.title,
+    text: notice.message,
+    message: `Budget Tracker: ${notice.message}`,
+  }
+  const ownText = lead
+    ? () => lead
+    : dailySummary
     ? dailySummaryText
     : creditsRenewed
       ? creditsRenewedText
@@ -200,7 +228,7 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
               endpoint: device.endpoint,
               keys: { p256dh: device.p256dh, auth: device.auth },
             },
-            JSON.stringify({ id, body }),
+            JSON.stringify({ id, body, ...(lead && { url: '/admin#leads' }) }),
             { vapidDetails, TTL: 3600, timeout: 8000 },
           )
           delivered++

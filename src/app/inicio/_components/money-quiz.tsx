@@ -44,6 +44,7 @@ import { planChoicePath } from '@/lib/plan-choice'
 import { cn } from '@/lib/utils'
 
 import { analyzeAnswers, startQuizOffer } from '../actions'
+import { LeadStep } from './lead-step'
 import { playSound } from './sounds'
 
 const MONEY = ['income', 'essentials', 'extras'] as const
@@ -116,6 +117,8 @@ export function MoneyQuiz({
   const [step, setStep] = useState(0)
   const [note, setNote] = useState<string | null>(null)
   const [analyzing, setAnalyzing] = useState(false)
+  // antes do resultado, quem não tem conta pode pedir uma cópia por email
+  const [asking, setAsking] = useState(false)
   const [offerEnd, setOfferEnd] = useState(savedOffer)
   // o Monny bate os dedos no celular enquanto a pessoa digita um valor
   const [typing, setTyping] = useState(false)
@@ -131,8 +134,8 @@ export function MoneyQuiz({
   const question = step > 0 ? questions[step - 1] : undefined
   const finished =
     step > questions.length ? answersSchema.safeParse(answers) : null
-  const result =
-    finished?.success && !analyzing ? diagnose(finished.data) : null
+  const done = finished?.success ? finished.data : null
+  const result = done && !analyzing && !asking ? diagnose(done) : null
   // só o que já foi respondido até aqui, mesmo depois de voltar
   const upTo = (count: number) => {
     const known = questions.slice(0, count)
@@ -145,18 +148,20 @@ export function MoneyQuiz({
   const noticed = traits.find((trait) => !before.includes(trait))
   const act: Act = analyzing
     ? { pose: 'digitaA', typing: true }
-    : result
-      ? { pose: RESULT_POSE[result.level], beat }
-      : question && isMoney(question) && typing
-        ? { pose: 'digitaB', typing: true }
-        : {
-            pose: question
-              ? noticed
-                ? TRAIT_POSE[noticed]
-                : 'espera'
-              : 'tchau',
-            beat,
-          }
+    : asking
+      ? { pose: 'aviso', beat }
+      : result
+        ? { pose: RESULT_POSE[result.level], beat }
+        : question && isMoney(question) && typing
+          ? { pose: 'digitaB', typing: true }
+          : {
+              pose: question
+                ? noticed
+                  ? TRAIT_POSE[noticed]
+                  : 'espera'
+                : 'tchau',
+              beat,
+            }
 
   useEffect(() => {
     const draft = readDraft()
@@ -194,7 +199,7 @@ export function MoneyQuiz({
         behavior,
         block: 'nearest',
       })
-  }, [step, analyzing, reduced])
+  }, [step, analyzing, asking, reduced])
 
   function go(next: number, changed = answers) {
     moved.current = true
@@ -244,15 +249,26 @@ export function MoneyQuiz({
     if (current !== attempt.current) return
     setNote(written)
     setAnalyzing(false)
+    if (signedIn) reveal(done)
+    else {
+      setAsking(true)
+      setBeat((now) => now + 1)
+      playSound('boing')
+    }
+    if (written) saveDraft(done, questionsFor(done).length + 1, written)
+  }
+
+  function reveal(done: Answers) {
+    setAsking(false)
     setBeat((now) => now + 1)
     playSound(diagnose(done).score < 55 ? 'whoosh' : 'party')
-    if (written) saveDraft(done, questionsFor(done).length + 1, written)
   }
 
   function restart() {
     clearDraft()
     attempt.current++
     setNote(null)
+    setAsking(false)
     moved.current = true
     setAnswers({ currency })
     setStep(0)
@@ -265,7 +281,7 @@ export function MoneyQuiz({
         className={cn(
           'mx-auto w-full scroll-mt-20 lg:max-w-none',
           // menor no celular durante as perguntas, para tudo caber na tela
-          question || analyzing ? 'max-w-[15rem]' : 'max-w-md',
+          question || analyzing || asking ? 'max-w-[15rem]' : 'max-w-md',
           result && 'lg:sticky lg:top-24 lg:self-start',
         )}
       >
@@ -310,9 +326,11 @@ export function MoneyQuiz({
             key={
               analyzing
                 ? 'analyzing'
-                : result
-                  ? 'result'
-                  : (question ?? 'intro')
+                : asking
+                  ? 'asking'
+                  : result
+                    ? 'result'
+                    : (question ?? 'intro')
             }
             initial={reduced ? false : { opacity: 0, x: 28 }}
             animate={{ opacity: 1, x: 0 }}
@@ -321,9 +339,11 @@ export function MoneyQuiz({
           >
             {analyzing ? (
               <Analyzing />
-            ) : result && finished?.success ? (
+            ) : asking && done ? (
+              <LeadStep answers={done} onDone={() => reveal(done)} />
+            ) : result && done ? (
               <Result
-                answers={finished.data}
+                answers={done}
                 result={result}
                 note={note}
                 monthlyPrice={monthlyPrice}

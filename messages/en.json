@@ -1546,6 +1546,8 @@
     "one_off": "One-off purchase"
   },
   "BudgetNotices": {
+    "newLead": "New checkup lead",
+    "newLeadDetail": "{email} took the checkup: {score} out of 100, profile {profile}.",
     "budgetTurnedOn": "Budget turned on",
     "activationDetail": "{name} · monthly limit of {limit}. Alert from {threshold}%.",
     "monthlyLimitReached": "Monthly limit reached",
@@ -2280,5 +2282,61 @@
     "reembolsoText": "We refund what you paid, once per account.",
     "cancelarTitle": "Cancel anytime",
     "cancelarText": "Right in the app, with no fee."
+  },
+  "QuizLead": {
+    "title": "Your result is ready",
+    "text": "Want a copy by email, with your score, your profile and the first step?",
+    "email": "Email",
+    "example": "you@example.com",
+    "consent": "I agree to get my result and Budget Tracker offers by email. You keep my email, score, profile and goal, without the amounts. I can leave anytime.",
+    "submit": "Send and see my result",
+    "sending": "Sending…",
+    "skip": "See it without leaving my email",
+    "errors": {
+      "email": "Check the email. It looks incomplete.",
+      "consent": "Tick the box so we can send the copy.",
+      "tooMany": "Too many requests in a row. See the result without leaving your email.",
+      "failed": "We couldn't send the email right now. Try again or go on to your result."
+    }
+  },
+  "DiagnosisEmail": {
+    "subject": "Your money checkup: {score} out of 100",
+    "invite": "To bring your world into the app, open the link in the same browser where you took the quiz and subscribe to a plan.",
+    "open": "Continue my plan",
+    "why": "You got this email because you asked for a copy of your checkup on the Budget Tracker site."
+  },
+  "LeadsCard": {
+    "title": "Checkup leads",
+    "description": "People who left their email after the quiz.",
+    "summary": "{total, plural, one {# person} other {# people}} left their email after the quiz. Subscribers today: {subscribers}.",
+    "filter": "Filter leads",
+    "status_all": "All",
+    "status_none": "No account",
+    "status_account": "Account, no subscription",
+    "status_subscriber": "Subscriber",
+    "export": "Download CSV",
+    "exportHint": "The CSV follows the filter and leaves out people who left the list.",
+    "failed": "Couldn't load the leads.",
+    "email": "Email",
+    "score": "Score",
+    "profile": "Profile",
+    "goal": "Goal",
+    "status": "Status",
+    "date": "Date",
+    "left": "Left the list",
+    "empty": "No leads here yet.",
+    "loading": "Loading…",
+    "pageOf": "Page {page} of {pages}",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "LeadAlerts": {
+    "title": "Admin alerts",
+    "text": "The channels below are the ones from your account: changing them here also changes Settings.",
+    "newLeads": "New checkup leads",
+    "newLeadsHint": "An alert in the app's bell and in the channels turned on below.",
+    "turnedOn": "Lead alerts turned on.",
+    "turnedOff": "Lead alerts turned off.",
+    "failed": "Couldn't save."
   }
 }
