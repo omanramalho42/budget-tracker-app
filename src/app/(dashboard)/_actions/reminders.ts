@@ -52,7 +52,12 @@ export async function GetReminders() {
     include: {
       category: { select: { name: true, icon: true } },
       invite: {
-        select: { email: true, acceptedAt: true, declinedAt: true },
+        select: {
+          email: true,
+          acceptedAt: true,
+          declinedAt: true,
+          paidClaimedAt: true,
+        },
       },
     },
   });
@@ -67,10 +72,13 @@ export async function GetReminders() {
     dueDate: formatDay(reminder.dueDate),
     recurrence: reminder.recurrence as Recurrence | null,
     daysBefore: reminder.daysBefore,
+    hour: reminder.hour,
     phone: reminder.phone,
     category: reminder.category,
     // o endereço de quem aceitou não é mostrado a quem convidou
     invite: reminder.invite && inviteStatus(reminder.invite),
+    /** Quem deve avisou que pagou e falta confirmar. */
+    paidClaimed: Boolean(reminder.invite?.paidClaimedAt),
   }));
 }
 export type ReminderItem = Awaited<ReturnType<typeof GetReminders>>[number];
@@ -94,6 +102,7 @@ async function toData(userId: string, input: ReminderInput) {
     amount: input.amount,
     recurrence: input.recurrence,
     daysBefore: input.daysBefore,
+    hour: input.hour,
     phone: input.kind === "receivable" ? parsePhone(input.phone, "BR") : null,
     categoryId: category?.id ?? null,
   };
@@ -176,6 +185,22 @@ export async function GetInviteLink(id: string) {
   return appUrl(`/lembrete/${token}`);
 }
 
+/** Esquece o aviso de que pagou; a pessoa pode avisar de novo. */
+const clearClaim = (
+  reminder: { id: string; userId?: string },
+  client: Pick<typeof prisma, "reminderInvite"> = prisma,
+) =>
+  client.reminderInvite.updateMany({
+    where: { reminder },
+    data: { paidClaimedAt: null },
+  });
+
+/** O valor ainda não chegou: o lembrete continua em aberto. */
+export async function RejectPaidClaim(id: string) {
+  const userId = await getUserId();
+  await clearClaim({ id: z.string().uuid().parse(id), userId });
+}
+
 /** Lança o gasto ou a entrada e fecha o lembrete ou passa para o próximo. */
 export async function PayReminder(form: PayReminderInput) {
   const input = PayReminderSchema.parse(form);
@@ -228,6 +253,7 @@ export async function PayReminder(form: PayReminderInput) {
       await tx.reminderInvite.deleteMany({
         where: { reminderId: reminder.id },
       });
+    else await clearClaim({ id: reminder.id }, tx);
     return type;
   });
   if (type === "expanse") await notifyBudgetAfterExpense(userId);

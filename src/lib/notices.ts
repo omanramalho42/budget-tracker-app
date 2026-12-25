@@ -30,6 +30,13 @@ const noticeData = z.discriminatedUnion("type", [
       )
       .min(1),
   }),
+  // quem deve avisou que pagou; falta o dono do lembrete confirmar
+  z.object({
+    type: z.literal("paid"),
+    title: z.string(),
+    amount: z.number(),
+    currency: z.string(),
+  }),
   z.object({
     type: z.literal("summary"),
     day,
@@ -64,6 +71,12 @@ type Texts = {
     >;
     more: (count: number) => string;
   };
+  paid: {
+    title: string;
+    /** Para a tela bloqueada, sem nome nem valor. */
+    generic: string;
+    body: (item: { title: string; amount: string }) => string;
+  };
   summary: {
     title: string;
     /** {{1}} é o dia, {{2}} a quantidade de despesas e {{3}} o total. */
@@ -97,6 +110,12 @@ const TEXTS: Record<Language, Texts> = {
       },
       more: (count) => `E mais ${count} no app.`,
     },
+    paid: {
+      title: "Confirme um recebimento",
+      generic: "Uma pessoa avisou que já pagou você. Abra o app para confirmar.",
+      body: ({ title, amount }) =>
+        `${title} avisou que já pagou ${amount}. Confira se o valor chegou e confirme no app.`,
+    },
     summary: {
       title: "Resumo diário de gastos",
       body: "Budget Tracker: Resumo de gastos de {{1}}. Despesas: {{2}}. Total: {{3}}. Abra o app para ver os detalhes.",
@@ -127,6 +146,12 @@ const TEXTS: Record<Language, Texts> = {
       },
       more: (count) => `Plus ${count} more in the app.`,
     },
+    paid: {
+      title: "Confirm a payment",
+      generic: "Someone says they have paid you. Open the app to confirm.",
+      body: ({ title, amount }) =>
+        `${title} says they have paid ${amount}. Check that the money arrived and confirm it in the app.`,
+    },
     summary: {
       title: "Daily spending summary",
       body: "Budget Tracker: Spending summary for {{1}}. Expenses: {{2}}. Total: {{3}}. Open the app to see the details.",
@@ -156,6 +181,12 @@ const TEXTS: Record<Language, Texts> = {
         },
       },
       more: (count) => `Y ${count} más en la app.`,
+    },
+    paid: {
+      title: "Confirma un cobro",
+      generic: "Una persona avisó que ya te pagó. Abre la app para confirmar.",
+      body: ({ title, amount }) =>
+        `${title} avisó que ya pagó ${amount}. Comprueba que el dinero llegó y confírmalo en la app.`,
     },
     summary: {
       title: "Resumen diario de gastos",
@@ -202,6 +233,17 @@ export function reminderDetail(
   return { title: texts.title, message: lines.join(" ") };
 }
 
+export function paidDetail(
+  { title, amount, currency }: Extract<NoticeData, { type: "paid" }>,
+  language: Language,
+) {
+  const texts = TEXTS[language].paid;
+  return {
+    title: texts.title,
+    message: texts.body({ title, amount: formatMoney(amount, currency) }),
+  };
+}
+
 /** Texto de cada canal no idioma dos avisos da pessoa. */
 export function noticeText(data: NoticeData, alertLanguage: AlertLanguage) {
   const language = noticeLanguage(alertLanguage);
@@ -219,6 +261,16 @@ export function noticeText(data: NoticeData, alertLanguage: AlertLanguage) {
       // o push aparece na tela bloqueada
       text: generic,
       message: `Budget Tracker: ${message}`,
+      template: { name: noticeTemplateName("reminder", language) },
+    };
+  }
+  if (data.type === "paid") {
+    const { title, message } = paidDetail(data, language);
+    return {
+      title,
+      text: TEXTS[language].paid.generic,
+      message: `Budget Tracker: ${message}`,
+      // o modelo do lembrete já fala de um recebimento para ver no app
       template: { name: noticeTemplateName("reminder", language) },
     };
   }

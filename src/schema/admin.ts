@@ -20,6 +20,11 @@ export const AdminLeadsSchema = z.object({
 })
 export type AdminLeadStatus = z.output<typeof AdminLeadsSchema>['status']
 
+export const AdminRemindersSchema = z.object({
+  period,
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
+})
+
 export const adminUserSorts = ['ai', 'transactions', 'recent'] as const
 
 export const AdminUsersSchema = z.object({

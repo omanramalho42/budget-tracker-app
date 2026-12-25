@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   daysUntil,
   formatDay,
+  hourIn,
   inviterName,
   inviteStatus,
   nextDueDate,
@@ -32,8 +33,15 @@ test("o próximo vencimento respeita meses curtos e volta ao dia combinado", () 
 test("cada aviso sai uma vez: antes, no dia e no atraso", () => {
   const stage = (today: string, notifiedStage: string | null = null) =>
     pendingStage(
-      { dueDate: parseDay("2027-01-10"), daysBefore: 3, notifiedStage },
+      {
+        kind: "payable",
+        hour: 8,
+        dueDate: parseDay("2027-01-10"),
+        daysBefore: 3,
+        notifiedStage,
+      },
       parseDay(today),
+      8,
     );
   assert.equal(stage("2027-01-06"), null);
   assert.equal(stage("2027-01-07"), "before");
@@ -43,6 +51,35 @@ test("cada aviso sai uma vez: antes, no dia e no atraso", () => {
   assert.equal(stage("2027-01-11", "due"), "late");
   assert.equal(stage("2027-01-12", "late"), null);
   assert.equal(stage("2027-03-10"), null);
+});
+
+test("o aviso espera a hora escolhida e quem cobra sabe uma hora antes", () => {
+  const stage = (kind: string, today: string, hour: number) =>
+    pendingStage(
+      {
+        kind,
+        hour: 15,
+        dueDate: parseDay("2027-01-10"),
+        daysBefore: 3,
+        notifiedStage: null,
+      },
+      parseDay(today),
+      hour,
+    );
+  assert.equal(stage("payable", "2027-01-10", 14), null);
+  assert.equal(stage("payable", "2027-01-10", 15), "due");
+  assert.equal(stage("receivable", "2027-01-10", 14), "due");
+  // criado depois da hora: o do dia ainda sai, o de dias antes não
+  assert.equal(stage("payable", "2027-01-10", 18), "due");
+  assert.equal(stage("payable", "2027-01-08", 18), null);
+  assert.equal(stage("payable", "2027-01-08", 15), "before");
+});
+
+test("a hora segue o fuso pedido", () => {
+  const at = (time: string) =>
+    hourIn("America/Fortaleza", new Date(`2026-12-26T${time}Z`));
+  assert.equal(at("03:00:00"), 0);
+  assert.equal(at("12:59:00"), 9);
 });
 
 test("hoje segue o fuso pedido", () => {
