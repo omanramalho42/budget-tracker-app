@@ -3,7 +3,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PageContainer, PageHeader } from "@/components/page-layout";
 import { getNotificationUserId } from "@/lib/notifications";
-import { getVapidConfig } from "@/lib/push-config";
 import { prisma } from "@/lib/prisma";
 import AccountSettings from "./account-settings";
 import { AppearanceSettings } from "@/components/appearance-settings";
@@ -96,7 +95,6 @@ export default async function SettingsPage() {
             firstName: profile.firstName,
             lastName: profile.lastName,
           }}
-          publicKey={getVapidConfig()?.publicKey}
           channels={
             <ChannelSettings userId={id} clerkUserId={profile.clerkUserId} />
           }

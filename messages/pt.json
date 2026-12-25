@@ -753,13 +753,12 @@
   "AccountSettings": {
     "couldntUpdateNotificationsOnThisDevice": "Não foi possível atualizar as notificações deste dispositivo.",
     "pushNotificationsArentSetUpIn": "O envio push ainda não foi configurado neste ambiente.",
-    "pushNeedsACompatibleBrowserAnd": "Push requer um navegador compatível e uma conexão HTTPS. No iPhone ou iPad, abra o app pela Tela de Início.",
+    "pushNeedsACompatibleBrowserAnd": "Push requer um navegador compatível e uma conexão HTTPS. No iPhone ou iPad, toque em Compartilhar, depois em Adicionar à Tela de Início, e abra o app por lá.",
     "gettingNotificationsReadyOnThisDevice": "Preparando as notificações neste dispositivo…",
-    "notificationsAreBlockedInThisBrowsers": "As notificações estão bloqueadas nas permissões deste navegador.",
-    "pushIsOnForThisDevice": "Push ativado neste dispositivo.",
-    "clickTurnOnToRegisterThis": "Clique em Ativar para registrar novamente este dispositivo.",
+    "notificationsAreBlockedInThisBrowsers": "As notificações estão bloqueadas neste navegador. Libere nas permissões do site e recarregue a página.",
+    "pushIsOnForThisDevice": "Ativado neste aparelho. Ative também nos outros em que quiser receber.",
     "whenYouTurnItOnThe": "Ao ativar, o navegador vai pedir permissão para enviar notificações.",
-    "pushIsOffForThisDevice": "Push desativado neste dispositivo.",
+    "pushIsOffForThisDevice": "Desativado neste aparelho.",
     "couldntGetPushReadyReloadThe": "Não foi possível preparar o push. Recarregue a página e tente novamente.",
     "profileSaved": "Perfil salvo.",
     "couldntSaveTheProfile": "Não foi possível salvar o perfil.",
@@ -772,9 +771,6 @@
     "saving": "Salvando…",
     "saveProfile": "Salvar perfil",
     "pushNotifications": "Notificações push",
-    "getBudgetAlertsInThisBrowser": "Receba avisos de orçamento, contas, sequência e conquistas neste dispositivo, inclusive com o app fechado quando o sistema permitir.",
-    "turnOffOnThisDevice": "Desativar neste dispositivo",
-    "turnOnForThisDevice": "Ativar neste dispositivo",
     "session": "Sessão",
     "signOut": "Sair da conta",
     "chooseAPngJpegOrWebp": "Escolha uma imagem PNG, JPEG ou WebP.",
@@ -783,11 +779,14 @@
     "account": "Conta",
     "profilePhoto": "Foto de perfil",
     "updatePhoto": "Atualizar foto",
-    "notifications": "Notificações"
+    "notifications": "Notificações",
+    "sendTest": "Enviar teste",
+    "testSent": "Teste enviado. Se não aparecer em alguns segundos, confira as notificações do navegador nos ajustes do aparelho.",
+    "couldntSendTest": "Não foi possível enviar o teste."
   },
   "NotificationChannels": {
-    "emailSmsAndWhatsapp": "E-mail, SMS e WhatsApp",
-    "chooseHowToGetNewBudget": "Escolha como receber alertas de orçamento e lembretes de contas além do push.",
+    "pushEmailSmsAndWhatsapp": "Push, e-mail, SMS e WhatsApp",
+    "chooseHowToGetNewBudget": "Escolha como receber alertas de orçamento e lembretes de contas.",
     "notificationPreferencesSaved": "Preferências de notificação salvas.",
     "couldntSaveCheckYourVerifiedContacts": "Não foi possível salvar. Confira os contatos verificados e a configuração dos canais.",
     "saving": "Salvando…",
@@ -1625,7 +1624,11 @@
     "pushIsntSetUpYet": "Push ainda não configurado.",
     "invalidPushSubscriptionOrIncompatibleProvider": "Inscrição push inválida ou provedor incompatível.",
     "theBrowserGrantedPermissionButThe": "O navegador concedeu permissão, mas a inscrição aguarda a atualização do banco deste ambiente.",
-    "invalidPushSubscription": "Inscrição push inválida."
+    "invalidPushSubscription": "Inscrição push inválida.",
+    "testTitle": "Notificações funcionando",
+    "testBody": "É assim que os avisos do Budget Tracker chegam neste aparelho.",
+    "deviceGone": "Este aparelho não está mais inscrito. Desative e ative o push de novo.",
+    "providerRefused": "O serviço de notificações do navegador recusou o envio. Tente de novo em alguns minutos."
   },
   "SavedDateFilter": {
     "couldntUpdateTheSavedFilter": "Não foi possível atualizar o filtro salvo."

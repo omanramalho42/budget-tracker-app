@@ -6,6 +6,7 @@ import {
   achievementNoticeKey,
   achievementsInNotice,
   pushNotice,
+  pushTtl,
   streakNoticeKey,
 } from './push-notices'
 
@@ -57,4 +58,9 @@ test('a conquista aparece pelo nome, e várias pela quantidade', () => {
 test('orçamento sem tradução própria mantém o texto do idioma escolhido', () => {
   const { title, body } = pushNotice(`${user}:2026-12:limit`, 'fr', fallback)
   assert.deepEqual({ title, body }, fallback)
+})
+
+test('o aviso espera o celular voltar, mas o de sequência vence no fim do dia', () => {
+  assert.equal(pushTtl(streak), 5 * 3600)
+  assert.equal(pushTtl(`reminders:${user}:2026-12-25`), 24 * 3600)
 })

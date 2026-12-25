@@ -753,13 +753,12 @@
   "AccountSettings": {
     "couldntUpdateNotificationsOnThisDevice": "Couldn't update notifications on this device.",
     "pushNotificationsArentSetUpIn": "Push notifications aren't set up in this environment yet.",
-    "pushNeedsACompatibleBrowserAnd": "Push needs a compatible browser and an HTTPS connection. On iPhone or iPad, open the app from the Home Screen.",
+    "pushNeedsACompatibleBrowserAnd": "Push needs a compatible browser and an HTTPS connection. On iPhone or iPad, tap Share, then Add to Home Screen, and open the app from there.",
     "gettingNotificationsReadyOnThisDevice": "Getting notifications ready on this device…",
-    "notificationsAreBlockedInThisBrowsers": "Notifications are blocked in this browser's permissions.",
-    "pushIsOnForThisDevice": "Push is on for this device.",
-    "clickTurnOnToRegisterThis": "Click Turn on to register this device again.",
+    "notificationsAreBlockedInThisBrowsers": "Notifications are blocked in this browser. Allow them in the site permissions and reload the page.",
+    "pushIsOnForThisDevice": "On for this device. Turn it on for each device where you want alerts.",
     "whenYouTurnItOnThe": "When you turn it on, the browser will ask for permission to send notifications.",
-    "pushIsOffForThisDevice": "Push is off for this device.",
+    "pushIsOffForThisDevice": "Off for this device.",
     "couldntGetPushReadyReloadThe": "Couldn't get push ready. Reload the page and try again.",
     "profileSaved": "Profile saved.",
     "couldntSaveTheProfile": "Couldn't save the profile.",
@@ -772,9 +771,6 @@
     "saving": "Saving…",
     "saveProfile": "Save profile",
     "pushNotifications": "Push notifications",
-    "getBudgetAlertsInThisBrowser": "Get alerts about budgets, bills, your streak and achievements on this device, even with the app closed when the system allows it.",
-    "turnOffOnThisDevice": "Turn off on this device",
-    "turnOnForThisDevice": "Turn on for this device",
     "session": "Session",
     "signOut": "Sign out",
     "chooseAPngJpegOrWebp": "Choose a PNG, JPEG or WebP image.",
@@ -783,11 +779,14 @@
     "account": "Account",
     "profilePhoto": "Profile photo",
     "updatePhoto": "Update photo",
-    "notifications": "Notifications"
+    "notifications": "Notifications",
+    "sendTest": "Send test",
+    "testSent": "Test sent. If it doesn't show up in a few seconds, check the browser's notifications in your device settings.",
+    "couldntSendTest": "Couldn't send the test."
   },
   "NotificationChannels": {
-    "emailSmsAndWhatsapp": "Email, SMS and WhatsApp",
-    "chooseHowToGetNewBudget": "Choose how to get budget alerts and bill reminders besides push.",
+    "pushEmailSmsAndWhatsapp": "Push, email, SMS and WhatsApp",
+    "chooseHowToGetNewBudget": "Choose how to get budget alerts and bill reminders.",
     "notificationPreferencesSaved": "Notification preferences saved.",
     "couldntSaveCheckYourVerifiedContacts": "Couldn't save. Check your verified contacts and the channel settings.",
     "saving": "Saving…",
@@ -1625,7 +1624,11 @@
     "pushIsntSetUpYet": "Push isn't set up yet.",
     "invalidPushSubscriptionOrIncompatibleProvider": "Invalid push subscription or incompatible provider.",
     "theBrowserGrantedPermissionButThe": "The browser granted permission, but the subscription is waiting for this environment's database update.",
-    "invalidPushSubscription": "Invalid push subscription."
+    "invalidPushSubscription": "Invalid push subscription.",
+    "testTitle": "Notifications are working",
+    "testBody": "This is how Budget Tracker alerts arrive on this device.",
+    "deviceGone": "This device is no longer registered. Turn push off and on again.",
+    "providerRefused": "The browser's notification service refused the message. Try again in a few minutes."
   },
   "SavedDateFilter": {
     "couldntUpdateTheSavedFilter": "Couldn't update the saved filter."

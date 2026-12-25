@@ -24,7 +24,7 @@ self.addEventListener('push', (event) => {
         url: ownPath(payload?.url, '/notificacoes'),
         id: text(payload?.id),
       },
-      tag: text(payload?.id, 'budget-tracker'),
+      tag: text(payload?.tag ?? payload?.id, 'budget-tracker'),
     }),
   ]
   // número no ícone do app: iPhone e computador

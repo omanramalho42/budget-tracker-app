@@ -24,7 +24,7 @@ export default async function NotificationsPage() {
         description={t('recentAlertsFromYourBudgets')}
         actions={
           <Button asChild variant="outline">
-            <Link href="/configuracoes">{t('setUpPush')}</Link>
+            <Link href="/configuracoes#notificacoes">{t('setUpPush')}</Link>
           </Button>
         }
       />

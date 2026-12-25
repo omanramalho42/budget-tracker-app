@@ -753,13 +753,12 @@
   "AccountSettings": {
     "couldntUpdateNotificationsOnThisDevice": "No se pudieron actualizar las notificaciones de este dispositivo.",
     "pushNotificationsArentSetUpIn": "El envío push todavía no está configurado en este entorno.",
-    "pushNeedsACompatibleBrowserAnd": "Push requiere un navegador compatible y una conexión HTTPS. En iPhone o iPad, abre la app desde la pantalla de inicio.",
+    "pushNeedsACompatibleBrowserAnd": "Push requiere un navegador compatible y una conexión HTTPS. En iPhone o iPad, toca Compartir, luego Añadir a pantalla de inicio, y abre la app desde ahí.",
     "gettingNotificationsReadyOnThisDevice": "Preparando las notificaciones en este dispositivo…",
-    "notificationsAreBlockedInThisBrowsers": "Las notificaciones están bloqueadas en los permisos de este navegador.",
-    "pushIsOnForThisDevice": "Push activado en este dispositivo.",
-    "clickTurnOnToRegisterThis": "Haz clic en Activar para registrar de nuevo este dispositivo.",
+    "notificationsAreBlockedInThisBrowsers": "Las notificaciones están bloqueadas en este navegador. Permítelas en los permisos del sitio y recarga la página.",
+    "pushIsOnForThisDevice": "Activado en este dispositivo. Actívalo también en los demás donde quieras recibir avisos.",
     "whenYouTurnItOnThe": "Al activarlo, el navegador pedirá permiso para enviar notificaciones.",
-    "pushIsOffForThisDevice": "Push desactivado en este dispositivo.",
+    "pushIsOffForThisDevice": "Desactivado en este dispositivo.",
     "couldntGetPushReadyReloadThe": "No se pudo preparar el push. Recarga la página e inténtalo de nuevo.",
     "profileSaved": "Perfil guardado.",
     "couldntSaveTheProfile": "No se pudo guardar el perfil.",
@@ -772,9 +771,6 @@
     "saving": "Guardando…",
     "saveProfile": "Guardar perfil",
     "pushNotifications": "Notificaciones push",
-    "getBudgetAlertsInThisBrowser": "Recibe avisos de presupuestos, cuentas, racha y logros en este dispositivo, incluso con la app cerrada cuando el sistema lo permita.",
-    "turnOffOnThisDevice": "Desactivar en este dispositivo",
-    "turnOnForThisDevice": "Activar en este dispositivo",
     "session": "Sesión",
     "signOut": "Cerrar sesión",
     "chooseAPngJpegOrWebp": "Elige una imagen PNG, JPEG o WebP.",
@@ -783,11 +779,14 @@
     "account": "Cuenta",
     "profilePhoto": "Foto de perfil",
     "updatePhoto": "Actualizar foto",
-    "notifications": "Notificaciones"
+    "notifications": "Notificaciones",
+    "sendTest": "Enviar prueba",
+    "testSent": "Prueba enviada. Si no aparece en unos segundos, revisa las notificaciones del navegador en los ajustes del dispositivo.",
+    "couldntSendTest": "No se pudo enviar la prueba."
   },
   "NotificationChannels": {
-    "emailSmsAndWhatsapp": "Correo, SMS y WhatsApp",
-    "chooseHowToGetNewBudget": "Elige cómo recibir alertas de presupuesto y recordatorios de cuentas además del push.",
+    "pushEmailSmsAndWhatsapp": "Push, correo, SMS y WhatsApp",
+    "chooseHowToGetNewBudget": "Elige cómo recibir alertas de presupuesto y recordatorios de cuentas.",
     "notificationPreferencesSaved": "Preferencias de notificación guardadas.",
     "couldntSaveCheckYourVerifiedContacts": "No se pudo guardar. Revisa los contactos verificados y la configuración de los canales.",
     "saving": "Guardando…",
@@ -1625,7 +1624,11 @@
     "pushIsntSetUpYet": "Push todavía no está configurado.",
     "invalidPushSubscriptionOrIncompatibleProvider": "Suscripción push inválida o proveedor incompatible.",
     "theBrowserGrantedPermissionButThe": "El navegador concedió el permiso, pero la suscripción espera la actualización de la base de datos de este entorno.",
-    "invalidPushSubscription": "Suscripción push inválida."
+    "invalidPushSubscription": "Suscripción push inválida.",
+    "testTitle": "Las notificaciones funcionan",
+    "testBody": "Así llegan los avisos de Budget Tracker a este dispositivo.",
+    "deviceGone": "Este dispositivo ya no está registrado. Desactiva y activa el push de nuevo.",
+    "providerRefused": "El servicio de notificaciones del navegador rechazó el envío. Inténtalo de nuevo en unos minutos."
   },
   "SavedDateFilter": {
     "couldntUpdateTheSavedFilter": "No se pudo actualizar el filtro guardado."

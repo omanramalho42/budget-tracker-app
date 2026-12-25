@@ -11,6 +11,7 @@ import { isMailConfigured } from "@/lib/nodemailer";
 import { callAccess, callsOpen, canCall } from "@/lib/reminder-call";
 import { featureCredits } from "@/lib/plan-catalog";
 import { prisma } from "@/lib/prisma";
+import { getVapidConfig } from "@/lib/push-config";
 import { NotificationChannels } from "./notification-channels";
 import { ReminderCalls } from "./reminder-calls";
 
@@ -47,6 +48,7 @@ export async function ChannelSettings({
   ]);
   return (
     <NotificationChannels
+      pushKey={getVapidConfig()?.publicKey}
       dailyExpenses={preferences?.dailyExpensesEnabled ?? false}
       habitAlerts={preferences?.habitAlertsEnabled ?? true}
       language={alertLanguage.chosen}

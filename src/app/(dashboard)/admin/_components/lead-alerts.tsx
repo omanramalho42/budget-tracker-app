@@ -64,7 +64,7 @@ export function LeadAlerts({
           </label>
         </CardContent>
       </Card>
-      <div className="grid items-start gap-4 md:grid-cols-2">{children}</div>
+      {children}
     </section>
   )
 }

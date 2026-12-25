@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict'
+import test, { afterEach } from 'node:test'
+
+import { syncSubscription } from './push-client'
+
+const key = Buffer.alloc(65, 7).toString('base64url')
+const originalFetch = globalThis.fetch
+afterEach(() => {
+  globalThis.fetch = originalFetch
+})
+
+function browser(options: { known?: boolean; keyByte?: number; none?: boolean }) {
+  const calls: string[] = []
+  Object.assign(globalThis, { Notification: { permission: 'granted' } })
+  globalThis.fetch = (async (_url: string, init: RequestInit) => {
+    calls.push(init.method!)
+    return init.method === 'PUT'
+      ? Response.json({ active: options.known ?? false })
+      : new Response(null, { status: 204 })
+  }) as typeof fetch
+  const current = {
+    endpoint: 'https://fcm.googleapis.com/fcm/send/x',
+    options: {
+      applicationServerKey: new Uint8Array(65).fill(options.keyByte ?? 7)
+        .buffer,
+    },
+    toJSON: () => ({}),
+  }
+  const worker = {
+    pushManager: {
+      getSubscription: async () => (options.none ? null : current),
+    },
+  } as unknown as ServiceWorkerRegistration
+  return { calls, worker, current }
+}
+
+test('registra de novo o aparelho que o servidor perdeu', async () => {
+  const { calls, worker, current } = browser({ known: false })
+  assert.equal((await syncSubscription(worker, key)).active, current)
+  assert.deepEqual(calls, ['PUT', 'POST'])
+})
+
+test('aparelho conhecido não é registrado outra vez', async () => {
+  const { calls, worker, current } = browser({ known: true })
+  assert.equal((await syncSubscription(worker, key)).active, current)
+  assert.deepEqual(calls, ['PUT'])
+})
+
+test('push desligado continua desligado', async () => {
+  const { calls, worker } = browser({ none: true })
+  assert.deepEqual(await syncSubscription(worker, key), {
+    active: null,
+    stale: null,
+  })
+  assert.deepEqual(calls, [])
+})
+
+test('inscrição feita com outra chave precisa ser refeita', async () => {
+  const { calls, worker, current } = browser({ keyByte: 9 })
+  assert.equal((await syncSubscription(worker, key)).stale, current)
+  assert.deepEqual(calls, [])
+})
