@@ -12,6 +12,7 @@ const isPublicRoute = createRouteMatcher(['/', '/inicio', '/sign-in(.*)', '/sign
 // clicados fora de qualquer sessão logada.
 const isServerToServerRoute = createRouteMatcher([
   '/api/twilio/whatsapp', // assinatura do Twilio
+  '/api/twilio/lembretes', // idem
   '/api/inngest', // assinatura do Inngest
   '/api/stripe/webhook', // assinatura da Stripe
   '/api/internal(.*)', // legado, se ainda usado
