@@ -7,6 +7,8 @@ import { evaluateAssistants } from '@/lib/financial-assistants'
 import { GetFormatterForCurrency } from '@/lib/helpers'
 import { prisma } from '@/lib/prisma'
 import { summarizeGoal } from '@/lib/savings'
+import { todayInBrazil } from '@/lib/whatsapp-assistant/understand'
+import { recentTransactions } from './recent-transactions'
 
 export async function buildAnalysis(userId: string) {
   const now = new Date()
@@ -33,6 +35,7 @@ export async function buildAnalysis(userId: string) {
         amount: true,
         type: true,
         date: true,
+        createdAt: true,
         description: true,
         isRecurring: true,
         recurrenceInterval: true,
@@ -77,18 +80,25 @@ export async function buildAnalysis(userId: string) {
     formatter: GetFormatterForCurrency(currency),
   })
 
-  return { analysis, goals: goalSummaries, currency }
+  // o dia de quem usa o app: à noite no Brasil, em UTC já é amanhã
+  const today = todayInBrazil(now)
+  const recent = recentTransactions(named, {
+    start: analysisStart(now).toISOString().slice(0, 10),
+    today,
+  })
+
+  return { analysis, goals: goalSummaries, currency, today, recent }
 }
 
 /**
- * O resumo que vai para a IA: totais por mês e por categoria, objetivos do
- * cofrinho e dicas já calculadas. As descrições das transações não saem daqui.
+ * O resumo que vai para a IA: totais por mês e por categoria, os lançamentos
+ * recentes, objetivos do cofrinho e dicas já calculadas.
  */
 export async function financialSummary(
   userId: string,
   assistantId: string | null,
 ) {
-  const [{ analysis, goals, currency }, selected] = await Promise.all([
+  const [summary, selected] = await Promise.all([
     buildAnalysis(userId),
     assistantId
       ? prisma.financialAssistant.findFirst({
@@ -97,6 +107,7 @@ export async function financialSummary(
         })
       : null,
   ])
+  const { analysis, goals, currency, today, recent } = summary
   const [status] = selected
     ? await evaluateAssistants(userId, [selected], currency)
     : []
@@ -116,7 +127,8 @@ export async function financialSummary(
       estado: status?.message,
     },
     moeda: currency,
-    hoje: analysis.generatedAt.slice(0, 10),
+    hoje: today,
+    lancamentosRecentes: recent,
     historicoSuficiente: analysis.hasSavingsHistory,
     mesesAnalisados: analysis.monthsAnalyzed,
     meses: analysis.months,
