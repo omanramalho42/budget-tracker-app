@@ -196,14 +196,16 @@ export function traitsOf(answers: Partial<Answers>) {
 }
 export type Trait = ReturnType<typeof traitsOf>[number]
 
-export type Profile =
-  | 'firefighter'
-  | 'tightrope'
-  | 'spender'
-  | 'starter'
-  | 'autopilot'
-  | 'builder'
-  | 'balanced'
+export const PROFILES = [
+  'firefighter',
+  'tightrope',
+  'spender',
+  'starter',
+  'autopilot',
+  'builder',
+  'balanced',
+] as const
+export type Profile = (typeof PROFILES)[number]
 
 /** O perfil é o traço que mais pesa no plano. */
 export function profileOf(answers: Answers): Profile {

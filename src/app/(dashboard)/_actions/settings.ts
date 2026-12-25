@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 import { auth, clerkClient } from '@clerk/nextjs/server'
+import { isAdmin } from '@/lib/admin'
 import { getNotificationUserId } from '@/lib/notifications'
 import { prisma } from '@/lib/prisma'
 import { isAlertLanguage } from '@/lib/alert-languages'
@@ -89,6 +90,19 @@ export async function saveDailyExpensePreference(enabled: boolean) {
   revalidatePath('/configuracoes')
 }
 
+export async function saveLeadAlerts(enabled: boolean) {
+  const t = await getTranslations('SettingsErrors')
+  const userId = await getNotificationUserId()
+  if (!userId || !(await isAdmin())) throw new Error(t('pleaseSignInAgain'))
+  const leadAlertsEnabled = z.boolean().parse(enabled)
+  await prisma.budgetNotificationPreference.upsert({
+    where: { userId },
+    create: { userId, leadAlertsEnabled },
+    update: { leadAlertsEnabled },
+  })
+  revalidatePath('/admin')
+}
+
 export async function saveBudgetChannels(input: {
   email: boolean
   sms: boolean
@@ -135,4 +149,5 @@ export async function saveBudgetChannels(input: {
     })
   })
   revalidatePath('/configuracoes')
+  revalidatePath('/admin')
 }

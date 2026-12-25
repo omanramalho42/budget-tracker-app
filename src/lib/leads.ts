@@ -9,7 +9,7 @@ const HOUR = 3_600_000
 const REQUESTS_PER_HOUR = 5
 
 /** Conta o pedido e responde se este IP ainda está dentro do limite. */
-async function withinLimit(ip: string) {
+export async function withinLimit(ip: string) {
   const ipHash = createHmac('sha256', process.env.CLERK_SECRET_KEY ?? '')
     .update(ip)
     .digest('hex')
@@ -52,10 +52,13 @@ export async function joinList(
 
 /** Sair duas vezes, ou com um código que não existe, não é erro. */
 export async function leaveList(token: string) {
-  await prisma.lead.updateMany({
+  const left = {
     where: { token, unsubscribedAt: null },
     data: { unsubscribedAt: new Date() },
-  })
+  }
+  // o código é de uma lista só: a do ebook ou a do diagnóstico
+  await prisma.lead.updateMany(left)
+  await prisma.diagnosisLead.updateMany(left)
 }
 
 const fromSender = (from: string) => ({
