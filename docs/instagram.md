@@ -5,7 +5,7 @@ Tudo fica em `/admin`:
 - **Reels do Instagram:** envie vários vídeos de uma vez, agende e veja visualizações, alcance, curtidas, comentários, salvos, envios e directs de cada post. Os posts feitos fora do app também aparecem.
 - **Direct automático:** quem comenta uma palavra-chave recebe um direct e uma resposta pública, que alterna entre os textos cadastrados. Começa desligado.
 
-Sem a conexão com a Meta, dá para enviar vídeos e agendar, mas nada é publicado.
+Sem a conexão com a Meta, dá para enviar vídeos e agendar, mas nada é publicado. O envio dos vídeos usa o Cloudinary, com `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY` e `CLOUDINARY_API_SECRET` configurados.
 
 ## Conectar
 

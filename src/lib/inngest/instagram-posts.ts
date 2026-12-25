@@ -74,12 +74,10 @@ export const publishInstagramPost = inngest.createFunction(
     }
 
     const published = await step.run('publish', () =>
-      orRefusal(async () => {
-        await publishPost(id, containerId)
-        return true
-      }),
+      orRefusal(() => publishPost(id, containerId)),
     )
-    if (published.refused) return fail(published.refused)
+    const reason = published.refused ?? published.value
+    if (reason) return fail(reason)
   },
 )
 

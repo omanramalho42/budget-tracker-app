@@ -109,10 +109,17 @@ export async function replyToComment({
  */
 export async function replyPublicly({ id, from }: InstagramComment) {
   const account = await instagramAccount()
-  const { publicReplies } = await getInstagramSettings()
-  if (!account || !publicReplies.length) return
-  const sent = await prisma.instagramReply.count({ where: { status: 'sent' } })
-  const text = publicReplies[sent % publicReplies.length]
+  const { enabled, publicReplies } = await getInstagramSettings()
+  if (!account || !enabled || !publicReplies.length) return
+  const { createdAt } = await prisma.instagramReply.findUniqueOrThrow({
+    where: { commentId: id },
+    select: { createdAt: true },
+  })
+  // a posição na fila não muda, mesmo com dois directs enviados antes das respostas
+  const position = await prisma.instagramReply.count({
+    where: { status: { not: 'repeated' }, createdAt: { lte: createdAt } },
+  })
+  const text = publicReplies[position % publicReplies.length]
   const publicError = await replyInPublic(
     account,
     id,

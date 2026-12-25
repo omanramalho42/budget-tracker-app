@@ -48,10 +48,14 @@ export const countHashtags = (caption: string) =>
   caption.match(/#[\p{L}\p{N}_]+/gu)?.length ?? 0
 
 /** "Comente GUIA e receba" → "GUIA": a palavra que o post pede. */
-export const askedKeyword = (caption: string) =>
-  caption
-    .match(/\bcoment[ea]\s+["“”'‘’*]*([\p{L}\p{N}]+)/iu)?.[1]
-    .toUpperCase() ?? null
+export function askedKeyword(caption: string) {
+  // entre aspas, a palavra-chave pode ter mais de uma palavra
+  const [, quoted, word] =
+    caption.match(
+      /\bcoment[ea]\s+(?:["“”'‘’*]+([\p{L}\p{N}][\p{L}\p{N} ]{0,39})["“”'‘’*]|["“”'‘’*]*([\p{L}\p{N}]+))/iu,
+    ) ?? []
+  return (quoted ?? word)?.trim().toUpperCase() ?? null
+}
 
 /** Só letras e números, sem acento e em minúsculas, com um espaço entre as palavras. */
 const words = (text: string) =>

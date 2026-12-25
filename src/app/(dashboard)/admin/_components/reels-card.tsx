@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowDown, ExternalLink } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -79,7 +79,6 @@ function toLocalInput(iso: string | null) {
     .toISOString()
     .slice(0, 16)
 }
-const fromLocalInput = (value: string) => (value ? new Date(value) : null)
 
 async function uploadVideo(file: File) {
   const { url, fields } = await signVideoUpload()
@@ -98,11 +97,12 @@ export function ReelsCard({ period }: { period: number }) {
   const { data, isError } = useQuery({
     queryKey: POSTS_KEY,
     queryFn: () => getJson<AdminPosts>('/api/admin/instagram/posts'),
-    // enquanto a Meta prepara um vídeo, a situação muda sozinha
-    refetchInterval: ({ state }) =>
-      state.data?.queue.some(({ status }) => status === 'publishing')
-        ? 15_000
-        : false,
+    // a publicação começa e termina sozinha, sem ninguém clicar
+    refetchInterval: ({ state }) => {
+      const has = (wanted: string) =>
+        state.data?.queue.some(({ status }) => status === wanted)
+      return has('publishing') ? 15_000 : has('scheduled') ? 60_000 : false
+    },
   })
 
   return (
@@ -164,6 +164,8 @@ function AddVideos() {
   const [done, setDone] = useState(0)
   // recria o campo de arquivos, que o React não consegue esvaziar
   const [round, setRound] = useState(0)
+  // se um envio falhar, tentar de novo não repete os que já entraram na fila
+  const queued = useRef(new Set<File>())
   // pelo nome, para os vídeos numerados saírem em ordem
   const videos = files
     .filter((file) => file.type.startsWith('video/'))
@@ -188,19 +190,22 @@ function AddVideos() {
       const start = first ? new Date(first).getTime() : null
       setDone(0)
       for (const [index, video] of videos.entries()) {
-        // um por vez: se um falhar, os anteriores já estão na fila
-        await addInstagramPosts([
-          {
-            videoUrl: await uploadVideo(video),
-            caption:
-              captions.get(video.name) ??
-              t('defaultCaption', { keyword: keyword.trim().toUpperCase() }),
-            scheduledAt:
-              start === null
-                ? null
-                : new Date(start + index * Number(hours) * 3_600_000),
-          },
-        ])
+        if (!queued.current.has(video)) {
+          // um por vez: se um falhar, os anteriores já estão na fila
+          await addInstagramPosts([
+            {
+              videoUrl: await uploadVideo(video),
+              caption:
+                captions.get(video.name) ??
+                t('defaultCaption', { keyword: keyword.trim().toUpperCase() }),
+              scheduledAt:
+                start === null
+                  ? null
+                  : new Date(start + index * Number(hours) * 3_600_000),
+            },
+          ])
+          queued.current.add(video)
+        }
         setDone(index + 1)
       }
       return videos.length
@@ -300,6 +305,13 @@ function QueuedPost({ post }: { post: AdminPosts['queue'][number] }) {
   const [caption, setCaption] = useState(post.caption)
   const [when, setWhen] = useState(toLocalInput(post.scheduledAt))
   const refresh = () => client.invalidateQueries({ queryKey: POSTS_KEY })
+  // sem mexer na data, vale a original: o campo não mostra o fuso
+  const chosenDate = () =>
+    new Date(
+      post.scheduledAt && when === toLocalInput(post.scheduledAt)
+        ? post.scheduledAt
+        : when,
+    )
   const save = useMutation({
     mutationFn: (scheduledAt: Date | null) =>
       saveInstagramPost({ id: post.id, caption, scheduledAt }),
@@ -380,7 +392,7 @@ function QueuedPost({ post }: { post: AdminPosts['queue'][number] }) {
           </div>
           <Button
             disabled={busy || !valid || !when}
-            onClick={() => save.mutate(fromLocalInput(when))}
+            onClick={() => save.mutate(chosenDate())}
           >
             {t('schedule')}
           </Button>

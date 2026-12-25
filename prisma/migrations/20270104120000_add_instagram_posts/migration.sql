@@ -4,6 +4,9 @@ ADD COLUMN     "publicError" TEXT;
 ALTER TABLE "InstagramReplySettings" ADD COLUMN     "enabledAt" TIMESTAMP(3),
 ADD COLUMN     "publicReplies" TEXT[] DEFAULT ARRAY[]::TEXT[];
 
+-- Já ligada antes desta coluna: a busca vale para os comentários daqui em diante.
+UPDATE "InstagramReplySettings" SET "enabledAt" = CURRENT_TIMESTAMP WHERE "enabled";
+
 CREATE TABLE "InstagramToken" (
     "id" TEXT NOT NULL DEFAULT 'default',
     "source" TEXT NOT NULL,
@@ -21,6 +24,7 @@ CREATE TABLE "InstagramPost" (
     "status" TEXT NOT NULL,
     "scheduledAt" TIMESTAMP(3),
     "containerId" TEXT,
+    "claimedAt" TIMESTAMP(3),
     "error" TEXT,
     "publishedAt" TIMESTAMP(3),
     "permalink" TEXT,

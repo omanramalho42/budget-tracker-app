@@ -212,22 +212,35 @@ const Media = z.object({
   like_count: z.number().optional(),
   comments_count: z.number().optional(),
 })
+export type InstagramMedia = z.infer<typeof Media>
+
+const Paging = z
+  .object({ cursors: z.object({ after: z.string() }).optional() })
+  .optional()
 
 /** Os posts mais novos do perfil, inclusive os feitos fora do app. */
-export const listMedia = async (account: InstagramAccount, limit: number) =>
-  (
-    await call(
+export async function listMedia(account: InstagramAccount, limit: number) {
+  const found: InstagramMedia[] = []
+  let after: string | undefined
+  // a Meta pode mandar menos do que o pedido mesmo tendo mais
+  do {
+    const { data, paging } = await call(
       account,
-      z.object({ data: z.array(Media) }),
+      z.object({ data: z.array(Media), paging: Paging }),
       `${account.accountId}/media`,
       {
         query: {
           fields: Object.keys(Media.shape).join(),
-          limit: String(limit),
+          limit: String(limit - found.length),
+          ...(after ? { after } : {}),
         },
       },
     )
-  ).data
+    found.push(...data)
+    after = data.length ? paging?.cursors?.after : undefined
+  } while (after && found.length < limit)
+  return found
+}
 
 const METRICS = ['views', 'reach', 'saved', 'shares'] as const
 export type InstagramInsights = Partial<
@@ -264,6 +277,12 @@ export async function mediaInsights(
   }
 }
 
+/**
+ * Até 1000 comentários por post a cada busca. Os já respondidos não voltam para
+ * a fila, então só faltaria algum se chegassem mais que isso entre duas buscas.
+ */
+const COMMENT_PAGES = 20
+
 /** Comentários de um post feitos depois de `since`, do mais novo ao mais antigo. */
 export async function listComments(
   account: InstagramAccount,
@@ -272,13 +291,11 @@ export async function listComments(
 ): Promise<InstagramComment[]> {
   const Page = z.object({
     data: z.array(z.object({ timestamp: z.string() }).passthrough()),
-    paging: z
-      .object({ cursors: z.object({ after: z.string() }).optional() })
-      .optional(),
+    paging: Paging,
   })
   const found: InstagramComment[] = []
   let after: string | undefined
-  for (let page = 0; page < 5; page++) {
+  for (let page = 0; page < COMMENT_PAGES; page++) {
     const { data, paging } = await call(account, Page, `${mediaId}/comments`, {
       query: {
         fields: 'id,text,timestamp,from',

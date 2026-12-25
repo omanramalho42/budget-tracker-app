@@ -118,6 +118,8 @@ test('separa a recusa definitiva da falha passageira', async () => {
 test('acha a palavra que a legenda pede', () => {
   assert.equal(askedKeyword('👇 Comente GUIA e receba'), 'GUIA')
   assert.equal(askedKeyword('Gostou? comenta “quero” aqui'), 'QUERO')
+  assert.equal(askedKeyword('Comente “QUERO MUITO” e receba'), 'QUERO MUITO')
+  assert.equal(askedKeyword('Comente *GUIA* e receba'), 'GUIA')
   assert.equal(askedKeyword('Budget Tracker, seu dinheiro em dia'), null)
 })
 

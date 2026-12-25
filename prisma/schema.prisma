@@ -980,6 +980,8 @@ model InstagramPost {
   status       String
   scheduledAt  DateTime?
   containerId  String?
+  /// Quando a publicação começou. Parada há muito tempo, volta para a fila.
+  claimedAt    DateTime?
   error        String?
   publishedAt  DateTime?
   permalink    String?
