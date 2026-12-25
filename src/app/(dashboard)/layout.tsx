@@ -1,13 +1,13 @@
-import React from "react";
-import { isAdmin } from "@/lib/admin";
-import { CallIsland } from "@/components/monny-call/call-island";
-import { VoiceCallProvider } from "@/components/monny-call/voice-call-provider";
-import { MonnyButton } from "@/components/monny-button";
-import { Navbar } from "@/components/navbar";
-import { PlansDialogProvider } from "@/components/plans/plans-dialog";
-import { WhatsNewBanner } from "@/components/whats-new-banner";
-import { WhatsAppLiveSync } from "@/components/whatsapp-live-sync";
-import { RegisterServiceWorker } from "@/components/register-service-worker";
+import React from 'react'
+import { isAdmin } from '@/lib/admin'
+import { CallIsland } from '@/components/monny-call/call-island'
+import { VoiceCallProvider } from '@/components/monny-call/voice-call-provider'
+import { MonnyButton } from '@/components/monny-button'
+import { Navbar } from '@/components/navbar'
+import { PlansDialogProvider } from '@/components/plans/plans-dialog'
+import { WhatsNewBanner } from '@/components/whats-new-banner'
+import { WhatsAppLiveSync } from '@/components/whatsapp-live-sync'
+import { RegisterServiceWorker } from '@/components/register-service-worker'
 
 export default async function DashLayout({
   children,
@@ -30,5 +30,5 @@ export default async function DashLayout({
         </div>
       </VoiceCallProvider>
     </PlansDialogProvider>
-  );
+  )
 }

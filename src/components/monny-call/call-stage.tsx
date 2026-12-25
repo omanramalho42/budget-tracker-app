@@ -1,23 +1,23 @@
-"use client";
+'use client'
 
-import { useEffect, useState, type ReactNode } from "react";
-import { useTranslations } from "next-intl";
+import { useEffect, useState, type ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 
-import { Monny } from "@/components/monny";
-import type { MonnyMood } from "@/lib/monny-art";
-import { cn } from "@/lib/utils";
+import { Monny } from '@/components/monny'
+import type { MonnyMood } from '@/lib/monny-art'
+import { cn } from '@/lib/utils'
 
-import { MOOD, statusLabel } from "./status-style";
-import type { CallStatus } from "./use-voice-call";
+import { MOOD, statusLabel } from './status-style'
+import type { CallStatus } from './use-voice-call'
 
 /** Onde o Monny fica em cada cena, para sobrar lugar para os objetos dela. */
 const PLACE: Record<MonnyMood, string> = {
-  idle: "left-[8%]",
-  listening: "left-[1%]",
-  thinking: "left-[8%]",
-  speaking: "left-0",
-  ready: "left-[18%]",
-};
+  idle: 'left-[8%]',
+  listening: 'left-[1%]',
+  thinking: 'left-[8%]',
+  speaking: 'left-0',
+  ready: 'left-[18%]',
+}
 
 /** Ondas de som que seguem a voz do Monny ou, com `mic`, a da pessoa. */
 function Wave({
@@ -27,18 +27,18 @@ function Wave({
   height,
   mic,
 }: {
-  x: number;
-  y: number;
-  bars: number;
-  height: number;
-  mic?: boolean;
+  x: number
+  y: number
+  bars: number
+  height: number
+  mic?: boolean
 }) {
   return (
-    <g className={cn("monny-wave", mic && "mic")}>
+    <g className={cn('monny-wave', mic && 'mic')}>
       {Array.from({ length: bars }, (_, index) => {
         // mais altas no meio, com variação para não parecer um desenho fixo
-        const middle = 1 - Math.abs(index / (bars - 1) - 0.5) * 1.5;
-        const tall = height * middle * (index % 2 ? 1 : 0.6);
+        const middle = 1 - Math.abs(index / (bars - 1) - 0.5) * 1.5
+        const tall = height * middle * (index % 2 ? 1 : 0.6)
         return (
           <rect
             key={index}
@@ -50,10 +50,10 @@ function Wave({
             fill="url(#monny-wave)"
             style={{ animationDelay: `${(index % 5) * -170}ms` }}
           />
-        );
+        )
       })}
     </g>
-  );
+  )
 }
 
 const Spark = ({
@@ -62,19 +62,19 @@ const Spark = ({
   size,
   gold,
 }: {
-  x: number;
-  y: number;
-  size: number;
-  gold?: boolean;
+  x: number
+  y: number
+  size: number
+  gold?: boolean
 }) => (
   <path
     className="monny-spark"
     style={{ animationDelay: `${-(x % 9) * 230}ms` }}
     transform={`translate(${x} ${y}) scale(${size})`}
-    fill={gold ? "#ffd76a" : "#7fe3ff"}
+    fill={gold ? '#ffd76a' : '#7fe3ff'}
     d="M0-10Q1.5-1.5 10 0 1.5 1.5 0 10-1.5 1.5-10 0-1.5-1.5 0-10Z"
   />
-);
+)
 
 /** Balão com três pontos, de quem está pensando. */
 const Dots = ({ x, y }: { x: number; y: number }) => (
@@ -97,18 +97,18 @@ const Dots = ({ x, y }: { x: number; y: number }) => (
       />
     ))}
   </g>
-);
+)
 
 /** Os objetos de cada quadro, na mesma posição do storyboard (528 × 348). */
 function Props({
   status,
   asking,
 }: {
-  status: CallStatus;
+  status: CallStatus
   /** Mostra um exemplo do que dizer. */
-  asking: boolean;
+  asking: boolean
 }) {
-  const t = useTranslations("Monny");
+  const t = useTranslations('Monny')
   const scenes: Partial<Record<MonnyMood, ReactNode>> = {
     listening: (
       <>
@@ -139,7 +139,7 @@ function Props({
               fontSize="13.5"
               fill="#f1edff"
             >
-              {t("stageAsk")}
+              {t('stageAsk')}
             </text>
           </g>
         )}
@@ -216,11 +216,11 @@ function Props({
           />
           <Wave
             x={364}
-            y={status === "answering" ? 95 : 109}
+            y={status === 'answering' ? 95 : 109}
             bars={17}
-            height={status === "answering" ? 40 : 60}
+            height={status === 'answering' ? 40 : 60}
           />
-          {status === "answering" && (
+          {status === 'answering' && (
             <text
               x="422"
               y="141"
@@ -228,7 +228,7 @@ function Props({
               fontSize="17"
               fill="#eafaff"
             >
-              {t("stageFound")}
+              {t('stageFound')}
             </text>
           )}
         </g>
@@ -279,8 +279,8 @@ function Props({
         <Spark x={184} y={92} size={1.1} />
       </>
     ),
-  };
-  const mood = MOOD[status];
+  }
+  const mood = MOOD[status]
   return (
     <svg
       key={mood}
@@ -305,7 +305,7 @@ function Props({
       </defs>
       {scenes[mood]}
     </svg>
-  );
+  )
 }
 
 /** O palco da chamada: o Monny e, em volta dele, o que está acontecendo. */
@@ -315,26 +315,26 @@ export function CallStage({
   asking,
   className,
 }: {
-  status: CallStatus;
-  muted: boolean;
-  asking: boolean;
-  className?: string;
+  status: CallStatus
+  muted: boolean
+  asking: boolean
+  className?: string
 }) {
-  const t = useTranslations("Monny");
-  const mood = MOOD[status];
+  const t = useTranslations('Monny')
+  const mood = MOOD[status]
   // a pose anterior fica embaixo enquanto a nova aparece
-  const [poses, setPoses] = useState<MonnyMood[]>([mood]);
+  const [poses, setPoses] = useState<MonnyMood[]>([mood])
   useEffect(() => {
-    setPoses((shown) => [...shown.filter((pose) => pose !== mood), mood]);
-    const timer = window.setTimeout(() => setPoses([mood]), 350);
-    return () => window.clearTimeout(timer);
-  }, [mood]);
+    setPoses((shown) => [...shown.filter((pose) => pose !== mood), mood])
+    const timer = window.setTimeout(() => setPoses([mood]), 350)
+    return () => window.clearTimeout(timer)
+  }, [mood])
   return (
-    <div className={cn("relative", className)}>
+    <div className={cn('relative', className)}>
       <div
         className={cn(
-          "monny-stage relative aspect-[528/348] w-full overflow-hidden rounded-3xl border-2 border-[#7b62c9]/70",
-          muted && "muted",
+          'monny-stage relative aspect-[528/348] w-full overflow-hidden rounded-3xl border-2 border-[#7b62c9]/70',
+          muted && 'muted',
         )}
       >
         <Props status={status} asking={asking} />
@@ -343,7 +343,7 @@ export function CallStage({
             key={pose}
             mood={pose}
             className={cn(
-              "monny-pose absolute bottom-0 aspect-[440/300] w-[83.4%] transition-[left] duration-500",
+              'monny-pose absolute bottom-0 aspect-[440/300] w-[83.4%] transition-[left] duration-500',
               PLACE[mood],
             )}
           />
@@ -356,5 +356,5 @@ export function CallStage({
         {t(statusLabel(status, muted))}
       </p>
     </div>
-  );
+  )
 }

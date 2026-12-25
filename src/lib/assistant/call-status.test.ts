@@ -4,7 +4,10 @@ import { test } from 'node:test'
 import { liveStatus } from './call-status'
 
 test('sem pergunta, ele fala ou escuta', () => {
-  assert.equal(liveStatus({ now: 9000, loudAt: 0, waiting: false }), 'listening')
+  assert.equal(
+    liveStatus({ now: 9000, loudAt: 0, waiting: false }),
+    'listening',
+  )
   assert.equal(
     liveStatus({ now: 9000, loudAt: 8800, waiting: false }),
     'speaking',
@@ -32,7 +35,10 @@ test('a pergunta passa por pensar, responder, pronto e volta a ouvir', () => {
     liveStatus({ now: 12_700, loudAt: 11_950, ...answered }),
     'answering',
   )
-  assert.equal(liveStatus({ now: 13_500, loudAt: 11_950, ...answered }), 'ready')
+  assert.equal(
+    liveStatus({ now: 13_500, loudAt: 11_950, ...answered }),
+    'ready',
+  )
   assert.equal(
     liveStatus({ now: 16_000, loudAt: 11_950, ...answered }),
     'listening',

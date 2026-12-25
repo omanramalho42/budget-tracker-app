@@ -1,4 +1,4 @@
-"use client";
+'use client'
 
 import {
   createContext,
@@ -8,45 +8,42 @@ import {
   useRef,
   useState,
   type ReactNode,
-} from "react";
-import { useTranslations } from "next-intl";
-import { useQueryClient } from "@tanstack/react-query";
-import { toast } from "sonner";
+} from 'react'
+import { useTranslations } from 'next-intl'
+import { useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 
-import { creditsKey } from "@/hooks/use-credits";
-import { refreshConversation } from "@/hooks/use-conversation";
+import { creditsKey } from '@/hooks/use-credits'
+import { refreshConversation } from '@/hooks/use-conversation'
 
-import { useVoiceCall } from "./use-voice-call";
+import { useVoiceCall } from './use-voice-call'
 
-export const CHAT_PATH = "/assistente/conversa";
+export const CHAT_PATH = '/assistente/conversa'
 
-type VoiceCall = Omit<ReturnType<typeof useVoiceCall>, "start"> & {
-  calling: boolean;
+type VoiceCall = Omit<ReturnType<typeof useVoiceCall>, 'start'> & {
+  calling: boolean
   /**
    * A conversa da chamada, até as últimas falas serem gravadas. Sem id
    * enquanto uma conversa nova não foi criada.
    */
-  callIn: { conversationId?: string } | null;
-  begin: (target: { conversationId?: string; assistantId?: string }) => void;
-};
+  callIn: { conversationId?: string } | null
+  begin: (target: { conversationId?: string; assistantId?: string }) => void
+}
 
-const VoiceCallContext = createContext<VoiceCall | null>(null);
+const VoiceCallContext = createContext<VoiceCall | null>(null)
 
 export function useCall() {
-  const call = useContext(VoiceCallContext);
-  if (!call) throw new Error("useCall precisa do VoiceCallProvider");
-  return call;
+  const call = useContext(VoiceCallContext)
+  if (!call) throw new Error('useCall precisa do VoiceCallProvider')
+  return call
 }
 
 /** Faz o elemento seguir o volume das vozes, em `--level` e `--mic`. */
 export function useCallMeter<T extends HTMLElement>() {
-  const { addMeter } = useCall();
-  const ref = useRef<T>(null);
-  useEffect(
-    () => (ref.current ? addMeter(ref.current) : undefined),
-    [addMeter],
-  );
-  return ref;
+  const { addMeter } = useCall()
+  const ref = useRef<T>(null)
+  useEffect(() => (ref.current ? addMeter(ref.current) : undefined), [addMeter])
+  return ref
 }
 
 /**
@@ -54,34 +51,34 @@ export function useCallMeter<T extends HTMLElement>() {
  * continuar quando a pessoa navega.
  */
 export function VoiceCallProvider({ children }: { children: ReactNode }) {
-  const t = useTranslations("Monny");
-  const tErrors = useTranslations("AssistantErrors");
-  const client = useQueryClient();
-  const [callIn, setCallIn] = useState<VoiceCall["callIn"]>(null);
-  const conversation = useRef<string>();
+  const t = useTranslations('Monny')
+  const tErrors = useTranslations('AssistantErrors')
+  const client = useQueryClient()
+  const [callIn, setCallIn] = useState<VoiceCall['callIn']>(null)
+  const conversation = useRef<string>()
 
   const { start, ...call } = useVoiceCall({
-    answerFailed: tErrors("couldntReachTheAssistantRightNow"),
+    answerFailed: tErrors('couldntReachTheAssistantRightNow'),
     onStarted: (id) => {
-      conversation.current = id;
-      setCallIn({ conversationId: id });
+      conversation.current = id
+      setCallIn({ conversationId: id })
     },
     onCredits: (value) => client.setQueryData(creditsKey, value),
     onProblem: (problem) => {
-      if (problem.kind === "callEnded") toast.info(t("callEnded"));
+      if (problem.kind === 'callEnded') toast.info(t('callEnded'))
       else
         toast.error(
-          problem.kind === "server" ? problem.message : t(problem.kind),
-        );
-      if (!conversation.current) setCallIn(null);
+          problem.kind === 'server' ? problem.message : t(problem.kind),
+        )
+      if (!conversation.current) setCallIn(null)
     },
     onOver: async () => {
-      await refreshConversation(client, conversation.current);
-      setCallIn(null);
+      await refreshConversation(client, conversation.current)
+      setCallIn(null)
     },
-  });
+  })
 
-  const { status, turns, muted, startedAt, addMeter, stop, toggleMute } = call;
+  const { status, turns, muted, startedAt, addMeter, stop, toggleMute } = call
   const value = useMemo<VoiceCall>(
     () => ({
       status,
@@ -91,12 +88,12 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
       addMeter,
       stop,
       toggleMute,
-      calling: status !== "off",
+      calling: status !== 'off',
       callIn,
       begin: (target) => {
-        conversation.current = undefined;
-        setCallIn({ conversationId: target.conversationId });
-        void start(target);
+        conversation.current = undefined
+        setCallIn({ conversationId: target.conversationId })
+        void start(target)
       },
     }),
     [
@@ -110,11 +107,11 @@ export function VoiceCallProvider({ children }: { children: ReactNode }) {
       callIn,
       start,
     ],
-  );
+  )
 
   return (
     <VoiceCallContext.Provider value={value}>
       {children}
     </VoiceCallContext.Provider>
-  );
+  )
 }
