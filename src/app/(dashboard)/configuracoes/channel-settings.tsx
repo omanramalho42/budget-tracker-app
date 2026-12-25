@@ -8,7 +8,11 @@ import {
   whatsappSender,
 } from "@/lib/budget-delivery";
 import { isMailConfigured } from "@/lib/nodemailer";
+import { callAccess, callsOpen, canCall } from "@/lib/reminder-call";
+import { featureCredits } from "@/lib/plan-catalog";
+import { prisma } from "@/lib/prisma";
 import { NotificationChannels } from "./notification-channels";
+import { ReminderCalls } from "./reminder-calls";
 
 /** Canais dos avisos de uma pessoa, em Configurações e no painel de admin. */
 export async function ChannelSettings({
@@ -33,6 +37,14 @@ export async function ChannelSettings({
   const whatsappConfigured = Boolean(
     await whatsappSender(alertLanguage.language),
   );
+  const [access, lastCall] = await Promise.all([
+    callAccess(userId, contacts.email),
+    prisma.reminderCall.findFirst({
+      where: { userId },
+      orderBy: { createdAt: "desc" },
+      select: { createdAt: true, status: true, error: true },
+    }),
+  ]);
   return (
     <NotificationChannels
       dailyExpenses={preferences?.dailyExpensesEnabled ?? false}
@@ -66,6 +78,22 @@ export async function ChannelSettings({
             ? t("alertsGoToYourLinkedNumber")
             : t("linkYourNumberInManageWhatsapp"),
       }}
-    />
+    >
+      <ReminderCalls
+        enabled={Boolean(preferences?.callEnabledAt)}
+        available={callsOpen(access)}
+        access={access}
+        phone={canCall(contacts.phone) ? contacts.phone : null}
+        credits={featureCredits.reminderCall}
+        lastCall={
+          lastCall && {
+            status: lastCall.status,
+            // o motivo técnico só interessa a quem configura
+            error: access === "admin" ? lastCall.error : null,
+            at: lastCall.createdAt.toISOString(),
+          }
+        }
+      />
+    </NotificationChannels>
   );
 }

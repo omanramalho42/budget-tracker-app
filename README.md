@@ -107,6 +107,21 @@ Em **Assistente**, a pessoa cadastra o que tem a pagar e quem deve a ela. Todo d
 
 Os avisos vão só para a própria pessoa. A [política do WhatsApp Business](https://whatsappbusiness.com/policy/) proíbe cobrança de dívidas, então **Enviar lembrete** abre a conversa no WhatsApp de quem cobra, com o texto pronto para revisar. O número do app nunca escreve para quem deve.
 
+#### Ligação do Monny
+
+No dia do vencimento, às 10h de Fortaleza, o Monny liga para a própria pessoa e fala o que vence. Ela ativa em **Configurações**, e a ligação só vai para o telefone verificado dela, do Brasil. Vale para o plano Deluxe, com 30 créditos por ligação atendida (`featureCredits.reminderCall`), e para o admin, sem créditos. Ninguém liga para quem deve.
+
+A voz começa dizendo que é uma IA e pergunta com quem fala. Só depois diz o nome e o valor da conta. São até 25 segundos tocando e pouco mais de um minuto de conversa, porque Twilio e OpenAI cobram por minuto. O custo da voz entra no painel de admin; o da Twilio, não.
+
+Enquanto não for liberada, a tela mostra **Em manutenção** e nada é discado. Para liberar:
+
+1. Na Twilio, compre um número com voz. O do Brasil exige [documentos](https://www.twilio.com/en-us/guidelines/br/regulatory).
+2. Em **Voice → Geographic permissions**, libere o Brasil.
+3. Em **Elastic SIP Trunking**, crie um tronco com **Secure Trunking** ligado, defina o Termination SIP URI, crie uma Credential List e associe o número ao tronco.
+4. Preencha `TWILIO_SIP_TRUNK_DOMAIN`, `TWILIO_SIP_USERNAME`, `TWILIO_SIP_PASSWORD` e `TWILIO_VOICE_FROM` e publique de novo.
+5. Com a conta de admin, use **Ligar agora para testar** em **Configurações**. Até aqui, só o admin recebe ligações.
+6. Se a voz e o custo agradarem, defina `REMINDER_CALLS_RELEASED=1` e publique de novo, para liberar aos assinantes do Deluxe.
+
 Para receber alertas pelo WhatsApp, habilite o canal em **Configurações**, vincule o número em **Gerenciar → WhatsApp** e cadastre os templates na Twilio com `pnpm whatsapp:templates --enviar`. Cada Content SID tem um idioma só, então o comando cria um template para cada idioma de [`src/lib/alert-languages.ts`](src/lib/alert-languages.ts) e pede a aprovação da Meta. Ele também cria os dos lembretes e do resumo diário, nos idiomas do app. Sem `--enviar`, ele só mostra a situação de cada um. O app acha os templates pelo nome e usa os aprovados. É preciso um remetente WhatsApp próprio: o Sandbox não envia templates personalizados fora da conversa. `TWILIO_CONTENT_SID_BUDGET_ALERT` é opcional: um template geral, com título e texto nas variáveis `{{1}}` e `{{2}}`, usado enquanto o do idioma da pessoa não está aprovado. O número do WhatsApp e o remetente de SMS são configurações independentes.
 
 **Gerenciar → Orçamentos por categoria** abre o cadastro de assistentes. O sino abre a mesma caixa sem sair da página. Ocultar um aviso preserva sua chave de deduplicação.

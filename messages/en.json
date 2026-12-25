@@ -2496,5 +2496,28 @@
     "turnedOn": "Lead alerts turned on.",
     "turnedOff": "Lead alerts turned off.",
     "failed": "Couldn't save."
+  },
+  "ReminderCalls": {
+    "title": "Monny's call on the due date",
+    "maintenance": "Under maintenance",
+    "hint": "At 10 AM, Fortaleza time, Monny calls you if something is due that day. The voice is AI-generated, and Monny never calls anyone else.",
+    "maintenanceHint": "We are setting up the phone number. Calls will be available soon.",
+    "needsPlan": "Included in the Deluxe plan.",
+    "seePlans": "See plans",
+    "needsPhone": "Verify a Brazilian phone on your account or link your number in Manage → WhatsApp.",
+    "details": "Calls {phone}. Each answered call uses {credits} credits.",
+    "detailsAdmin": "Calls {phone}. No credits used, because this is the admin account.",
+    "on": "Calls turned on.",
+    "off": "Calls turned off.",
+    "failed": "Couldn't save. Try again.",
+    "test": "Call now to test",
+    "testing": "Calling…",
+    "testRequested": "Monny will call you in a moment.",
+    "testFailed": "Couldn't request the call.",
+    "last": "Last call, {date}: {status}",
+    "calling": "in progress",
+    "answered": "answered",
+    "missed": "not answered",
+    "callFailed": "not completed"
   }
 }
