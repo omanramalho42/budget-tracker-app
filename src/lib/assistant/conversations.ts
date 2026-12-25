@@ -1,6 +1,7 @@
 import 'server-only'
 import { prisma } from '@/lib/prisma'
 import { HISTORY_LIMIT } from './config'
+import type { Draft } from './reminder-tool'
 import type { Turn } from './transcript'
 
 const title = (text: string) => {
@@ -62,6 +63,27 @@ export async function saveTurns(
       : []),
   ])
 }
+
+/** A resposta escrita, com as contas e cobranças que esperam o toque da pessoa. */
+export const saveAnswer = (
+  conversationId: string,
+  content: string,
+  drafts: Draft[],
+) =>
+  prisma.assistantConversation.update({
+    where: { id: conversationId },
+    data: {
+      updatedAt: new Date(),
+      messages: {
+        create: {
+          role: 'assistant',
+          content,
+          reminderDrafts: { create: drafts },
+        },
+      },
+    },
+    select: { id: true },
+  })
 
 /** As últimas mensagens, da mais antiga para a mais nova. */
 export async function recentTurns(conversationId: string): Promise<Turn[]> {

@@ -8,12 +8,16 @@ import { Monny, MonnyFace } from '@/components/monny'
 import { ASSISTANT_NAME } from '@/lib/assistant/config'
 import { cn } from '@/lib/utils'
 
+import type { SavedReminderDraft } from '../../_actions/assistant-chat'
+import { ReminderDraftCard } from './reminder-draft-card'
+
 export type ChatMessage = {
   id: string
   role: string
   content: string
   voice: boolean
   createdAt?: Date
+  reminderDrafts?: SavedReminderDraft[]
 }
 
 /** Só **negrito** e listas com "- ", que é o que o Monny usa. */
@@ -121,6 +125,9 @@ export function MessageList({
               <div className="break-words rounded-3xl rounded-tl-md border bg-card px-4 py-3 text-[15px] leading-relaxed shadow-sm">
                 <FormattedText text={message.content} />
               </div>
+              {message.reminderDrafts?.map((draft) => (
+                <ReminderDraftCard key={draft.id} draft={draft} />
+              ))}
             </div>
           ),
         )}
