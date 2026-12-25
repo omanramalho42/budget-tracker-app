@@ -2630,6 +2630,45 @@
     "turnedOff": "Avisos de leads desactivados.",
     "failed": "No se pudo guardar."
   },
+  "PhoneGuide": {
+    "push": {
+      "title": "Cómo recibir push en el celular",
+      "iphone": {
+        "installTitle": "Añádela a la pantalla de inicio",
+        "installText": "En Safari, toca <b>Compartir</b> y luego <b>Añadir a pantalla de inicio</b>. Si no ves Compartir, toca antes los tres puntos.",
+        "enableTitle": "Actívalo desde la app",
+        "enableText": "Abre Budget Tracker desde el ícono nuevo, vuelve a esta pantalla, marca <b>Notificaciones push</b> y toca <b>Permitir</b>.",
+        "allowTitle": "¿Las bloqueaste sin querer?",
+        "allowText": "Abre <b>Ajustes</b>, luego <b>Notificaciones</b>, elige Budget Tracker y permítelas."
+      },
+      "android": {
+        "installTitle": "Instala la app",
+        "installText": "En Chrome, toca los tres puntos y <b>Agregar a la pantalla principal</b>. Es opcional, pero deja la app a mano.",
+        "enableTitle": "Actívalo en esta pantalla",
+        "enableText": "Marca <b>Notificaciones push</b> y toca <b>Permitir</b> cuando el celular pregunte.",
+        "allowTitle": "¿Las bloqueaste sin querer?",
+        "allowText": "Mantén presionado el ícono de la app, abre <b>Información de la app</b>, luego <b>Notificaciones</b>, y permítelas."
+      }
+    },
+    "call": {
+      "title": "¿No llegó la llamada de Monny?",
+      "any": {
+        "contactTitle": "Guarda el número de Monny",
+        "contactText": "Crea un contacto con el número <b>{caller}</b>. Así, el celular no trata la llamada como desconocida.",
+        "carrierTitle": "Revisa tu operadora",
+        "carrierText": "Algunas bloquean la llamada antes de que suene. En Vivo, envía <b>DESATIVAR</b> por SMS al <b>5050</b> y espera hasta 24 horas. Para volver a activar el filtro, envía <b>ANTISPAM</b>."
+      },
+      "iphone": {
+        "ringTitle": "Deja que el iPhone suene",
+        "ringText": "En <b>Ajustes</b>, <b>Apps</b>, <b>Teléfono</b>, elige <b>Nunca</b> en el filtro de números desconocidos. Revisa también que No molestar esté desactivado."
+      },
+      "android": {
+        "ringTitle": "Deja que el Android suene",
+        "ringText": "En la app <b>Teléfono</b>, toca los tres puntos y <b>Ajustes</b>. Desactiva el bloqueo de números desconocidos y el filtro de spam. Los nombres cambian según la marca. Revisa también No molestar."
+      },
+      "note": "Sin estos filtros, puedes recibir más llamadas de telemarketing. Empieza por <b>guardar el número</b> y cambia lo demás solo si la llamada sigue sin llegar."
+    }
+  },
   "ReminderCalls": {
     "title": "Llamada de Monny en el vencimiento",
     "maintenance": "En mantenimiento",
@@ -2651,7 +2690,6 @@
     "calling": "en curso",
     "answered": "atendida",
     "missed": "no atendida",
-    "missedHint": "¿No viste la llamada? Viene del {caller}. Guarda ese número en tus contactos y revisa si tu teléfono silencia o bloquea números desconocidos.",
     "callFailed": "no completada"
   },
   "DebtorInvite": {

@@ -11,6 +11,7 @@ import {
   subscriptionRequest,
   syncSubscription,
 } from "@/lib/push-client";
+import { PhoneGuide } from "./phone-guide";
 
 /** Sem isso, um service worker que não ativa deixaria a tela esperando sempre. */
 const READY_MS = 10_000;
@@ -37,6 +38,7 @@ export function PushToggle({ publicKey }: { publicKey?: string }) {
   );
   const [status, setStatus] = useState("");
   const [busy, setBusy] = useState(false);
+  const [guide, setGuide] = useState(false);
   // um toque vale mais do que a conferência que ainda estava em andamento
   const round = useRef(0);
   const changing = useRef(false);
@@ -126,8 +128,10 @@ export function PushToggle({ publicKey }: { publicKey?: string }) {
   async function turnOn(key: string) {
     // primeiro de tudo: o iPhone só mostra o pedido se ele vier direto do toque
     const permission = await Notification.requestPermission();
-    if (permission !== "granted")
+    if (permission !== "granted") {
+      setGuide(true);
       throw new Error(obstacle() ?? t("whenYouTurnItOnThe"));
+    }
     const worker = await readyWorker().catch(() => {
       throw new Error(t("couldntGetPushReadyReloadThe"));
     });
@@ -159,6 +163,8 @@ export function PushToggle({ publicKey }: { publicKey?: string }) {
     if ((reason && !subscription) || !publicKey) {
       setStatus(reason ?? "");
       toast.error(reason);
+      // sem a chave do servidor, não há o que fazer no aparelho
+      if (publicKey) setGuide(true);
       return;
     }
     round.current++;
@@ -232,6 +238,7 @@ export function PushToggle({ publicKey }: { publicKey?: string }) {
           {t("sendTest")}
         </Button>
       )}
+      <PhoneGuide about="push" open={guide} onOpenChange={setGuide} />
     </div>
   );
 }

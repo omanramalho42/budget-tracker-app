@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 
 import { saveReminderCalls, testReminderCall } from '../_actions/settings'
+import { PhoneGuide } from './phone-guide'
 
 const STATUS = {
   calling: 'calling',
@@ -40,6 +41,10 @@ export function ReminderCalls({
   const locale = useLocale()
   const [enabled, setEnabled] = useState(saved)
   const [busy, setBusy] = useState(false)
+  // quem não recebeu a última ligação já encontra os passos abertos
+  const [guide, setGuide] = useState(
+    lastCall?.status === 'missed' || lastCall?.status === 'failed',
+  )
   const ready = available && Boolean(access && phone)
 
   async function run(
@@ -139,10 +144,13 @@ export function ReminderCalls({
           {lastCall.error && ` (${lastCall.error})`}
         </p>
       )}
-      {ready && caller && lastCall?.status === 'missed' && (
-        <p className="text-xs text-muted-foreground">
-          {t('missedHint', { caller })}
-        </p>
+      {ready && caller && (
+        <PhoneGuide
+          about="call"
+          caller={caller}
+          open={guide}
+          onOpenChange={setGuide}
+        />
       )}
     </div>
   )

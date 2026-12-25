@@ -2630,6 +2630,45 @@
     "turnedOff": "Lead alerts turned off.",
     "failed": "Couldn't save."
   },
+  "PhoneGuide": {
+    "push": {
+      "title": "How to get push on your phone",
+      "iphone": {
+        "installTitle": "Add it to your Home Screen",
+        "installText": "In Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>. If you don't see Share, tap the three dots first.",
+        "enableTitle": "Turn it on in the app",
+        "enableText": "Open Budget Tracker from the new icon, come back to this screen, check <b>Push notifications</b> and tap <b>Allow</b>.",
+        "allowTitle": "Blocked it by accident?",
+        "allowText": "Open <b>Settings</b>, then <b>Notifications</b>, choose Budget Tracker and allow them."
+      },
+      "android": {
+        "installTitle": "Install the app",
+        "installText": "In Chrome, tap the three dots, then <b>Add to Home screen</b>. This is optional, but keeps the app close at hand.",
+        "enableTitle": "Turn it on here",
+        "enableText": "Check <b>Push notifications</b> and tap <b>Allow</b> when your phone asks.",
+        "allowTitle": "Blocked it by accident?",
+        "allowText": "Press and hold the app icon, open <b>App info</b>, then <b>Notifications</b>, and allow them."
+      }
+    },
+    "call": {
+      "title": "Didn't get Monny's call?",
+      "any": {
+        "contactTitle": "Save Monny's number",
+        "contactText": "Create a contact with the number <b>{caller}</b>, so your phone doesn't treat the call as unknown.",
+        "carrierTitle": "Check your carrier",
+        "carrierText": "Some block the call before it rings. On Vivo, text <b>DESATIVAR</b> to <b>5050</b> and wait up to 24 hours. To turn the filter back on, text <b>ANTISPAM</b>."
+      },
+      "iphone": {
+        "ringTitle": "Let your iPhone ring",
+        "ringText": "In <b>Settings</b>, <b>Apps</b>, <b>Phone</b>, choose <b>Never</b> under Screen Unknown Callers. Also check that Do Not Disturb is off."
+      },
+      "android": {
+        "ringTitle": "Let your Android ring",
+        "ringText": "In the <b>Phone</b> app, tap the three dots, then <b>Settings</b>. Turn off blocking of unknown numbers and the spam filter. Names vary by brand. Also check Do Not Disturb."
+      },
+      "note": "Without these filters, you may get more telemarketing calls. Start by <b>saving the number</b> and change the rest only if the call still doesn't arrive."
+    }
+  },
   "ReminderCalls": {
     "title": "Monny's call on the due date",
     "maintenance": "Under maintenance",
@@ -2651,7 +2690,6 @@
     "calling": "in progress",
     "answered": "answered",
     "missed": "not answered",
-    "missedHint": "Didn't see the call? It comes from {caller}. Save that number to your contacts and check whether your phone silences or blocks unknown numbers.",
     "callFailed": "not completed"
   },
   "DebtorInvite": {
