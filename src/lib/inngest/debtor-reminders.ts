@@ -1,7 +1,10 @@
+import { createTranslator } from 'next-intl'
 import { z } from 'zod'
 
+import { MESSAGES } from '@/i18n/messages'
 import { savedRegion } from '@/i18n/region'
 import { debtorReminderEmail } from '@/lib/debtor-emails'
+import { sendDebtorWhatsApp } from '@/lib/debtor-whatsapp'
 import { inngest } from '@/lib/inngest/client'
 import { isMailConfigured, mailSender, transporter } from '@/lib/nodemailer'
 import { prisma } from '@/lib/prisma'
@@ -23,16 +26,18 @@ const requestSchema = z.object({
 
 /** Aceitou, não pediu para parar, ainda falta pagar e o combinado é hoje. */
 const dueOn = (day: string) => ({
-  email: { not: null },
   acceptedAt: { not: null },
   declinedAt: null,
-  OR: [{ sentFor: null }, { sentFor: { not: parseDay(day) } }],
+  AND: [
+    { OR: [{ email: { not: null } }, { whatsapp: { not: null } }] },
+    { OR: [{ sentFor: null }, { sentFor: { not: parseDay(day) } }] },
+  ],
   reminder: { kind: 'receivable', settledAt: null, dueDate: parseDay(day) },
 })
 
 /**
  * Às 9h, uma hora depois dos avisos do dono do lembrete, que assim pode marcar
- * como recebido antes de o email sair.
+ * como recebido antes de o lembrete sair.
  */
 export const remindDebtors = inngest.createFunction(
   {
@@ -81,8 +86,8 @@ export const sendDebtorReminder = inngest.createFunction(
   },
   async ({ event, step }) => {
     const { inviteId, day } = requestSchema.parse(event.data)
-    const sent = await step.run('send-email', () => emailDebtor(inviteId, day))
-    // em outra etapa: se só ela falhar, o email não sai de novo
+    const sent = await step.run('send-email', () => remindDebtor(inviteId, day))
+    // em outra etapa: se só ela falhar, o lembrete não sai de novo
     if (sent)
       await step.run('save-date', async () => {
         await prisma.reminderInvite.updateMany({
@@ -94,7 +99,7 @@ export const sendDebtorReminder = inngest.createFunction(
 )
 
 /** Confere tudo de novo na hora: a pessoa pode ter pago ou pedido para parar. */
-export async function emailDebtor(inviteId: string, day: string) {
+export async function remindDebtor(inviteId: string, day: string) {
   // o texto fala em hoje: uma fila atrasada não pode enviar amanhã
   if (day !== todayIn(REMINDER_TIME_ZONE)) return false
   const invite = await prisma.reminderInvite.findFirst({
@@ -105,16 +110,42 @@ export async function emailDebtor(inviteId: string, day: string) {
       },
     },
   })
-  if (!invite?.email) return false
-  if (!isMailConfigured) throw new Error('Envio de email não configurado.')
+  if (!invite) return false
   const { reminder } = invite
+  const region = savedRegion(invite)
+  const name = inviterName(reminder.user)
+  if (invite.whatsapp) {
+    const t = createTranslator({
+      locale: region.language,
+      messages: MESSAGES[region.language],
+      namespace: 'DebtorInvite',
+    })
+    const mark = (sentFor: Date | null, where = {}) =>
+      prisma.reminderInvite.updateMany({
+        where: { id: inviteId, ...where },
+        data: { sentFor },
+      })
+    await sendDebtorWhatsApp(
+      {
+        to: invite.whatsapp,
+        language: region.language,
+        name: name || t('someoneInText'),
+      },
+      async () => (await mark(parseDay(day), dueOn(day))).count > 0,
+      () => mark(invite.sentFor),
+    )
+    // já marcado, antes de enviar
+    return false
+  }
+  if (!invite.email) return false
+  if (!isMailConfigured) throw new Error('Envio de email não configurado.')
   await transporter.sendMail({
     from: { name: 'Budget Tracker', address: mailSender },
     to: invite.email,
     ...debtorReminderEmail({
-      region: savedRegion(invite),
+      region,
       emailToken: invite.emailToken,
-      name: inviterName(reminder.user),
+      name,
       amount: remainingAmount(reminder),
       currency: reminder.currency,
       dueDate: reminder.dueDate,

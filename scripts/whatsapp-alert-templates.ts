@@ -13,6 +13,11 @@ import {
   type TwilioCredentials,
 } from "../src/lib/alert-templates";
 import { appUrl } from "../src/lib/app-url";
+import {
+  createDebtorTemplate,
+  debtorTemplateName,
+  submitDebtorTemplate,
+} from "../src/lib/debtor-messages";
 import { leadFiles } from "../src/lib/lead-gifts";
 import {
   createLeadTemplate,
@@ -110,6 +115,17 @@ async function main() {
       submit: (c, language, sid) =>
         submitNoticeTemplate(c, type, language, sid),
     }, submit);
+  await sync("Lembretes a quem aceitou o convite", credentials, LANGUAGES, {
+    list: (c) =>
+      listTemplates(
+        c,
+        new Map(
+          LANGUAGES.map((language) => [debtorTemplateName(language), language]),
+        ),
+      ),
+    create: createDebtorTemplate,
+    submit: submitDebtorTemplate,
+  }, submit);
   const publicTrailer = !submit || (await trailerIsPublic());
   if (!publicTrailer) process.exitCode = 1;
   await sync("Lista do ebook", credentials, LANGUAGES, {

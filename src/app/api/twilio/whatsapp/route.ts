@@ -12,6 +12,7 @@ import {
   whatsappAddress,
   whatsappReply,
 } from '@/lib/twilio-whatsapp'
+import { answerDebtor, debtorSender } from '@/lib/debtor-whatsapp'
 import { leaveListByPhone, markEbookSent } from '@/lib/leads'
 import { asksForEbook, asksToLeave, leadTexts } from '@/lib/lead-gifts'
 import { leadGiftMessages } from '@/lib/lead-messages'
@@ -99,10 +100,16 @@ export async function POST(request: Request) {
         await markEbookSent(from)
         return whatsappReply(undefined, leadGiftMessages(language))
       }
+      // sem número próprio, os lembretes a quem deve saem por este
+      const reminders =
+        debtorSender()?.from === config.from
+          ? await answerDebtor(from, params.Body)
+          : null
       if (asksToLeave(params.Body)) {
         const left = await leaveListByPhone(from)
-        if (left) return whatsappReply(leadTexts[left].left)
+        if (left && !reminders) return whatsappReply(leadTexts[left].left)
       }
+      if (reminders) return whatsappReply(reminders)
     }
 
     const command = params.NumMedia === '0' && linkCommand.exec(params.Body)

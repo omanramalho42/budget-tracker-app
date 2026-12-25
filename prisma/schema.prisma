@@ -356,6 +356,8 @@ model ReminderInvite {
   emailToken        String    @unique @default(uuid())
   // apagado se a pessoa recusar ou pedir para parar
   email             String?
+  // `whatsapp:+…` de quem aceitou por lá, no lugar do email; apagado do mesmo jeito
+  whatsapp          String?
   language          String?
   country           String?
   confirmationsSent Int       @default(0)
@@ -365,6 +367,8 @@ model ReminderInvite {
   sentFor           DateTime? @db.Date
   reminderId        String    @unique
   reminder          Reminder  @relation(fields: [reminderId], references: [id], onDelete: Cascade)
+
+  @@index([whatsapp])
 }
 
 // Quem pediu para não receber mais lembretes desta conta. Vale também para
