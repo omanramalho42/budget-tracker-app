@@ -2241,7 +2241,10 @@
     "draftInvite": "Send invite",
     "draftOpen": "See in Assistant",
     "draftNotice": "Reminder at {time}, {days, plural, =0 {only on the day} one {starting # day before} other {starting # days before}}",
-    "draftReceivableNotice": "Reminder at {time} on the agreed day, if they accept the invite"
+    "draftReceivableNotice": "Reminder at {time} on the agreed day, if they accept the invite",
+    "receiptAlt": "Receipt photo for {name}",
+    "receiptOpen": "Tap to enlarge",
+    "receiptBroken": "The photo could not be opened."
   },
   "PlanErrors": {
     "expired": "Your access to the paid tools has ended. Choose a plan in Settings.",

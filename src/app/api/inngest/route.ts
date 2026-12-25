@@ -2,6 +2,7 @@ import { serve } from 'inngest/next'
 import { inngest } from '@/lib/inngest/client'
 import { sendDailyNewsSummary, sendSignUpEmail } from '@/lib/inngest/functions'
 
+import { keepReceiptPhoto } from '@/lib/inngest/receipt-photo'
 import { registerWhatsAppReceipt } from '@/lib/inngest/whatsapp-receipt'
 import { transcribeWhatsAppAudio } from '@/lib/inngest/whatsapp-audio'
 import { registerWhatsAppRequest } from '@/lib/inngest/whatsapp-request'
@@ -27,5 +28,5 @@ export const maxDuration = 210
 
 export const { GET, POST, PUT } = serve({
   client: inngest,
-  functions: [sendSignUpEmail, sendDailyNewsSummary, registerWhatsAppReceipt, transcribeWhatsAppAudio, registerWhatsAppRequest, scanBudgets, deliverBudgetPush, notifyHabits, syncSharedPricesJob, meterVoiceCall, summarizeDailyExpenses, renewMonthlyCredits, sendLeadEmail, sendLeadWhatsApp, notifyDiagnosisLead, sendDiagnosisEmail, notifyReminders, callReminders, callAboutDay, placeReminderCall, answerCallRequest, remindDebtors, sendDebtorReminder, callDebtor, replyInstagramComment],
+  functions: [sendSignUpEmail, sendDailyNewsSummary, registerWhatsAppReceipt, keepReceiptPhoto, transcribeWhatsAppAudio, registerWhatsAppRequest, scanBudgets, deliverBudgetPush, notifyHabits, syncSharedPricesJob, meterVoiceCall, summarizeDailyExpenses, renewMonthlyCredits, sendLeadEmail, sendLeadWhatsApp, notifyDiagnosisLead, sendDiagnosisEmail, notifyReminders, callReminders, callAboutDay, placeReminderCall, answerCallRequest, remindDebtors, sendDebtorReminder, callDebtor, replyInstagramComment],
 })

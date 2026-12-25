@@ -115,8 +115,23 @@ model AssistantMessage {
   conversationId String
   conversation   AssistantConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   reminderDrafts ReminderDraft[]
+  receipts       MessageReceipt[]
 
   @@index([conversationId, position])
+}
+
+// Foto de comprovante que o Monny mostrou no chat. O endereço fica no
+// lançamento, então ela some junto com ele
+model MessageReceipt {
+  id            String           @id @default(uuid())
+  position      Int
+  messageId     String
+  transactionId String
+  message       AssistantMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  transaction   Transaction      @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+
+  @@index([messageId])
+  @@index([transactionId])
 }
 
 // Conta ou cobrança que o Monny preparou no chat. Só vira lembrete quando a
@@ -567,6 +582,7 @@ model Transaction {
   account            BankAccount?        @relation(fields: [accountId], references: [id], onDelete: SetNull)
   invoiceImport      InvoiceImport?      @relation(fields: [invoiceImportId], references: [id], onDelete: SetNull)
   items              TransactionItem[]
+  shownInMessages    MessageReceipt[]
 
   @@unique([userId, fingerprint])
   @@index([sourceApp, sourceRefId])

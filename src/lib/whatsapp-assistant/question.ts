@@ -5,11 +5,13 @@ import { z } from 'zod'
 import { nullable, parseDocumentDate } from './document'
 import { formatDate, formatShortDate } from './format'
 import type { Texts } from './texts'
+import { MAX_RECEIPTS } from '../receipt-photos'
 
 export const questionKinds = [
   'summary', // quanto gastou, recebeu ou sobrou, e em quê
   'list', // quais foram os lançamentos
   'balance', // saldo atual das contas
+  'receipt', // a foto da nota ou do comprovante de um lançamento
 ] as const
 
 export const LIST_LIMIT = 10
@@ -34,6 +36,8 @@ const QuestionSchema = z.object({
   search: text(60),
   category: text(60),
   issuer: text(120),
+  amount: z.number().finite().positive().nullable().catch(null),
+  receiptCount: z.number().int().min(1).max(MAX_RECEIPTS).catch(1),
 })
 
 /** Campos da pergunta no formato que a IA é obrigada a seguir. */
@@ -43,6 +47,7 @@ export const questionJsonFields = {
   from: nullable('string', 'Primeiro dia do período, AAAA-MM-DD, ou null'),
   to: nullable('string', 'Último dia do período, AAAA-MM-DD, ou null'),
   search: nullable('string', 'Loja, pessoa ou produto perguntado, ou null'),
+  receiptCount: nullable('integer', `Fotos pedidas, de 1 a ${MAX_RECEIPTS}, ou null`),
 }
 
 export type Question = {
@@ -55,6 +60,8 @@ export type Question = {
   search: string | null
   /** Conta, banco ou cartão citado. */
   account: string | null
+  /** Só quando `kind` é receipt. */
+  receipt?: { amount: number | null; count: number }
 }
 
 /** Valida a pergunta lida pela IA. Devolve null se não for uma. */
@@ -64,7 +71,7 @@ export function interpretQuestion(
 ): Question | null {
   const parsed = QuestionSchema.safeParse(raw)
   if (!parsed.success) return null
-  const { question: kind, questionDirection, issuer, ...data } = parsed.data
+  const { question: kind, questionDirection, issuer, amount, receiptCount, ...data } = parsed.data
 
   let { from, to } = data
   if (from && to && from > to) [from, to] = [to, from]
@@ -83,6 +90,7 @@ export function interpretQuestion(
     category: data.category,
     search: data.search,
     account: issuer,
+    ...(kind === 'receipt' && { receipt: { amount, count: receiptCount } }),
   }
 }
 
@@ -90,6 +98,8 @@ const questionPatterns = [
   /\b(?:quanto|quantos|quantas|quais|qual|onde|em que|com que)\b.*\b(?:gast\w+|receb\w+|ganh\w+|pag(?:uei|amos)|compr\w+|sobr\w+|tenho|saldos?|despesas?|entradas?|receitas?|lancamentos?|transacoes)\b/,
   /\b(?:mostr\w+|list(?:a|ar|e)|ver|resum\w+|me (?:diz|diga|fala|fale))\b.*\b(?:gast\w+|receb\w+|saldos?|despesas?|entradas?|receitas?|lancamentos?|transacoes|compras)\b/,
   /\b(?:meus?|minhas?|ultimos|ultimas)\b.*\b(?:gastos|saldos?|despesas|entradas|receitas|lancamentos|transacoes|compras)\b/,
+  // pedir a foto de volta: "me manda a nota do mercado"
+  /\b(?:mand\w+|envi\w+|reenvi\w+|mostr\w+|devolv\w+|ver|quero|cade|tem|busc\w+|ach\w+)\b.*\b(?:notas?|cupom|cupons|comprovantes?|recibos?|fotos?|imagem|imagens)\b/,
 ]
 
 /** Separa uma pergunta de uma resposta ao lançamento que aguarda confirmação. */

@@ -129,6 +129,12 @@ export const zh: Texts = {
   balanceTitle: '🏦 当前余额（根据应用中的记录）',
   cardMark: '（信用卡）',
   otherAccounts: (count) => `另有 ${count} 个账户。请在应用中查看全部。`,
+  receiptNotFound:
+    '没有找到附有小票照片的相关记录。请试试商店名称、日期或金额。',
+  receiptFailed:
+    '照片存在，但现在无法打开。请几分钟后再试。',
+  moreReceipts: (count) =>
+    `还有 ${count} 笔带照片的记录符合条件。请告诉我商店、日期或金额，以便找到正确的那一张。`,
   accountNotFound: (name) =>
     `在应用中找不到账户“${name}”。请在 Manage 中核对名称。`,
 

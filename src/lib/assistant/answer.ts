@@ -7,6 +7,8 @@ import { financialSummary } from './context'
 import { recentTurns } from './conversations'
 import { listMemories, memoryTools, runMemoryTool } from './memory'
 import { assistantRules } from './prompt'
+import type { FoundReceipt } from '@/lib/receipt-photo-store'
+import { receiptTool, runReceiptTool } from './receipt-tool'
 import { reminderTool, runReminderTool, type Draft } from './reminder-tool'
 import { trimToQuestion } from './transcript'
 
@@ -16,12 +18,17 @@ const MAX_ROUNDS = 4
 /**
  * Responde à última mensagem gravada na conversa, em pedaços de texto. Lança
  * erro se não houver resposta. As contas e cobranças que ele preparar entram em
- * `drafts`; sem essa lista, como na voz, ele não prepara nenhuma.
+ * `drafts`, e as fotos de comprovantes, em `receipts`; sem essas listas, como na
+ * voz, ele não faz nenhuma das duas coisas.
  */
 export async function* answer(
   userId: string,
   conversation: { id: string; assistantId: string | null },
-  { voice, drafts }: { voice: boolean; drafts?: Draft[] },
+  {
+    voice,
+    drafts,
+    receipts,
+  }: { voice: boolean; drafts?: Draft[]; receipts?: FoundReceipt[] },
 ): AsyncGenerator<string> {
   const [turns, summary, memories, { language }] = await Promise.all([
     recentTurns(conversation.id),
@@ -33,7 +40,11 @@ export async function* answer(
   if (!messages.length) throw new Error('Conversa sem pergunta')
 
   const client = new Anthropic({ timeout: 50_000, maxRetries: 1 })
-  const tools = drafts ? [...memoryTools, reminderTool] : memoryTools
+  const tools = [
+    ...memoryTools,
+    ...(drafts ? [reminderTool] : []),
+    ...(receipts ? [receiptTool] : []),
+  ]
   let wrote = false
   for (let round = 0; round < MAX_ROUNDS; round++) {
     // o texto depois de uma ferramenta começa em outro parágrafo
@@ -81,10 +92,13 @@ export async function* answer(
       if (drafts && call.name === reminderTool.name) {
         prepared = true
         results.push(await runReminderTool(userId, call, drafts))
+      } else if (receipts && call.name === receiptTool.name) {
+        prepared = true
+        results.push(await runReceiptTool(userId, call, receipts))
       } else results.push(await runMemoryTool(userId, call))
     }
     // a pessoa já tem a resposta: o resultado da memória não muda nada. O do
-    // lembrete muda, porque ele pode não ter sido preparado
+    // lembrete e o da foto mudam, porque podem não ter dado certo
     if (wrote && !prepared) break
     messages.push(
       { role: 'assistant', content: message.content },

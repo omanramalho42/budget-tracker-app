@@ -2241,7 +2241,10 @@
     "draftInvite": "Enviar convite",
     "draftOpen": "Ver em Assistente",
     "draftNotice": "Aviso às {time}, {days, plural, =0 {só no dia} one {a partir de # dia antes} other {a partir de # dias antes}}",
-    "draftReceivableNotice": "Lembrete às {time} do dia combinado, se a pessoa aceitar o convite"
+    "draftReceivableNotice": "Lembrete às {time} do dia combinado, se a pessoa aceitar o convite",
+    "receiptAlt": "Foto do comprovante de {name}",
+    "receiptOpen": "Toque para ampliar",
+    "receiptBroken": "Não foi possível abrir a foto."
   },
   "PlanErrors": {
     "expired": "Seu acesso às ferramentas pagas terminou. Escolha um plano em Configurações.",
