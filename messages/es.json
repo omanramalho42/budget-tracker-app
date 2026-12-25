@@ -2688,6 +2688,57 @@
     "turnedOff": "Avisos de leads desactivados.",
     "failed": "No se pudo guardar."
   },
+  "InstagramCard": {
+    "title": "Directo automático de Instagram",
+    "description": "Quien comenta una de las palabras clave en una publicación recibe un directo que lo invita a conocer la app.",
+    "situation": {
+      "notConnected": "Aún no está conectado a Meta. Ya puedes dejar listas las palabras y el texto. El botón para activarlo estará disponible cuando se haga la conexión.",
+      "off": "Conectado y desactivado. No se envía ningún directo.",
+      "on": "Activado. Lo que guardes aquí vale para los próximos comentarios."
+    },
+    "error": "No se pudo cargar el directo automático.",
+    "loading": "Cargando...",
+    "keywords": "Palabras clave",
+    "keywordsHint": "Sepáralas con comas. Las mayúsculas y los acentos no importan.",
+    "message": "Texto del directo",
+    "messageHint": "Usa {tag} para poner el @ de quien comentó.",
+    "save": "Guardar",
+    "saved": "Directo guardado.",
+    "failed": "No se pudo guardar.",
+    "turnedOn": "Directo automático activado.",
+    "turnedOff": "Directo automático desactivado.",
+    "tryComment": "Probar un comentario",
+    "tryPlaceholder": "¡Quero!",
+    "tryHint": "Escribe un comentario para ver si recibiría el directo. No se envía nada.",
+    "tryMatch": "Recibiría el directo, por la palabra {keyword}.",
+    "tryNoMatch": "No recibiría el directo.",
+    "preview": "Lo que recibe la persona",
+    "history": "Directos enviados",
+    "counts": "{sent} enviados y {failed} fallidos en los últimos {period} días.",
+    "empty": "Ningún directo en los últimos {period} días.",
+    "when": "Cuándo",
+    "person": "Persona",
+    "keyword": "Palabra",
+    "status": "Estado",
+    "statuses": {
+      "sending": "Enviando",
+      "sent": "Enviado",
+      "failed": "Falló",
+      "repeated": "Ya había recibido uno ese día"
+    },
+    "reasons": {
+      "token": "La clave de acceso de Meta venció o fue cancelada",
+      "unavailable": "Instagram no respondió",
+      "code": "Código {code} de Meta"
+    },
+    "pageOf": "Página {page} de {pages}",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "confirmTitle": "¿Activar el directo automático?",
+    "confirmText": "Antes, desactiva la automatización de Meta (Comment to message). Con las dos activas, la misma persona puede recibir dos directos.",
+    "confirm": "Ya la desactivé, activar",
+    "cancel": "Cancelar"
+  },
   "PhoneGuide": {
     "push": {
       "title": "Cómo recibir push en el celular",
