@@ -15,11 +15,11 @@ const CLOSED_KEY = 'receivable-guide-closed'
 
 /** O botão citado em cada passo usa o texto dele, para os dois não divergirem. */
 const STEPS = [
-  { id: 'add', button: 'newReceivable' },
-  { id: 'invite', button: 'invite.invited' },
-  { id: 'accept' },
-  { id: 'day' },
-  { id: 'received', button: 'received' },
+  { id: 'add', art: 'cadastrar', button: 'newReceivable' },
+  { id: 'invite', art: 'convidar', button: 'invite.invited' },
+  { id: 'accept', art: 'aceitar' },
+  { id: 'day', art: 'lembrar' },
+  { id: 'received', art: 'receber', button: 'received' },
 ] as const
 
 const bold = (chunks: ReactNode) => (
@@ -69,15 +69,29 @@ export function ReceivableGuide({ invited }: { invited: boolean }) {
         </Button>
       </CollapsibleTrigger>
       <CollapsibleContent className="space-y-4 px-4 pb-4 pt-2 text-sm text-muted-foreground">
-        <ol className="grid gap-4 lg:grid-cols-5">
+        {/* no celular os passos deslizam para o lado, com o próximo à vista */}
+        <ol className="-mx-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 lg:mx-0 lg:grid lg:grid-cols-5 lg:overflow-visible lg:px-0 lg:pb-0">
           {STEPS.map((step, index) => (
-            <li key={step.id} className="flex gap-3 lg:flex-col">
-              <span
-                aria-hidden
-                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground"
-              >
-                {index + 1}
-              </span>
+            <li
+              key={step.id}
+              className="w-[78%] max-w-72 shrink-0 snap-start space-y-3 lg:w-auto lg:max-w-none"
+            >
+              <div className="relative">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={`/monny/passos/${step.art}.webp`}
+                  alt=""
+                  width={640}
+                  height={480}
+                  className="h-auto w-full rounded-lg"
+                />
+                <span
+                  aria-hidden
+                  className="absolute left-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground ring-2 ring-white"
+                >
+                  {index + 1}
+                </span>
+              </div>
               <div className="min-w-0 space-y-1">
                 <p className="font-medium text-foreground">
                   {t(`${step.id}Title`)}
