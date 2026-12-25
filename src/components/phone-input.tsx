@@ -96,6 +96,7 @@ export const PhoneInput = forwardRef<HTMLInputElement, Props>(
               type="button"
               variant="outline"
               role="combobox"
+              disabled={props.disabled}
               aria-expanded={open}
               aria-label={`${t('country')}: ${countries.find(({ code }) => code === typed.country)?.name} (+${getCountryCallingCode(typed.country)})`}
               className="shrink-0 gap-2 px-3 font-normal"

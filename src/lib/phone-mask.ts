@@ -31,7 +31,10 @@ export function maskPhone(
     text = text.replace(/\d\D*$/, '')
 
   if (!digitsOf(text))
-    return { country, text: text.startsWith('+') ? '+' : '', value: '' }
+    // só o + ainda é um número incompleto, e não um campo vazio
+    return text.startsWith('+')
+      ? { country, text: '+', value: '+' }
+      : { country, text: '', value: '' }
 
   const mask = new AsYouType(country)
   const formatted = mask.input(text)
@@ -44,9 +47,13 @@ export function maskPhone(
   // com o código ainda incompleto, o texto fica como foi digitado
   if (!found || !national)
     return { country, text: formatted, value: `+${digitsOf(text)}` }
+  const number = mask.getNumber()
   return {
     country: found,
-    text: new AsYouType(found).input(national),
+    // completo, ganha o zero que alguns países usam: sem ele não há máscara
+    text: number?.isPossible()
+      ? number.formatNational()
+      : new AsYouType(found).input(national),
     value,
   }
 }
