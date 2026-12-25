@@ -624,16 +624,27 @@ model Lead {
   country        String
   /// Identifica a pessoa no link de saída, que abre sem login.
   token          String    @unique
-  /// Só para limitar pedidos seguidos. O IP não é guardado.
-  ipHash         String
   createdAt      DateTime  @default(now())
-  requestedAt    DateTime
   /// Quando a pessoa marcou que aceita receber as mensagens.
   consentAt      DateTime
   emailSentAt    DateTime?
-  whatsappSentAt DateTime?
   unsubscribedAt DateTime?
 
   @@index([phone])
-  @@index([ipHash, requestedAt])
+}
+
+/// Pedidos da lista no último dia, para limitar os seguidos. O IP não é guardado.
+model LeadRequest {
+  id        String   @id @default(uuid())
+  ipHash    String
+  createdAt DateTime @default(now())
+
+  @@index([ipHash, createdAt])
+  @@index([createdAt])
+}
+
+/// Último envio da lista a cada número, mesmo que o contato troque de telefone.
+model LeadWhatsApp {
+  phone  String   @id
+  sentAt DateTime
 }

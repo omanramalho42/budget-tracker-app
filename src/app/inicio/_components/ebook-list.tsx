@@ -52,7 +52,8 @@ export function EbookList({
   days: number
 }) {
   const t = useTranslations('EbookList')
-  const language = parseLocale(useLocale())?.language ?? DEFAULT_LANGUAGE
+  const region = parseLocale(useLocale())
+  const language = region?.language ?? DEFAULT_LANGUAGE
   const [state, submit] = useFormState<JoinState, FormData>(joinEbookList, {
     status: 'idle',
   })
@@ -172,7 +173,12 @@ export function EbookList({
                     autoComplete="tel"
                     maxLength={24}
                     required
-                    placeholder={t('phoneExample')}
+                    // só no Brasil o código do país é dispensado
+                    placeholder={
+                      region?.country === 'BR'
+                        ? '(11) 91234-5678'
+                        : t('phoneExample')
+                    }
                     className={field}
                     {...invalid('phone')}
                   />

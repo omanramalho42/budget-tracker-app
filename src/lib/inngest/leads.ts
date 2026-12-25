@@ -2,9 +2,10 @@ import twilio from 'twilio'
 import { DEFAULT_LANGUAGE, isLanguage } from '@/i18n/config'
 import { savedRegion } from '@/i18n/region'
 import { inngest } from '@/lib/inngest/client'
-import { phoneVariants, RESEND_AFTER_MS } from '@/lib/lead-gifts'
+import { RESEND_AFTER_MS } from '@/lib/lead-gifts'
 import { leadEmail } from '@/lib/lead-messages'
 import { listLeadTemplates } from '@/lib/lead-templates'
+import { ebookSentRecently, markEbookSent } from '@/lib/leads'
 import { isMailConfigured, mailSender, transporter } from '@/lib/nodemailer'
 import { prisma } from '@/lib/prisma'
 import { getWhatsAppConfig } from '@/lib/twilio-whatsapp'
@@ -15,15 +16,16 @@ const recently = (date: Date | null) =>
 const findLead = (id: string) =>
   prisma.lead.findFirst({ where: { id, unsubscribedAt: null } })
 
-// Dois envios separados: se um falhar, o outro chega do mesmo jeito.
+// Dois envios separados: se um falhar, o outro chega do mesmo jeito. A data é
+// gravada em outra etapa: se só ela falhar, a mensagem não sai de novo.
 export const sendLeadEmail = inngest.createFunction(
   {
     id: 'send-lead-email',
     triggers: { event: 'app/lead.joined' },
     concurrency: { limit: 1, key: 'event.data.leadId' },
   },
-  async ({ event, step }) =>
-    step.run('send-email', async () => {
+  async ({ event, step }) => {
+    const result = await step.run('send-email', async () => {
       const lead = await findLead(event.data.leadId)
       if (!lead || recently(lead.emailSentAt)) return 'skipped'
       if (!isMailConfigured) throw new Error('Envio de email não configurado.')
@@ -32,12 +34,17 @@ export const sendLeadEmail = inngest.createFunction(
         to: lead.email,
         ...leadEmail({ ...savedRegion(lead), token: lead.token }),
       })
-      await prisma.lead.update({
-        where: { id: lead.id },
-        data: { emailSentAt: new Date() },
-      })
       return 'sent'
-    }),
+    })
+    if (result === 'sent')
+      await step.run('save-email-date', async () => {
+        await prisma.lead.updateMany({
+          where: { id: event.data.leadId },
+          data: { emailSentAt: new Date() },
+        })
+      })
+    return result
+  },
 )
 
 export const sendLeadWhatsApp = inngest.createFunction(
@@ -46,19 +53,11 @@ export const sendLeadWhatsApp = inngest.createFunction(
     triggers: { event: 'app/lead.joined' },
     concurrency: { limit: 1 },
   },
-  async ({ event, step }) =>
-    step.run('send-whatsapp', async () => {
+  async ({ event, step }) => {
+    const { result, phone } = await step.run('send-whatsapp', async () => {
       const lead = await findLead(event.data.leadId)
-      if (!lead) return 'skipped'
-      // o número pode ter entrado com outro email
-      const repeated = await prisma.lead.findFirst({
-        where: {
-          phone: { in: phoneVariants(lead.phone) },
-          whatsappSentAt: { gt: new Date(Date.now() - RESEND_AFTER_MS) },
-        },
-        select: { id: true },
-      })
-      if (repeated) return 'skipped'
+      if (!lead || (await ebookSentRecently(lead.phone)))
+        return { result: 'skipped', phone: null }
       const config = getWhatsAppConfig()
       const templates = await listLeadTemplates(config)
       const template = templates.get(
@@ -67,17 +66,16 @@ export const sendLeadWhatsApp = inngest.createFunction(
       // sem o modelo aprovado, resta o botão do site, em que a pessoa escreve antes
       if (template?.status !== 'approved') {
         console.warn('Modelo do ebook sem aprovação no WhatsApp', template?.status)
-        return 'no-template'
+        return { result: 'no-template', phone: null }
       }
       await twilio(config.accountSid, config.authToken).messages.create({
         from: config.from,
         to: `whatsapp:${lead.phone}`,
         contentSid: template.sid,
       })
-      await prisma.lead.update({
-        where: { id: lead.id },
-        data: { whatsappSentAt: new Date() },
-      })
-      return 'sent'
-    }),
+      return { result: 'sent', phone: lead.phone }
+    })
+    if (phone) await step.run('save-whatsapp-date', () => markEbookSent(phone))
+    return result
+  },
 )
