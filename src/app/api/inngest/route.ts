@@ -19,7 +19,8 @@ import { notifyReminders } from '@/lib/inngest/reminders'
 import { summarizeDailyExpenses } from '@/lib/inngest/daily-expenses'
 
 // a leitura de documentos pela IA pode levar até 40 s, além do download da foto
-export const maxDuration = 60
+// a ligação do Monny: 15 s para abrir, 40 s tocando e 30 s de conversa
+export const maxDuration = 120
 
 export const { GET, POST, PUT } = serve({
   client: inngest,

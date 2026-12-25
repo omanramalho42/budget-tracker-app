@@ -8,7 +8,7 @@ import {
   whatsappSender,
 } from "@/lib/budget-delivery";
 import { isMailConfigured } from "@/lib/nodemailer";
-import { callAccess, callsOpen, canCall } from "@/lib/reminder-call";
+import { callAccess, callConfig, callsOpen, canCall } from "@/lib/reminder-call";
 import { featureCredits } from "@/lib/plan-catalog";
 import { prisma } from "@/lib/prisma";
 import { getVapidConfig } from "@/lib/push-config";
@@ -87,6 +87,7 @@ export async function ChannelSettings({
         available={callsOpen(access)}
         access={access}
         phone={canCall(contacts.phone) ? contacts.phone : null}
+        caller={callConfig()?.from ?? null}
         credits={featureCredits.reminderCall}
         lastCall={
           lastCall && {

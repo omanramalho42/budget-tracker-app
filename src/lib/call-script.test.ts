@@ -39,8 +39,18 @@ test('fala só depois de atender, e uma vez', async () => {
 
 test('desiste se ninguém atende', async () => {
   const { socket, sent } = fakeSocket()
-  assert.deepEqual(await followCall(socket, 'oi', times), { status: 'missed' })
+  assert.deepEqual(await followCall(socket, 'oi', times), {
+    status: 'missed',
+    rang: false,
+  })
   assert.deepEqual(sent, [])
+})
+
+test('separa o telefone que tocou do que nem chamou', async () => {
+  const { socket, emit } = fakeSocket()
+  const call = followCall(socket, 'oi', times)
+  emit('transport.ringing')
+  assert.deepEqual(await call, { status: 'missed', rang: true })
 })
 
 test('quem ainda está falando fica para encerrar depois', async () => {

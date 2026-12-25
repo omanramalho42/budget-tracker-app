@@ -4,13 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node scripts/copy-pdf-worker.mjs && next dev",
-    "build": "node scripts/migrate-on-deploy.mjs && node scripts/copy-pdf-worker.mjs && next build",
+    "dev": "node scripts/copy-pdf-worker.mjs && node scripts/copy-flags.mjs && next dev",
+    "build": "node scripts/migrate-on-deploy.mjs && node scripts/copy-pdf-worker.mjs && node scripts/copy-flags.mjs && next build",
     "start": "next start",
     "lint": "next lint",
     "whatsapp:templates": "tsx scripts/whatsapp-alert-templates.ts",
     "test": "tsx --test \"src/**/*.test.ts\"",
-    "postinstall": "prisma generate && node scripts/copy-pdf-worker.mjs"
+    "postinstall": "prisma generate && node scripts/copy-pdf-worker.mjs && node scripts/copy-flags.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.25.0",
@@ -62,6 +62,7 @@
     "cloudinary": "^2.8.0",
     "clsx": "^2.1.1",
     "cmdk": "^1.0.0",
+    "country-flag-icons": "^1.6.20",
     "date-fns": "^3.6.0",
     "dotenv": "^17.2.3",
     "embla-carousel-react": "^8.3.0",

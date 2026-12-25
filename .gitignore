@@ -44,3 +44,6 @@ next-env.d.ts
 
 # pdf.js (copiado de node_modules no postinstall)
 /public/pdfjs/
+
+# bandeiras (copiadas de node_modules no postinstall)
+/public/flags/

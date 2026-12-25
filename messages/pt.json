@@ -473,7 +473,9 @@
     "save": "Salvar"
   },
   "PhoneInput": {
-    "country": "País do telefone"
+    "country": "País do telefone",
+    "search": "Buscar país",
+    "none": "Nenhum país encontrado."
   },
   "Reminders": {
     "title": "Contas e valores a receber",
@@ -2562,6 +2564,7 @@
     "calling": "em andamento",
     "answered": "atendida",
     "missed": "não atendida",
+    "missedHint": "Não viu a chamada? Ela vem do {caller}. Salve esse número nos contatos e veja se o celular silencia ou bloqueia números desconhecidos.",
     "callFailed": "não completada"
   },
   "DebtorInvite": {

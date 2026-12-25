@@ -473,7 +473,9 @@
     "save": "Guardar"
   },
   "PhoneInput": {
-    "country": "País del teléfono"
+    "country": "País del teléfono",
+    "search": "Buscar país",
+    "none": "No se encontró ningún país."
   },
   "Reminders": {
     "title": "Cuentas y dinero por recibir",
@@ -2562,6 +2564,7 @@
     "calling": "en curso",
     "answered": "atendida",
     "missed": "no atendida",
+    "missedHint": "¿No viste la llamada? Viene del {caller}. Guarda ese número en tus contactos y revisa si tu teléfono silencia o bloquea números desconocidos.",
     "callFailed": "no completada"
   },
   "DebtorInvite": {

@@ -22,14 +22,13 @@ import {
   exampleReminder,
   followCall,
   RING_MS,
+  TALK_MS,
 } from '@/lib/call-script'
 import { reminderDetail } from '@/lib/notices'
 import { featureCredits } from '@/lib/plan-catalog'
 import { prisma } from '@/lib/prisma'
 import { formatDay, parseDay, remainingAmount } from '@/lib/reminders'
 
-/** Cabe em uma requisição de 60 s, com folga para abrir a ligação. */
-const WATCH_MS = 40_000
 const MAX_ITEMS = 3
 
 /** Tronco SIP da Twilio por onde a OpenAI liga. */
@@ -195,7 +194,7 @@ export async function dialReminder(request: Request) {
     const following = followCall(
       new SidebandWS(client, { session_id: sessionId }),
       callGreeting(region.language, name),
-      { ringMs: RING_MS, watchMs: WATCH_MS },
+      { ringMs: RING_MS, watchMs: TALK_MS / 2 },
     )
     await prisma.reminderCall.update({
       where: { id: call.id },
@@ -218,7 +217,11 @@ export async function dialReminder(request: Request) {
     await hangUp(client, sessionId)
     await end(
       progress.status,
-      progress.status === 'failed' ? progress.error : undefined,
+      progress.status === 'failed'
+        ? progress.error
+        : progress.rang
+          ? undefined
+          : 'no_ringing',
     )
   } catch (error) {
     console.error('Falha na ligação de lembrete.', error)
