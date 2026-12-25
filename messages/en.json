@@ -845,7 +845,8 @@
     "account": "Account",
     "notifications": "Notifications",
     "plansAndCredits": "Plans and credits",
-    "subscription": "Subscription"
+    "subscription": "Subscription",
+    "riskArea": "Risk area"
   },
   "BasketCard": {
     "includesFuel": "Includes {tripCents} of fuel to drive {km}, round trip",
@@ -2126,6 +2127,25 @@
     "chosenPrice": "You chose {price} {per}. The plan becomes active as soon as Stripe confirms.",
     "chosenPay": "Go to payment",
     "cardStyles": "Exclusive looks for your cards and banks"
+  },
+  "RiskArea": {
+    "title": "Risk area",
+    "resetTitle": "Reset account",
+    "resetDescription": "Deletes everything you recorded and takes the account back to its first use. This can’t be undone.",
+    "reset": "Reset account",
+    "confirmTitle": "Reset your account?",
+    "confirmDescription": "Your data is deleted right away and can’t be recovered.",
+    "deletedLabel": "Will be deleted:",
+    "deleted": "transactions, categories, accounts and cards, imported statements, savings goals, reminders, spending limits, chats with Monny, diagnosis, achievements, received alerts, and app preferences.",
+    "keptLabel": "Stays the same:",
+    "kept": "your sign-in and profile, your plan and credits, your linked WhatsApp, alert channels, and connected apps.",
+    "exportFirst": "Want to keep a copy? Export it first in <link>Transactions</link>.",
+    "typeToConfirm": "Type {word} to confirm",
+    "word": "RESET",
+    "cancel": "Cancel",
+    "confirm": "Delete everything",
+    "resetting": "Deleting…",
+    "failed": "Couldn’t reset the account. Nothing was deleted. Try again."
   },
   "SubscriptionSettings": {
     "title": "Subscription",

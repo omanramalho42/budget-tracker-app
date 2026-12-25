@@ -845,7 +845,8 @@
     "account": "Cuenta",
     "notifications": "Notificaciones",
     "plansAndCredits": "Planes y créditos",
-    "subscription": "Suscripción"
+    "subscription": "Suscripción",
+    "riskArea": "Zona de riesgo"
   },
   "BasketCard": {
     "includesFuel": "Incluye {tripCents} de combustible para recorrer {km}, ida y vuelta",
@@ -2126,6 +2127,25 @@
     "chosenPrice": "Elegiste {price} {per}. El plan se activa en cuanto Stripe confirme.",
     "chosenPay": "Ir al pago",
     "cardStyles": "Diseños exclusivos para tus tarjetas y bancos"
+  },
+  "RiskArea": {
+    "title": "Zona de riesgo",
+    "resetTitle": "Restablecer cuenta",
+    "resetDescription": "Borra todo lo que registraste y deja la cuenta como en el primer uso. No se puede deshacer.",
+    "reset": "Restablecer cuenta",
+    "confirmTitle": "¿Restablecer tu cuenta?",
+    "confirmDescription": "Los datos se borran al instante y no se pueden recuperar.",
+    "deletedLabel": "Se borrará:",
+    "deleted": "transacciones, categorías, cuentas y tarjetas, facturas importadas, metas de ahorro, recordatorios, límites de gasto, conversaciones con Monny, diagnóstico, logros, avisos recibidos y preferencias de la app.",
+    "keptLabel": "Sigue igual:",
+    "kept": "tu acceso y perfil, tu plan y créditos, el WhatsApp vinculado, los canales de aviso y las aplicaciones conectadas.",
+    "exportFirst": "¿Quieres guardar una copia? Expórtala antes en <link>Transacciones</link>.",
+    "typeToConfirm": "Escribe {word} para confirmar",
+    "word": "BORRAR",
+    "cancel": "Cancelar",
+    "confirm": "Borrar todo",
+    "resetting": "Borrando…",
+    "failed": "No se pudo restablecer la cuenta. No se borró nada. Inténtalo de nuevo."
   },
   "SubscriptionSettings": {
     "title": "Suscripción",
