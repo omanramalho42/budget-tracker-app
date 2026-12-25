@@ -98,7 +98,7 @@ export const PhoneInput = forwardRef<HTMLInputElement, Props>(
               role="combobox"
               aria-expanded={open}
               aria-label={`${t('country')}: ${countries.find(({ code }) => code === typed.country)?.name} (+${getCountryCallingCode(typed.country)})`}
-              className="h-9 shrink-0 gap-2 px-3 font-normal"
+              className="shrink-0 gap-2 px-3 font-normal"
             >
               <Flag country={typed.country} />
               +{getCountryCallingCode(typed.country)}
@@ -148,7 +148,7 @@ export const PhoneInput = forwardRef<HTMLInputElement, Props>(
           {...props}
           ref={input}
           type="tel"
-          className={cn('min-w-0', className)}
+          className={cn('h-11 min-w-0', className)}
           value={typed.text}
           onChange={(event) => {
             const { value: text, selectionStart } = event.target
