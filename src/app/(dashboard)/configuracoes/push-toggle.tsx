@@ -15,15 +15,15 @@ import {
 /** Sem isso, um service worker que não ativa deixaria a tela esperando sempre. */
 const READY_MS = 10_000;
 
-const readyWorker = async () => {
-  await navigator.serviceWorker.register("/sw.js");
-  return Promise.race([
-    navigator.serviceWorker.ready,
+const readyWorker = () =>
+  Promise.race([
+    navigator.serviceWorker
+      .register("/sw.js")
+      .then(() => navigator.serviceWorker.ready),
     new Promise<never>((_, reject) =>
       setTimeout(() => reject(new Error("timeout")), READY_MS),
     ),
   ]);
-};
 
 /**
  * Liga e desliga o push neste aparelho, no próprio toque. A opção sempre
@@ -40,6 +40,7 @@ export function PushToggle({ publicKey }: { publicKey?: string }) {
   // um toque vale mais do que a conferência que ainda estava em andamento
   const round = useRef(0);
   const changing = useRef(false);
+  const checking = useRef<Promise<unknown>>(Promise.resolve());
 
   /** Por que este aparelho não pode receber push, ou null se pode. */
   const obstacle = useCallback(() => {
@@ -94,15 +95,17 @@ export function PushToggle({ publicKey }: { publicKey?: string }) {
           active,
         );
       } catch {
-        show(t("couldntGetPushReadyReloadThe"));
+        // não deu para conferir: a opção fica como estava
+        if (current === round.current)
+          setStatus(t("couldntGetPushReadyReloadThe"));
       }
     };
     setStatus(t("gettingNotificationsReadyOnThisDevice"));
-    void check();
+    checking.current = check();
     // a pessoa pode voltar depois de liberar os avisos nos ajustes do celular
     const back = () => {
       if (document.visibilityState === "visible" && !changing.current)
-        void check();
+        checking.current = Promise.all([checking.current, check()]);
     };
     document.addEventListener("visibilitychange", back);
     return () => {
@@ -112,6 +115,8 @@ export function PushToggle({ publicKey }: { publicKey?: string }) {
   }, [obstacle, publicKey, t]);
 
   async function turnOff(device: PushSubscription) {
+    // a conferência em andamento poderia registrar o aparelho de novo
+    await checking.current;
     await subscriptionRequest("DELETE", { endpoint: device.endpoint }, failure);
     setSubscription(null);
     setStatus(t("pushIsOffForThisDevice"));

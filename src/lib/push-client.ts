@@ -40,7 +40,8 @@ export function hasOldKey(subscription: PushSubscription, publicKey: string) {
 /**
  * Inscrição deste navegador que o servidor conhece. Desligar o push apaga a
  * inscrição do navegador; se ela ainda existe e o servidor a perdeu, o aparelho
- * volta a ser registrado sozinho.
+ * volta a ser registrado sozinho. Rejeita quando não dá para conferir: isso não
+ * quer dizer que o push está desligado.
  */
 export async function syncSubscription(
   worker: ServiceWorkerRegistration,
@@ -50,18 +51,14 @@ export async function syncSubscription(
   if (!current || Notification.permission !== 'granted')
     return { active: null, stale: null }
   if (hasOldKey(current, publicKey)) return { active: null, stale: current }
-  try {
-    const known = await subscriptionRequest(
-      'PUT',
-      { endpoint: current.endpoint },
-      '',
-    ).then((response) => response.json())
-    if (known.active !== true)
-      await subscriptionRequest('POST', current.toJSON(), '')
-    return { active: current, stale: null }
-  } catch {
-    return { active: null, stale: null }
-  }
+  const known = await subscriptionRequest(
+    'PUT',
+    { endpoint: current.endpoint },
+    '',
+  ).then((response) => response.json())
+  if (known.active !== true)
+    await subscriptionRequest('POST', current.toJSON(), '')
+  return { active: current, stale: null }
 }
 
 /** Onde o app está aberto: em cada lugar, os avisos se liberam de um jeito. */

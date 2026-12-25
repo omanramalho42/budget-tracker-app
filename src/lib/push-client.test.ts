@@ -46,6 +46,12 @@ test('aparelho conhecido não é registrado outra vez', async () => {
   assert.deepEqual(calls, ['PUT'])
 })
 
+test('servidor fora do ar não vira push desligado', async () => {
+  const { worker } = browser({ known: true })
+  globalThis.fetch = async () => new Response(null, { status: 503 })
+  await assert.rejects(syncSubscription(worker, key))
+})
+
 test('push desligado continua desligado', async () => {
   const { calls, worker } = browser({ none: true })
   assert.deepEqual(await syncSubscription(worker, key), {
