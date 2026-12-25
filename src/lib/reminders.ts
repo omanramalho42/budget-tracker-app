@@ -117,7 +117,7 @@ export const formatMoney = (amount: number, currency: string) =>
   // o espaço da moeda não quebra linha, e alguns SMS não o reconhecem
   GetFormatterForCurrency(currency).format(amount).replace(/\s/g, " ");
 
-/** Situação do convite para quem deve receber lembretes por email. */
+/** Situação do convite para quem deve receber lembretes. */
 export type InviteStatus = "invited" | "pending" | "accepted" | "declined";
 
 export const inviteStatus = (invite: {

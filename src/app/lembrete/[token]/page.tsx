@@ -10,6 +10,7 @@ import {
   findInvite,
   requestConfirmation,
 } from '@/lib/debtor-invites'
+import { acceptLink } from '@/lib/debtor-whatsapp'
 import {
   formatMoney,
   inviterName,
@@ -101,6 +102,7 @@ export default async function DebtorInvitePage({
     )
 
   const error = ERRORS.find((item) => item === searchParams.r)
+  const whatsapp = await acceptLink(token, (await getRegion()).language)
   return (
     <InvitePage title={t('title', { name })}>
       <p className="rounded-2xl bg-white/10 p-5">
@@ -115,6 +117,18 @@ export default async function DebtorInvitePage({
         })}
       </p>
       <p>{t(reminder.recurrence ? 'textRecurring' : 'text')}</p>
+      {whatsapp && (
+        <div className="space-y-3">
+          <a
+            href={whatsapp}
+            className="flex min-h-14 w-full items-center justify-center rounded-2xl bg-[#ff8a2b] px-6 text-center text-lg font-black text-[#1a0b47] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-white"
+          >
+            {t('acceptWhatsApp')}
+          </a>
+          <p className="text-sm">{t('whatsAppHint')}</p>
+          <p className="pt-3 font-bold text-white">{t('orEmail')}</p>
+        </div>
+      )}
       <form action={accept} className="space-y-4">
         <label className="block space-y-2">
           <span className="text-base font-bold text-white">{t('email')}</span>
@@ -138,7 +152,9 @@ export default async function DebtorInvitePage({
             {t(`errors.${error}`, { name })}
           </p>
         )}
-        <SubmitButton>{t('accept')}</SubmitButton>
+        <SubmitButton secondary={Boolean(whatsapp)}>
+          {t(whatsapp ? 'acceptEmail' : 'accept')}
+        </SubmitButton>
       </form>
       <form action={decline}>
         <SubmitButton secondary>{t('decline')}</SubmitButton>

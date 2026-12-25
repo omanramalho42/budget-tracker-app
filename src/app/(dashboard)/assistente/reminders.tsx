@@ -63,6 +63,7 @@ import {
 } from "../_actions/reminders";
 import { InviteDialog } from "./invite-dialog";
 import { PayDialog } from "./pay-dialog";
+import { ReceivableGuide } from "./receivable-guide";
 import { ReminderDialog } from "./reminder-dialog";
 
 function totalOf(reminders: ReminderItem[]) {
@@ -129,6 +130,9 @@ export default function Reminders() {
             </p>
           )}
         </div>
+        {data && kind === "receivable" && (
+          <ReceivableGuide invited={items.some(({ invite }) => invite)} />
+        )}
         {isError ? (
           <div className="space-y-2">
             <p role="alert" className="text-sm text-muted-foreground">

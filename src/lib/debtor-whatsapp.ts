@@ -1,0 +1,123 @@
+import 'server-only'
+import twilio from 'twilio'
+
+import { isLanguage, type Language } from '@/i18n/config'
+import { approvedTemplates } from '@/lib/budget-delivery'
+import {
+  debtorTemplateName,
+  debtorTexts,
+  parseRequest,
+  requestText,
+} from '@/lib/debtor-messages'
+import { asksToLeave } from '@/lib/lead-gifts'
+import { prisma } from '@/lib/prisma'
+import { whatsappAddress, whatsappDigits } from '@/lib/twilio-whatsapp'
+
+/**
+ * Remetente dos lembretes a quem deve, ou nulo com o recurso desligado. Fica em
+ * uma variável própria para poder ser outro número: uma punição da Meta não
+ * deve parar o assistente.
+ */
+export function debtorSender() {
+  const {
+    TWILIO_ACCOUNT_SID: accountSid,
+    TWILIO_AUTH_TOKEN: authToken,
+    TWILIO_DEBTOR_WHATSAPP_FROM: from,
+  } = process.env
+  return accountSid && authToken && from && whatsappAddress.test(from)
+    ? { accountSid, authToken, from }
+    : null
+}
+
+/** Remetente e modelo do idioma, só depois da aprovação da Meta. */
+async function approvedSender(language: Language) {
+  const sender = debtorSender()
+  if (!sender) return null
+  const template = (await approvedTemplates(sender)).get(
+    debtorTemplateName(language),
+  )
+  return template?.status === 'approved'
+    ? { ...sender, contentSid: template.sid }
+    : null
+}
+
+/** Abre a conversa com o aceite pronto, ou nulo se o canal não está no ar. */
+export async function acceptLink(token: string, language: Language) {
+  const sender = await approvedSender(language)
+  return (
+    sender &&
+    `https://wa.me/${whatsappDigits(sender.from)}?text=${encodeURIComponent(requestText(language, token))}`
+  )
+}
+
+/**
+ * Resposta ao aceite ou ao pedido para parar, ou nulo se a mensagem é outra. O
+ * aceite vem do próprio WhatsApp da pessoa: ninguém aceita por outro número.
+ */
+export async function answerDebtor(from: string, text: string | undefined) {
+  if (asksToLeave(text)) {
+    const invite = await prisma.reminderInvite.findFirst({
+      where: { whatsapp: from },
+      orderBy: { acceptedAt: 'desc' },
+      select: { language: true },
+    })
+    if (!invite) return null
+    await prisma.reminderInvite.updateMany({
+      where: { whatsapp: from },
+      data: { declinedAt: new Date(), whatsapp: null },
+    })
+    return debtorTexts[isLanguage(invite.language) ? invite.language : 'pt']
+      .left
+  }
+
+  const request = parseRequest(text)
+  if (!request) return null
+  const { language, code } = request
+  const texts = debtorTexts[language]
+  const invite = await prisma.reminderInvite.findFirst({
+    where: { token: { startsWith: code }, reminder: { settledAt: null } },
+    select: { id: true, whatsapp: true },
+  })
+  if (!invite) return texts.closed
+  if (invite.whatsapp === from) return texts.accepted
+  const { count } = await prisma.reminderInvite.updateMany({
+    where: { id: invite.id, acceptedAt: null, declinedAt: null },
+    // um email informado antes e nunca confirmado não vale mais
+    data: { whatsapp: from, language, acceptedAt: new Date(), email: null },
+  })
+  return count ? texts.accepted : texts.closed
+}
+
+/**
+ * Envia o lembrete no máximo uma vez. `claim` marca o envio antes de ele sair, e
+ * só é desfeito quando a Twilio responde que não aceitou: sem resposta, a
+ * mensagem pode ter saído, e repetir incomodaria a pessoa.
+ */
+export async function sendDebtorWhatsApp(
+  { to, language, name }: { to: string; language: Language; name: string },
+  claim: () => Promise<boolean>,
+  release: () => Promise<unknown>,
+) {
+  const sender = await approvedSender(language)
+  if (!sender) throw new Error('Lembrete por WhatsApp fora do ar.')
+  if (!(await claim())) return
+  try {
+    await twilio(sender.accountSid, sender.authToken, {
+      timeout: 8000,
+    }).messages.create({
+      from: sender.from,
+      to,
+      contentSid: sender.contentSid,
+      contentVariables: JSON.stringify({ 1: name }),
+    })
+  } catch (error) {
+    if (!(error instanceof twilio.RestException)) throw error
+    // número ou modelo recusado: repetir não mudaria o resultado
+    if (error.status === 400) {
+      console.error(`A Twilio recusou o lembrete (código ${error.code})`)
+      return
+    }
+    await release()
+    throw error
+  }
+}
