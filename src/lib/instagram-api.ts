@@ -3,18 +3,18 @@ import { z } from 'zod'
 
 const API = 'https://graph.instagram.com/v26.0'
 
-/** Sem as quatro variáveis, a integração fica fora do ar e nada é enviado. */
+/** Sem as três variáveis, a integração fica fora do ar e nada é enviado. */
 export function instagramConfig() {
   const {
     INSTAGRAM_ACCOUNT_ID: accountId,
     INSTAGRAM_ACCESS_TOKEN: accessToken,
     INSTAGRAM_APP_SECRET: appSecret,
-    INSTAGRAM_VERIFY_TOKEN: verifyToken,
   } = process.env
-  return accountId && accessToken && appSecret && verifyToken
-    ? { accountId, accessToken, appSecret, verifyToken }
+  return accountId && accessToken && appSecret
+    ? { accountId, accessToken, appSecret }
     : null
 }
+export type InstagramAccount = { accountId: string; accessToken: string }
 
 export function validSignature(
   body: string,
@@ -34,6 +34,7 @@ const Comment = z.object({
   id: z.string().min(1),
   text: z.string(),
   from: z.object({ id: z.string().min(1), username: z.string().min(1) }),
+  media: z.object({ id: z.string() }).optional(),
 })
 export type InstagramComment = z.infer<typeof Comment>
 
@@ -78,31 +79,37 @@ const ErrorBody = z.object({
 /** Limites de uso da Meta: passam sozinhos depois de um tempo. */
 const RATE_LIMITS = [4, 17, 32, 613]
 
-/**
- * Responde a um comentário por direct. Devolve o código do erro quando a Meta
- * recusa de vez, e lança quando vale tentar de novo. Repetir não manda dois
- * directs, porque a Meta aceita um só por comentário.
- */
-export async function sendPrivateReply(
-  config: { accountId: string; accessToken: string },
-  commentId: string,
-  text: string,
-) {
-  const response = await fetch(`${API}/${config.accountId}/messages`, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${config.accessToken}`,
-      'Content-Type': 'application/json',
+/** A Meta recusou de vez: repetir não adianta. `code` aparece em /admin. */
+export class InstagramRefusal extends Error {
+  constructor(readonly code: string) {
+    super(`Instagram: ${code}`)
+  }
+}
+
+/** Lança InstagramRefusal quando a Meta recusa, e outro erro quando vale repetir. */
+async function call<T extends z.ZodTypeAny>(
+  { accessToken }: { accessToken: string },
+  schema: T,
+  path: string,
+  { query, body }: { query?: Record<string, string>; body?: unknown } = {},
+): Promise<z.output<T>> {
+  const response = await fetch(
+    `${API}/${path}${query ? `?${new URLSearchParams(query)}` : ''}`,
+    {
+      method: body ? 'POST' : 'GET',
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        ...(body ? { 'Content-Type': 'application/json' } : {}),
+      },
+      body: body ? JSON.stringify(body) : undefined,
+      cache: 'no-store',
+      signal: AbortSignal.timeout(20_000),
     },
-    body: JSON.stringify({
-      recipient: { comment_id: commentId },
-      message: { text },
-    }),
-    signal: AbortSignal.timeout(10_000),
-  })
-  if (response.ok) return null
-  const body = ErrorBody.safeParse(await response.json().catch(() => null))
-  const error = body.success ? body.data.error : null
+  )
+  const json: unknown = await response.json().catch(() => null)
+  if (response.ok) return schema.parse(json)
+  const parsed = ErrorBody.safeParse(json)
+  const error = parsed.success ? parsed.data.error : null
   if (
     response.status >= 500 ||
     response.status === 429 ||
@@ -110,5 +117,199 @@ export async function sendPrivateReply(
     (error && RATE_LIMITS.includes(error.code))
   )
     throw new Error(`Instagram: HTTP ${response.status}, ${error?.code}`)
-  return String(error?.code ?? `HTTP ${response.status}`)
+  throw new InstagramRefusal(String(error?.code ?? `HTTP ${response.status}`))
+}
+
+/** Devolve o código da recusa, ou null quando deu certo. */
+const refusalOf = (request: Promise<unknown>) =>
+  request.then(
+    () => null,
+    (error) => {
+      if (error instanceof InstagramRefusal) return error.code
+      throw error
+    },
+  )
+
+/**
+ * Responde a um comentário por direct. Devolve o código do erro quando a Meta
+ * recusa de vez, e lança quando vale tentar de novo. Repetir não manda dois
+ * directs, porque a Meta aceita um só por comentário.
+ */
+export const sendPrivateReply = (
+  account: InstagramAccount,
+  commentId: string,
+  text: string,
+) =>
+  refusalOf(
+    call(account, z.unknown(), `${account.accountId}/messages`, {
+      body: { recipient: { comment_id: commentId }, message: { text } },
+    }),
+  )
+
+/** Resposta pública, embaixo do comentário. */
+export const replyInPublic = (
+  account: InstagramAccount,
+  commentId: string,
+  message: string,
+) =>
+  refusalOf(
+    call(account, z.unknown(), `${commentId}/replies`, { body: { message } }),
+  )
+
+const Id = z.object({ id: z.string().min(1) })
+
+/** Primeiro passo de um Reel: a Meta baixa o vídeo do endereço e o prepara. */
+export const createReel = async (
+  account: InstagramAccount,
+  video_url: string,
+  caption: string,
+) =>
+  (
+    await call(account, Id, `${account.accountId}/media`, {
+      body: { media_type: 'REELS', video_url, caption, share_to_feed: true },
+    })
+  ).id
+
+export const reelStatus = async (
+  account: InstagramAccount,
+  containerId: string,
+) =>
+  (
+    await call(
+      account,
+      z.object({
+        status_code: z.enum([
+          'IN_PROGRESS',
+          'FINISHED',
+          'PUBLISHED',
+          'ERROR',
+          'EXPIRED',
+        ]),
+      }),
+      containerId,
+      { query: { fields: 'status_code' } },
+    )
+  ).status_code
+
+export const publishReel = async (
+  account: InstagramAccount,
+  creation_id: string,
+) =>
+  (
+    await call(account, Id, `${account.accountId}/media_publish`, {
+      body: { creation_id },
+    })
+  ).id
+
+const Media = z.object({
+  id: z.string(),
+  caption: z.string().default(''),
+  permalink: z.string().optional(),
+  timestamp: z.string(),
+  media_type: z.string(),
+  media_url: z.string().optional(),
+  thumbnail_url: z.string().optional(),
+  like_count: z.number().optional(),
+  comments_count: z.number().optional(),
+})
+
+/** Os posts mais novos do perfil, inclusive os feitos fora do app. */
+export const listMedia = async (account: InstagramAccount, limit: number) =>
+  (
+    await call(
+      account,
+      z.object({ data: z.array(Media) }),
+      `${account.accountId}/media`,
+      {
+        query: {
+          fields: Object.keys(Media.shape).join(),
+          limit: String(limit),
+        },
+      },
+    )
+  ).data
+
+const METRICS = ['views', 'reach', 'saved', 'shares'] as const
+export type InstagramInsights = Partial<
+  Record<(typeof METRICS)[number], number>
+>
+
+/** Números de um post. A Meta recusa os de posts antigos: ficam vazios. */
+export async function mediaInsights(
+  account: InstagramAccount,
+  mediaId: string,
+): Promise<InstagramInsights> {
+  const Insights = z.object({
+    data: z.array(
+      z.object({
+        name: z.string(),
+        values: z.array(z.object({ value: z.number() })),
+      }),
+    ),
+  })
+  try {
+    const { data } = await call(account, Insights, `${mediaId}/insights`, {
+      query: { metric: METRICS.join() },
+    })
+    return Object.fromEntries(
+      METRICS.map((name) => [
+        name,
+        data.find((metric) => metric.name === name)?.values[0]?.value,
+      ]),
+    )
+  } catch (error) {
+    // token vencido vale para todos os posts, e não só para este
+    if (error instanceof InstagramRefusal && error.code !== '190') return {}
+    throw error
+  }
+}
+
+/** Comentários de um post feitos depois de `since`, do mais novo ao mais antigo. */
+export async function listComments(
+  account: InstagramAccount,
+  mediaId: string,
+  since: Date,
+): Promise<InstagramComment[]> {
+  const Page = z.object({
+    data: z.array(z.object({ timestamp: z.string() }).passthrough()),
+    paging: z
+      .object({ cursors: z.object({ after: z.string() }).optional() })
+      .optional(),
+  })
+  const found: InstagramComment[] = []
+  let after: string | undefined
+  for (let page = 0; page < 5; page++) {
+    const { data, paging } = await call(account, Page, `${mediaId}/comments`, {
+      query: {
+        fields: 'id,text,timestamp,from',
+        limit: '50',
+        ...(after ? { after } : {}),
+      },
+    })
+    const recent = data.filter(({ timestamp }) => new Date(timestamp) >= since)
+    for (const item of recent) {
+      const comment = Comment.safeParse({ ...item, media: { id: mediaId } })
+      if (comment.success && comment.data.from.id !== account.accountId)
+        found.push(comment.data)
+    }
+    after = paging?.cursors?.after
+    if (!after || recent.length < data.length) break
+  }
+  return found
+}
+
+/** Troca um token ainda válido por outro, que vale mais 60 dias. */
+export async function refreshToken(accessToken: string) {
+  const response = await fetch(
+    `https://graph.instagram.com/refresh_access_token?${new URLSearchParams({
+      grant_type: 'ig_refresh_token',
+      access_token: accessToken,
+    })}`,
+    { cache: 'no-store', signal: AbortSignal.timeout(10_000) },
+  )
+  // sem o endereço no erro, que leva o token
+  if (!response.ok) throw new Error(`Instagram: HTTP ${response.status}`)
+  return z
+    .object({ access_token: z.string().min(1) })
+    .parse(await response.json()).access_token
 }

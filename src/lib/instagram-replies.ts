@@ -4,15 +4,20 @@ import type { z } from 'zod'
 import { daysOf, PAGE_SIZE, startOf } from '@/lib/admin-metrics'
 import {
   instagramConfig,
+  listComments,
+  listMedia,
+  replyInPublic,
   sendPrivateReply,
   type InstagramComment,
 } from '@/lib/instagram-api'
 import {
   DEFAULT_KEYWORDS,
   DEFAULT_MESSAGE,
+  DEFAULT_PUBLIC_REPLIES,
   findKeyword,
   personalize,
 } from '@/lib/instagram-text'
+import { instagramAccount } from '@/lib/instagram-token'
 import { prisma } from '@/lib/prisma'
 import type { AdminInstagramSchema } from '@/schema/admin'
 
@@ -24,24 +29,37 @@ export const SETTINGS_ID = 'default'
 export async function getInstagramSettings() {
   const saved = await prisma.instagramReplySettings.findUnique({
     where: { id: SETTINGS_ID },
-    select: { enabled: true, keywords: true, message: true },
+    select: {
+      enabled: true,
+      enabledAt: true,
+      keywords: true,
+      message: true,
+      publicReplies: true,
+    },
   })
   return (
     saved ?? {
       enabled: false,
+      enabledAt: null,
       keywords: DEFAULT_KEYWORDS,
       message: DEFAULT_MESSAGE,
+      publicReplies: DEFAULT_PUBLIC_REPLIES,
     }
   )
 }
 
 /** Chamado um comentário de cada vez: é o que impede dois directs à mesma pessoa. */
-export async function replyToComment({ id, text, from }: InstagramComment) {
-  const config = instagramConfig()
+export async function replyToComment({
+  id,
+  text,
+  from,
+  media,
+}: InstagramComment) {
+  const account = await instagramAccount()
   // lido de novo aqui: o admin pode ter desligado depois do aviso da Meta
   const settings = await getInstagramSettings()
   const keyword = findKeyword(text, settings.keywords)
-  if (!config || !settings.enabled || !keyword) return 'skipped'
+  if (!account || !settings.enabled || !keyword) return 'skipped'
 
   const known = await prisma.instagramReply.findUnique({
     where: { commentId: id },
@@ -66,13 +84,14 @@ export async function replyToComment({ id, text, from }: InstagramComment) {
         username: from.username,
         keyword,
         status,
+        mediaId: media?.id,
       },
     })
     if (recent) return status
   }
 
   const error = await sendPrivateReply(
-    config,
+    account,
     id,
     personalize(settings.message, from.username),
   )
@@ -82,6 +101,59 @@ export async function replyToComment({ id, text, from }: InstagramComment) {
     data: { status, error },
   })
   return status
+}
+
+/**
+ * Resposta pública depois do direct. Em rodízio, para dois comentários seguidos
+ * não receberem o mesmo texto. Não é repetida se falhar: sairiam duas.
+ */
+export async function replyPublicly({ id, from }: InstagramComment) {
+  const account = await instagramAccount()
+  const { publicReplies } = await getInstagramSettings()
+  if (!account || !publicReplies.length) return
+  const sent = await prisma.instagramReply.count({ where: { status: 'sent' } })
+  const text = publicReplies[sent % publicReplies.length]
+  const publicError = await replyInPublic(
+    account,
+    id,
+    personalize(text, from.username),
+  ).catch(() => 'unavailable')
+  if (publicError)
+    await prisma.instagramReply.update({
+      where: { commentId: id },
+      data: { publicError },
+    })
+}
+
+/** Posts conferidos a cada vez, dos mais novos aos mais antigos. */
+const WATCHED_POSTS = 20
+
+/**
+ * Comentários com palavra-chave ainda sem resposta. O aviso da Meta exige acesso
+ * avançado, então o app também procura por conta própria.
+ */
+export async function findUnanswered() {
+  const [account, settings] = await Promise.all([
+    instagramAccount(),
+    getInstagramSettings(),
+  ])
+  if (!account || !settings.enabled || !settings.enabledAt) return []
+  const since = new Date(
+    Math.max(settings.enabledAt.getTime(), Date.now() - REPEAT_AFTER_MS),
+  )
+  const comments: InstagramComment[] = []
+  for (const media of await listMedia(account, WATCHED_POSTS))
+    if (media.comments_count !== 0)
+      comments.push(...(await listComments(account, media.id, since)))
+  const asked = comments.filter(({ text }) =>
+    findKeyword(text, settings.keywords),
+  )
+  const known = await prisma.instagramReply.findMany({
+    where: { commentId: { in: asked.map(({ id }) => id) } },
+    select: { commentId: true },
+  })
+  const answered = new Set(known.map(({ commentId }) => commentId))
+  return asked.filter(({ id }) => !answered.has(id))
 }
 
 /** As tentativas acabaram sem resposta da Meta. */
@@ -110,6 +182,7 @@ export async function getAdminInstagram({
         keyword: true,
         status: true,
         error: true,
+        publicError: true,
         createdAt: true,
       },
     }),
@@ -117,8 +190,9 @@ export async function getAdminInstagram({
   const count = (status: string) =>
     groups.find((group) => group.status === status)?._count ?? 0
   const total = groups.reduce((sum, group) => sum + group._count, 0)
+  const { enabledAt: _, ...shown } = settings
   return {
-    settings,
+    settings: shown,
     configured: instagramConfig() !== null,
     sent: count('sent'),
     failed: count('failed'),

@@ -1,8 +1,13 @@
 import { z } from 'zod'
 
 import {
+  countHashtags,
+  MAX_CAPTION,
+  MAX_HASHTAGS,
   MAX_KEYWORDS,
   MAX_MESSAGE_BYTES,
+  MAX_PUBLIC_REPLIES,
+  MAX_PUBLIC_REPLY,
   messageBytes,
 } from '@/lib/instagram-text'
 
@@ -16,7 +21,10 @@ const period = z.coerce
 export const AdminOverviewSchema = z.object({ period })
 
 export const AdminSearchSchema = z.object({
-  q: z.string().trim().max(100, 'max100' as const),
+  q: z
+    .string()
+    .trim()
+    .max(100, 'max100' as const),
 })
 export type AdminSearchType = z.infer<typeof AdminSearchSchema>
 
@@ -40,7 +48,36 @@ export const InstagramReplySchema = z.object({
     .trim()
     .min(1)
     .refine((message) => messageBytes(message) <= MAX_MESSAGE_BYTES),
+  publicReplies: z
+    .array(z.string().trim().min(1).max(MAX_PUBLIC_REPLY))
+    .max(MAX_PUBLIC_REPLIES),
 })
+
+const caption = z
+  .string()
+  .trim()
+  .min(1)
+  .max(MAX_CAPTION)
+  .refine((text) => countHashtags(text) <= MAX_HASHTAGS)
+
+/** Sem data, o post fica como rascunho. */
+const scheduledAt = z.coerce.date().nullable()
+
+export const InstagramPostSchema = z.object({
+  id: z.string().uuid(),
+  caption,
+  scheduledAt,
+})
+export const MAX_NEW_POSTS = 30
+export const NewInstagramPostsSchema = z
+  .array(z.object({ videoUrl: z.string().url(), caption, scheduledAt }))
+  .min(1)
+  .max(MAX_NEW_POSTS)
+
+/** O legendas.json que acompanha os vídeos, com a legenda de cada arquivo. */
+export const CaptionFileSchema = z.array(
+  z.object({ file: z.string(), caption }),
+)
 
 export const adminUserSorts = ['ai', 'transactions', 'recent'] as const
 

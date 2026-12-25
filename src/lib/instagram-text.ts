@@ -6,14 +6,52 @@ export const MAX_KEYWORDS = 20
 /** O maior @ que o Instagram aceita, para o texto caber com qualquer pessoa. */
 const LONGEST_USERNAME = 'x'.repeat(30)
 
-export const DEFAULT_KEYWORDS = ['MONNY', 'BUDGE', 'TRACKER', 'QUERO']
-export const DEFAULT_MESSAGE = `Oi, @${USERNAME_TAG}! Eu sou o Monny 💜 Vi seu comentário e vim correndo!
+export const DEFAULT_KEYWORDS = ['MONNY', 'BUDGE', 'TRACKER', 'QUERO', 'GUIA']
+export const DEFAULT_MESSAGE = `Oi, @${USERNAME_TAG}! Eu sou o Monny, do Budget Tracker 💜 Que bom ter você aqui!
 
-No Budget Tracker eu ajudo você a ver para onde vai o seu dinheiro: dá para registrar gastos, escanear notas fiscais e acompanhar tudo em um só lugar.
+Sabe para onde foi seu dinheiro este mês? Descubra agora:
 
-Vem conhecer: https://www.budget-tracker.com.br
+👉 1. FAÇA SEU DIAGNÓSTICO GRÁTIS
+Responda o quiz e veja sua nota de 0 a 100:
+https://www.budget-tracker.com.br/#diagnostico
 
-Esta mensagem é automática. Se tiver alguma dúvida, é só responder aqui.`
+No fim, eu mostro o plano para virar o jogo, com 20% de desconto no primeiro pagamento. A oferta dura só 90 minutos!
+
+🎁 2. PEGUE SEU BÔNUS
+Ebook grátis com 10 dicas, das dívidas ao primeiro investimento:
+https://www.budget-tracker.com.br/#lista
+
+🎬 3. VEJA O APP EM 42 SEGUNDOS
+https://www.budget-tracker.com.br/lista/trailer.mp4
+
+Quer começar já? Teste grátis por 14 dias, sem cadastrar cartão. Comece pelo diagnóstico!
+
+Mensagem automática. Ficou com dúvida? É só responder aqui.`
+
+export const MAX_PUBLIC_REPLIES = 20
+export const MAX_PUBLIC_REPLY = 300
+export const DEFAULT_PUBLIC_REPLIES = [
+  'Já enviei no seu direct! 💜 Se não aparecer, olha em Solicitações.',
+  'Prontinho, @{usuario}! Está tudo no seu direct 📩',
+  'Corre lá no direct que o Monny já deixou para você 🏃',
+  'Enviado! 🚀 Confere também a aba Solicitações.',
+  'Seu guia acabou de chegar no direct, @{usuario} 🎁',
+  'Te mandei agora mesmo no direct! Depois me conta o que achou 💬',
+  'Feito! Dá uma olhada nas suas mensagens 👀',
+  'Já está no seu direct, @{usuario}! Qualquer dúvida, responde por lá 💜',
+]
+
+/** Limites da Meta para a legenda de um post. */
+export const MAX_CAPTION = 2200
+export const MAX_HASHTAGS = 30
+export const countHashtags = (caption: string) =>
+  caption.match(/#[\p{L}\p{N}_]+/gu)?.length ?? 0
+
+/** "Comente GUIA e receba" → "GUIA": a palavra que o post pede. */
+export const askedKeyword = (caption: string) =>
+  caption
+    .match(/\bcoment[ea]\s+["“”'‘’*]*([\p{L}\p{N}]+)/iu)?.[1]
+    .toUpperCase() ?? null
 
 /** Só letras e números, sem acento e em minúsculas, com um espaço entre as palavras. */
 const words = (text: string) =>

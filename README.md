@@ -91,7 +91,7 @@ Em **Ebook grátis**, na página pública, a pessoa deixa email e celular, aceit
 
 O quadro **Ligações e lembretes amigáveis** conta, por usuário, os convites criados, aceitos e recusados, os lembretes enviados e as ligações do Monny, com o motivo das falhas. Ele não mostra nome, contato nem valor de quem recebe. A entrega e a leitura no WhatsApp chegam da Twilio em `/api/twilio/lembretes/entrega`; por email, só se sabe que a mensagem saiu.
 
-O quadro **Direct automático do Instagram** guarda as palavras-chave e o texto do direct enviado a quem comenta em um post, liga e desliga o envio e mostra o que saiu. Só liga com as quatro variáveis `INSTAGRAM_*`. O que falta fazer na Meta está em [docs/direct-do-instagram.md](docs/direct-do-instagram.md).
+O quadro **Direct automático do Instagram** guarda as palavras-chave e o texto do direct enviado a quem comenta em um post, liga e desliga o envio e mostra o que saiu. O quadro **Reels do Instagram** recebe vários vídeos de uma vez, agenda e mostra o resultado de cada post. Nada sai sem as variáveis `INSTAGRAM_*`. Como conectar está em [docs/instagram.md](docs/instagram.md).
 
 O consumo de IA e as consultas são registrados a partir da migration `add_admin_metrics`. O custo é uma estimativa pelos preços em [`src/lib/ai-pricing.ts`](src/lib/ai-pricing.ts): ao trocar de modelo, atualize a tabela.
 

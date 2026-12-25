@@ -948,11 +948,53 @@ model DiagnosisLead {
 /// Direct automático do Instagram: uma linha só, editada em /admin. Sem ela,
 /// valem os textos de src/lib/instagram-text.ts, com o envio desligado.
 model InstagramReplySettings {
+  id            String    @id @default("default")
+  enabled       Boolean   @default(false)
+  /// Comentários de antes de ligar não recebem direct.
+  enabledAt     DateTime?
+  keywords      String[]
+  message       String
+  /// Respostas públicas ao comentário, usadas em rodízio. Vazia: só o direct.
+  publicReplies String[]  @default([])
+  updatedAt     DateTime  @updatedAt
+}
+
+/// Token renovado pelo app, cifrado com a chave secreta do app da Meta.
+model InstagramToken {
   id        String   @id @default("default")
-  enabled   Boolean  @default(false)
-  keywords  String[]
-  message   String
+  /// Código do token da Vercel que deu origem a este. Se ele mudar, vale o novo.
+  source    String
+  sealed    String
   updatedAt DateTime @updatedAt
+}
+
+/// Posts do perfil: os enviados por /admin e os que já estavam no Instagram.
+model InstagramPost {
+  id           String    @id @default(uuid())
+  /// Código do post no Instagram, depois de publicado.
+  mediaId      String?   @unique
+  /// Vídeo enviado por /admin. Vazio nos posts feitos fora do app.
+  videoUrl     String?
+  caption      String
+  /// draft, scheduled, publishing, published ou failed
+  status       String
+  scheduledAt  DateTime?
+  containerId  String?
+  error        String?
+  publishedAt  DateTime?
+  permalink    String?
+  thumbnailUrl String?
+  likes        Int?
+  comments     Int?
+  views        Int?
+  reach        Int?
+  saved        Int?
+  shares       Int?
+  syncedAt     DateTime?
+  createdAt    DateTime  @default(now())
+
+  @@index([status, scheduledAt])
+  @@index([publishedAt])
 }
 
 /// Um direct por comentário, que é o limite da Meta. O texto do comentário não
@@ -966,8 +1008,13 @@ model InstagramReply {
   /// sending, sent, failed ou repeated (já tinha recebido há menos de um dia)
   status      String
   error       String?
+  /// Post comentado.
+  mediaId     String?
+  /// Código do erro quando a resposta pública falha. O direct já foi.
+  publicError String?
   createdAt   DateTime @default(now())
 
   @@index([createdAt])
   @@index([recipientId, createdAt])
+  @@index([mediaId])
 }

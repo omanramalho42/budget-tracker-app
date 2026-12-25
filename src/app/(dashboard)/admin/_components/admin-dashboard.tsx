@@ -16,6 +16,7 @@ import { AiUsageCard } from './ai-usage-card'
 import { getJson, useFormats } from './format'
 import { InstagramCard } from './instagram-card'
 import { LeadsCard } from './leads-card'
+import { ReelsCard } from './reels-card'
 import { RemindersCard } from './reminders-card'
 import { SearchQualityCard } from './search-quality-card'
 import { SubscriptionsCard } from './subscriptions-card'
@@ -111,6 +112,7 @@ export default function AdminDashboard({ alerts }: { alerts: ReactNode }) {
         </div>
         {data && <SubscriptionsCard subscriptions={data.subscriptions} />}
         <LeadsCard />
+        <ReelsCard period={period} />
         <InstagramCard period={period} />
         <UsersCard period={period} />
         <RemindersCard period={period} />

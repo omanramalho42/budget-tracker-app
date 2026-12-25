@@ -36,8 +36,10 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import type { AdminInstagram } from '@/lib/instagram-replies'
 import {
+  DEFAULT_PUBLIC_REPLIES,
   findKeyword,
   MAX_MESSAGE_BYTES,
+  MAX_PUBLIC_REPLIES,
   messageBytes,
   parseKeywords,
   personalize,
@@ -154,6 +156,11 @@ export function InstagramCard({ period }: { period: number }) {
                             >
                               {status(reply.status)}
                             </span>
+                            {reply.publicError && (
+                              <p className="text-xs text-muted-foreground">
+                                {t('publicFailed', { code: reply.publicError })}
+                              </p>
+                            )}
                             {reply.error && (
                               <p className="text-xs text-muted-foreground">
                                 {reply.error === '190'
@@ -224,12 +231,21 @@ function ReplyForm({ settings }: { settings: AdminInstagram['settings'] }) {
   const client = useQueryClient()
   const [keywords, setKeywords] = useState(settings.keywords.join(', '))
   const [message, setMessage] = useState(settings.message)
+  const [replies, setReplies] = useState(settings.publicReplies.join('\n'))
   const [comment, setComment] = useState('')
-  const values = { keywords: parseKeywords(keywords), message: message.trim() }
+  const values = {
+    keywords: parseKeywords(keywords),
+    message: message.trim(),
+    publicReplies: replies
+      .split('\n')
+      .map((reply) => reply.trim())
+      .filter(Boolean),
+  }
   const valid = InstagramReplySchema.safeParse(values).success
   const changed =
     values.message !== settings.message ||
-    values.keywords.join() !== settings.keywords.join()
+    values.keywords.join() !== settings.keywords.join() ||
+    values.publicReplies.join('\n') !== settings.publicReplies.join('\n')
   const bytes = messageBytes(values.message)
   const match = findKeyword(comment, values.keywords)
   const save = useMutation({
@@ -287,6 +303,38 @@ function ReplyForm({ settings }: { settings: AdminInstagram['settings'] }) {
             >
               {bytes}/{MAX_MESSAGE_BYTES}
             </span>
+          </p>
+        </div>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-4">
+            <Label htmlFor="instagram-replies">{t('publicReplies')}</Label>
+            {!values.publicReplies.length && (
+              <Button
+                type="button"
+                variant="link"
+                size="sm"
+                className="h-auto p-0"
+                onClick={() => setReplies(DEFAULT_PUBLIC_REPLIES.join('\n'))}
+              >
+                {t('usePublicReplies')}
+              </Button>
+            )}
+          </div>
+          <Textarea
+            id="instagram-replies"
+            rows={8}
+            value={replies}
+            onChange={(event) => setReplies(event.target.value)}
+            aria-describedby="instagram-replies-hint"
+          />
+          <p
+            id="instagram-replies-hint"
+            className="text-xs text-muted-foreground"
+          >
+            {t('publicRepliesHint', {
+              tag: USERNAME_TAG,
+              max: MAX_PUBLIC_REPLIES,
+            })}
           </p>
         </div>
         <Button type="submit" disabled={!valid || !changed || save.isPending}>

@@ -1,5 +1,5 @@
 import { inngest } from '@/lib/inngest/client'
-import { INSTAGRAM_COMMENT_EVENT } from '@/lib/inngest/instagram-replies'
+import { commentEvent } from '@/lib/inngest/instagram-replies'
 import {
   instagramConfig,
   readComments,
@@ -14,11 +14,11 @@ export const dynamic = 'force-dynamic'
 /** A Meta confere o endereço uma vez, quando ele é cadastrado no app dela. */
 export async function GET(request: Request) {
   const query = new URL(request.url).searchParams
-  const config = instagramConfig()
+  const verifyToken = process.env.INSTAGRAM_VERIFY_TOKEN
   if (
-    !config ||
+    !verifyToken ||
     query.get('hub.mode') !== 'subscribe' ||
-    query.get('hub.verify_token') !== config.verifyToken
+    query.get('hub.verify_token') !== verifyToken
   )
     return new Response(null, { status: 403 })
   return new Response(query.get('hub.challenge'), {
@@ -46,14 +46,6 @@ export async function POST(request: Request) {
         findKeyword(text, keywords),
       )
     : []
-  if (comments.length)
-    await inngest.send(
-      comments.map((comment) => ({
-        // a Meta repete avisos: o mesmo comentário não entra duas vezes na fila
-        id: `instagram-comment-${comment.id}`,
-        name: INSTAGRAM_COMMENT_EVENT,
-        data: comment,
-      })),
-    )
+  if (comments.length) await inngest.send(comments.map(commentEvent))
   return new Response(null, { status: 200 })
 }
