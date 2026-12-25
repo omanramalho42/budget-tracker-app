@@ -75,8 +75,8 @@ type Texts = {
   bill: { body: string; button: string };
   paid: {
     title: string;
-    /** Para a tela bloqueada, sem nome nem valor. */
-    generic: string;
+    /** Para a tela bloqueada, sem o valor. */
+    push: (title: string) => string;
     body: (item: { title: string; amount: string }) => string;
   };
   summary: {
@@ -118,7 +118,8 @@ const TEXTS: Record<Language, Texts> = {
     },
     paid: {
       title: "Confirme um recebimento",
-      generic: "Uma pessoa avisou que já pagou você. Abra o app para confirmar.",
+      push: (title) =>
+        `${title} avisou que já resolveu o combinado com você. Abra o app para confirmar.`,
       body: ({ title, amount }) =>
         `${title} avisou que já pagou ${amount}. Confira se o valor chegou e confirme no app.`,
     },
@@ -158,7 +159,8 @@ const TEXTS: Record<Language, Texts> = {
     },
     paid: {
       title: "Confirm a payment",
-      generic: "Someone says they have paid you. Open the app to confirm.",
+      push: (title) =>
+        `${title} says they have settled the agreement with you. Open the app to confirm.`,
       body: ({ title, amount }) =>
         `${title} says they have paid ${amount}. Check that the money arrived and confirm it in the app.`,
     },
@@ -198,7 +200,8 @@ const TEXTS: Record<Language, Texts> = {
     },
     paid: {
       title: "Confirma un cobro",
-      generic: "Una persona avisó que ya te pagó. Abre la app para confirmar.",
+      push: (title) =>
+        `${title} avisó que ya resolvió el acuerdo contigo. Abre la app para confirmar.`,
       body: ({ title, amount }) =>
         `${title} avisó que ya pagó ${amount}. Comprueba que el dinero llegó y confírmalo en la app.`,
     },
@@ -289,7 +292,7 @@ export function noticeText(data: NoticeData, alertLanguage: AlertLanguage) {
     const { title, message } = paidDetail(data, language);
     return {
       title,
-      text: TEXTS[language].paid.generic,
+      text: TEXTS[language].paid.push(data.title),
       message: `Budget Tracker: ${message}`,
       // o modelo do lembrete já fala de um recebimento para ver no app
       template: { names: [noticeTemplateName("reminder", language)] },
