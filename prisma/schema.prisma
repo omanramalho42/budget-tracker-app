@@ -113,8 +113,25 @@ model AssistantMessage {
   voice          Boolean               @default(false)
   conversationId String
   conversation   AssistantConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  reminderDrafts ReminderDraft[]
 
   @@index([conversationId, position])
+}
+
+// Conta ou cobrança que o Monny preparou no chat. Só vira lembrete quando a
+// pessoa toca em salvar
+model ReminderDraft {
+  id         String           @id @default(uuid())
+  createdAt  DateTime         @default(now())
+  // os campos do formulário de lembrete
+  data       Json
+  currency   String
+  // o lembrete criado; continua preenchido se ele for excluído depois
+  reminderId String?
+  messageId  String
+  message    AssistantMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId])
 }
 
 // O que o Monny lembra da pessoa em todas as conversas

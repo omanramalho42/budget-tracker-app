@@ -608,7 +608,7 @@
       "accepted": "Gets a reminder on the agreed day",
       "declined": "Does not want reminders",
       "title": "Reminder for {name}",
-      "text": "Send this link from your own WhatsApp. They see your name, the amount and the date, and choose whether to get a reminder on the agreed day. Without their yes, the app sends no reminders.",
+      "text": "Send this link from your own WhatsApp or email. They see your name, the amount and the date, and choose whether to get a reminder on the agreed day. Without their yes, the app sends no reminders.",
       "acceptedText": "They accepted and get a reminder at {time} on the agreed day, Fortaleza time. They can stop at any time. If you mark it as received before that, nothing is sent.",
       "declinedText": "They chose not to get reminders. Please talk to them directly.",
       "pendingText": "The person entered their contact and still has to tap the confirmation button we sent them.",
@@ -622,7 +622,9 @@
       "tryAgain": "Try again",
       "message": "Hi, {name}! How are you? Would you like a reminder on {date} about the {amount} we agreed on? If so, just accept here: {link}",
       "channelOffText": "The person agreed to get it by {channel}, but you turned that channel off. To send again, turn it on under Edit.",
-      "acceptedCallText": "The person accepted and gets a call from Monny on the agreed day, at the chosen time, between 9 AM and 8 PM Fortaleza time. They can stop at any time. If you mark it as received first, Monny does not call."
+      "acceptedCallText": "The person accepted and gets a call from Monny on the agreed day, at the chosen time, between 9 AM and 8 PM Fortaleza time. They can stop at any time. If you mark it as received first, Monny does not call.",
+      "sendEmail": "Send by email",
+      "emailSubject": "A reminder about what we agreed"
     },
     "hour": "Reminder time",
     "hourPayable": "If it is for today and the time has passed, the alert arrives at the next full hour, until 9 p.m.",
@@ -2190,7 +2192,15 @@
     "trialSpent": "You have used all your free trial credits.",
     "noPlan": "Your free trial is over and you have no active plan.",
     "seePlans": "See plans",
-    "learnMore": "Learn more"
+    "learnMore": "Learn more",
+    "draftSave": "Save",
+    "draftSaved": "Saved",
+    "draftPayable": "Bill to pay",
+    "draftReceivable": "Owed to me",
+    "draftInvite": "Send invite",
+    "draftOpen": "See in Assistant",
+    "draftNotice": "Reminder at {time}, {days, plural, =0 {only on the day} one {starting # day before} other {starting # days before}}",
+    "draftReceivableNotice": "Reminder at {time} on the agreed day, if they accept the invite"
   },
   "PlanErrors": {
     "expired": "Your access to the paid tools has ended. Choose a plan in Settings.",

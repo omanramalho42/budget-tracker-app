@@ -192,6 +192,17 @@ const dueOn = (day: string) => {
   return { dueDate, dueDay: dueDate.getUTCDate(), notifiedStage: null };
 };
 
+const newReminder = async (
+  userId: string,
+  input: ReminderInput,
+  currency: string,
+) => ({
+  ...(await toData(userId, input)),
+  ...dueOn(input.dueDate),
+  userId,
+  currency,
+});
+
 /** Trava a pessoa: dois pedidos ao mesmo tempo não passam do limite. */
 async function checkLimit(tx: Prisma.TransactionClient, userId: string) {
   await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
@@ -208,15 +219,39 @@ export async function CreateReminder(form: ReminderInput) {
     where: { userId },
     select: { currency: true },
   });
-  const data = {
-    ...(await toData(userId, input)),
-    ...dueOn(input.dueDate),
-    userId,
-    currency: settings?.currency || "BRL",
-  };
+  const data = await newReminder(userId, input, settings?.currency || "BRL");
   await prisma.$transaction(async (tx) => {
     if (input.kind === "receivable") await checkLimit(tx, userId);
     await tx.reminder.create({ data });
+  });
+}
+
+/** Cadastra o que o Monny preparou no chat. Um toque repetido não duplica. */
+export async function SaveReminderDraft(id: string) {
+  const draftId = z.string().uuid().parse(id);
+  const userId = await getAllowedUserId();
+  const draft = await prisma.reminderDraft.findFirst({
+    where: { id: draftId, message: { conversation: { userId } } },
+  });
+  if (!draft) throw new Error("Draft not found");
+  const input = ReminderSchema.parse(draft.data);
+  const data = await newReminder(userId, input, draft.currency);
+  await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "ReminderDraft" WHERE "id" = ${draftId} FOR UPDATE`;
+    const current = await tx.reminderDraft.findUnique({
+      where: { id: draftId },
+      select: { reminderId: true },
+    });
+    if (!current || current.reminderId) return;
+    if (input.kind === "receivable") await checkLimit(tx, userId);
+    const { id: reminderId } = await tx.reminder.create({
+      data,
+      select: { id: true },
+    });
+    await tx.reminderDraft.update({
+      where: { id: draftId },
+      data: { reminderId },
+    });
   });
 }
 
