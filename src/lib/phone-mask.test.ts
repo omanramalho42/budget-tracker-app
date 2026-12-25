@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { ReminderSchema } from '../schema/reminder'
 import { parsePhone } from './lead-gifts'
 import { caretAfter, maskPhone, type PhoneCountry } from './phone-mask'
 
@@ -45,4 +46,22 @@ test('dá para apagar tudo, e trocar de país mantém os dígitos', () => {
 test('o cursor continua depois do mesmo dígito', () => {
   assert.equal(caretAfter('(85) 9999-8888', 14, '(85) 9999-8888'), null)
   assert.equal(caretAfter('(85) 799999-8888', 6, '(85) 79999-98888'), 6)
+})
+
+test('número salvo de outro país abre com a máscara dele', () => {
+  assert.deepEqual(maskPhone('+447400123456', 'BR'), {
+    country: 'GB',
+    text: '07400 123456',
+    value: '+447400123456',
+  })
+  assert.equal(type('+447400123456', 'BR').value, '+447400123456')
+})
+
+test('número incompleto não é salvo', () => {
+  const { phone } = ReminderSchema.shape
+  for (const typed of ['+', '00'])
+    assert.ok(!phone.safeParse(maskPhone(typed, 'BR').value).success)
+  assert.ok(!phone.safeParse(maskPhone('91234', 'PT').value).success)
+  for (const value of ['', '+351912345678', '+5585999998888', '85999998888'])
+    assert.ok(phone.safeParse(value).success, value)
 })

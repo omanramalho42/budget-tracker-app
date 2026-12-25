@@ -1,3 +1,4 @@
+import { isPossiblePhoneNumber } from "libphonenumber-js/min";
 import { z } from "zod";
 
 import { parsePhone } from "@/lib/lead-gifts";
@@ -33,7 +34,11 @@ export const ReminderSchema = z.object({
     .string()
     .trim()
     .max(30)
-    .refine((value) => !value || parsePhone(value, "BR"), "phone" as const),
+    .refine((value) => {
+      if (!value) return true;
+      const phone = parsePhone(value, "BR");
+      return phone !== null && isPossiblePhoneNumber(phone);
+    }, "phone" as const),
   /** Nome da categoria; vazio fica sem categoria. */
   category: z.string().trim().max(60),
 });
