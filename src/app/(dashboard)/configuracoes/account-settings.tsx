@@ -1,6 +1,6 @@
 "use client";
 
-import { useClerk, useUser } from "@clerk/nextjs";
+import { useUser } from "@clerk/nextjs";
 import { useTranslations } from "next-intl";
 import { useState, type FormEvent, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -14,7 +14,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { subscriptionRequest } from "@/lib/push-client";
+import { useSignOut } from "@/hooks/use-sign-out";
 import { saveDisplayName } from "../_actions/settings";
 import { EmailSettings, PasswordSettings } from "./security-settings";
 
@@ -26,14 +26,12 @@ export default function AccountSettings({
   channels: ReactNode;
 }) {
   const t = useTranslations("AccountSettings");
-  const failure = t("couldntUpdateNotificationsOnThisDevice");
-  const { signOut } = useClerk();
+  const { leaving, leaveAccount } = useSignOut();
   const { user } = useUser();
   const [photoBusy, setPhotoBusy] = useState(false);
   const [firstName, setFirstName] = useState(profile.firstName ?? "");
   const [lastName, setLastName] = useState(profile.lastName ?? "");
   const [saving, setSaving] = useState(false);
-  const [leaving, setLeaving] = useState(false);
 
   async function savePhoto(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -66,38 +64,6 @@ export default function AccountSettings({
       toast.error(t("couldntSaveTheProfile"));
     } finally {
       setSaving(false);
-    }
-  }
-
-  async function leaveAccount() {
-    setLeaving(true);
-    try {
-      const worker =
-        "serviceWorker" in navigator
-          ? await navigator.serviceWorker.getRegistration()
-          : undefined;
-      const device = await worker?.pushManager?.getSubscription();
-      if (device) {
-        try {
-          await subscriptionRequest(
-            "DELETE",
-            { endpoint: device.endpoint },
-            failure,
-          );
-        } finally {
-          await device.unsubscribe();
-        }
-      }
-    } catch {
-      toast.error(t("couldntConfirmThatPushWasTurned"));
-    } finally {
-      // o número no ícone é de quem está saindo
-      await navigator.clearAppBadge?.().catch(() => {});
-      try {
-        await signOut({ redirectUrl: "/" });
-      } finally {
-        setLeaving(false);
-      }
     }
   }
 

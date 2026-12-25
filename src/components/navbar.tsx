@@ -1,12 +1,13 @@
 "use client";
 
 import { useUser } from "@clerk/nextjs";
-import { HelpCircle, Menu, Settings, ShieldCheck, UserRound } from "lucide-react";
+import { HelpCircle, LogOut, Menu, Settings, ShieldCheck, UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
+import { useSignOut } from "@/hooks/use-sign-out";
 import { cn } from "@/lib/utils";
 import { coverScreen, plainClick } from "@/components/cover-screen";
 import { StreakPill } from "./achievements/streak-pill";
@@ -20,6 +21,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "./ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "./ui/sheet";
@@ -80,6 +82,7 @@ function NavigationLinks({ onSelect }: { onSelect?: () => void }) {
 function AccountMenu({ isAdmin }: { isAdmin: boolean }) {
   const t = useTranslations("Navbar");
   const { user } = useUser();
+  const { leaving, leaveAccount } = useSignOut();
   const initials = [user?.firstName, user?.lastName]
     .flatMap((name) => (name ? [name[0]] : []))
     .join("")
@@ -119,6 +122,11 @@ function AccountMenu({ isAdmin }: { isAdmin: boolean }) {
             </Link>
           </DropdownMenuItem>
         )}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem disabled={leaving} onSelect={leaveAccount}>
+          <LogOut aria-hidden="true" className="mr-2 size-4" />
+          {t("signOut")}
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
