@@ -338,6 +338,10 @@ model Reminder {
   phone         String?
   // preenchido quando não há mais nada a pagar ou receber
   settledAt     DateTime?
+  // pausado: nenhum aviso sai, nem para a pessoa nem para quem deve
+  pausedAt      DateTime?
+  // por onde quem deve pode aceitar e receber: whatsapp | email | sms
+  channels      String[]            @default(["whatsapp", "email", "sms"])
   categoryId    String?
   category      Category?           @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   userId        String
@@ -355,12 +359,14 @@ model ReminderInvite {
   createdAt         DateTime  @default(now())
   // vai no link que o dono do lembrete manda pelo próprio WhatsApp
   token             String    @unique @default(uuid())
-  // vai só no email: quem fez o convite não consegue aceitar pela outra pessoa
+  // vai só no email ou SMS: quem fez o convite não consegue aceitar pela outra pessoa
   emailToken        String    @unique @default(uuid())
   // apagado se a pessoa recusar ou pedir para parar
   email             String?
   // `whatsapp:+…` de quem aceitou por lá, no lugar do email; apagado do mesmo jeito
   whatsapp          String?
+  // E.164 de quem informou o celular para receber SMS; apagado do mesmo jeito
+  sms               String?
   language          String?
   country           String?
   confirmationsSent Int       @default(0)
@@ -381,6 +387,7 @@ model ReminderInvite {
 model ReminderOptOut {
   id        String   @id @default(uuid())
   createdAt DateTime @default(now())
+  // de um email ou de um celular
   emailHash String
   userId    String
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -416,7 +423,7 @@ model DebtorMessage {
   createdAt DateTime @default(now())
   // uma por convite e dia: tentar de novo atualiza a mesma linha
   dedupeKey String   @unique
-  // whatsapp | email
+  // whatsapp | email | sms
   channel   String
   // sending | sent | delivered | read | failed; por email, só até sent
   status    String   @default("sending")

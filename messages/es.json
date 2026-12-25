@@ -374,7 +374,7 @@
     "whatsapp": "WhatsApp",
     "email": "Email",
     "call": "Llamada",
-    "deliveredHint": "La entrega solo se conoce en WhatsApp.",
+    "deliveredHint": "La entrega solo se conoce en WhatsApp y SMS.",
     "statuses": {
       "sending": "Enviando",
       "sent": "Enviado",
@@ -390,7 +390,8 @@
       "no_ringing": "El teléfono no llegó a sonar",
       "email": "El servidor de email lo rechazó",
       "code": "Código {code}"
-    }
+    },
+    "sms": "SMS"
   },
   "AdminDashboard": {
     "users": "Usuarios",
@@ -529,7 +530,7 @@
     "inviteTitle": "Envía la invitación",
     "inviteText": "En el elemento creado, toca <b>{button}</b> y envía el enlace desde tu WhatsApp.",
     "acceptTitle": "Espera su aceptación",
-    "acceptText": "En el enlace, la persona elige WhatsApp o email y confirma. Sin eso, la app no le envía nada.",
+    "acceptText": "En el enlace, la persona elige recibirlo por WhatsApp, correo o SMS y confirma. Sin eso, la app no le envía nada.",
     "dayTitle": "El recordatorio llega ese día",
     "dayText": "A la hora elegida, recibe un único mensaje, solo si el importe sigue pendiente. Si avisa que ya pagó, recibes una notificación.",
     "receivedTitle": "Márcalo cuando recibas",
@@ -603,14 +604,14 @@
     "whatsappLate": "¡Hola, {name}! ¿Cómo estás? Te escribo para recordarte los {amount} que habíamos acordado para el {date}. ¿Me puedes avisar?",
     "invite": {
       "invited": "Invitar a recibir un recordatorio",
-      "pending": "Falta que la persona confirme el email",
+      "pending": "Falta que la persona confirme",
       "accepted": "Recibe un recordatorio el día acordado",
       "declined": "No quiere recibir recordatorios",
       "title": "Recordatorio para {name}",
       "text": "Envía este enlace desde tu WhatsApp. La persona ve tu nombre, el importe y la fecha, y elige si quiere recibir un recordatorio el día acordado. Sin su aceptación, la app no envía recordatorios.",
       "acceptedText": "La persona aceptó y recibe un recordatorio a las {time} del día acordado, hora de Fortaleza. Puede parar cuando quiera. Si lo marcas como recibido antes, no se envía nada.",
       "declinedText": "La persona prefirió no recibir recordatorios. Habla directamente con ella.",
-      "pendingText": "La persona escribió un email y falta que toque el botón de confirmación que le enviamos.",
+      "pendingText": "La persona informó su contacto y falta que toque el botón de confirmación que le enviamos.",
       "link": "Enlace de la invitación",
       "copy": "Copiar enlace",
       "copied": "Enlace copiado.",
@@ -619,7 +620,8 @@
       "loading": "Creando el enlace",
       "failed": "No se pudo crear el enlace.",
       "tryAgain": "Intentar de nuevo",
-      "message": "¡Hola, {name}! ¿Cómo estás? ¿Quieres recibir un recordatorio el {date}, sobre los {amount} que acordamos? Si quieres, acepta aquí: {link}"
+      "message": "¡Hola, {name}! ¿Cómo estás? ¿Quieres recibir un recordatorio el {date}, sobre los {amount} que acordamos? Si quieres, acepta aquí: {link}",
+      "channelOffText": "La persona aceptó recibirlo por {channel}, pero desactivaste ese canal. Para volver a enviar, actívalo en Editar."
     },
     "hour": "Hora del recordatorio",
     "hourPayable": "Si es para hoy y la hora ya pasó, el aviso llega a la siguiente hora en punto, hasta las 21:00.",
@@ -638,6 +640,30 @@
       "notice": "Primer aviso",
       "noticeAt": "Primer aviso, a las {time}",
       "empty": "Ningún vencimiento ni aviso este día."
+    },
+    "planTitle": "Las cuentas por pagar y los cobros son parte de Deluxe",
+    "planText": "Con Deluxe, Monny te avisa antes de cada vencimiento y envía un recordatorio amistoso a quien acepte tu invitación.",
+    "planTextSaved": "Los avisos están detenidos. Todavía puedes registrar pagos y eliminar lo que ya agregaste. Con Deluxe, los avisos vuelven.",
+    "seePlans": "Ver planes",
+    "limitUsed": "{active} de {max} cobros activos",
+    "limitReached": "Llegaste al límite de {max} cobros activos. Pausa, recibe o elimina uno para hacer espacio.",
+    "paused": "Pausado",
+    "pause": "Pausar avisos",
+    "resume": "Reactivar avisos",
+    "pausedNow": "Avisos pausados. No se enviará nada.",
+    "resumed": "Avisos reactivados.",
+    "debtorChannels": "Cómo puede recibirlo la persona",
+    "debtorChannelsHint": "Elige uno de estos en la invitación. Si desactivas el que aceptó, los recordatorios se detienen.",
+    "channelUnavailable": "Aún no disponible",
+    "channelNames": {
+      "whatsapp": "WhatsApp",
+      "email": "Correo",
+      "sms": "SMS"
+    },
+    "errors": {
+      "plan": "Las cuentas por pagar y los cobros son parte del plan Deluxe.",
+      "limit": "Ya tienes 5 cobros activos. Pausa, recibe o elimina uno antes.",
+      "save": "No se pudo guardar. Revisa los datos e inténtalo de nuevo."
     }
   },
   "AssistantPage": {
@@ -1922,7 +1948,8 @@
     "shorterName": "Usa un nombre más corto",
     "kmRange": "Entre 2 y 60 km por litro",
     "checkPrice": "Revisa el precio",
-    "phone": "Revisa el celular, con código de área"
+    "phone": "Revisa el celular, con código de área",
+    "channels": "Elige al menos una forma."
   },
   "TransactionType": {
     "income": "depósito",
@@ -2208,7 +2235,8 @@
     "chosenTitle": "Solo falta el pago del {plan}",
     "chosenPrice": "Elegiste {price} {per}. El plan se activa en cuanto Stripe confirme.",
     "chosenPay": "Ir al pago",
-    "cardStyles": "Diseños exclusivos para tus tarjetas y bancos"
+    "cardStyles": "Diseños exclusivos para tus tarjetas y bancos",
+    "reminders": "Cuentas por pagar y recordatorios para quien te debe"
   },
   "RiskArea": {
     "title": "Zona de riesgo",
@@ -2327,7 +2355,8 @@
     "usedCredits": "{credits, plural, one {# crédito} other {# créditos}}",
     "usesFit": "Cabe en el {plan}, que tiene {limit} créditos.",
     "usesOver": "Supera los {limit} créditos del {plan}. Al llegar a ellos, las herramientas se pausan hasta la renovación.",
-    "cardStyles": "Diseños exclusivos para tus tarjetas y bancos"
+    "cardStyles": "Diseños exclusivos para tus tarjetas y bancos",
+    "reminders": "Cuentas por pagar y recordatorios para quien te debe"
   },
   "Landing": {
     "metaTitle": "Budget Tracker: finanzas con Monny",
@@ -2713,41 +2742,46 @@
     "text": "Si aceptas, Budget Tracker envía un recordatorio ese día, solo si sigue pendiente. Puedes parar cuando quieras.",
     "textRecurring": "Si aceptas, Budget Tracker envía un recordatorio en cada fecha acordada, solo si sigue pendiente. Puedes parar cuando quieras.",
     "email": "Tu email",
-    "accept": "Quiero recibirlo",
     "decline": "No quiero recibirlo",
     "acceptWhatsApp": "Recibir por WhatsApp",
     "whatsAppHint": "WhatsApp se abre con un mensaje listo. Envíalo para confirmar.",
-    "orEmail": "O recíbelo por email",
+    "orEmail": "O por correo",
     "acceptEmail": "Recibir por email",
     "someoneInText": "una persona que usa Budget Tracker",
     "privacy": "Tu contacto se usa solo para estos recordatorios y no se muestra a {name}. Budget Tracker no hace cobros ni recibe pagos.",
     "errors": {
       "email": "Revisa el email e inténtalo de nuevo.",
-      "blocked": "Este email pidió no recibir recordatorios de {name}.",
+      "blocked": "Este contacto pidió no recibir recordatorios de {name}.",
       "tooMany": "Demasiados intentos. Inténtalo más tarde.",
-      "failed": "No se pudo enviar el email de confirmación. Inténtalo de nuevo."
+      "failed": "No se pudo enviar la confirmación. Inténtalo de nuevo.",
+      "phone": "Revisa el celular e inténtalo de nuevo. Por SMS solo enviamos a celulares de Brasil."
     },
     "sentTitle": "Solo falta confirmar",
     "sentText": "Te enviamos un email. Ábrelo y toca Confirmar para empezar a recibir el recordatorio. Si no llega en unos minutos, revisa la carpeta de spam.",
-    "changeEmail": "Usar otro email",
     "declinedTitle": "Listo, no se enviará nada",
     "declinedText": "No recibirás recordatorios sobre este acuerdo.",
     "acceptedTitle": "Recordatorio activado",
-    "acceptedText": "Recibes un recordatorio el día acordado. Para parar, usa el enlace que va en cada email o responde SALIR en WhatsApp.",
+    "acceptedText": "Recibirás un recordatorio el día acordado. Para dejar de recibirlo, usa el enlace de cada correo o SMS, o responde SALIR en WhatsApp.",
     "closedTitle": "Esta invitación ya no está disponible",
     "closedText": "El acuerdo ya se completó o el enlace cambió. No se enviará nada.",
     "confirmTitle": "¿Confirmar el recordatorio?",
-    "confirmText": "{name} te invitó a recibir un email el día acordado. Toca Confirmar si fuiste tú quien aceptó.",
+    "confirmText": "{name} te invitó a recibir un recordatorio el día acordado. Toca Confirmar si fuiste tú quien aceptó.",
     "confirm": "Confirmar",
     "stopTitle": "¿Parar los recordatorios?",
     "stopText": "Dejas de recibir cualquier recordatorio de {name} por Budget Tracker.",
     "stop": "No recibir recordatorios",
     "stoppedTitle": "No recibirás recordatorios",
-    "stoppedText": "Borramos tu email de esta invitación, y las nuevas invitaciones de la misma persona a esta dirección quedarán bloqueadas.",
+    "stoppedText": "Borramos tu contacto de esta invitación, y se bloquearán nuevas invitaciones de la misma persona a ese contacto.",
     "paid": "Ya pagué",
     "paidText": "¿Ya pagaste? Avisa a {name} por aquí, y no se enviará ningún recordatorio mientras falte la confirmación.",
     "claimedTitle": "Aviso enviado",
-    "claimedText": "Avisamos a {name} de que ya pagaste. Ahora {name} debe confirmar que el dinero llegó."
+    "claimedText": "Avisamos a {name} de que ya pagaste. Ahora {name} debe confirmar que el dinero llegó.",
+    "phone": "Tu celular, con código de área",
+    "orSms": "O por SMS",
+    "acceptSms": "Recibir por SMS",
+    "noChannel": "Ninguna forma de envío está disponible ahora. Inténtalo más tarde.",
+    "sentSmsText": "Te enviamos un SMS. Abre el enlace y toca Confirmar para empezar a recibir el recordatorio.",
+    "changeContact": "Usar otro contacto"
   },
   "DebtorEmail": {
     "someone": "Una persona que usa Budget Tracker",
@@ -2763,5 +2797,9 @@
     "reminderText": "Este es el recordatorio que pediste: {amount}, acordado con {name} para el {date}.",
     "reminderContact": "Si ya está resuelto o necesitas otra fecha, habla directamente con {name}. Budget Tracker solo envía el recordatorio, no hace cobros ni recibe pagos.",
     "reminderWhy": "Recibiste este email porque aceptaste la invitación de {name}."
+  },
+  "DebtorSms": {
+    "confirm": "Budget Tracker: {name} te invitó a recibir un recordatorio. Si aceptas, confirma:",
+    "reminder": "Budget Tracker: hoy es el día acordado con {name}. ¿Ya lo resolviste o quieres dejar de recibir recordatorios?"
   }
 }
