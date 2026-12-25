@@ -7,6 +7,7 @@ import { getNotificationUserId } from '@/lib/notifications'
 import { ownedPlan } from '@/lib/billing-access'
 import { getCredits } from '@/lib/assistant/credits'
 import { allOffers, stripeReady } from '@/lib/plan-offers'
+import { quizOfferEnd } from '@/lib/quiz-offer'
 import { SetSharedPrices } from '../_actions/shared-prices'
 import { cancelPlan, openBillingPortal, openCheckout } from '@/lib/stripe-billing'
 
@@ -18,7 +19,7 @@ export async function startSubscription(form: FormData) {
   const months = interval === '1' ? 1 : interval === '3' ? 3 : 12
   let destination: string
   try {
-    destination = await openCheckout(userId, plan, months)
+    destination = await openCheckout(userId, plan, months, await quizOfferEnd(userId))
   } catch {
     redirect('/planos?pagamento=erro')
   }
@@ -57,10 +58,11 @@ export async function stopSharingPrices() {
 export async function GetPlansOverview() {
   const userId = await getNotificationUserId()
   if (!userId) redirect('/sign-in')
-  const [credits, owned, offers] = await Promise.all([
+  const [credits, owned, offers, offerEnd] = await Promise.all([
     getCredits(userId),
     ownedPlan(userId),
     allOffers(),
+    quizOfferEnd(userId),
   ])
-  return { credits, owned, offers, stripeReady: stripeReady() }
+  return { credits, owned, offers, offerEnd, stripeReady: stripeReady() }
 }

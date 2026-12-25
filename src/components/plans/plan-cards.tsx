@@ -12,6 +12,7 @@ import {
 import { Button } from '@/components/ui/button'
 import {
   intervals,
+  offerPrice,
   plans,
   type BillingInterval,
   type PaidPlan,
@@ -19,6 +20,8 @@ import {
 import type { PlanChoice } from '@/lib/plan-choice'
 import type { Offers } from '@/lib/plan-offers'
 import { cn } from '@/lib/utils'
+
+import { OfferCountdown, useOfferTime } from './offer-countdown'
 
 /** Assinatura que a pessoa já tem. `pending` é a que espera um pagamento. */
 export type OwnedPlan = { plan: PaidPlan; pending: boolean } | null
@@ -42,15 +45,19 @@ export function PlanCards({
   offers,
   owned,
   stripeReady,
+  offerEnd = null,
   chosen: arrived = null,
 }: {
   offers: Offers
   owned: OwnedPlan
   stripeReady: boolean
+  /** Quando acaba a oferta do diagnóstico, se há uma. */
+  offerEnd?: number | null
   /** Plano escolhido na página pública, antes de ter conta. */
   chosen?: PlanChoice | null
 }) {
   const t = useTranslations('Plans')
+  const o = useTranslations('QuizOffer')
   const locale = useLocale()
   const options = ['PREMIUM', 'DELUXE'] as const
   const periods = intervals.filter((months) =>
@@ -65,11 +72,15 @@ export function PlanCards({
     currency: 'BRL',
   })
 
+  const left = useOfferTime(owned ? null : offerEnd)
+  const discounted = left !== 0
+
   const waiting =
     !owned && arrived ? offers[arrived.plan][arrived.months] : undefined
 
   return (
     <div className="space-y-5">
+      <OfferCountdown left={left} />
       {arrived && waiting && (
         <form
           action={startSubscription}
@@ -83,8 +94,16 @@ export function PlanCards({
             </h2>
             <p className="mt-1 text-sm">
               {t('chosenPrice', {
-                price: brl.format(waiting.amount / 100),
-                per: t('per', { months: arrived.months }),
+                price: brl.format(
+                  (discounted ? offerPrice(waiting.amount) : waiting.amount) /
+                    100,
+                ),
+                per: discounted
+                  ? o('firstPayment', {
+                      price: brl.format(waiting.amount / 100),
+                      per: t('per', { months: arrived.months }),
+                    })
+                  : t('per', { months: arrived.months }),
               })}
             </p>
           </div>
@@ -174,11 +193,24 @@ export function PlanCards({
                 </div>
                 {offer ? (
                   <p>
+                    {discounted && (
+                      <s className="mr-2 text-muted-foreground tabular-nums">
+                        {brl.format(offer.amount / 100)}
+                      </s>
+                    )}
                     <span className="text-3xl font-extrabold tracking-tight tabular-nums">
-                      {brl.format(offer.amount / 100)}
+                      {brl.format(
+                        (discounted ? offerPrice(offer.amount) : offer.amount) /
+                          100,
+                      )}
                     </span>{' '}
                     <span className="text-sm text-muted-foreground">
-                      {t('per', { months })}
+                      {discounted
+                        ? o('firstPayment', {
+                            price: brl.format(offer.amount / 100),
+                            per: t('per', { months }),
+                          })
+                        : t('per', { months })}
                     </span>
                   </p>
                 ) : (

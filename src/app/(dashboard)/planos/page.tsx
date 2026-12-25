@@ -2,7 +2,9 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { PageContainer, PageHeader } from '@/components/page-layout'
+import { PendingDiagnosis } from '@/components/diagnosis/pending-diagnosis'
 import { PlanCards } from '@/components/plans/plan-cards'
+import { TrustSeals } from '@/components/plans/trust-seals'
 import { Button } from '@/components/ui/button'
 import { getNotificationUserId } from '@/lib/notifications'
 import { billingOverview, ownedPlan } from '@/lib/billing-access'
@@ -15,6 +17,7 @@ import {
 } from '@/lib/plan-catalog'
 import { readPlanChoice } from '@/lib/plan-choice'
 import { allOffers, stripeReady } from '@/lib/plan-offers'
+import { quizOfferEnd } from '@/lib/quiz-offer'
 import { confirmPayment } from '@/lib/stripe-billing'
 import { syncCurrentUser } from '@/lib/sync-user'
 import { getPriceConsent } from '@/services/microservice/prices'
@@ -54,13 +57,14 @@ export default async function PlansPage({
       console.error('Pagamento ainda não confirmado', error)
     }
   }
-  const [t, locale, { account, access, remaining }, owned, offers] =
+  const [t, locale, { account, access, remaining }, owned, offers, offerEnd] =
     await Promise.all([
       getTranslations('Plans'),
       getLocale(),
       billingOverview(userId),
       ownedPlan(userId),
       allOffers(),
+      quizOfferEnd(userId),
     ])
   const date = new Intl.DateTimeFormat(locale, {
     dateStyle: 'medium',
@@ -96,6 +100,10 @@ export default async function PlansPage({
           {t('stripeFailed')}
         </p>
       )}
+      <PendingDiagnosis
+        subscriber={Boolean(access) && plan !== 'TRIAL'}
+        onPlansPage
+      />
       <section className="space-y-2 rounded-xl border bg-card p-5">
         <h2 className="text-lg font-semibold">{activeLabel}</h2>
         <p>
@@ -141,6 +149,7 @@ export default async function PlansPage({
       <div className="mt-6">
         <PlanCards
           offers={offers}
+          offerEnd={offerEnd}
           owned={owned}
           stripeReady={ready}
           chosen={
@@ -150,6 +159,7 @@ export default async function PlansPage({
           }
         />
       </div>
+      <TrustSeals className="mt-8" />
       <p className="my-6 text-sm text-muted-foreground">
         {t('costs', {
           chat: featureCredits.chat,
