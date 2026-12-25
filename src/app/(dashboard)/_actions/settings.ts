@@ -13,7 +13,7 @@ import { isMailConfigured } from '@/lib/nodemailer'
 import { inngest } from '@/lib/inngest/client'
 import { REMINDER_CALL_EVENT } from '@/lib/inngest/reminder-calls'
 import { callConfig, canCall } from '@/lib/phone-call'
-import { callAccess, callsOpen, type CallKind } from '@/lib/reminder-call'
+import { callAccess, callsOpen, type ScheduledCall } from '@/lib/reminder-call'
 import { REMINDER_TIME_ZONE, todayIn } from '@/lib/reminders'
 
 export async function saveAppearance(input: { themeMode: string; accentColor: string }) {
@@ -168,7 +168,7 @@ export async function saveNightCalls(days: number[]) {
 }
 
 /** Liga agora para o telefone do próprio admin, para ouvir a voz e ver o custo. */
-export async function testCall(input: CallKind) {
+export async function testCall(input: ScheduledCall) {
   const kind = z.enum(['reminder', 'night']).parse(input)
   const t = await getTranslations('SettingsErrors')
   const userId = await getNotificationUserId()

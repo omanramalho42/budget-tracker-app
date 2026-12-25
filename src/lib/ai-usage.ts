@@ -11,6 +11,7 @@ export const aiFeatures = {
   whatsapp_audio: 'whatsappAudio' as const,
   whatsapp_request: 'whatsappRequest' as const,
   assistant: 'savingsAssistant' as const,
+  call_entries: 'callEntries' as const,
   assistant_voice: 'liveVoice' as const,
   prices: 'priceComparison' as const,
 } as const

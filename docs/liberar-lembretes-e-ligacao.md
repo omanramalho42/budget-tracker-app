@@ -7,7 +7,7 @@ Nunca cole senhas ou tokens em conversas nem no repositório. Eles ficam só na 
 ## Parte 1: lembretes e resumo diário
 
 - [ ] **Confira o deploy.** Na Vercel, o último deploy de produção precisa estar como **Ready**. As migrations do banco rodam sozinhas nele.
-- [ ] **Sincronize o Inngest.** No painel do Inngest, abra o app e confira se aparecem `notify-reminders`, `call-reminders`, `call-at-night`, `place-reminder-call`, `remind-debtors`, `send-debtor-reminder` e `call-debtor`. Se não, sincronize a URL `/api/inngest` do site.
+- [ ] **Sincronize o Inngest.** No painel do Inngest, abra o app e confira se aparecem `notify-reminders`, `call-reminders`, `call-at-night`, `place-reminder-call`, `answer-call-request`, `remind-debtors`, `send-debtor-reminder` e `call-debtor`. Se não, sincronize a URL `/api/inngest` do site.
 - [ ] **Crie os templates do WhatsApp.** No seu computador, com as chaves da Twilio no `.env`:
 
   ```sh
@@ -77,6 +77,6 @@ Os nomes dos menus podem mudar um pouco no painel da Twilio.
 
 - [ ] Se gostar da voz e do custo, defina `REMINDER_CALLS_RELEASED=1` na Vercel e publique de novo.
 
-Cada ligação atendida usa 30 créditos do plano. A da noite usa 60. Para mudar, altere `featureCredits.reminderCall` e `featureCredits.nightCall` em [`src/lib/plan-catalog.ts`](../src/lib/plan-catalog.ts).
+Cada ligação atendida usa 30 créditos do plano. A da noite e a do botão **Monny, me liga** usam 60. Para mudar, altere `reminderCall`, `nightCall` e `talkCall` em `featureCredits`, em [`src/lib/plan-catalog.ts`](../src/lib/plan-catalog.ts).
 
 Para bloquear de novo, apague `REMINDER_CALLS_RELEASED` e publique. Os assinantes voltam a ver **Em manutenção**.

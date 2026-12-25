@@ -1770,6 +1770,7 @@
     "couldntUpdateTheSavedFilter": "No se pudo actualizar el filtro guardado."
   },
   "AiFeatures": {
+    "callEntries": "Movimientos por llamada",
     "receiptReading": "Lectura de recibo",
     "statementReading": "Lectura de factura",
     "whatsappDocument": "Documento de WhatsApp",
@@ -2713,6 +2714,34 @@
       },
       "note": "Sin estos filtros, puedes recibir más llamadas de telemarketing. Empieza por <b>guardar el número</b> y cambia lo demás solo si la llamada sigue sin llegar."
     }
+  },
+  "MonnyCall": {
+    "title": "Monny, llámame",
+    "description": "Monny llama a tu teléfono, le cuentas lo que gastaste o recibiste y lo confirmas aquí.",
+    "call": "Monny, llámame",
+    "calling": "Monny te está llamando. Contesta y cuéntale tus gastos en hasta 2 minutos.",
+    "reading": "Separando los movimientos de la conversación…",
+    "details": "Llama a {phone}. Cada llamada contestada usa {credits} créditos. La conversación se borra después de separar los movimientos.",
+    "detailsAdmin": "Llama a {phone}. No usa créditos, por ser la cuenta de admin. La conversación se borra después de separar los movimientos.",
+    "needsPlan": "Forma parte del plan Deluxe.",
+    "seePlans": "Ver planes",
+    "needsPhone": "Verifica un teléfono de Brasil en tu cuenta para recibir la llamada.",
+    "addPhone": "Abrir Configuración",
+    "alreadyCalling": "Monny ya está en una llamada contigo.",
+    "noCredits": "No tienes créditos suficientes para la llamada.",
+    "failed": "La llamada no se realizó. Inténtalo de nuevo en unos instantes.",
+    "missed": "Monny llamó y nadie contestó. No se usó ningún crédito.",
+    "unread": "No pude separar los movimientos de esta conversación. Regístralos en la app, por favor.",
+    "nothingHeard": "No escuché ningún movimiento con importe en esta llamada.",
+    "toConfirm": "{count, plural, one {# movimiento por confirmar} other {# movimientos por confirmar}}",
+    "noCategory": "Sin categoría",
+    "discard": "Descartar {title}",
+    "account": "Cuenta (opcional)",
+    "confirm": "{count, plural, one {Confirmar movimiento} other {Confirmar # movimientos}}",
+    "confirmed": "{count, plural, one {Movimiento registrado.} other {# movimientos registrados.}}",
+    "couldntConfirm": "No se pudieron registrar. Revisa la lista e inténtalo de nuevo.",
+    "couldntDiscard": "No se pudo descartar. Inténtalo de nuevo.",
+    "editHint": "Si Monny escuchó algo mal, descártalo aquí o ajústalo en Transacciones después de confirmar."
   },
   "NightCalls": {
     "title": "Llamada de la noche",

@@ -11,11 +11,16 @@ import {
   spendCredits,
 } from '@/lib/billing-access'
 import { verifiedNotificationContact } from '@/lib/budget-delivery'
+import type { Turn } from '@/lib/assistant/transcript'
 import {
   callGreeting,
   callInstructions,
   exampleReminder,
+  GOODBYE_MS,
   nightInstructions,
+  TALK_MS,
+  TALK_WRAP_UP,
+  talkInstructions,
 } from '@/lib/call-script'
 import { dayRecap, HISTORY_DAYS } from '@/lib/day-recap'
 import { reminderDetail } from '@/lib/notices'
@@ -25,6 +30,8 @@ import { prisma } from '@/lib/prisma'
 import { formatDay, parseDay, remainingAmount } from '@/lib/reminders'
 
 const MAX_ITEMS = 3
+/** De quanto em quanto tempo guarda a conversa durante a chamada. */
+const SAVE_EVERY_MS = 5_000
 
 export type CallAccess = 'admin' | 'deluxe' | null
 
@@ -47,12 +54,18 @@ export async function callAccess(
   return access?.plan === 'DELUXE' ? 'deluxe' : null
 }
 
-/** `reminder`: o que vence hoje. `night`: como foi o dia. */
-export type CallKind = 'reminder' | 'night'
+/**
+ * `reminder`: o que vence hoje. `night`: como foi o dia. `talk`: a pessoa pediu
+ * no app para contar o que gastou.
+ */
+export type CallKind = 'reminder' | 'night' | 'talk'
+/** As que saem sozinhas, em um horário. */
+export type ScheduledCall = Exclude<CallKind, 'talk'>
 
 const CREDITS: Record<CallKind | 'debtor', number> = {
   reminder: featureCredits.reminderCall,
   night: featureCredits.nightCall,
+  talk: featureCredits.talkCall,
   debtor: featureCredits.reminderCall,
 }
 
@@ -89,9 +102,10 @@ export async function dialCall(request: Request) {
   // pode ter pago ou desativado depois que a ligação entrou na fila
   const preference = user.budgetNotificationPreference
   const wanted =
-    kind === 'night'
+    kind === 'talk' ||
+    (kind === 'night'
       ? preference?.nightCallDays.includes(parseDay(day).getUTCDay())
-      : preference?.callEnabledAt && user.reminders.length
+      : preference?.callEnabledAt && user.reminders.length)
   if (!test && !wanted) return null
   const contact = await verifiedNotificationContact(user.clerkUserId)
   const access = await callAccess(userId, contact.email)
@@ -133,13 +147,15 @@ export async function dialCall(request: Request) {
     language,
     prepare: async () => ({
       instructions:
-        kind === 'night'
-          ? nightInstructions(
-              language,
-              name,
-              await recapOf(userId, day, user.settings?.currency || 'BRL'),
-            )
-          : callInstructions(language, name, reminders()),
+        kind === 'talk'
+          ? talkInstructions(language, name)
+          : kind === 'night'
+            ? nightInstructions(
+                language,
+                name,
+                await recapOf(userId, day, user.settings?.currency || 'BRL'),
+              )
+            : callInstructions(language, name, reminders()),
       greeting: callGreeting(language, name),
     }),
   })
@@ -198,6 +214,22 @@ export async function runCall({
     return null
   }
 
+  // gravada durante a chamada: se a tarefa cair no meio, o que já foi dito fica
+  let heard: Turn[] = []
+  let savedAt = Date.now()
+  let saving: Promise<unknown> = Promise.resolve()
+  const saveHeard = () => {
+    savedAt = Date.now()
+    saving = saving
+      .then(() =>
+        prisma.reminderCall.update({
+          where: { id: call.id },
+          data: { transcript: heard },
+        }),
+      )
+      .catch((error) => console.error('Falha ao guardar a conversa.', error))
+  }
+
   let result
   try {
     result = await placeCall({
@@ -210,11 +242,22 @@ export async function runCall({
           where: { id: call.id },
           data: { sessionId },
         }),
+      ...(kind === 'talk' && {
+        listening: {
+          onTurns: (turns: Turn[]) => {
+            heard = turns
+            if (Date.now() - savedAt > SAVE_EVERY_MS) saveHeard()
+          },
+          wrapUp: { afterMs: TALK_MS - GOODBYE_MS, content: TALK_WRAP_UP },
+        },
+      }),
     })
   } catch (error) {
     console.error('Falha ao preparar a ligação.', error)
     result = { status: 'failed', error: 'unexpected' } as const
   }
+  if (heard.length) saveHeard()
+  await saving
   if (result.status === 'answered') {
     await prisma.reminderCall.update({
       where: { id: call.id },
