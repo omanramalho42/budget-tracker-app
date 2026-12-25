@@ -111,6 +111,19 @@ export async function saveDailyExpensePreference(enabled: boolean) {
   revalidatePath('/configuracoes')
 }
 
+export async function saveHabitAlerts(enabled: boolean) {
+  const t = await getTranslations('SettingsErrors')
+  const userId = await getNotificationUserId()
+  if (!userId) throw new Error(t('pleaseSignInAgain'))
+  const habitAlertsEnabled = z.boolean().parse(enabled)
+  await prisma.budgetNotificationPreference.upsert({
+    where: { userId },
+    create: { userId, habitAlertsEnabled },
+    update: { habitAlertsEnabled },
+  })
+  revalidatePath('/configuracoes')
+}
+
 export async function saveReminderCalls(enabled: boolean) {
   const t = await getTranslations('SettingsErrors')
   const on = z.boolean().parse(enabled)

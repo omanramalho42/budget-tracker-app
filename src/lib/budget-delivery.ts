@@ -28,6 +28,8 @@ import {
   parseNoticeData,
 } from '@/lib/notices'
 import { prisma } from '@/lib/prisma'
+import { countUnreadNotifications } from '@/lib/notifications'
+import { pushNotice } from '@/lib/push-notices'
 import { getVapidConfig, isPushEndpoint } from '@/lib/push-config'
 import { isMailConfigured, mailSender, transporter } from '@/lib/nodemailer'
 import { getWhatsAppConfig } from '@/lib/twilio-whatsapp'
@@ -154,7 +156,8 @@ export async function storedChannelPreferences(userId: string) {
   } catch (error) {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === 'P2021'
+      // num preview, a tabela ou a coluna nova só chega com a produção
+      ['P2021', 'P2022'].includes(error.code)
     )
       return null
     throw error
@@ -237,8 +240,14 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
     // quem já recebeu receberia o aviso de novo. Só repetimos se nenhum
     // aparelho recebeu.
     const { language } = await userAlertLanguage(notice.userId)
-    const body =
-      (data && noticeText(data, language).text) ?? textFor(language).text
+    const { title, text } = textFor(language)
+    const body = (data && noticeText(data, language).text) ?? text
+    const payload = JSON.stringify({
+      id,
+      ...pushNotice(notice.dedupeKey, language, { title, body }),
+      ...(lead && { url: '/admin#leads' }),
+      unread: await countUnreadNotifications(notice.userId),
+    })
     let delivered = 0
     let failure: string | null = null
     await Promise.all(
@@ -250,12 +259,7 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
               endpoint: device.endpoint,
               keys: { p256dh: device.p256dh, auth: device.auth },
             },
-            JSON.stringify({
-              id,
-              body,
-              ...(lead && { url: '/admin#leads' }),
-              ...(data?.type === 'reminder' && { url: '/assistente#lembretes' }),
-            }),
+            payload,
             { vapidDetails, TTL: 3600, timeout: 8000 },
           )
           delivered++

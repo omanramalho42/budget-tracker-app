@@ -27,11 +27,15 @@ async function todayOf(userId: string, now: Date) {
 }
 
 /**
- * Guarda o acesso de hoje e os dias em que houve transação criada, inclusive os
- * de antes deste recurso. Devolve os dias guardados, ou null se a tabela ainda
+ * Guarda os dias em que houve transação criada, inclusive os de antes deste
+ * recurso, e o acesso de hoje, se for uma visita. Devolve os dias guardados, ou null se a tabela ainda
  * não existe: num preview, ela só chega quando a migration vai para produção.
  */
-async function saveDays(userId: string, today: string, recorded: string[]) {
+async function saveDays(
+  userId: string,
+  visited: string | null,
+  recorded: string[],
+) {
   const find = () => prisma.activityDay.findMany({ where: { userId } })
   try {
     const saved = await find()
@@ -39,9 +43,11 @@ async function saveDays(userId: string, today: string, recorded: string[]) {
       saved.map((row) => [row.day.toISOString().slice(0, 10), row.recorded]),
     )
     const pending = recorded.filter((day) => !known.get(day))
-    if (known.has(today) && !pending.length) return saved
+    const days = new Set(pending)
+    if (visited && !known.has(visited)) days.add(visited)
+    if (!days.size) return saved
     await prisma.activityDay.createMany({
-      data: Array.from(new Set([...pending, today])).map((day) => ({
+      data: Array.from(days).map((day) => ({
         userId,
         day: fromDay(day),
       })),
@@ -127,8 +133,15 @@ async function unlock(userId: string, facts: Facts) {
   return find()
 }
 
-/** Sequência, dias e conquistas. Chamar também conta como acesso de hoje. */
-export async function getAchievements(userId: string, now = new Date()) {
+/**
+ * Sequência, dias e conquistas. Chamar também conta como acesso de hoje, menos
+ * com `visit: false`, para quem está fora do app.
+ */
+export async function getAchievements(
+  userId: string,
+  now = new Date(),
+  { visit = true } = {},
+) {
   const { today, timeZone } = await todayOf(userId, now)
   const [created, counted] = await Promise.all([
     prisma.$queryRaw<{ day: string; count: number }[]>`
@@ -140,7 +153,7 @@ export async function getAchievements(userId: string, now = new Date()) {
   ])
   const saved = await saveDays(
     userId,
-    today,
+    visit ? today : null,
     created.map(({ day }) => day),
   )
 

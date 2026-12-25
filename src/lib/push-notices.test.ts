@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict'
+import { existsSync } from 'node:fs'
+import test from 'node:test'
+
+import {
+  achievementNoticeKey,
+  achievementsInNotice,
+  pushNotice,
+  streakNoticeKey,
+} from './push-notices'
+
+const user = 'e3c3f9a0-5a0a-4a51-9f0e-0a4b8c1f2d11'
+const fallback = { title: 'Alerte de budget', body: 'Texte général' }
+const streak = streakNoticeKey(user, '2026-12-25', 6)
+
+test('cada tipo de aviso tem texto, tela e arte próprios', () => {
+  const keys = [
+    streak,
+    achievementNoticeKey(user, ['streak_7']),
+    `reminders:${user}:2026-12-25`,
+    `${user}:2026-12:warning`,
+    `${user}:2026-12:limit`,
+    `${user}:activated:x:BRL:1000:80`,
+  ]
+  const notices = keys.map((key) => pushNotice(key, 'pt_BR', fallback))
+  assert.deepEqual(
+    notices.map(({ url }) => url),
+    [
+      '/conquistas',
+      '/conquistas',
+      '/assistente#lembretes',
+      '/assistente#meus-assistentes',
+      '/assistente#meus-assistentes',
+      '/notificacoes',
+    ],
+  )
+  assert.equal(new Set(notices.map(({ icon }) => icon)).size, keys.length)
+  for (const { icon, image } of notices)
+    for (const file of [icon, image])
+      assert.ok(existsSync(`public${file}`), file)
+})
+
+test('o aviso de streak diz quantos dias estão em jogo', () => {
+  assert.match(pushNotice(streak, 'pt_BR', fallback).body, /6 dias/)
+  assert.match(pushNotice(streak, 'es', fallback).body, /6 días/)
+  assert.match(pushNotice(streak, 'fr', fallback).body, /6-day/)
+})
+
+test('a conquista aparece pelo nome, e várias pela quantidade', () => {
+  const one = achievementNoticeKey(user, ['streak_7'])
+  assert.deepEqual(achievementsInNotice(one), ['streak_7'])
+  assert.match(pushNotice(one, 'pt_BR', fallback).body, /Fogo aceso/)
+  const two = achievementNoticeKey(user, ['streak_7', 'blue_1'])
+  assert.match(pushNotice(two, 'pt_BR', fallback).title, /2 conquistas/)
+})
+
+test('orçamento sem tradução própria mantém o texto do idioma escolhido', () => {
+  const { title, body } = pushNotice(`${user}:2026-12:limit`, 'fr', fallback)
+  assert.deepEqual({ title, body }, fallback)
+})

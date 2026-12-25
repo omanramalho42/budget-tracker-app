@@ -67,6 +67,10 @@ O painel mostra o alerta atual do assistente. Ao salvar uma despesa manual, o ap
 
 Em **Configurações**, cada pessoa pode ativar e-mail e SMS separadamente. O e-mail usa as variáveis SMTP existentes e o endereço principal verificado. O SMS exige `TWILIO_SMS_FROM` ou `TWILIO_MESSAGING_SERVICE_SID` e um telefone verificado no Clerk ou vinculado em **Gerenciar → WhatsApp**. Os avisos externos são genéricos, com os valores só no app autenticado. As exceções são o resumo diário, que leva a quantidade e o total de despesas por e-mail, SMS e WhatsApp, e os lembretes de contas, que levam nome, valor e data por e-mail e SMS. O push nunca leva valores, porque aparece na tela bloqueada.
 
+Cada push tem título, texto, imagem do Monny e tela de destino do seu tipo, definidos em `src/lib/push-notices.ts`. O iPhone mostra só o título e o texto; o ícone e a imagem aparecem no Android e no computador. De hora em hora, das 9h às 21h no fuso da pessoa, a função `notify-habits` do Inngest avisa quem ganhou uma conquista ainda não comemorada no app. A partir das 19h, ela avisa quem tem uma sequência de dois dias ou mais e ainda não registrou nada no dia. Esses avisos vão só por push e podem ser desligados em **Configurações**.
+
+No iPhone, o ícone do app mostra a quantidade de avisos não lidos. No Android, o sistema marca o ícone sozinho enquanto há uma notificação na bandeja, sem número definido pelo app. Tocar em um push marca o aviso como lido.
+
 Pelo WhatsApp, depois dos botões de confirmação do gasto ou da entrada, a conversa oferece as contas em reais cadastradas no app. Para faturas, lista cartões de crédito. A instituição identificada pode aparecer como sugestão. A resposta do usuário determina a conta registrada e a opção `0` salva sem vínculo.
 
 ### Empresa e categoria pelo CNPJ

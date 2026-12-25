@@ -93,6 +93,8 @@ export default function AccountSettings({
     } catch {
       toast.error(t("couldntConfirmThatPushWasTurned"));
     } finally {
+      // o número no ícone é de quem está saindo
+      await navigator.clearAppBadge?.().catch(() => {});
       try {
         await signOut({ redirectUrl: "/" });
       } finally {
