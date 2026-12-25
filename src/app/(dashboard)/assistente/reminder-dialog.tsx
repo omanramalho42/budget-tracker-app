@@ -81,7 +81,10 @@ export function ReminderDialog({
       daysBefore: reminder?.daysBefore ?? (receivable ? 0 : 3),
       hour: reminder?.hour ?? (receivable ? 9 : 8),
       phone: reminder?.phone ?? "",
-      channels: reminder?.channels ?? [...DEBTOR_CHANNELS],
+      channels:
+        reminder?.channels ??
+        // a ligação gasta créditos: só com a escolha da pessoa
+        DEBTOR_CHANNELS.filter((channel) => channel !== "call"),
       category: reminder?.category?.name ?? "",
     },
   });
@@ -303,6 +306,9 @@ export function ReminderDialog({
                       ))}
                     </fieldset>
                     <FormDescription>{t("debtorChannelsHint")}</FormDescription>
+                    {available.call && field.value.includes("call") && (
+                      <FormDescription>{t("debtorCallHint")}</FormDescription>
+                    )}
                     <FormMessage />
                   </FormItem>
                 )}

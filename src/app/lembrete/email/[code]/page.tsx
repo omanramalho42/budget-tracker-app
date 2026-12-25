@@ -8,6 +8,7 @@ import {
   findInviteByEmail,
   stopDebtorReminders,
 } from '@/lib/debtor-invites'
+import { callConfig } from '@/lib/phone-call'
 import { inviterName, inviteStatus } from '@/lib/reminders'
 
 import { InvitePage } from '../../invite-page'
@@ -70,7 +71,9 @@ export default async function DebtorEmailPage({
           : claimed
             ? 'claimedTitle'
             : accepted
-              ? 'acceptedTitle'
+              ? invite.call
+                ? 'acceptedCallTitle'
+                : 'acceptedTitle'
               : 'confirmTitle',
       )}
     >
@@ -81,9 +84,13 @@ export default async function DebtorEmailPage({
             : claimed
               ? 'claimedText'
               : accepted
-                ? 'acceptedText'
-                : 'confirmText',
-          { name },
+                ? invite.call
+                  ? 'acceptedCallText'
+                  : 'acceptedText'
+                : invite.call
+                  ? 'confirmCallText'
+                  : 'confirmText',
+          { name, number: callConfig()?.from ?? '' },
         )}
       </p>
       {!stopping && accepted && !claimed && (

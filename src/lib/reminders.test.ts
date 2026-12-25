@@ -6,6 +6,7 @@ import {
   formatDay,
   hourIn,
   inviterName,
+  dueHour,
   inviteStatus,
   nextDueDate,
   parseDay,
@@ -133,7 +134,14 @@ test("a mensagem abre no WhatsApp com o texto pronto", () => {
 });
 
 test("a recusa vale mais que o aceite, e só o email confirmado conta", () => {
-  const none = { email: null, sms: null, acceptedAt: null, declinedAt: null };
+  const none = {
+    whatsapp: null,
+    email: null,
+    sms: null,
+    call: null,
+    acceptedAt: null,
+    declinedAt: null,
+  };
   const now = new Date();
   assert.equal(inviteStatus(none), "invited");
   assert.equal(inviteStatus({ ...none, email: "a@b.c" }), "pending");
@@ -150,4 +158,14 @@ test("o nome de quem convida não leva links nem fica comprido", () => {
   assert.equal(name("https://golpe.com/x", "<b>"), "httpsgolpecomx b");
   assert.equal(name("a".repeat(60)).length, 40);
   assert.equal(name(null), "");
+});
+
+test("a ligação para outra pessoa só sai das 9h às 20h", () => {
+  assert.equal(dueHour("sms", 8), 8);
+  assert.equal(dueHour("call", 8), -1);
+  assert.equal(dueHour("call", 9), 9);
+  assert.equal(dueHour("call", 15), 15);
+  // a marcada para as 21h sai na última hora permitida
+  assert.equal(dueHour("call", 20) >= 21, true);
+  assert.equal(dueHour("call", 21), -1);
 });

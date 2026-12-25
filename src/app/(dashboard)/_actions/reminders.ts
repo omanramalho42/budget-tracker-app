@@ -13,7 +13,11 @@ import { parsePhone } from "@/lib/lead-gifts";
 import { isMailConfigured } from "@/lib/nodemailer";
 import { clearClaim, payReminder, typeOf } from "@/lib/pay-reminder";
 import { prisma } from "@/lib/prisma";
-import { remindersAllowed } from "@/lib/reminder-access";
+import {
+  debtorCallsOpen,
+  reminderAccess,
+  remindersAllowed,
+} from "@/lib/reminder-access";
 import { ReminderError } from "@/lib/reminder-error";
 import { firstHistoryMonth, type ReceivedMonth } from "@/lib/reminder-history";
 import {
@@ -57,12 +61,14 @@ async function getAllowedUserId() {
 
 /** Se a pessoa pode usar os lembretes e os canais que já estão no ar. */
 export async function GetReminderAccess() {
+  const access = await reminderAccess(await getUserId());
   return {
-    allowed: await remindersAllowed(await getUserId()),
+    allowed: access !== null,
     channels: {
       whatsapp: Boolean(debtorSender()),
       email: isMailConfigured,
       sms: Boolean(smsSender()),
+      call: debtorCallsOpen(access),
     },
   };
 }
@@ -81,6 +87,7 @@ export async function GetReminders() {
           email: true,
           whatsapp: true,
           sms: true,
+          call: true,
           acceptedAt: true,
           declinedAt: true,
           paidClaimedAt: true,
