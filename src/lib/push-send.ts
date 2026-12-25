@@ -28,13 +28,21 @@ export async function sendToDevice(
     )
     return { result: 'sent' }
   } catch (error) {
-    const status = (error as { statusCode?: number }).statusCode
-    if (status !== 404 && status !== 410)
+    const { statusCode: status, body = '' } = error as {
+      statusCode?: number
+      body?: string
+    }
+    // inscrito com outra chave VAPID: nunca mais recebe, e o app pede para ativar
+    // de novo. Os outros 401 e 403 podem ser configuração nossa, e não apagam.
+    const otherKey =
+      (status === 401 || status === 403) &&
+      /do not correspond|mismatch/i.test(body)
+    if (status !== 404 && status !== 410 && !otherKey)
       return {
         result: 'failed',
         // sem resposta HTTP, a causa é a rede ou a configuração VAPID
         reason: status
-          ? `HTTP ${status}`
+          ? `HTTP ${status} ${body.slice(0, 200)}`.trim()
           : error instanceof Error
             ? error.message
             : 'erro desconhecido',
