@@ -36,6 +36,19 @@ function errorKey(error: unknown) {
     : "failed";
 }
 
+type ClerkEnvironment = {
+  __unstable__environment?: {
+    userSettings?: { authenticatableSocialStrategies?: string[] };
+  } | null;
+};
+
+function enabledSocial(clerk: unknown) {
+  return (
+    (clerk as ClerkEnvironment).__unstable__environment?.userSettings
+      ?.authenticatableSocialStrategies ?? []
+  ).filter((name) => name === "oauth_google" || name === "oauth_apple");
+}
+
 export default function AuthForm({
   mode,
   destination = "/",
@@ -50,7 +63,8 @@ export default function AuthForm({
 }) {
   const t = useTranslations("AuthForm");
   const { isSignedIn } = useAuth();
-  const { signOut } = useClerk();
+  const clerk = useClerk();
+  const { signOut } = clerk;
   const login = useSignIn();
   const registration = useSignUp();
   const [secondFactor, setSecondFactor] = useState(false);
@@ -63,6 +77,9 @@ export default function AuthForm({
   const loaded = login.isLoaded && registration.isLoaded;
   const signIn = login.signIn;
   const signUp = registration.signUp;
+
+  // só aparecem os acessos ligados no painel do Clerk; os outros dariam erro
+  const social = loaded ? enabledSocial(clerk) : [];
 
   async function socialLogin(strategy: 'oauth_google' | 'oauth_apple') {
     await run(async () => {
@@ -416,14 +433,14 @@ export default function AuthForm({
                   }[mode]}
         </button>
       </form>
-      {step === 'details' && mode !== 'reset' && (
+      {step === 'details' && mode !== 'reset' && social.length > 0 && (
         <div className="mt-6 space-y-3" aria-label="Acesso com conta social">
           <div className="flex items-center gap-3 text-xs text-[#b8a9ca]"><span className="h-px flex-1 bg-[#554662]" /><span>ou continue com</span><span className="h-px flex-1 bg-[#554662]" /></div>
-          <button type="button" disabled={!loaded || pending} onClick={() => void socialLogin('oauth_google')} className="flex min-h-11 w-full items-center justify-center gap-3 rounded-xl border border-[#5a4b70] bg-[#241b2d] px-4 text-sm font-semibold text-[#f7f3ff] transition hover:bg-[#332440] focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300 disabled:opacity-50"><span aria-hidden="true" className="font-bold text-[#c9a5ff]">G</span> Google</button>
-          <button type="button" disabled={!loaded || pending} onClick={() => void socialLogin('oauth_apple')} className="flex min-h-11 w-full items-center justify-center rounded-xl border border-[#5a4b70] bg-[#241b2d] px-4 text-sm font-semibold text-[#f7f3ff] transition hover:bg-[#332440] focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300 disabled:opacity-50">Apple</button>
+          {social.includes('oauth_google') && <button type="button" disabled={!loaded || pending} onClick={() => void socialLogin('oauth_google')} className="flex min-h-11 w-full items-center justify-center gap-3 rounded-xl border border-[#5a4b70] bg-[#241b2d] px-4 text-sm font-semibold text-[#f7f3ff] transition hover:bg-[#332440] focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300 disabled:opacity-50"><span aria-hidden="true" className="font-bold text-[#c9a5ff]">G</span> Google</button>}
+          {social.includes('oauth_apple') && <button type="button" disabled={!loaded || pending} onClick={() => void socialLogin('oauth_apple')} className="flex min-h-11 w-full items-center justify-center rounded-xl border border-[#5a4b70] bg-[#241b2d] px-4 text-sm font-semibold text-[#f7f3ff] transition hover:bg-[#332440] focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300 disabled:opacity-50">Apple</button>}
         </div>
       )}
-      {step === 'details' && mode === 'register' && termsUrl && (
+      {step === 'details' && mode === 'register' && termsUrl && social.length > 0 && (
         <p className="mt-3 text-xs text-[#c4badb]">Ao continuar com uma conta social, você aceita os <a className={linkStyle} href={termsUrl} target="_blank" rel="noopener noreferrer">Termos de Serviço</a>.</p>
       )}
       {error && (
