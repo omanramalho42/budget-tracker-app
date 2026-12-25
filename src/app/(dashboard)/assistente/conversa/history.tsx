@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { historyKey } from '@/hooks/use-conversation'
 import { cn } from '@/lib/utils'
 
 import {
@@ -25,8 +26,6 @@ import {
   ListConversations,
   type ConversationSummary,
 } from '../../_actions/assistant-chat'
-
-export const historyKey = ['monny', 'conversations'] as const
 
 const FILTERS = ['filterAll', 'filterText', 'filterVoice'] as const
 
