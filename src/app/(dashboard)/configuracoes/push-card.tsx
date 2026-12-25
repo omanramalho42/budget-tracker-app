@@ -38,7 +38,15 @@ function keyBytes(value: string) {
 }
 
 /** Liga e desliga o push neste aparelho. */
-export function PushCard({ publicKey }: { publicKey?: string }) {
+export function PushCard({
+  publicKey,
+  disabled = false,
+  onBusyChange,
+}: {
+  publicKey?: string;
+  disabled?: boolean;
+  onBusyChange?: (busy: boolean) => void;
+}) {
   const t = useTranslations("AccountSettings");
   const failure = t("couldntUpdateNotificationsOnThisDevice");
   const [registration, setRegistration] = useState<ServiceWorkerRegistration>();
@@ -118,6 +126,7 @@ export function PushCard({ publicKey }: { publicKey?: string }) {
   async function togglePush() {
     if (!registration || !publicKey) return;
     setPushBusy(true);
+    onBusyChange?.(true);
     try {
       if (subscription) {
         await subscriptionRequest(
@@ -166,6 +175,7 @@ export function PushCard({ publicKey }: { publicKey?: string }) {
       );
     } finally {
       setPushBusy(false);
+      onBusyChange?.(false);
     }
   }
 
@@ -182,7 +192,7 @@ export function PushCard({ publicKey }: { publicKey?: string }) {
         <Button
           type="button"
           variant="outline"
-          disabled={!registration || pushBusy}
+          disabled={!registration || pushBusy || disabled}
           onClick={togglePush}
         >
           {subscription ? t("turnOffOnThisDevice") : t("turnOnForThisDevice")}

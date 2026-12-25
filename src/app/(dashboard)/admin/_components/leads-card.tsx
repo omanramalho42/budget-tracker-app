@@ -138,7 +138,7 @@ export function LeadsCard() {
         </Table>
         <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
           <p className="text-muted-foreground">{t('exportHint')}</p>
-          {data && data.pages > 1 && (
+          {data && (data.pages > 1 || page > 1) && (
             <div className="flex items-center gap-3">
               <span className="text-muted-foreground">
                 {t('pageOf', { page, pages: data.pages })}

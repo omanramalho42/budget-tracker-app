@@ -2296,7 +2296,7 @@
       "email": "Check the email. It looks incomplete.",
       "consent": "Tick the box so we can send the copy.",
       "tooMany": "Too many requests in a row. See the result without leaving your email.",
-      "failed": "We couldn't save it now. Try again or see the result without leaving your email."
+      "failed": "We couldn't send the email right now. Try again or go on to your result."
     }
   },
   "DiagnosisEmail": {

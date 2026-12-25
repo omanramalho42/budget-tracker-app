@@ -203,7 +203,11 @@ export default function AccountSettings({
           {t("notifications")}
         </h2>
         <div className="grid items-start gap-4 md:grid-cols-2">
-          <PushCard publicKey={publicKey} />
+          <PushCard
+            publicKey={publicKey}
+            disabled={pushBusy}
+            onBusyChange={setPushBusy}
+          />
           {channels}
         </div>
       </section>

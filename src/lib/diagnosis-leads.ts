@@ -40,23 +40,20 @@ export async function saveDiagnosisLead(
     leak: answers.leak ?? null,
     firstStep: steps[0],
     consentAt: new Date(),
-    unsubscribedAt: null,
   }
+  // Quem já saiu da lista continua fora: o quiz é público e não prova de quem
+  // é o email, então outra pessoa poderia desfazer essa escolha.
   const lead = await prisma.diagnosisLead.upsert({
     where: { email },
     create: { ...data, email, token: randomUUID() },
     update: data,
     select: { id: true },
   })
-  try {
-    await inngest.send({
-      name: 'app/diagnosis.lead.saved',
-      data: { leadId: lead.id },
-    })
-  } catch (error) {
-    // o contato já está no painel: a pessoa não precisa tentar de novo
-    console.error('Falha ao agendar os avisos do lead do diagnóstico', error)
-  }
+  // se o agendamento falhar, a página pede para tentar de novo
+  await inngest.send({
+    name: 'app/diagnosis.lead.saved',
+    data: { leadId: lead.id },
+  })
   return true
 }
 

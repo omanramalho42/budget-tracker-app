@@ -2296,7 +2296,7 @@
       "email": "Revisa el email. Parece incompleto.",
       "consent": "Marca la casilla para poder enviar la copia.",
       "tooMany": "Hubo demasiados pedidos seguidos. Mira el resultado sin dejar tu email.",
-      "failed": "No pudimos guardarlo ahora. Inténtalo de nuevo o mira el resultado sin dejar tu email."
+      "failed": "No pudimos enviar el email ahora. Inténtalo de nuevo o sigue al resultado."
     }
   },
   "DiagnosisEmail": {

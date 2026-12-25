@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useFormState, useFormStatus } from 'react-dom'
 import { useTranslations } from 'next-intl'
 
@@ -41,10 +41,14 @@ export function LeadStep({
     status: 'idle',
   })
   const form = useRef<HTMLFormElement>(null)
-  const { status, error } = state
+  const { status } = state
+  const [edited, setEdited] = useState(false)
+  // o erro some quando a pessoa começa a corrigir
+  const error = edited ? undefined : state.error
 
   // `state` é outro a cada envio, então o mesmo erro volta a chamar atenção
   useEffect(() => {
+    setEdited(false)
     if (state.status === 'saved') onDone()
     else if (state.error)
       form.current
@@ -69,7 +73,13 @@ export function LeadStep({
         {t('title')}
       </h2>
       <p className="mt-3 text-lg">{t('text')}</p>
-      <form ref={form} action={submit} noValidate className="mt-6 grid gap-5">
+      <form
+        ref={form}
+        action={submit}
+        onChange={() => setEdited(true)}
+        noValidate
+        className="mt-6 grid gap-5"
+      >
         <label className="block font-bold">
           {t('email')}
           <input

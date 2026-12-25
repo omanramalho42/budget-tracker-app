@@ -27,35 +27,45 @@ export const notifyDiagnosisLead = inngest.createFunction(
   },
 )
 
-// A data é gravada em outra etapa: se só ela falhar, o email não sai de novo.
+// A data é gravada antes do envio e só por um pedido de cada vez: dois pedidos
+// seguidos não mandam dois emails. No máximo um por dia para cada endereço,
+// mesmo com respostas novas, porque o quiz é público.
 export const sendDiagnosisEmail = inngest.createFunction(
   {
     id: 'send-diagnosis-email',
     triggers: saved,
     concurrency: { limit: 1, key: 'event.data.leadId' },
   },
-  async ({ event, step }) => {
-    const result = await step.run('send-email', async () => {
+  ({ event, step }) =>
+    step.run('send-email', async () => {
+      if (!isMailConfigured) throw new Error('Envio de email não configurado.')
       const lead = await prisma.diagnosisLead.findFirst({
         where: { id: event.data.leadId, unsubscribedAt: null },
       })
-      const last = lead?.emailSentAt?.getTime() ?? 0
-      if (!lead || Date.now() - last < RESEND_AFTER_MS) return 'skipped'
-      if (!isMailConfigured) throw new Error('Envio de email não configurado.')
-      await transporter.sendMail({
-        from: { name: 'Budget Tracker', address: mailSender },
-        to: lead.email,
-        ...diagnosisEmail(lead),
+      if (!lead) return 'skipped'
+      const { id, emailSentAt } = lead
+      if (emailSentAt && Date.now() - emailSentAt.getTime() < RESEND_AFTER_MS)
+        return 'skipped'
+      const sentAt = new Date()
+      const claimed = await prisma.diagnosisLead.updateMany({
+        where: { id, emailSentAt, unsubscribedAt: null },
+        data: { emailSentAt: sentAt },
       })
-      return 'sent'
-    })
-    if (result === 'sent')
-      await step.run('save-email-date', async () => {
-        await prisma.diagnosisLead.updateMany({
-          where: { id: event.data.leadId },
-          data: { emailSentAt: new Date() },
+      if (!claimed.count) return 'skipped'
+      try {
+        await transporter.sendMail({
+          from: { name: 'Budget Tracker', address: mailSender },
+          to: lead.email,
+          ...diagnosisEmail(lead),
         })
-      })
-    return result
-  },
+      } catch (error) {
+        // devolve a data para a próxima tentativa poder enviar
+        await prisma.diagnosisLead.updateMany({
+          where: { id, emailSentAt: sentAt },
+          data: { emailSentAt },
+        })
+        throw error
+      }
+      return 'sent'
+    }),
 )
