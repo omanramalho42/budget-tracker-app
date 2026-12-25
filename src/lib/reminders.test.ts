@@ -4,6 +4,8 @@ import test from "node:test";
 import {
   daysUntil,
   formatDay,
+  inviterName,
+  inviteStatus,
   nextDueDate,
   parseDay,
   pendingStage,
@@ -91,4 +93,23 @@ test("a mensagem abre no WhatsApp com o texto pronto", () => {
     "https://wa.me/5585999999999?text=Oi%2C%20Z%C3%A9%20%26%20cia",
   );
   assert.equal(whatsappLink(null, "Oi"), "https://wa.me/?text=Oi");
+});
+
+test("a recusa vale mais que o aceite, e só o email confirmado conta", () => {
+  const none = { email: null, acceptedAt: null, declinedAt: null };
+  const now = new Date();
+  assert.equal(inviteStatus(none), "invited");
+  assert.equal(inviteStatus({ ...none, email: "a@b.c" }), "pending");
+  const accepted = { ...none, email: "a@b.c", acceptedAt: now };
+  assert.equal(inviteStatus(accepted), "accepted");
+  assert.equal(inviteStatus({ ...accepted, declinedAt: now }), "declined");
+});
+
+test("o nome de quem convida não leva links nem fica comprido", () => {
+  const name = (firstName: string | null, lastName: string | null = null) =>
+    inviterName({ firstName, lastName });
+  assert.equal(name("João", "D'Ávila-Melo"), "João D'Ávila-Melo");
+  assert.equal(name("https://golpe.com/x", "<b>"), "httpsgolpecomx b");
+  assert.equal(name("a".repeat(60)).length, 40);
+  assert.equal(name(null), "");
 });

@@ -7,7 +7,7 @@ Nunca cole senhas ou tokens em conversas nem no repositório. Eles ficam só na 
 ## Parte 1: lembretes e resumo diário
 
 - [ ] **Confira o deploy.** Na Vercel, o último deploy de produção precisa estar como **Ready**. As migrations do banco rodam sozinhas nele.
-- [ ] **Sincronize o Inngest.** No painel do Inngest, abra o app e confira se aparecem `notify-reminders`, `call-reminders` e `place-reminder-call`. Se não, sincronize a URL `/api/inngest` do site.
+- [ ] **Sincronize o Inngest.** No painel do Inngest, abra o app e confira se aparecem `notify-reminders`, `call-reminders`, `place-reminder-call`, `remind-debtors` e `send-debtor-reminder`. Se não, sincronize a URL `/api/inngest` do site.
 - [ ] **Crie os templates do WhatsApp.** No seu computador, com as chaves da Twilio no `.env`:
 
   ```sh
@@ -35,7 +35,9 @@ Nunca cole senhas ou tokens em conversas nem no repositório. Eles ficam só na 
   | Fixo (local) | Não disponível | CNPJ, registro da empresa e comprovante de endereço no Brasil |
   | Celular | Documento com foto e comprovante de endereço no Brasil | CNPJ, registro da empresa e comprovante de endereço no Brasil |
 
-  A página não informa o prazo de aprovação.
+  A página não informa o prazo de aprovação. Em dezembro de 2026, a busca da Twilio por números do Brasil com **Voice** só mostrava números fixos (US$ 4,25 por mês), que pedem CNPJ.
+
+- [ ] Para testar sem comprar, use um número com **Voice** que a conta já tenha, mesmo de outro país. A ligação chega com esse número na tela.
 
 ### 2. Tronco de voz na Twilio
 
@@ -57,7 +59,7 @@ Os nomes dos menus podem mudar um pouco no painel da Twilio.
   | `TWILIO_SIP_TRUNK_DOMAIN` | O endereço do tronco, sem `sip:` |
   | `TWILIO_SIP_USERNAME` | O usuário da Credential List |
   | `TWILIO_SIP_PASSWORD` | A senha da Credential List |
-  | `TWILIO_VOICE_FROM` | O número comprado, como `+5585999999999` |
+  | `TWILIO_VOICE_FROM` | O número do tronco, como `+5585999999999` |
 
 - [ ] Confira se `ADMIN_EMAIL` e `OPENAI_API_KEY` já estão preenchidas.
 - [ ] Deixe `REMINDER_CALLS_RELEASED` vazia por enquanto.

@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Bell,
   Check,
+  Mail,
   MessageCircle,
   MoreVertical,
   Pencil,
@@ -60,6 +61,7 @@ import {
   GetReminders,
   type ReminderItem,
 } from "../_actions/reminders";
+import { InviteDialog } from "./invite-dialog";
 import { PayDialog } from "./pay-dialog";
 import { ReminderDialog } from "./reminder-dialog";
 
@@ -230,6 +232,7 @@ function ReminderRow({
   }).format(due);
   const receivable = item.kind === "receivable";
   const money = (value: number) => formatMoney(value, item.currency);
+  const [inviting, setInviting] = useState(false);
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-3 p-3 sm:p-4">
       <div className="min-w-0 basis-full space-y-1 sm:flex-1 sm:basis-48">
@@ -276,6 +279,25 @@ function ReminderRow({
             </span>
           )}
         </div>
+        {receivable && (
+          <Button
+            variant="link"
+            size="sm"
+            className="h-auto min-h-8 whitespace-normal p-0 text-left text-xs"
+            onClick={() => setInviting(true)}
+          >
+            <Mail className="mr-1.5 h-3.5 w-3.5 shrink-0" />
+            {t(`invite.${item.invite ?? "invited"}`)}
+          </Button>
+        )}
+        {inviting && (
+          <InviteDialog
+            reminder={item}
+            amount={money(item.remaining)}
+            date={date}
+            onClose={() => setInviting(false)}
+          />
+        )}
       </div>
       <p className="flex-1 font-semibold tabular-nums sm:flex-none">
         {money(item.remaining)}

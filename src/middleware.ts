@@ -4,7 +4,7 @@ import { NextResponse } from 'next/server'
 import { landingRedirect } from '@/lib/landing-redirect'
 
 // Rotas acessadas via navegador, sem exigir sessão (páginas públicas)
-const isPublicRoute = createRouteMatcher(['/', '/inicio', '/sign-in(.*)', '/sign-up(.*)', '/sso-callback', '/forgot-password', '/termos-de-servico', '/lista/(.*)', '/api/lista/sair'])
+const isPublicRoute = createRouteMatcher(['/', '/inicio', '/sign-in(.*)', '/sign-up(.*)', '/sso-callback', '/forgot-password', '/termos-de-servico', '/lista/(.*)', '/api/lista/sair', '/lembrete/(.*)', '/api/lembrete/parar'])
 
 // Rotas server-to-server: autenticadas por client_secret/access_token
 // no corpo/header da própria request, NUNCA por sessão Clerk.
