@@ -625,7 +625,20 @@
     "hourPayable": "If it is for today and the time has passed, the alert arrives at the next full hour, until 9 p.m.",
     "hourReceivable": "This is when they get it, if they accept the invitation. You are told one hour earlier. If they accept today after this time, they get it at the next full hour, until 9 p.m.",
     "paidClaim": "{name} says they have paid. If the money arrived, tap Received.",
-    "notReceived": "Not received yet"
+    "notReceived": "Not received yet",
+    "chart": {
+      "title": "Money owed to you by month",
+      "received": "Received",
+      "open": "To receive",
+      "receivedSince": "Received since {month}"
+    },
+    "calendar": {
+      "title": "Bills calendar",
+      "due": "Due date",
+      "notice": "First alert",
+      "noticeAt": "First alert, at {time}",
+      "empty": "Nothing due and no alerts on this day."
+    }
   },
   "AssistantPage": {
     "priority": "Priority",

@@ -9,6 +9,7 @@ import { appUrl } from "@/lib/app-url";
 import { parsePhone } from "@/lib/lead-gifts";
 import { clearClaim, payReminder, typeOf } from "@/lib/pay-reminder";
 import { prisma } from "@/lib/prisma";
+import { firstHistoryMonth, type ReceivedMonth } from "@/lib/reminder-history";
 import {
   formatDay,
   inviteStatus,
@@ -18,6 +19,7 @@ import {
   type ReminderKind,
 } from "@/lib/reminders";
 import {
+  DaySchema,
   PayReminderSchema,
   ReminderSchema,
   UpdateReminderSchema,
@@ -65,6 +67,7 @@ export async function GetReminders() {
     currency: reminder.currency,
     dueDate: formatDay(reminder.dueDate),
     recurrence: reminder.recurrence as Recurrence | null,
+    dueDay: reminder.dueDay,
     daysBefore: reminder.daysBefore,
     hour: reminder.hour,
     phone: reminder.phone,
@@ -76,6 +79,43 @@ export async function GetReminders() {
   }));
 }
 export type ReminderItem = Awaited<ReturnType<typeof GetReminders>>[number];
+
+/** O que entrou por lembretes, por moeda e mês, desde o começo do gráfico. */
+export async function GetReceived(today: string): Promise<ReceivedMonth[]> {
+  const userId = await getUserId();
+  const from = firstHistoryMonth(DaySchema.parse(today));
+  const transactions = await prisma.transaction.findMany({
+    where: {
+      userId,
+      isActive: true,
+      type: "income",
+      sourceApp: "reminder",
+      date: { gte: from },
+    },
+    select: { amount: true, date: true, sourceRefId: true },
+  });
+  if (!transactions.length) return [];
+  // a moeda é a do lembrete; se ele foi excluído, vale a da conta
+  const [settings, reminders] = await Promise.all([
+    prisma.userSettings.findUnique({
+      where: { userId },
+      select: { currency: true },
+    }),
+    prisma.reminder.findMany({
+      where: { userId },
+      select: { id: true, currency: true },
+    }),
+  ]);
+  const currencies = new Map(
+    reminders.map(({ id, currency }) => [id, currency]),
+  );
+  return transactions.map(({ amount, date, sourceRefId }) => ({
+    currency:
+      currencies.get(sourceRefId ?? "") ?? (settings?.currency || "BRL"),
+    month: formatDay(date).slice(0, 7),
+    amount,
+  }));
+}
 
 async function toData(userId: string, input: ReminderInput) {
   const category = input.category
