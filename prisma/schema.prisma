@@ -62,6 +62,21 @@ model User {
   assistantConversations AssistantConversation[]
   assistantMemories    AssistantMemory[]
   voiceCalls           VoiceCall[]
+  diagnosis            Diagnosis?
+}
+
+// Quiz da página pública, trazido para o app por quem assina
+model Diagnosis {
+  userId      String              @id
+  createdAt   DateTime            @default(now())
+  // formato em src/lib/diagnosis.ts
+  answers     Json
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // o que foi criado a partir das respostas; a pessoa pode mudar ou apagar
+  goalId      String?             @unique
+  goal        SavingsGoal?        @relation(fields: [goalId], references: [id], onDelete: SetNull)
+  assistantId String?             @unique
+  assistant   FinancialAssistant? @relation(fields: [assistantId], references: [id], onDelete: SetNull)
 }
 
 // Conversas com o Monny, por texto ou por voz
@@ -280,6 +295,7 @@ model FinancialAssistant {
   user         User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
   category     Category?              @relation(fields: [categoryId], references: [id], onDelete: SetNull)
   conversations AssistantConversation[]
+  diagnosis    Diagnosis?
 
   @@index([userId, createdAt])
   @@index([categoryId])
@@ -442,6 +458,7 @@ model SavingsGoal {
   userId       String
   user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   deposits     SavingsDeposit[]
+  diagnosis    Diagnosis?
 
   @@index([userId, archived])
 }
@@ -647,4 +664,17 @@ model LeadRequest {
 model LeadWhatsApp {
   phone  String   @id
   sentAt DateTime
+}
+
+/// Análises do quiz feitas por IA, para limitar por aparelho, por rede e por dia.
+/// Não guarda respostas nem IP, só os códigos embaralhados.
+model QuizAnalysis {
+  id          String   @id @default(uuid())
+  visitorHash String
+  ipHash      String
+  createdAt   DateTime @default(now())
+
+  @@index([visitorHash, createdAt])
+  @@index([ipHash, createdAt])
+  @@index([createdAt])
 }
