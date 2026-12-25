@@ -2,7 +2,9 @@
 
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
+import { achievementsKey } from "@/components/achievements/use-achievements";
 import { Button } from "@/components/ui/button";
 import {
   hasOldKey,
@@ -32,6 +34,7 @@ const readyWorker = () =>
  */
 export function PushToggle({ publicKey }: { publicKey?: string }) {
   const t = useTranslations("AccountSettings");
+  const client = useQueryClient();
   const failure = t("couldntUpdateNotificationsOnThisDevice");
   const [subscription, setSubscription] = useState<PushSubscription | null>(
     null,
@@ -156,6 +159,7 @@ export function PushToggle({ publicKey }: { publicKey?: string }) {
     }
     setSubscription(device);
     setStatus(t("pushIsOnForThisDevice"));
+    void client.invalidateQueries({ queryKey: achievementsKey });
   }
 
   async function toggle() {

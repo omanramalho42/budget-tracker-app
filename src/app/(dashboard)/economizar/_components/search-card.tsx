@@ -4,7 +4,7 @@ import { planErrorReason } from '@/lib/plan-error'
 import { useTranslations } from 'next-intl'
 import { useEffect } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
 import { Plus, Search } from 'lucide-react'
 import { useForm } from 'react-hook-form'
@@ -12,6 +12,7 @@ import { z } from 'zod'
 
 import { SearchSharedPrices } from '../../_actions/shared-prices'
 
+import { achievementsKey } from '@/components/achievements/use-achievements'
 import { usePlanGate, usePlansDialog } from '@/components/plans/plans-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -235,6 +236,7 @@ export default function SearchCard({
   const tPlan = useTranslations('PlanErrors')
   const tKind = useTranslations('ItemKinds')
   const allowed = usePlanGate()
+  const client = useQueryClient()
   const showPlans = usePlansDialog()
   const { distance } = useFormats()
   const { query, kind } = filter
@@ -249,7 +251,11 @@ export default function SearchCard({
   }, [query, reset])
   const search = useQuery({
     queryKey: ['shared-prices', 'search', query, origin, radiusKm, kind],
-    queryFn: () => SearchSharedPrices({ query, origin, radiusKm, kind }),
+    queryFn: async () => {
+      const found = await SearchSharedPrices({ query, origin, radiusKm, kind })
+      void client.invalidateQueries({ queryKey: achievementsKey })
+      return found
+    },
     enabled: Boolean(query),
     // cada busca gasta créditos: nada de repetir sozinha
     retry: false,

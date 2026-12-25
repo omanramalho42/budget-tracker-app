@@ -67,6 +67,8 @@ export function GuidedTour() {
         timer = setInterval(() => {
           // o guia espera a pessoa fechar a janela aberta, como a comemoração do dia
           if (document.querySelector('[role=dialog][data-state=open]')) return
+          // a trilha só tem o que mostrar depois de carregar
+          if (page === 'trail' && !document.querySelector('[data-tour="trail-now"]')) return
           clearInterval(timer)
           setSession((value) => value + 1)
           setRun(true)

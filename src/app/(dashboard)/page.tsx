@@ -11,6 +11,7 @@ import CreateTransactionDialog from './_components/create-transaction-dialog'
 import Overview from './_components/overview'
 import History from './_components/history'
 import ImportInvoiceButton from './_components/import-invoice-button'
+import { TrailCard } from '@/components/trail/trail-card'
 import { DiagnosisCard } from '@/components/diagnosis/diagnosis-card'
 import { AssistantAlerts } from './assistente/custom-assistants'
 
@@ -87,6 +88,7 @@ export default async function page() {
           <ImportInvoiceButton />
         </div>
       </header>
+      <TrailCard />
       <DiagnosisCard userId={userDb.id} />
       <AssistantAlerts />
       <Overview key={userSettings.userId} userSettings={userSettings} />

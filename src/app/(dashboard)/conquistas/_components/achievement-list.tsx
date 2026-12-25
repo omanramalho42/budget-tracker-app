@@ -6,23 +6,10 @@ import Link from 'next/link'
 import { Medal } from '@/components/achievements/medal'
 import { useDayFormat } from '@/components/achievements/use-achievements'
 import { Progress } from '@/components/ui/progress'
-import type { AchievementGroup } from '@/lib/achievements'
+import { ACHIEVEMENT_PLACES } from '@/lib/achievements'
 import type { AchievementsData } from '@/lib/achievements-data'
 
 type Item = AchievementsData['achievements'][number]
-
-/** Onde cada conquista é feita no app. */
-const PLACES: Record<AchievementGroup, string> = {
-  streak: '/',
-  records: '/',
-  access: '/',
-  categories: '/manage',
-  deposits: '/cofrinho',
-  goals: '/cofrinho',
-  blue: '/',
-  cap: '/assistente',
-  invoices: '/',
-}
 
 export function AchievementList({ achievements }: { achievements: Item[] }) {
   const t = useTranslations('Achievements')
@@ -39,7 +26,7 @@ export function AchievementList({ achievements }: { achievements: Item[] }) {
             {near.map((item) => (
               <li key={item.key}>
                 <Link
-                  href={PLACES[item.group]}
+                  href={ACHIEVEMENT_PLACES[item.group]}
                   className="flex h-full items-center gap-4 rounded-3xl border bg-card p-4 transition-colors hover:border-orange-500/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500"
                 >
                   <Medal group={item.group} className="size-16" />

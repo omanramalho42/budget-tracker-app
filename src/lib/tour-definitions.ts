@@ -87,6 +87,10 @@ const definitions: Record<TourPageId, { intro: Copy; steps: TourStep[] }> = {
     intro: ['Aqui fica o seu diagnóstico financeiro.', 'Your financial checkup lives here.', 'Aquí está tu diagnóstico financiero.'],
     steps: [step('[data-tour="page"]', ['Seu diagnóstico', 'Your checkup', 'Tu diagnóstico'], ['Responda ao quiz e, com o diagnóstico na conta, acompanhe cada passo do plano.', 'Take the quiz and, once the checkup is in your account, follow each step of the plan.', 'Responde el cuestionario y, con el diagnóstico en tu cuenta, sigue cada paso del plan.'])],
   },
+  trail: {
+    intro: ['Esta é a trilha para conhecer o app na prática.', 'This trail shows you the app by using it.', 'Este es el recorrido para conocer la app en la práctica.'],
+    steps: [step('[data-tour="trail-now"]', ['Um passo por vez', 'One step at a time', 'Un paso a la vez'], ['Faça o passo mostrado aqui para ganhar uma conquista e abrir o próximo.', 'Complete the step shown here to earn an achievement and open the next one.', 'Completa el paso que aparece aquí para ganar un logro y abrir el siguiente.'])],
+  },
   achievements: {
     intro: ['Aqui ficam a sua sequência de dias e as suas conquistas.', 'Your day streak and achievements live here.', 'Aquí están tu racha de días y tus logros.'],
     steps: [
