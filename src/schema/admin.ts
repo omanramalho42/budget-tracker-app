@@ -14,6 +14,12 @@ export const AdminSearchSchema = z.object({
 })
 export type AdminSearchType = z.infer<typeof AdminSearchSchema>
 
+export const AdminLeadsSchema = z.object({
+  status: z.enum(['all', 'none', 'account', 'subscriber']).default('all'),
+  page: z.coerce.number().int().min(1).max(10_000).default(1),
+})
+export type AdminLeadStatus = z.output<typeof AdminLeadsSchema>['status']
+
 export const adminUserSorts = ['ai', 'transactions', 'recent'] as const
 
 export const AdminUsersSchema = z.object({

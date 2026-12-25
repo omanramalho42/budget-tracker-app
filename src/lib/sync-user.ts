@@ -11,7 +11,7 @@ export async function syncCurrentUser() {
     const clerkUser = await currentUser();
     if (!clerkUser) return null;
 
-    const email = clerkUser.emailAddresses[0]?.emailAddress;
+    const email = (clerkUser.primaryEmailAddress ?? clerkUser.emailAddresses[0])?.emailAddress;
     const phone = clerkUser.phoneNumbers?.[0]?.phoneNumber ?? "";
     const firstName = clerkUser.firstName?.trim();
 
