@@ -2,6 +2,7 @@ import 'server-only'
 
 import { nextStatuses } from '@/lib/debtor-status'
 import { prisma } from '@/lib/prisma'
+import type { DebtorChannel } from '@/lib/reminders'
 
 /** Registra o lembrete e devolve o id, sem nada de quem recebe. */
 export async function logDebtorMessage({
@@ -13,7 +14,7 @@ export async function logDebtorMessage({
 }: {
   dedupeKey: string
   userId: string
-  channel: 'whatsapp' | 'email'
+  channel: DebtorChannel
   status: 'sending' | 'sent' | 'failed'
   error?: string | null
 }) {

@@ -224,6 +224,7 @@ export function PlanCards({
                     t('voice'),
                     t('allTools'),
                     t('cardStyles'),
+                    ...(plan === 'DELUXE' ? [t('reminders')] : []),
                   ].map((text) => (
                     <li key={text} className="flex gap-2">
                       <Check

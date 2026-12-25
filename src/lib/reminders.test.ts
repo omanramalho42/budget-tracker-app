@@ -133,11 +133,12 @@ test("a mensagem abre no WhatsApp com o texto pronto", () => {
 });
 
 test("a recusa vale mais que o aceite, e só o email confirmado conta", () => {
-  const none = { email: null, acceptedAt: null, declinedAt: null };
+  const none = { email: null, sms: null, acceptedAt: null, declinedAt: null };
   const now = new Date();
   assert.equal(inviteStatus(none), "invited");
   assert.equal(inviteStatus({ ...none, email: "a@b.c" }), "pending");
   const accepted = { ...none, email: "a@b.c", acceptedAt: now };
+  assert.equal(inviteStatus({ ...none, sms: "+5585999990000" }), "pending");
   assert.equal(inviteStatus(accepted), "accepted");
   assert.equal(inviteStatus({ ...accepted, declinedAt: now }), "declined");
 });

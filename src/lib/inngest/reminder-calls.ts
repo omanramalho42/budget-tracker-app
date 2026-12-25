@@ -55,7 +55,9 @@ export async function usersToCall(day: string, after: string | null) {
     where: {
       ...(after ? { id: { gt: after } } : {}),
       budgetNotificationPreference: { callEnabledAt: { not: null } },
-      reminders: { some: { settledAt: null, dueDate: parseDay(day) } },
+      reminders: {
+        some: { settledAt: null, pausedAt: null, dueDate: parseDay(day) },
+      },
     },
     orderBy: { id: 'asc' },
     take: PAGE,

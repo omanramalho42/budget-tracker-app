@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import MoneyInput from "@/components/money-input";
 import { PhoneInput } from "@/components/phone-input";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
   DialogContent,
@@ -30,17 +31,20 @@ import {
 import { Input } from "@/components/ui/input";
 import {
   DAYS_BEFORE,
+  DEBTOR_CHANNELS,
   formatHour,
   RECURRENCES,
   REMINDER_HOURS,
   remindersKey,
   type ReminderKind,
 } from "@/lib/reminders";
+import { reminderErrorReason } from "@/lib/reminder-error";
 import { ReminderSchema, type ReminderInput } from "@/schema/reminder";
 
 import {
   CreateReminder,
   UpdateReminder,
+  type ReminderAccess,
   type ReminderItem,
 } from "../_actions/reminders";
 import CategoryPicker from "../_components/category-picker";
@@ -51,10 +55,12 @@ const selectClass =
 export function ReminderDialog({
   kind,
   reminder,
+  available,
   onClose,
 }: {
   kind: ReminderKind;
   reminder?: ReminderItem;
+  available: ReminderAccess["channels"];
   onClose: () => void;
 }) {
   const t = useTranslations("Reminders");
@@ -75,6 +81,7 @@ export function ReminderDialog({
       daysBefore: reminder?.daysBefore ?? (receivable ? 0 : 3),
       hour: reminder?.hour ?? (receivable ? 9 : 8),
       phone: reminder?.phone ?? "",
+      channels: reminder?.channels ?? [...DEBTOR_CHANNELS],
       category: reminder?.category?.name ?? "",
     },
   });
@@ -88,7 +95,8 @@ export function ReminderDialog({
       toast.success(t("saved"));
       onClose();
     },
-    onError: () => toast.error(t("couldntSave")),
+    onError: (error) =>
+      toast.error(t(`errors.${reminderErrorReason(error) ?? "save"}`)),
   });
 
   return (
@@ -249,6 +257,52 @@ export function ReminderDialog({
                       <PhoneInput autoComplete="off" {...field} />
                     </FormControl>
                     <FormDescription>{t("phoneHint")}</FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
+            {receivable && (
+              <FormField
+                control={form.control}
+                name="channels"
+                render={({ field }) => (
+                  <FormItem>
+                    <fieldset className="space-y-2">
+                      <legend className="text-sm font-medium">
+                        {t("debtorChannels")}
+                      </legend>
+                      {DEBTOR_CHANNELS.map((channel) => (
+                        <label
+                          key={channel}
+                          className="flex min-h-9 items-center gap-2 text-sm"
+                        >
+                          <Checkbox
+                            checked={
+                              available[channel] &&
+                              field.value.includes(channel)
+                            }
+                            disabled={!available[channel]}
+                            onCheckedChange={(checked) =>
+                              field.onChange(
+                                DEBTOR_CHANNELS.filter((item) =>
+                                  item === channel
+                                    ? checked === true
+                                    : field.value.includes(item),
+                                ),
+                              )
+                            }
+                          />
+                          {t(`channelNames.${channel}`)}
+                          {!available[channel] && (
+                            <span className="text-xs text-muted-foreground">
+                              {t("channelUnavailable")}
+                            </span>
+                          )}
+                        </label>
+                      ))}
+                    </fieldset>
+                    <FormDescription>{t("debtorChannelsHint")}</FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
