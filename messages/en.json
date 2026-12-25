@@ -2686,6 +2686,57 @@
     "turnedOff": "Lead alerts turned off.",
     "failed": "Couldn't save."
   },
+  "InstagramCard": {
+    "title": "Instagram auto DM",
+    "description": "Anyone who comments one of the keywords on a post gets a DM inviting them to try the app.",
+    "situation": {
+      "notConnected": "Not connected to Meta yet. You can already prepare the keywords and the text. The switch becomes available once the connection is set up.",
+      "off": "Connected and turned off. No DMs are sent.",
+      "on": "Turned on. Whatever you save here applies to the next comments."
+    },
+    "error": "Couldn't load the auto DM.",
+    "loading": "Loading...",
+    "keywords": "Keywords",
+    "keywordsHint": "Separate them with commas. Capital letters and accents don't matter.",
+    "message": "DM text",
+    "messageHint": "Use {tag} to insert the commenter's @.",
+    "save": "Save",
+    "saved": "DM saved.",
+    "failed": "Couldn't save.",
+    "turnedOn": "Auto DM turned on.",
+    "turnedOff": "Auto DM turned off.",
+    "tryComment": "Test a comment",
+    "tryPlaceholder": "Quero!",
+    "tryHint": "Write a comment to see if it would get the DM. Nothing is sent.",
+    "tryMatch": "It would get the DM, because of the word {keyword}.",
+    "tryNoMatch": "It wouldn't get the DM.",
+    "preview": "What the person receives",
+    "history": "DMs sent",
+    "counts": "{sent} sent and {failed} failed in the last {period} days.",
+    "empty": "No DMs in the last {period} days.",
+    "when": "When",
+    "person": "Person",
+    "keyword": "Word",
+    "status": "Status",
+    "statuses": {
+      "sending": "Sending",
+      "sent": "Sent",
+      "failed": "Failed",
+      "repeated": "Already got one that day"
+    },
+    "reasons": {
+      "token": "Meta's access token expired or was revoked",
+      "unavailable": "Instagram didn't respond",
+      "code": "Meta code {code}"
+    },
+    "pageOf": "Page {page} of {pages}",
+    "previous": "Previous",
+    "next": "Next",
+    "confirmTitle": "Turn on the auto DM?",
+    "confirmText": "First, turn off Meta's automation (Comment to message). With both on, the same person may get two DMs.",
+    "confirm": "It's off, turn this on",
+    "cancel": "Cancel"
+  },
   "PhoneGuide": {
     "push": {
       "title": "How to get push on your phone",

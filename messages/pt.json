@@ -2686,6 +2686,57 @@
     "turnedOff": "Avisos de leads desativados.",
     "failed": "Não foi possível salvar."
   },
+  "InstagramCard": {
+    "title": "Direct automático do Instagram",
+    "description": "Quem comenta uma das palavras-chave em um post recebe um direct convidando para conhecer o app.",
+    "situation": {
+      "notConnected": "Ainda não conectado à Meta. Você já pode deixar as palavras e o texto prontos. O botão de ligar fica disponível quando a conexão for feita.",
+      "off": "Conectado e desligado. Nenhum direct é enviado.",
+      "on": "Ligado. O que você salvar aqui vale para os próximos comentários."
+    },
+    "error": "Não foi possível carregar o direct automático.",
+    "loading": "Carregando...",
+    "keywords": "Palavras-chave",
+    "keywordsHint": "Separe por vírgula. Maiúsculas e acentos não fazem diferença.",
+    "message": "Texto do direct",
+    "messageHint": "Use {tag} para colocar o @ de quem comentou.",
+    "save": "Salvar",
+    "saved": "Direct salvo.",
+    "failed": "Não foi possível salvar.",
+    "turnedOn": "Direct automático ligado.",
+    "turnedOff": "Direct automático desligado.",
+    "tryComment": "Testar um comentário",
+    "tryPlaceholder": "Eu quero!",
+    "tryHint": "Escreva um comentário para ver se ele receberia o direct. Nada é enviado.",
+    "tryMatch": "Receberia o direct, pela palavra {keyword}.",
+    "tryNoMatch": "Não receberia o direct.",
+    "preview": "Como a pessoa recebe",
+    "history": "Directs enviados",
+    "counts": "{sent} enviados e {failed} com falha nos últimos {period} dias.",
+    "empty": "Nenhum direct nos últimos {period} dias.",
+    "when": "Quando",
+    "person": "Pessoa",
+    "keyword": "Palavra",
+    "status": "Situação",
+    "statuses": {
+      "sending": "Enviando",
+      "sent": "Enviado",
+      "failed": "Falhou",
+      "repeated": "Já tinha recebido no mesmo dia"
+    },
+    "reasons": {
+      "token": "A chave de acesso da Meta venceu ou foi cancelada",
+      "unavailable": "O Instagram não respondeu",
+      "code": "Código {code} da Meta"
+    },
+    "pageOf": "Página {page} de {pages}",
+    "previous": "Anterior",
+    "next": "Próxima",
+    "confirmTitle": "Ligar o direct automático?",
+    "confirmText": "Antes, desligue a automação da Meta (Comment to message). Com as duas ligadas, a mesma pessoa pode receber dois directs.",
+    "confirm": "Já desliguei, pode ligar",
+    "cancel": "Cancelar"
+  },
   "PhoneGuide": {
     "push": {
       "title": "Como receber push no celular",

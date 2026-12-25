@@ -16,6 +16,7 @@ const isServerToServerRoute = createRouteMatcher([
   '/api/twilio/lembretes/entrega', // idem
   '/api/inngest', // assinatura do Inngest
   '/api/stripe/webhook', // assinatura da Stripe
+  '/api/instagram/webhook', // assinatura da Meta
   '/api/internal(.*)', // legado, se ainda usado
   '/api/oauth/token', // troca code por token — chamada do backend do Habits
   '/api/oauth/register(.*)', // dynamic client registration
