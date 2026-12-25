@@ -11,6 +11,19 @@ export type Recurrence = (typeof RECURRENCES)[number];
 /** Quantos dias antes avisar; 0 avisa só no dia. */
 export const DAYS_BEFORE = [0, 1, 3, 7] as const;
 
+/** Horas em que um lembrete pode sair. */
+export const REMINDER_HOURS = Array.from({ length: 14 }, (_, i) => i + 8);
+
+export const formatHour = (hour: number) =>
+  `${String(hour).padStart(2, "0")}:00`;
+
+/**
+ * Hora do aviso ao dono do lembrete. Quando outra pessoa deve, ele sabe uma hora
+ * antes dela e pode marcar como recebido.
+ */
+const ownerHour = ({ kind, hour }: { kind: string; hour: number }) =>
+  kind === "receivable" ? hour - 1 : hour;
+
 const STAGES = ["before", "due", "late"] as const;
 export type ReminderStage = (typeof STAGES)[number];
 
@@ -27,6 +40,16 @@ export const formatDay = (date: Date) => date.toISOString().slice(0, 10);
 /** Hoje, em AAAA-MM-DD. */
 export const todayIn = (timeZone: string, now = new Date()) =>
   new Intl.DateTimeFormat("en-CA", { timeZone }).format(now);
+
+/** Hora cheia de agora, de 0 a 23. */
+export const hourIn = (timeZone: string, now = new Date()) =>
+  Number(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone,
+      hour: "2-digit",
+      hourCycle: "h23",
+    }).format(now),
+  );
 
 /** Dia de hoje no aparelho de quem usa o app. */
 export const localToday = () =>
@@ -47,18 +70,26 @@ export function nextDueDate(due: Date, recurrence: Recurrence, dueDay: number) {
   return new Date(Date.UTC(year, month, Math.min(dueDay, lastDay)));
 }
 
-/** Aviso que cabe hoje, ou nulo se não há nenhum ou se ele já foi dado. */
+/**
+ * Aviso que cabe agora, ou nulo se não há nenhum ou se ele já foi dado. O do dia
+ * e o de atraso saem mesmo depois da hora, para um lembrete criado mais tarde.
+ */
 export function pendingStage(
   reminder: {
+    kind: string;
+    hour: number;
     dueDate: Date;
     daysBefore: number;
     notifiedStage: string | null;
   },
   today: Date,
+  hour: number,
 ): ReminderStage | null {
   const days = daysUntil(reminder.dueDate, today);
   if (days > reminder.daysBefore || days < -MAX_LATE_DAYS) return null;
   const stage = days > 0 ? "before" : days === 0 ? "due" : "late";
+  const due = ownerHour(reminder);
+  if (stage === "before" ? hour !== due : hour < due) return null;
   return stage === reminder.notifiedStage ? null : stage;
 }
 

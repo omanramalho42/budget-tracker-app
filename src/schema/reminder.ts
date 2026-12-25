@@ -2,7 +2,12 @@ import { isPossiblePhoneNumber } from "libphonenumber-js/min";
 import { z } from "zod";
 
 import { parsePhone } from "@/lib/lead-gifts";
-import { DAYS_BEFORE, RECURRENCES, REMINDER_KINDS } from "@/lib/reminders";
+import {
+  DAYS_BEFORE,
+  RECURRENCES,
+  REMINDER_HOURS,
+  REMINDER_KINDS,
+} from "@/lib/reminders";
 
 // centavos inteiros, como nas movimentações do cofrinho
 const amount = z.coerce
@@ -29,6 +34,7 @@ export const ReminderSchema = z.object({
   daysBefore: z
     .number()
     .refine((value) => DAYS_BEFORE.some((days) => days === value)),
+  hour: z.number().refine((value) => REMINDER_HOURS.includes(value)),
   /** Com o código do país; sem ele, vale o do Brasil. */
   phone: z
     .string()

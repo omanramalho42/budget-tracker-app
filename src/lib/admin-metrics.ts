@@ -9,13 +9,13 @@ import type { AdminUsersSchema } from '@/schema/admin'
 // Só contagens, custos e assinaturas do app. Valores, descrições e contas dos usuários não saem
 // daqui, e as consultas recentes não dizem de quem são.
 
-const PAGE_SIZE = 25
+export const PAGE_SIZE = 25
 const TIME_ZONE = 'America/Sao_Paulo'
 
 const dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE })
 
 /** Os últimos `period` dias no Brasil, do mais antigo até hoje. */
-function daysOf(period: number) {
+export function daysOf(period: number) {
   const today = Date.parse(dayFormat.format(new Date()))
   return Array.from({ length: period }, (_, index) =>
     new Date(today - (period - 1 - index) * 86_400_000)
@@ -25,7 +25,7 @@ function daysOf(period: number) {
 }
 
 /** Meia-noite no Brasil, que não tem mais horário de verão. */
-const startOf = (days: string[]) => new Date(`${days[0]}T00:00:00-03:00`)
+export const startOf = (days: string[]) => new Date(`${days[0]}T00:00:00-03:00`)
 
 const pairsSchema = z
   .array(z.object({ asked: z.string(), matched: z.string().nullable() }))

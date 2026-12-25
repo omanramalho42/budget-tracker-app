@@ -59,6 +59,7 @@ import { cn } from "@/lib/utils";
 import {
   DeleteReminder,
   GetReminders,
+  RejectPaidClaim,
   type ReminderItem,
 } from "../_actions/reminders";
 import { InviteDialog } from "./invite-dialog";
@@ -237,6 +238,12 @@ function ReminderRow({
   const receivable = item.kind === "receivable";
   const money = (value: number) => formatMoney(value, item.currency);
   const [inviting, setInviting] = useState(false);
+  const client = useQueryClient();
+  const reject = useMutation({
+    mutationFn: () => RejectPaidClaim(item.id),
+    onSuccess: () => client.invalidateQueries({ queryKey: remindersKey }),
+    onError: () => toast.error(t("couldntSave")),
+  });
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-3 p-3 sm:p-4">
       <div className="min-w-0 basis-full space-y-1 sm:flex-1 sm:basis-48">
@@ -283,6 +290,20 @@ function ReminderRow({
             </span>
           )}
         </div>
+        {item.paidClaimed && (
+          <div className="rounded-md bg-emerald-500/15 p-2 text-sm">
+            <p>{t("paidClaim", { name: item.title })}</p>
+            <Button
+              variant="link"
+              size="sm"
+              className="h-auto min-h-8 p-0 text-xs"
+              disabled={reject.isPending}
+              onClick={() => reject.mutate()}
+            >
+              {t("notReceived")}
+            </Button>
+          </div>
+        )}
         {receivable && (
           <Button
             variant="link"

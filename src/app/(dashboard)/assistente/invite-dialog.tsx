@@ -15,7 +15,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { whatsappLink } from '@/lib/reminders'
+import { formatHour, whatsappLink } from '@/lib/reminders'
 
 import { GetInviteLink, type ReminderItem } from '../_actions/reminders'
 
@@ -63,7 +63,9 @@ export function InviteDialog({
             {t('title', { name: reminder.title })}
           </DialogTitle>
           <DialogDescription>
-            {t(closed ? `${closed}Text` : 'text')}
+            {t(closed ? `${closed}Text` : 'text', {
+              time: formatHour(reminder.hour),
+            })}
           </DialogDescription>
         </DialogHeader>
         {!closed &&

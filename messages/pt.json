@@ -347,6 +347,51 @@
     "differenceFromTotal": "Diferença de {difference} em relação ao total",
     "useTheSumAsTheTotal": "Usar soma como total"
   },
+  "RemindersCard": {
+    "title": "Ligações e lembretes amigáveis",
+    "description": "Por usuário, nos últimos {period} dias. Os dados de quem recebe não aparecem aqui.",
+    "user": "Usuário",
+    "noName": "Sem nome",
+    "invites": "Convites",
+    "accepted": "Aceitos",
+    "declined": "Recusados",
+    "messages": "Lembretes enviados",
+    "delivered": "Entregues",
+    "failed": "Falhas",
+    "calls": "Ligações",
+    "answered": "Atendidas",
+    "lastActivity": "Última atividade",
+    "empty": "Nenhuma ligação ou lembrete no período.",
+    "error": "Não foi possível carregar as ligações e os lembretes.",
+    "loading": "Carregando...",
+    "pageOf": "Página {page} de {pages}",
+    "previous": "Anterior",
+    "next": "Próxima",
+    "latest": "Últimos envios",
+    "when": "Quando",
+    "type": "Tipo",
+    "status": "Situação",
+    "whatsapp": "WhatsApp",
+    "email": "Email",
+    "call": "Ligação",
+    "deliveredHint": "A entrega só é conhecida no WhatsApp.",
+    "statuses": {
+      "sending": "Enviando",
+      "sent": "Enviado",
+      "delivered": "Entregue",
+      "read": "Lido",
+      "failed": "Falhou",
+      "calling": "Ligando",
+      "answered": "Atendida",
+      "missed": "Não atendida"
+    },
+    "reasons": {
+      "no_credits": "Sem créditos",
+      "no_ringing": "O telefone não chegou a tocar",
+      "email": "O servidor de email recusou",
+      "code": "Código {code}"
+    }
+  },
   "AdminDashboard": {
     "users": "Usuários",
     "newInPeriod": "{new} novos no período",
@@ -486,7 +531,7 @@
     "acceptTitle": "Espere o aceite",
     "acceptText": "No link, a pessoa escolhe receber pelo WhatsApp ou pelo email e confirma. Sem isso, o app não envia nada a ela.",
     "dayTitle": "O lembrete chega no dia",
-    "dayText": "Às 9h, no horário de Fortaleza, ela recebe uma única mensagem por onde escolheu, só se o valor ainda estiver em aberto.",
+    "dayText": "No horário escolhido, ela recebe uma única mensagem, só se o valor ainda estiver em aberto. Se ela avisar que já pagou, você recebe uma notificação.",
     "receivedTitle": "Marque quando receber",
     "receivedText": "Toque em <b>{button}</b>. O valor entra nas suas transações. Se vier só uma parte, o restante continua em aberto.",
     "direct": "Prefere falar direto? Toque em <b>{button}</b> e o WhatsApp abre com a mensagem pronta para você enviar."
@@ -521,7 +566,7 @@
     "delete": "Excluir",
     "editPayable": "Editar conta",
     "editReceivable": "Editar valor a receber",
-    "formDescription": "Os avisos chegam às 8h, no horário de Fortaleza.",
+    "formDescription": "Os avisos seguem o horário de Fortaleza.",
     "billName": "Nome da conta",
     "billExample": "Ex.: Conta de luz",
     "personName": "Quem deve",
@@ -563,7 +608,7 @@
       "declined": "Não quer receber lembretes",
       "title": "Lembrete para {name}",
       "text": "Mande este link pelo seu WhatsApp. A pessoa vê seu nome, o valor e a data, e escolhe se quer receber um lembrete no dia combinado. Sem o aceite dela, o app não envia lembretes.",
-      "acceptedText": "A pessoa aceitou e recebe um lembrete às 9h do dia combinado, no horário de Fortaleza. Ela pode parar quando quiser. Se você marcar como recebido antes, nada é enviado.",
+      "acceptedText": "A pessoa aceitou e recebe um lembrete às {time} do dia combinado, no horário de Fortaleza. Ela pode parar quando quiser. Se você marcar como recebido antes, nada é enviado.",
       "declinedText": "A pessoa preferiu não receber lembretes. Fale diretamente com ela.",
       "pendingText": "A pessoa informou um email e falta tocar no botão de confirmação que enviamos a ela.",
       "link": "Link do convite",
@@ -575,7 +620,12 @@
       "failed": "Não foi possível criar o link.",
       "tryAgain": "Tentar de novo",
       "message": "Oi, {name}! Tudo bem? Quer receber um lembrete no dia {date}, sobre os {amount} que combinamos? Se quiser, é só aceitar aqui: {link}"
-    }
+    },
+    "hour": "Horário do lembrete",
+    "hourPayable": "Se for para hoje e o horário já passou, o aviso chega na próxima hora cheia, até 21h.",
+    "hourReceivable": "É quando a pessoa recebe, se aceitar o convite. Você é avisado uma hora antes. Se aceitar hoje depois desse horário, ela recebe na próxima hora cheia, até 21h.",
+    "paidClaim": "{name} avisou que já pagou. Se o valor chegou, toque em Recebi.",
+    "notReceived": "Ainda não recebi"
   },
   "AssistantPage": {
     "priority": "Prioridade",
@@ -2642,7 +2692,11 @@
     "stopText": "Você deixa de receber qualquer lembrete de {name} pelo Budget Tracker.",
     "stop": "Não receber lembretes",
     "stoppedTitle": "Você não vai receber lembretes",
-    "stoppedText": "Apagamos seu email deste convite, e novos convites da mesma pessoa para este endereço serão bloqueados."
+    "stoppedText": "Apagamos seu email deste convite, e novos convites da mesma pessoa para este endereço serão bloqueados.",
+    "paid": "Já paguei",
+    "paidText": "Já pagou? Avise {name} por aqui, e nenhum lembrete será enviado enquanto a confirmação não vier.",
+    "claimedTitle": "Aviso enviado",
+    "claimedText": "Avisamos {name} que você já pagou. Agora falta {name} confirmar que o valor chegou."
   },
   "DebtorEmail": {
     "someone": "Uma pessoa que usa o Budget Tracker",

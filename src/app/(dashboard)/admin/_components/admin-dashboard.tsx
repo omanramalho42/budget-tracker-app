@@ -15,6 +15,7 @@ import { adminPeriods } from '@/schema/admin'
 import { AiUsageCard } from './ai-usage-card'
 import { getJson, useFormats } from './format'
 import { LeadsCard } from './leads-card'
+import { RemindersCard } from './reminders-card'
 import { SearchQualityCard } from './search-quality-card'
 import { SubscriptionsCard } from './subscriptions-card'
 import { UsersCard } from './users-card'
@@ -110,6 +111,7 @@ export default function AdminDashboard({ alerts }: { alerts: ReactNode }) {
         {data && <SubscriptionsCard subscriptions={data.subscriptions} />}
         <LeadsCard />
         <UsersCard period={period} />
+        <RemindersCard period={period} />
         {data && (
           <>
             <AiUsageCard ai={data.ai} />

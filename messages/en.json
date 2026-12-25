@@ -347,6 +347,51 @@
     "differenceFromTotal": "Difference of {difference} from the total",
     "useTheSumAsTheTotal": "Use the sum as the total"
   },
+  "RemindersCard": {
+    "title": "Calls and friendly reminders",
+    "description": "Per user, over the last {period} days. Details of the people who receive them aren't shown here.",
+    "user": "User",
+    "noName": "No name",
+    "invites": "Invitations",
+    "accepted": "Accepted",
+    "declined": "Declined",
+    "messages": "Reminders sent",
+    "delivered": "Delivered",
+    "failed": "Failures",
+    "calls": "Calls",
+    "answered": "Answered",
+    "lastActivity": "Last activity",
+    "empty": "No calls or reminders in this period.",
+    "error": "Couldn't load the calls and reminders.",
+    "loading": "Loading...",
+    "pageOf": "Page {page} of {pages}",
+    "previous": "Previous",
+    "next": "Next",
+    "latest": "Latest sends",
+    "when": "When",
+    "type": "Type",
+    "status": "Status",
+    "whatsapp": "WhatsApp",
+    "email": "Email",
+    "call": "Call",
+    "deliveredHint": "Delivery is only known for WhatsApp.",
+    "statuses": {
+      "sending": "Sending",
+      "sent": "Sent",
+      "delivered": "Delivered",
+      "read": "Read",
+      "failed": "Failed",
+      "calling": "Calling",
+      "answered": "Answered",
+      "missed": "Missed"
+    },
+    "reasons": {
+      "no_credits": "Out of credits",
+      "no_ringing": "The phone never rang",
+      "email": "The email server refused it",
+      "code": "Code {code}"
+    }
+  },
   "AdminDashboard": {
     "users": "Users",
     "newInPeriod": "{new} new in this period",
@@ -486,7 +531,7 @@
     "acceptTitle": "Wait for their yes",
     "acceptText": "From the link, they choose WhatsApp or email and confirm. Without that, the app sends them nothing.",
     "dayTitle": "The reminder arrives on the day",
-    "dayText": "At 9 a.m., Fortaleza time, they get a single message where they chose, only if the amount is still open.",
+    "dayText": "At the time you chose, they get a single message, only if the amount is still open. If they say they have paid, you get a notification.",
     "receivedTitle": "Mark it when you get paid",
     "receivedText": "Tap <b>{button}</b>. The amount goes into your transactions. If you get only part of it, the rest stays open.",
     "direct": "Rather talk to them yourself? Tap <b>{button}</b> and WhatsApp opens with a message ready for you to send."
@@ -521,7 +566,7 @@
     "delete": "Delete",
     "editPayable": "Edit bill",
     "editReceivable": "Edit amount to receive",
-    "formDescription": "Alerts arrive at 8 a.m., Fortaleza time.",
+    "formDescription": "Alerts follow Fortaleza time.",
     "billName": "Bill name",
     "billExample": "E.g. Power bill",
     "personName": "Who owes you",
@@ -563,7 +608,7 @@
       "declined": "Does not want reminders",
       "title": "Reminder for {name}",
       "text": "Send this link from your own WhatsApp. They see your name, the amount and the date, and choose whether to get a reminder on the agreed day. Without their yes, the app sends no reminders.",
-      "acceptedText": "They accepted and get a reminder at 9 am on the agreed day, Fortaleza time. They can stop at any time. If you mark it as received before that, nothing is sent.",
+      "acceptedText": "They accepted and get a reminder at {time} on the agreed day, Fortaleza time. They can stop at any time. If you mark it as received before that, nothing is sent.",
       "declinedText": "They chose not to get reminders. Please talk to them directly.",
       "pendingText": "They entered an email and still need to tap the confirmation button we sent them.",
       "link": "Invitation link",
@@ -575,7 +620,12 @@
       "failed": "Could not create the link.",
       "tryAgain": "Try again",
       "message": "Hi, {name}! How are you? Would you like a reminder on {date} about the {amount} we agreed on? If so, just accept here: {link}"
-    }
+    },
+    "hour": "Reminder time",
+    "hourPayable": "If it is for today and the time has passed, the alert arrives at the next full hour, until 9 p.m.",
+    "hourReceivable": "This is when they get it, if they accept the invitation. You are told one hour earlier. If they accept today after this time, they get it at the next full hour, until 9 p.m.",
+    "paidClaim": "{name} says they have paid. If the money arrived, tap Received.",
+    "notReceived": "Not received yet"
   },
   "AssistantPage": {
     "priority": "Priority",
@@ -2642,7 +2692,11 @@
     "stopText": "You will stop getting any reminder from {name} through Budget Tracker.",
     "stop": "Do not send reminders",
     "stoppedTitle": "You will not get reminders",
-    "stoppedText": "We deleted your email from this invitation, and new invitations from the same person to this address will be blocked."
+    "stoppedText": "We deleted your email from this invitation, and new invitations from the same person to this address will be blocked.",
+    "paid": "I have paid",
+    "paidText": "Already paid? Tell {name} here, and no reminder will be sent while the confirmation is pending.",
+    "claimedTitle": "Message sent",
+    "claimedText": "We told {name} that you have paid. Now {name} needs to confirm that the money arrived."
   },
   "DebtorEmail": {
     "someone": "Someone who uses Budget Tracker",

@@ -10,6 +10,7 @@ import {
   findInvite,
   requestConfirmation,
 } from '@/lib/debtor-invites'
+import { claimPaid } from '@/lib/debtor-claims'
 import { acceptLink } from '@/lib/debtor-whatsapp'
 import {
   formatMoney,
@@ -42,26 +43,10 @@ export default async function DebtorInvitePage({
     findInvite(token),
   ])
   const status = invite && inviteStatus(invite)
-  if (!invite || status === 'declined' || status === 'accepted')
+  if (!invite || status === 'declined')
     return (
-      <InvitePage
-        title={t(
-          status === 'declined'
-            ? 'declinedTitle'
-            : status === 'accepted'
-              ? 'acceptedTitle'
-              : 'closedTitle',
-        )}
-      >
-        <p>
-          {t(
-            status === 'declined'
-              ? 'declinedText'
-              : status === 'accepted'
-                ? 'acceptedText'
-                : 'closedText',
-          )}
-        </p>
+      <InvitePage title={t(invite ? 'declinedTitle' : 'closedTitle')}>
+        <p>{t(invite ? 'declinedText' : 'closedText')}</p>
       </InvitePage>
     )
 
@@ -86,8 +71,42 @@ export default async function DebtorInvitePage({
     redirect(`/lembrete/${encodeURIComponent(token)}`)
   }
 
+  async function paid() {
+    'use server'
+    await claimPaid(token)
+    redirect(`/lembrete/${encodeURIComponent(token)}`)
+  }
+
   const { reminder } = invite
   const name = inviterName(reminder.user) || t('someone')
+  const agreed = (
+    <p className="rounded-2xl bg-white/10 p-5">
+      <span className="block text-3xl font-black tabular-nums text-white">
+        {formatMoney(remainingAmount(reminder), reminder.currency)}
+      </span>
+      {t('agreedFor', {
+        date: new Intl.DateTimeFormat(locale, {
+          dateStyle: 'long',
+          timeZone: 'UTC',
+        }).format(reminder.dueDate),
+      })}
+    </p>
+  )
+  if (status === 'accepted')
+    return invite.paidClaimedAt ? (
+      <InvitePage title={t('claimedTitle')}>
+        <p>{t('claimedText', { name })}</p>
+      </InvitePage>
+    ) : (
+      <InvitePage title={t('acceptedTitle')}>
+        {agreed}
+        <p>{t('acceptedText')}</p>
+        <p>{t('paidText', { name })}</p>
+        <form action={paid}>
+          <SubmitButton>{t('paid')}</SubmitButton>
+        </form>
+      </InvitePage>
+    )
   if (status === 'pending' && searchParams.r === 'sent')
     return (
       <InvitePage title={t('sentTitle')}>
@@ -105,17 +124,7 @@ export default async function DebtorInvitePage({
   const whatsapp = await acceptLink(token, (await getRegion()).language)
   return (
     <InvitePage title={t('title', { name })}>
-      <p className="rounded-2xl bg-white/10 p-5">
-        <span className="block text-3xl font-black tabular-nums text-white">
-          {formatMoney(remainingAmount(reminder), reminder.currency)}
-        </span>
-        {t('agreedFor', {
-          date: new Intl.DateTimeFormat(locale, {
-            dateStyle: 'long',
-            timeZone: 'UTC',
-          }).format(reminder.dueDate),
-        })}
-      </p>
+      {agreed}
       <p>{t(reminder.recurrence ? 'textRecurring' : 'text')}</p>
       {whatsapp && (
         <div className="space-y-3">
