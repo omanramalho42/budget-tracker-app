@@ -16,7 +16,7 @@ const amount = z.coerce
   .transform((value) => Math.round(value * 100) / 100)
   .refine((value) => value >= 0.01, "amountPositive" as const);
 
-const day = z
+export const DaySchema = z
   .string()
   .min(1, "required")
   .regex(/^20\d{2}-\d{2}-\d{2}$/)
@@ -29,7 +29,7 @@ export const ReminderSchema = z.object({
   kind: z.enum(REMINDER_KINDS),
   title: z.string().trim().min(1, "required").max(60),
   amount,
-  dueDate: day,
+  dueDate: DaySchema,
   recurrence: z.enum(RECURRENCES).nullable(),
   daysBefore: z
     .number()
@@ -58,9 +58,9 @@ export type UpdateReminderInput = z.infer<typeof UpdateReminderSchema>;
 export const PayReminderSchema = z.object({
   id: z.string().uuid(),
   amount,
-  date: day,
+  date: DaySchema,
   accountId: z.string().uuid().nullable(),
   /** O que estava na tela, para um toque repetido não pagar o mês seguinte. */
-  seen: z.object({ dueDate: day, paidAmount: z.number() }),
+  seen: z.object({ dueDate: DaySchema, paidAmount: z.number() }),
 });
 export type PayReminderInput = z.infer<typeof PayReminderSchema>;

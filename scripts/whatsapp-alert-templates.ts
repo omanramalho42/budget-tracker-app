@@ -98,6 +98,7 @@ async function main() {
   }, submit);
   for (const [title, type] of [
     ["Lembretes de contas", "reminder"],
+    ["Contas a pagar, com botão", "bill"],
     ["Resumo diário de gastos", "summary"],
   ] as const)
     await sync(title, credentials, LANGUAGES, {

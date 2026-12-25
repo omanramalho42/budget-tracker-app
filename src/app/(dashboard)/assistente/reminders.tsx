@@ -62,8 +62,10 @@ import {
   RejectPaidClaim,
   type ReminderItem,
 } from "../_actions/reminders";
+import { BillCalendar } from "./bill-calendar";
 import { InviteDialog } from "./invite-dialog";
 import { PayDialog } from "./pay-dialog";
+import { ReceivableChart } from "./receivable-chart";
 import { ReceivableGuide } from "./receivable-guide";
 import { ReminderDialog } from "./reminder-dialog";
 
@@ -134,6 +136,7 @@ export default function Reminders() {
         {data && kind === "receivable" && (
           <ReceivableGuide invited={items.some(({ invite }) => invite)} />
         )}
+        {data && kind === "receivable" && <ReceivableChart items={items} />}
         {isError ? (
           <div className="space-y-2">
             <p role="alert" className="text-sm text-muted-foreground">
@@ -150,17 +153,20 @@ export default function Reminders() {
                 {t(kind === "payable" ? "emptyPayable" : "emptyReceivable")}
               </p>
             ) : (
-              <ul className="divide-y rounded-lg border">
-                {items.map((item) => (
-                  <ReminderRow
-                    key={item.id}
-                    item={item}
-                    onPay={() => setPaying(item)}
-                    onEdit={() => setEditor(item)}
-                    onDelete={() => setRemoval(item)}
-                  />
-                ))}
-              </ul>
+              <div className="space-y-4">
+                {kind === "payable" && <BillCalendar items={items} />}
+                <ul className="divide-y rounded-lg border">
+                  {items.map((item) => (
+                    <ReminderRow
+                      key={item.id}
+                      item={item}
+                      onPay={() => setPaying(item)}
+                      onEdit={() => setEditor(item)}
+                      onDelete={() => setRemoval(item)}
+                    />
+                  ))}
+                </ul>
+              </div>
             )}
           </SkeletonWrapper>
         )}

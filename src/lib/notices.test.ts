@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { readPaid } from "./bill-paid-text";
 import {
   chooseNoticeTemplate,
   createNoticeTemplate,
@@ -23,7 +24,7 @@ const item = {
   currency: "BRL",
   dueDate: "2026-12-25",
 } as const;
-const reminder: NoticeData = {
+const reminder: Extract<NoticeData, { type: "reminder" }> = {
   type: "reminder",
   items: [
     item,
@@ -65,7 +66,7 @@ test("o lembrete detalha por email e SMS, e não expõe nada no push", () => {
 
 test("usa o modelo próprio aprovado e, sem ele, o geral", () => {
   const notice = noticeText(summary, "pt_BR");
-  const { name } = notice.template;
+  const [name] = notice.template.names;
   const own = chooseNoticeTemplate(
     new Map([[name, { sid: "HX1", status: "approved" }]]),
     notice,
@@ -83,24 +84,32 @@ test("usa o modelo próprio aprovado e, sem ele, o geral", () => {
   assert.equal(chooseNoticeTemplate(pending, notice), null);
 });
 
+test("só um lembrete apenas de contas a pagar leva o botão", () => {
+  const namesOf = (items: (typeof reminder)["items"]) =>
+    noticeText({ type: "reminder", items }, "pt_BR").template.names.length;
+  assert.equal(namesOf([item]), 2);
+  assert.equal(namesOf(reminder.items), 1);
+});
+
 test("cada variável do modelo tem exemplo, e nenhuma fica na ponta", async (t) => {
   const sent: {
     variables?: object;
-    types: { "twilio/text": { body: string } };
+    types: Record<string, { body: string; actions?: { title: string }[] }>;
   }[] = [];
   t.mock.method(globalThis, "fetch", async (_: string, init: RequestInit) => {
     sent.push(JSON.parse(init.body as string));
     return Response.json({ sid: "HX1" });
   });
   for (const language of ["pt", "en", "es"] as const)
-    for (const type of ["reminder", "summary"] as const)
+    for (const type of ["reminder", "bill", "summary"] as const)
       await createNoticeTemplate(
         { accountSid: "AC", authToken: "x" },
         type,
         language,
       );
   for (const { variables, types } of sent) {
-    const { body } = types["twilio/text"];
+    const [{ body, actions = [] }] = Object.values(types);
+    for (const { title } of actions) assert.ok(readPaid(title, []), title);
     const used = Array.from(
       body.matchAll(/\{\{(\d)\}\}/g),
       ([, index]) => index,

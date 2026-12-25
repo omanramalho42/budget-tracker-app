@@ -625,7 +625,20 @@
     "hourPayable": "Si es para hoy y la hora ya pasó, el aviso llega a la siguiente hora en punto, hasta las 21:00.",
     "hourReceivable": "Es cuando la persona lo recibe, si acepta la invitación. Te avisamos una hora antes. Si acepta hoy después de esa hora, lo recibe a la siguiente hora en punto, hasta las 21:00.",
     "paidClaim": "{name} avisó que ya pagó. Si el dinero llegó, toca Recibí.",
-    "notReceived": "Aún no lo recibí"
+    "notReceived": "Aún no lo recibí",
+    "chart": {
+      "title": "Importes por cobrar por mes",
+      "received": "Recibido",
+      "open": "Por recibir",
+      "receivedSince": "Recibido desde {month}"
+    },
+    "calendar": {
+      "title": "Calendario de cuentas",
+      "due": "Vencimiento",
+      "notice": "Primer aviso",
+      "noticeAt": "Primer aviso, a las {time}",
+      "empty": "Ningún vencimiento ni aviso este día."
+    }
   },
   "AssistantPage": {
     "priority": "Prioridad",
