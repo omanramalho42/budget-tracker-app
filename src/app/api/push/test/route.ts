@@ -38,7 +38,7 @@ export async function POST(request: Request) {
     ? await sendToDevice(device, payload, vapid, 60)
     : ({ result: 'gone' } as const)
   if (sent.result === 'failed') {
-    console.error('Falha no push de teste', sent.status, device?.id)
+    console.error('Falha no push de teste', sent.reason, device?.id)
     return Response.json({ error: t('providerRefused') }, { status: 502 })
   }
   if (sent.result === 'gone')

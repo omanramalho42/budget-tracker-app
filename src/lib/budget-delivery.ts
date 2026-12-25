@@ -19,6 +19,7 @@ import {
   type AlertTemplate,
   type TwilioCredentials,
 } from '@/lib/alert-templates'
+import { dialable } from '@/lib/lead-gifts'
 import { LEAD_NOTICE } from '@/lib/lead-notice'
 import {
   chooseNoticeTemplate,
@@ -143,7 +144,8 @@ export async function verifiedNotificationContact(clerkId: string) {
     link.whatsappNumber?.match(/^whatsapp:(\+[1-9]\d{6,14})$/)?.[1]
   return {
     email: email?.emailAddress,
-    phone: phone?.phoneNumber ?? (linkedPhone || undefined),
+    phone:
+      phone?.phoneNumber ?? (linkedPhone ? dialable(linkedPhone) : undefined),
     whatsapp: linkedPhone ? `whatsapp:${linkedPhone}` : undefined,
   }
 }
@@ -256,7 +258,7 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
         const sent = await sendToDevice(device, payload, vapidDetails, ttl)
         if (sent.result === 'sent') delivered++
         if (sent.result === 'failed') {
-          failure = `Falha no provedor de Web Push (HTTP ${sent.status ?? 'indisponível'})`
+          failure = `Falha no provedor de Web Push (${sent.reason})`
           console.error(failure, device.id)
         }
       }),
@@ -305,9 +307,14 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
             ...whatsapp.template,
           })
         }
-      } catch {
-        throw new Error(
-          `O provedor do canal ${channel} não aceitou o aviso.`,
+      } catch (error) {
+        // Número ou template recusado pela Twilio não muda ao repetir. O aviso
+        // sai da fila, senão seria enviado de novo a cada 5 minutos por um dia.
+        if (!(error instanceof twilio.RestException && error.status === 400))
+          throw new Error(`O provedor do canal ${channel} não aceitou o aviso.`)
+        console.error(
+          `A Twilio recusou o aviso por ${channel} (código ${error.code})`,
+          id,
         )
       }
     }

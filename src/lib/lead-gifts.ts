@@ -89,9 +89,17 @@ export function parsePhone(value: string, country: string): string | null {
         ? digits
         : `55${digits.replace(/^0/, '')}`
       : ''
-  if (full.startsWith('55')) return /^55[1-9]\d9\d{8}$/.test(full) ? `+${full}` : null
+  if (full.startsWith('55'))
+    return /^55[1-9]\d9\d{8}$/.test(full) ? `+${full}` : null
   return /^[1-9]\d{7,14}$/.test(full) ? `+${full}` : null
 }
+
+/**
+ * Celular do Brasil com o nono dígito, que ligação e SMS exigem. O WhatsApp
+ * vincula alguns números sem ele. Fixos, que começam de 2 a 5, ficam iguais.
+ */
+export const dialable = (phone: string) =>
+  phone.replace(/^(\+55\d{2})(?=[6-9]\d{7}$)/, '$&9')
 
 /** O WhatsApp informa alguns celulares do Brasil sem o nono dígito. */
 export function phoneVariants(phone: string) {

@@ -14,7 +14,7 @@ export async function sendToDevice(
   payload: string,
   vapidDetails: NonNullable<ReturnType<typeof getVapidConfig>>,
   ttlSeconds: number,
-): Promise<{ result: 'sent' | 'gone' } | { result: 'failed'; status?: number }> {
+): Promise<{ result: 'sent' | 'gone' } | { result: 'failed'; reason: string }> {
   if (!isPushEndpoint(device.endpoint)) return { result: 'gone' }
   try {
     await sendNotification(
@@ -29,7 +29,16 @@ export async function sendToDevice(
     return { result: 'sent' }
   } catch (error) {
     const status = (error as { statusCode?: number }).statusCode
-    if (status !== 404 && status !== 410) return { result: 'failed', status }
+    if (status !== 404 && status !== 410)
+      return {
+        result: 'failed',
+        // sem resposta HTTP, a causa é a rede ou a configuração VAPID
+        reason: status
+          ? `HTTP ${status}`
+          : error instanceof Error
+            ? error.message
+            : 'erro desconhecido',
+      }
     await prisma.webPushSubscription.deleteMany({ where: { id: device.id } })
     return { result: 'gone' }
   }
