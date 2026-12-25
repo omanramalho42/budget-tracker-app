@@ -706,7 +706,7 @@
     "saving": "Saving…",
     "saveProfile": "Save profile",
     "pushNotifications": "Push notifications",
-    "getBudgetAlertsInThisBrowser": "Get budget alerts in this browser, even with the app closed when the system allows it.",
+    "getBudgetAlertsInThisBrowser": "Get alerts about budgets, bills, your streak and achievements on this device, even with the app closed when the system allows it.",
     "turnOffOnThisDevice": "Turn off on this device",
     "turnOnForThisDevice": "Turn on for this device",
     "session": "Session",
@@ -736,7 +736,12 @@
     "dailySummaryHint": "Get the previous day's total spending at 8 a.m., Fortaleza time.",
     "dailySummaryOn": "Daily summary turned on.",
     "dailySummaryOff": "Daily summary turned off.",
-    "couldntSaveDailySummary": "Couldn't save your daily summary preference."
+    "couldntSaveDailySummary": "Couldn't save your daily summary preference.",
+    "habitAlerts": "Streak and achievements",
+    "habitAlertsHint": "Push only: an alert at 7 p.m. if your streak is about to end that day, and another when you earn an achievement.",
+    "habitAlertsOn": "Streak and achievement alerts turned on.",
+    "habitAlertsOff": "Streak and achievement alerts turned off.",
+    "couldntSaveHabitAlerts": "Couldn't save your streak and achievement preference."
   },
   "SettingsPage": {
     "settings": "Settings",
@@ -1649,6 +1654,18 @@
     "creditsRenewed": "Your AI credits have been renewed",
     "creditsRenewedDetail": "You have {credits} credits from the {plan} plan to use until {date}.",
     "creditsRenewedNoPlan": "You have {credits} credits to use until {date}."
+  },
+  "PushNotices": {
+    "streakTitle": "Don't let the fire go out! 🔥",
+    "streakText": "Your {count}-day streak ends today. Add a transaction and Monny keeps the flame alive.",
+    "achievementTitle": "{count, plural, one {Achievement unlocked! 🏆} other {# achievements unlocked! 🏆}}",
+    "achievementText": "“{name}” is yours. Monny is proud of you.",
+    "achievementsText": "Monny is proud of you. Come see what you earned.",
+    "reminderTitle": "Monny remembered for you 📅",
+    "warningTitle": "Heads up, almost at the limit 👀",
+    "warningText": "One of your budgets is nearly used up. See how much you can still spend.",
+    "limitTitle": "Limit reached! 😱",
+    "limitText": "One of your monthly budgets hit its limit. See which one."
   },
   "PdfReader": {
     "couldntLoadThePdfReaderReload": "Couldn't load the PDF reader. Reload the page and try again.",

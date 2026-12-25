@@ -329,6 +329,8 @@ model BudgetNotificationPreference {
   dailyExpensesEnabled Boolean @default(false)
   // só tem efeito para o admin: avisar quando chega um lead do diagnóstico
   leadAlertsEnabled Boolean @default(true)
+  // push de sequência prestes a acabar e de conquista nova
+  habitAlertsEnabled Boolean @default(true)
   userId        String    @id
   emailEnabledAt DateTime?
   smsEnabledAt   DateTime?

@@ -12,7 +12,11 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import type { AlertLanguage, AlertLanguageOption } from '@/lib/alert-languages'
-import { saveBudgetChannels, saveDailyExpensePreference } from '../_actions/settings'
+import {
+  saveBudgetChannels,
+  saveDailyExpensePreference,
+  saveHabitAlerts,
+} from '../_actions/settings'
 import { AlertLanguageSelect } from './alert-language-select'
 
 type Channel = { enabled: boolean; ready: boolean; detail: string }
@@ -22,6 +26,7 @@ export function NotificationChannels({
   sms,
   whatsapp,
   dailyExpenses,
+  habitAlerts,
   language,
   appLanguage,
   languages,
@@ -30,6 +35,7 @@ export function NotificationChannels({
   sms: Channel
   whatsapp: Channel
   dailyExpenses: boolean
+  habitAlerts: boolean
   language: AlertLanguage | null
   appLanguage: AlertLanguage
   languages: AlertLanguageOption[]
@@ -42,8 +48,6 @@ export function NotificationChannels({
     language,
   })
   const [saving, setSaving] = useState(false)
-  const [summaryEnabled, setSummaryEnabled] = useState(dailyExpenses)
-  const [savingSummary, setSavingSummary] = useState(false)
   return (
     <Card>
       <CardHeader>
@@ -106,34 +110,74 @@ export function NotificationChannels({
             {saving ? t('saving') : t('savePreferences')}
           </Button>
         </form>
-        <label className="mt-5 flex items-start gap-3 border-t pt-5 text-sm">
-          <input
-            type="checkbox"
-            className="mt-1"
-            checked={summaryEnabled}
-            disabled={savingSummary}
-            onChange={async (event) => {
-              const enabled = event.target.checked
-              setSavingSummary(true)
-              try {
-                await saveDailyExpensePreference(enabled)
-                setSummaryEnabled(enabled)
-                toast.success(enabled ? t('dailySummaryOn') : t('dailySummaryOff'))
-              } catch {
-                toast.error(t('couldntSaveDailySummary'))
-              } finally {
-                setSavingSummary(false)
-              }
-            }}
-          />
-          <span>
-            <strong>{t('dailySummary')}</strong>
-            <span className="block text-muted-foreground">
-              {t('dailySummaryHint')}
-            </span>
-          </span>
-        </label>
+        <PreferenceToggle
+          initial={dailyExpenses}
+          save={saveDailyExpensePreference}
+          label={t('dailySummary')}
+          hint={t('dailySummaryHint')}
+          on={t('dailySummaryOn')}
+          off={t('dailySummaryOff')}
+          failed={t('couldntSaveDailySummary')}
+        />
+        <PreferenceToggle
+          initial={habitAlerts}
+          save={saveHabitAlerts}
+          label={t('habitAlerts')}
+          hint={t('habitAlertsHint')}
+          on={t('habitAlertsOn')}
+          off={t('habitAlertsOff')}
+          failed={t('couldntSaveHabitAlerts')}
+        />
       </CardContent>
     </Card>
+  )
+}
+
+/** Preferência salva no próprio toque, sem o botão do formulário. */
+function PreferenceToggle({
+  initial,
+  save,
+  label,
+  hint,
+  on,
+  off,
+  failed,
+}: {
+  initial: boolean
+  save: (enabled: boolean) => Promise<void>
+  label: string
+  hint: string
+  on: string
+  off: string
+  failed: string
+}) {
+  const [enabled, setEnabled] = useState(initial)
+  const [saving, setSaving] = useState(false)
+  return (
+    <label className="mt-5 flex items-start gap-3 border-t pt-5 text-sm">
+      <input
+        type="checkbox"
+        className="mt-1"
+        checked={enabled}
+        disabled={saving}
+        onChange={async (event) => {
+          const next = event.target.checked
+          setSaving(true)
+          try {
+            await save(next)
+            setEnabled(next)
+            toast.success(next ? on : off)
+          } catch {
+            toast.error(failed)
+          } finally {
+            setSaving(false)
+          }
+        }}
+      />
+      <span>
+        <strong>{label}</strong>
+        <span className="block text-muted-foreground">{hint}</span>
+      </span>
+    </label>
   )
 }

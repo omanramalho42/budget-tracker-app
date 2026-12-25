@@ -36,6 +36,7 @@ export async function ChannelSettings({
   return (
     <NotificationChannels
       dailyExpenses={preferences?.dailyExpensesEnabled ?? false}
+      habitAlerts={preferences?.habitAlertsEnabled ?? true}
       language={alertLanguage.chosen}
       appLanguage={alertLanguage.appLanguage}
       languages={alertLanguageOptions(locale)}

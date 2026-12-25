@@ -5,6 +5,7 @@ import { getUserTranslator } from '@/i18n/region'
 import { prisma } from '@/lib/prisma'
 import { evaluateAssistants } from '@/lib/financial-assistants'
 import { GetFormatterForCurrency } from '@/lib/helpers'
+import { STREAK_NOTICE } from '@/lib/push-notices'
 
 export async function recordBudgetActivation(userId: string, budget: {
   id: string
@@ -29,10 +30,29 @@ export async function recordBudgetActivation(userId: string, budget: {
   })
 }
 
+/** O aviso de sequência sai às 19h e não serve mais depois que o dia vira. */
+const STREAK_NOTICE_MS = 5 * 60 * 60_000
+
+/** Os avisos que aparecem no sino. */
+const inbox = (userId: string) => ({
+  userId,
+  dismissedAt: null,
+  NOT: {
+    dedupeKey: { startsWith: STREAK_NOTICE },
+    createdAt: { lt: new Date(Date.now() - STREAK_NOTICE_MS) },
+  },
+})
+
+/** Número no ícone do app. */
+export const countUnreadNotifications = (userId: string) =>
+  prisma.budgetNotification.count({
+    where: { ...inbox(userId), readAt: null },
+  })
+
 export async function getBudgetNotifications(userId: string) {
   try {
     const notifications = await prisma.budgetNotification.findMany({
-      where: { userId, dismissedAt: null },
+      where: inbox(userId),
       orderBy: { createdAt: 'desc' },
       take: 50,
       select: {

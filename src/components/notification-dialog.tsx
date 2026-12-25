@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Bell } from 'lucide-react'
@@ -20,6 +20,7 @@ import {
   type BudgetNotifications,
 } from '@/components/notification-list'
 import { readBudgetNotifications } from '@/app/(dashboard)/_actions/settings'
+import { syncDevice } from '@/lib/app-badge'
 
 export function NotificationDialog() {
   const t = useTranslations('NotificationDialog')
@@ -46,6 +47,9 @@ export function NotificationDialog() {
   })
 
   const unread = notifications.data?.filter((item) => !item.readAt).length ?? 0
+  useEffect(() => {
+    if (notifications.data) void syncDevice(notifications.data)
+  }, [notifications.data])
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>

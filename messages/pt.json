@@ -706,7 +706,7 @@
     "saving": "Salvando…",
     "saveProfile": "Salvar perfil",
     "pushNotifications": "Notificações push",
-    "getBudgetAlertsInThisBrowser": "Receba avisos de orçamento neste navegador, inclusive com o app fechado quando o sistema permitir.",
+    "getBudgetAlertsInThisBrowser": "Receba avisos de orçamento, contas, sequência e conquistas neste dispositivo, inclusive com o app fechado quando o sistema permitir.",
     "turnOffOnThisDevice": "Desativar neste dispositivo",
     "turnOnForThisDevice": "Ativar neste dispositivo",
     "session": "Sessão",
@@ -736,7 +736,12 @@
     "dailySummaryHint": "Receba às 8h, no horário de Fortaleza, o total de despesas do dia anterior.",
     "dailySummaryOn": "Resumo diário ativado.",
     "dailySummaryOff": "Resumo diário desativado.",
-    "couldntSaveDailySummary": "Não foi possível salvar a preferência do resumo diário."
+    "couldntSaveDailySummary": "Não foi possível salvar a preferência do resumo diário.",
+    "habitAlerts": "Sequência e conquistas",
+    "habitAlertsHint": "Só por push: um aviso às 19h se a sua sequência for acabar no dia, e outro quando você ganhar uma conquista.",
+    "habitAlertsOn": "Avisos de sequência e conquistas ativados.",
+    "habitAlertsOff": "Avisos de sequência e conquistas desativados.",
+    "couldntSaveHabitAlerts": "Não foi possível salvar a preferência de sequência e conquistas."
   },
   "SettingsPage": {
     "settings": "Configurações",
@@ -1649,6 +1654,18 @@
     "creditsRenewed": "Seus créditos de IA foram renovados",
     "creditsRenewedDetail": "Você tem {credits} créditos do plano {plan} para usar até {date}.",
     "creditsRenewedNoPlan": "Você tem {credits} créditos para usar até {date}."
+  },
+  "PushNotices": {
+    "streakTitle": "Não deixe o fogo apagar! 🔥",
+    "streakText": "Sua sequência de {count} dias acaba hoje. Registre uma transação e o Monny segura a chama.",
+    "achievementTitle": "{count, plural, one {Conquista desbloqueada! 🏆} other {# conquistas desbloqueadas! 🏆}}",
+    "achievementText": "“{name}” é sua. O Monny está orgulhoso de você.",
+    "achievementsText": "O Monny está orgulhoso de você. Venha ver o que você ganhou.",
+    "reminderTitle": "O Monny lembrou por você 📅",
+    "warningTitle": "Opa, está chegando no limite 👀",
+    "warningText": "Um dos seus orçamentos está quase no fim. Veja quanto ainda dá para gastar.",
+    "limitTitle": "Limite atingido! 😱",
+    "limitText": "Um dos seus orçamentos do mês chegou ao limite. Veja qual foi."
   },
   "PdfReader": {
     "couldntLoadThePdfReaderReload": "Não foi possível carregar o leitor de PDF. Recarregue a página e tente de novo.",
