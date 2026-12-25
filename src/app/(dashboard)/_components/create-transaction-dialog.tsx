@@ -8,7 +8,6 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { TransactionType } from '@/lib/types'
 import { playUiSound } from '@/lib/ui-sounds'
 import { cn, fileToBase64 } from '@/lib/utils'
-import { prepareUploads } from '@/lib/compress-image'
 
 import { useForm } from 'react-hook-form'
 
@@ -59,18 +58,17 @@ import {
 import { Switch } from '@/components/ui/switch'
 import CategoryPicker from './category-picker'
 
-import { CalendarIcon, Loader, Loader2 } from 'lucide-react'
+import { CalendarIcon, Loader2 } from 'lucide-react'
 import MoneyInput from '@/components/money-input'
-import type { uploadAndScanReceipt } from '../transactions/_actions/upload-file'
-import { scanDocument } from '@/lib/scan-document'
-import { usePlanErrorToast } from '@/lib/use-plan-error'
-import { usePlanGate } from '@/components/plans/plans-dialog'
-import { featureCredits } from '@/lib/plan-catalog'
 import ComparePrices from './compare-prices'
 import CompanyLookup, { useCompanyLookup } from './company-lookup'
 import { AddCompany } from '../_actions/companies'
 
 import AccountPicker, { useAccounts } from './account-picker'
+import ReceiptScannerDialog, {
+  receiptDate,
+  type ScannedReceipt,
+} from './receipt-scanner-dialog'
 import TransactionItemsField from './transaction-items-field'
 
 interface CreateTransactionsDialogProps {
@@ -102,19 +100,9 @@ function CreateTransactionDialog({
   const t = useTranslations('CreateTransactionDialog')
   const tType = useTranslations('TransactionType')
   const tValidation = useTranslations('Validation')
-  const tUploads = useTranslations('Uploads')
-  const tScan = useTranslations('ScanDocument')
-  const showError = usePlanErrorToast()
-  const allowed = usePlanGate()
   const locale = useLocale()
-  const [receiptFile, setReceiptFile] = useState<File | null>(null)
-
-  const [loading, setLoading] = useState<boolean>(false)
   const [open, setOpen] = useState<boolean>(false)
 
-  const [openAi, setOpenAi] = useState<boolean>(false)
-
-  const [aiStep, setAiStep] = useState<string>('')
   const form = useForm<CreateTransactionSchemaType>({
     resolver: zodResolver(CreateTransactionSchema),
       defaultValues: {
@@ -249,6 +237,21 @@ function CreateTransactionDialog({
     },
   })
 
+  const applyReceipt = (receipt: ScannedReceipt) => {
+    form.setValue('merchant', receipt.merchant)
+    form.setValue('cnpj', receipt.cnpj)
+    form.setValue('receiptUrl', receipt.url)
+    form.setValue('description', receipt.description)
+    form.setValue('amount', receipt.amount)
+    // sempre substitui: um novo recibo sem itens limpa os anteriores
+    form.setValue('items', receipt.items)
+
+    const date = receiptDate(receipt.date)
+    if (date) {
+      form.setValue('date', date, { shouldValidate: true, shouldDirty: true })
+    }
+  }
+
   const onSubmit = useCallback(
     (values: CreateTransactionSchemaType) => {
       // o Enter também envia o formulário
@@ -291,107 +294,14 @@ function CreateTransactionDialog({
             className="space-y-4"
             onSubmit={form.handleSubmit(onSubmit)}
           >
-            <Dialog open={openAi} onOpenChange={async next => { if (loading || (next && !(await allowed(featureCredits.scan)))) return; setReceiptFile(null); setOpenAi(next) }}>
-              <DialogTrigger asChild>
-                <Button
-                  type="button"
-                  variant="outline"
-                >
+            <ReceiptScannerDialog
+              trigger={
+                <Button type="button" variant="outline">
                   {t('scanReceiptWithAi')}
                 </Button>
-              </DialogTrigger>
-
-              <DialogContent className="max-w-md">
-                <DialogHeader>
-                  <DialogTitle>{t('scanReceipt')}</DialogTitle>
-                </DialogHeader>
-                <Input
-                  type="file"
-                  accept="image/*"
-                  disabled={loading}
-                  onChange={e => setReceiptFile(e.target.files?.[0] || null)}
-                />
-                <Button
-                  type="button"
-                  disabled={!receiptFile || loading}
-                  onClick={async () => {
-                    if (!receiptFile) return
-                    setLoading(true)
-                    setAiStep(t('preparingImage'))
-
-                    try {
-                      // 📉 reduz fotos grandes antes de enviar
-                      const prepared = await prepareUploads([receiptFile], tUploads)
-                      if ('error' in prepared) {
-                        toast.error(prepared.error)
-                        setLoading(false)
-                        return
-                      }
-                      const file = prepared.files[0]
-
-                      // ✅ Crie um FormData e adicione o arquivo
-                      const formData = new FormData();
-                      formData.append('file', file);
-
-                      const result = await scanDocument<Awaited<ReturnType<typeof uploadAndScanReceipt>>>('receipt', formData, setAiStep, tScan)
-                      form.setValue('merchant', result.merchant)
-                      form.setValue('cnpj', result.cnpj)
-
-                      form.setValue('receiptUrl', result.url)
-                      form.setValue('description', result.description)
-                      form.setValue('amount', result.amount)
-
-                      // 🧾 itens da nota (ex.: supermercado)
-                      // sempre substitui: um novo recibo sem itens limpa os anteriores
-                      form.setValue('items', result.items || [])
-
-                      if (result.date) {
-                        const [year, month, day] = result.date.split('-').map(Number)
-
-                        form.setValue(
-                          'date',
-                          new Date(year, month - 1, day),
-                          {
-                            shouldValidate: true,
-                            shouldDirty: true,
-                          }
-                        )
-                      }
-
-                      playUiSound('scan-complete')
-                      setAiStep(t('itemsProcessed', { count: result.items.length }))
-
-                      setReceiptFile(null)
-                      setTimeout(() => {
-                        setLoading(false)
-                        setOpenAi(false)
-                      }, 500)
-
-                      toast.success(t('receiptProcessed'))
-                    } catch (err) {
-                      console.error(err)
-                      showError(err, t('processingFailed'))
-                      setLoading(false)
-                    }
-                  }}
-                >
-                  {loading ? <Loader className="animate-spin" /> : t('scan')}
-                </Button>
-
-                {loading && (
-                  <div className="mt-4 p-4 rounded-xl border bg-muted/50 flex flex-col items-center gap-3 animate-in fade-in">
-                    
-                    <Loader className="animate-spin w-6 h-6" />
-
-                    <p role="status" className="text-sm text-muted-foreground text-center">
-                      {aiStep}
-                    </p>
-
-
-                  </div>
-                )}
-              </DialogContent>
-            </Dialog>
+              }
+              onApply={applyReceipt}
+            />
 
             <FormField
               control={form.control}
