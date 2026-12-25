@@ -472,6 +472,20 @@
     "saving": "Saving…",
     "save": "Save"
   },
+  "ReceivableGuide": {
+    "title": "How friendly reminders work",
+    "addTitle": "Add what you agreed",
+    "addText": "Tap <b>{button}</b> and enter the person, the amount and the date.",
+    "inviteTitle": "Send the invitation",
+    "inviteText": "On the new item, tap <b>{button}</b> and send the link from your own WhatsApp.",
+    "acceptTitle": "Wait for their yes",
+    "acceptText": "They enter their email and confirm in the message they get. Without that, the app sends them nothing.",
+    "dayTitle": "The reminder arrives on the day",
+    "dayText": "At 9 a.m., Fortaleza time, they get an email, only if the amount is still open.",
+    "receivedTitle": "Mark it when you get paid",
+    "receivedText": "Tap <b>{button}</b>. The amount goes into your transactions. If you get only part of it, the rest stays open.",
+    "direct": "Rather talk to them yourself? Tap <b>{button}</b> and WhatsApp opens with a message ready for you to send."
+  },
   "Reminders": {
     "title": "Bills and money owed to you",
     "description": "Monny lets you know before, on the day and if it is late. Someone else only gets a reminder on the agreed day if they accept your invitation.",
