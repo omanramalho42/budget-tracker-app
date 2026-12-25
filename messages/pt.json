@@ -608,7 +608,7 @@
       "accepted": "Recebe um lembrete no dia combinado",
       "declined": "Não quer receber lembretes",
       "title": "Lembrete para {name}",
-      "text": "Mande este link pelo seu WhatsApp. A pessoa vê seu nome, o valor e a data, e escolhe se quer receber um lembrete no dia combinado. Sem o aceite dela, o app não envia lembretes.",
+      "text": "Mande este link pelo seu WhatsApp ou email. A pessoa vê seu nome, o valor e a data, e escolhe se quer receber um lembrete no dia combinado. Sem o aceite dela, o app não envia lembretes.",
       "acceptedText": "A pessoa aceitou e recebe um lembrete às {time} do dia combinado, no horário de Fortaleza. Ela pode parar quando quiser. Se você marcar como recebido antes, nada é enviado.",
       "declinedText": "A pessoa preferiu não receber lembretes. Fale diretamente com ela.",
       "pendingText": "A pessoa informou o contato e falta tocar no botão de confirmação que enviamos a ela.",
@@ -622,7 +622,9 @@
       "tryAgain": "Tentar de novo",
       "message": "Oi, {name}! Tudo bem? Quer receber um lembrete no dia {date}, sobre os {amount} que combinamos? Se quiser, é só aceitar aqui: {link}",
       "channelOffText": "A pessoa aceitou receber por {channel}, mas você desligou esse canal. Para voltar a enviar, ligue o canal em Editar.",
-      "acceptedCallText": "A pessoa aceitou e recebe uma ligação do Monny no dia combinado, na hora marcada, entre 9h e 20h de Fortaleza. Ela pode parar quando quiser. Se você marcar como recebido antes, ele não liga."
+      "acceptedCallText": "A pessoa aceitou e recebe uma ligação do Monny no dia combinado, na hora marcada, entre 9h e 20h de Fortaleza. Ela pode parar quando quiser. Se você marcar como recebido antes, ele não liga.",
+      "sendEmail": "Enviar por email",
+      "emailSubject": "Um lembrete do nosso combinado"
     },
     "hour": "Horário do lembrete",
     "hourPayable": "Se for para hoje e o horário já passou, o aviso chega na próxima hora cheia, até 21h.",
@@ -2191,7 +2193,15 @@
     "trialSpent": "Os créditos do teste grátis acabaram.",
     "noPlan": "Seu teste grátis terminou e não há um plano ativo.",
     "seePlans": "Ver planos",
-    "learnMore": "Saiba mais"
+    "learnMore": "Saiba mais",
+    "draftSave": "Salvar",
+    "draftSaved": "Salvo",
+    "draftPayable": "Conta a pagar",
+    "draftReceivable": "Me devem",
+    "draftInvite": "Enviar convite",
+    "draftOpen": "Ver em Assistente",
+    "draftNotice": "Aviso às {time}, {days, plural, =0 {só no dia} one {a partir de # dia antes} other {a partir de # dias antes}}",
+    "draftReceivableNotice": "Lembrete às {time} do dia combinado, se a pessoa aceitar o convite"
   },
   "PlanErrors": {
     "expired": "Seu acesso às ferramentas pagas terminou. Escolha um plano em Configurações.",

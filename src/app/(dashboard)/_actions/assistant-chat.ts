@@ -7,6 +7,7 @@ import { getCredits } from '@/lib/assistant/credits'
 import { listMemories } from '@/lib/assistant/memory'
 import { sessionUserId } from '@/lib/assistant/session'
 import { prisma } from '@/lib/prisma'
+import { ReminderSchema } from '@/schema/reminder'
 
 async function requireUserId() {
   const userId = await sessionUserId()
@@ -46,7 +47,7 @@ export type ConversationSummary = Awaited<
 
 export async function GetConversation(id: string) {
   const userId = await requireUserId()
-  return prisma.assistantConversation.findFirst({
+  const conversation = await prisma.assistantConversation.findFirst({
     where: { id: idSchema.parse(id), userId },
     select: {
       id: true,
@@ -59,11 +60,31 @@ export async function GetConversation(id: string) {
           content: true,
           voice: true,
           createdAt: true,
+          reminderDrafts: {
+            orderBy: { createdAt: 'asc' },
+            select: { id: true, data: true, currency: true, reminderId: true },
+          },
         },
       },
     },
   })
+  return (
+    conversation && {
+      ...conversation,
+      messages: conversation.messages.map((message) => ({
+        ...message,
+        reminderDrafts: message.reminderDrafts.map((draft) => ({
+          ...draft,
+          data: ReminderSchema.parse(draft.data),
+        })),
+      })),
+    }
+  )
 }
+
+export type SavedReminderDraft = NonNullable<
+  Awaited<ReturnType<typeof GetConversation>>
+>['messages'][number]['reminderDrafts'][number]
 
 export async function DeleteConversation(id: string) {
   const userId = await requireUserId()

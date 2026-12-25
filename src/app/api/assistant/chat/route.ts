@@ -1,9 +1,14 @@
 import { getTranslations } from 'next-intl/server'
 import { answer } from '@/lib/assistant/answer'
 import { chatInput, type ChatEvent } from '@/lib/assistant/api'
-import { openConversation, saveTurns } from '@/lib/assistant/conversations'
+import {
+  openConversation,
+  saveAnswer,
+  saveTurns,
+} from '@/lib/assistant/conversations'
 import { spendCredit } from '@/lib/assistant/credits'
 import { refundCredits } from '@/lib/billing-access'
+import type { Draft } from '@/lib/assistant/reminder-tool'
 import { sessionUserId } from '@/lib/assistant/session'
 
 export const dynamic = 'force-dynamic'
@@ -53,16 +58,17 @@ export async function POST(request: Request) {
       }
       send({ type: 'start', conversationId })
       let content = ''
+      const drafts: Draft[] = []
       try {
         for await (const part of answer(
           userId,
           { id: conversationId, assistantId },
-          { voice: false },
+          { voice: false, drafts },
         )) {
           content += part
           send({ type: 'text', text: part })
         }
-        await saveTurns(conversationId, [{ role: 'assistant', content }], false)
+        await saveAnswer(conversationId, content, drafts)
         send({ type: 'done' })
       } catch (error) {
         console.error('Falha ao responder no chat do assistente.', error)

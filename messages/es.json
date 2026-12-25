@@ -608,7 +608,7 @@
       "accepted": "Recibe un recordatorio el día acordado",
       "declined": "No quiere recibir recordatorios",
       "title": "Recordatorio para {name}",
-      "text": "Envía este enlace desde tu WhatsApp. La persona ve tu nombre, el importe y la fecha, y elige si quiere recibir un recordatorio el día acordado. Sin su aceptación, la app no envía recordatorios.",
+      "text": "Envía este enlace desde tu WhatsApp o email. La persona ve tu nombre, el importe y la fecha, y elige si quiere recibir un recordatorio el día acordado. Sin su aceptación, la app no envía recordatorios.",
       "acceptedText": "La persona aceptó y recibe un recordatorio a las {time} del día acordado, hora de Fortaleza. Puede parar cuando quiera. Si lo marcas como recibido antes, no se envía nada.",
       "declinedText": "La persona prefirió no recibir recordatorios. Habla directamente con ella.",
       "pendingText": "La persona informó su contacto y falta que toque el botón de confirmación que le enviamos.",
@@ -622,7 +622,9 @@
       "tryAgain": "Intentar de nuevo",
       "message": "¡Hola, {name}! ¿Cómo estás? ¿Quieres recibir un recordatorio el {date}, sobre los {amount} que acordamos? Si quieres, acepta aquí: {link}",
       "channelOffText": "La persona aceptó recibirlo por {channel}, pero desactivaste ese canal. Para volver a enviar, actívalo en Editar.",
-      "acceptedCallText": "La persona aceptó y recibe una llamada de Monny el día acordado, a la hora elegida, entre las 9 h y las 20 h de Fortaleza. Puede dejar de recibirla cuando quiera. Si lo marcas como recibido antes, no llama."
+      "acceptedCallText": "La persona aceptó y recibe una llamada de Monny el día acordado, a la hora elegida, entre las 9 h y las 20 h de Fortaleza. Puede dejar de recibirla cuando quiera. Si lo marcas como recibido antes, no llama.",
+      "sendEmail": "Enviar por email",
+      "emailSubject": "Un recordatorio de lo que acordamos"
     },
     "hour": "Hora del recordatorio",
     "hourPayable": "Si es para hoy y la hora ya pasó, el aviso llega a la siguiente hora en punto, hasta las 21:00.",
@@ -2191,7 +2193,15 @@
     "trialSpent": "Se acabaron los créditos de la prueba gratis.",
     "noPlan": "Tu prueba gratis terminó y no tienes un plan activo.",
     "seePlans": "Ver planes",
-    "learnMore": "Más información"
+    "learnMore": "Más información",
+    "draftSave": "Guardar",
+    "draftSaved": "Guardado",
+    "draftPayable": "Cuenta por pagar",
+    "draftReceivable": "Me deben",
+    "draftInvite": "Enviar invitación",
+    "draftOpen": "Ver en Asistente",
+    "draftNotice": "Aviso a las {time}, {days, plural, =0 {solo el día} one {desde # día antes} other {desde # días antes}}",
+    "draftReceivableNotice": "Recordatorio a las {time} del día acordado, si la persona acepta la invitación"
   },
   "PlanErrors": {
     "expired": "Tu acceso a las herramientas de pago terminó. Elige un plan en Configuración.",

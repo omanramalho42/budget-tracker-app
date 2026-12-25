@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { useQuery } from '@tanstack/react-query'
-import { Copy, Loader2, MessageCircle } from 'lucide-react'
+import { Copy, Loader2, Mail, MessageCircle } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -51,6 +51,12 @@ export function InviteDialog({
     queryFn: () => GetInviteLink(reminder.id),
     enabled: !closed,
     staleTime: Infinity,
+  })
+  const message = t('message', {
+    name: reminder.title,
+    amount,
+    date,
+    link: link ?? '',
   })
   const copy = async () => {
     try {
@@ -107,21 +113,20 @@ export function InviteDialog({
                 <p className="text-sm font-medium">{t('pendingText')}</p>
               )}
               <Input readOnly value={link} aria-label={t('link')} />
-              <DialogFooter className="gap-2">
+              <DialogFooter className="flex-wrap gap-2 sm:space-x-0">
                 <Button variant="secondary" onClick={copy}>
                   <Copy className="mr-2 h-4 w-4" /> {t('copy')}
                 </Button>
+                <Button variant="secondary" asChild>
+                  <a
+                    href={`mailto:?subject=${encodeURIComponent(t('emailSubject'))}&body=${encodeURIComponent(message)}`}
+                  >
+                    <Mail className="mr-2 h-4 w-4" /> {t('sendEmail')}
+                  </a>
+                </Button>
                 <Button asChild>
                   <a
-                    href={whatsappLink(
-                      reminder.phone,
-                      t('message', {
-                        name: reminder.title,
-                        amount,
-                        date,
-                        link,
-                      }),
-                    )}
+                    href={whatsappLink(reminder.phone, message)}
                     target="_blank"
                     rel="noopener noreferrer"
                   >
