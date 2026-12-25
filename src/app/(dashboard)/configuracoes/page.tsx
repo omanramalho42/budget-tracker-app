@@ -6,6 +6,7 @@ import { getNotificationUserId } from "@/lib/notifications";
 import { getVapidConfig } from "@/lib/push-config";
 import { prisma } from "@/lib/prisma";
 import AccountSettings from "./account-settings";
+import { AppearanceSettings } from "@/components/appearance-settings";
 import { SubscriptionSettings } from "./subscription-settings";
 import { plans, refundDeadline } from "@/lib/plan-catalog";
 import { usedRefund } from "@/lib/stripe-billing";
@@ -18,6 +19,10 @@ export default async function SettingsPage() {
   const profile = await prisma.user.findUniqueOrThrow({
     where: { id },
     select: { firstName: true, lastName: true, clerkUserId: true },
+  });
+  const appearance = await prisma.userSettings.findUnique({
+    where: { userId: id },
+    select: { themeMode: true, accentColor: true },
   });
   const billing = await prisma.billingAccount.findUnique({
     where: { userId: id },
@@ -51,24 +56,25 @@ export default async function SettingsPage() {
       canceled: billing.cancelAtPeriodEnd,
     };
   return (
-    <PageContainer>
-      <div className="rounded-3xl border border-violet-500/20 bg-gradient-to-br from-violet-50 via-background to-blue-50 p-4 [--primary-foreground:0_0%_100%] [--primary:258_73%_49%] [--ring:256_80%_65%] dark:from-[#17122c] dark:to-[#101c31] sm:p-6 [&_.bg-card]:border-violet-500/25 dark:[&_.bg-card]:bg-[#16152b] [&_input[type=checkbox]]:accent-violet-600">
+    <PageContainer data-tour="page">
+      <div className="rounded-2xl border bg-card/40 p-4 sm:p-6">
         <PageHeader
           title={t("settings")}
           description={t("manageYourProfileAndAlerts")}
         />
+        <div data-tour="settings-appearance"><AppearanceSettings themeMode={appearance?.themeMode ?? 'dark'} accentColor={appearance?.accentColor ?? 'purple'} /></div>
         <nav
           aria-label={t("settingsShortcuts")}
           className="mb-6 flex flex-wrap gap-2 text-sm font-semibold"
         >
           <a
-            className="rounded-xl bg-violet-500/15 px-4 py-2 text-violet-800 dark:text-violet-200"
+            className="rounded-xl bg-primary/15 px-4 py-2 text-primary"
             href="#conta"
           >
             {t("account")}
           </a>
           <a
-            className="rounded-xl bg-blue-500/10 px-4 py-2 text-blue-800 dark:text-sky-200"
+            className="rounded-xl bg-primary/10 px-4 py-2 text-primary"
             href="#notificacoes"
           >
             {t("notifications")}

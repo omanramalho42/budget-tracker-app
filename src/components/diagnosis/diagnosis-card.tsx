@@ -8,13 +8,24 @@ import { MoneyWorld } from './money-world'
 import { PendingDiagnosis } from './pending-diagnosis'
 
 /** No painel: o progresso do diagnóstico ou o convite para importá-lo. */
-export async function DiagnosisCard({ userId }: { userId: string }) {
+export async function DiagnosisCard({
+  userId,
+  children,
+}: {
+  userId: string
+  /** O que mostrar a quem ainda não fez o diagnóstico. */
+  children?: React.ReactNode
+}) {
   const [t, diagnosis] = await Promise.all([
     getTranslations('Diagnosis'),
     getDiagnosis(userId),
   ])
   if (!diagnosis)
-    return <PendingDiagnosis subscriber={await isSubscriber(userId)} />
+    return (
+      <PendingDiagnosis subscriber={await isSubscriber(userId)}>
+        {children}
+      </PendingDiagnosis>
+    )
   const { answers, health, level, percent } = diagnosis
   return (
     <Link

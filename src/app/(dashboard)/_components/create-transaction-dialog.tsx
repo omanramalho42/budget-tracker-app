@@ -6,6 +6,7 @@ import React, { Fragment, useCallback, useState } from 'react'
 import { zodResolver } from '@hookform/resolvers/zod'
 
 import { TransactionType } from '@/lib/types'
+import { playUiSound } from '@/lib/ui-sounds'
 import { cn, fileToBase64 } from '@/lib/utils'
 import { prepareUploads } from '@/lib/compress-image'
 
@@ -189,6 +190,7 @@ function CreateTransactionDialog({
       return await CreateTransaction(values)
     },
     onSuccess: async (_, values) => {
+      playUiSound(type === 'income' ? 'money-in' : 'money-out')
       toast.success(t('transactionCreated'), {
         id: 'create-transaction',
       })
@@ -276,7 +278,7 @@ function CreateTransactionDialog({
             <span
               className={cn(
                 'm-1',
-                type === 'income' ? 'text-emerald-500' : 'text-rose-500',
+                type === 'income' ? 'text-emerald-400' : 'text-violet-400',
               )}
             >
               {tType(type)}
@@ -356,6 +358,7 @@ function CreateTransactionDialog({
                         )
                       }
 
+                      playUiSound('scan-complete')
                       setAiStep(t('itemsProcessed', { count: result.items.length }))
 
                       setReceiptFile(null)

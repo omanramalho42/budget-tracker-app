@@ -44,7 +44,7 @@ export default async function DiagnosisPage() {
   ])
 
   return (
-    <PageContainer>
+    <PageContainer data-tour="page">
       <PageHeader title={t('pageTitle')} description={t('pageText')} />
       {diagnosis ? (
         <Progressed diagnosis={diagnosis} />

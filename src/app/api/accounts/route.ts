@@ -1,29 +1,27 @@
-import { redirect } from 'next/navigation'
-
 import { currentUser } from '@clerk/nextjs/server'
 
 import { isSubscriber } from '@/lib/billing-access'
 import { prisma } from '@/lib/prisma'
+import { syncCurrentUser } from '@/lib/sync-user'
 
 export async function GET() {
   const user = await currentUser()
 
   if (!user) {
-    redirect('/sign-in?redirect=accounts')
+    return Response.json({ error: 'Não autenticado' }, { status: 401 })
   }
 
   // VERIFICAR SE O USUARIO EXISTE NO BD
-  const userDb = await prisma.user.findFirst({
+  const userDb = await prisma.user.findUnique({
     where: {
       clerkUserId: user.id,
     },
   })
 
-  if (!userDb) {
-    return Response.json([], { status: 404 })
-  }
+  const profile = userDb ?? await syncCurrentUser(user)
+  if (!profile) return Response.json({ error: 'Perfil indisponível' }, { status: 503 })
 
-  const accounts = await getAccountsWithBalance(userDb.id)
+  const accounts = await getAccountsWithBalance(profile.id)
 
   return Response.json(accounts)
 }

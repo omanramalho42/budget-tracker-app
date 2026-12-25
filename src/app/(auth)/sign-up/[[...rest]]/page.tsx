@@ -1,11 +1,15 @@
 import AuthForm from '../../auth-form'
 import { authDestination } from '../../auth-destination'
+import { currentUser } from '@clerk/nextjs/server'
+import { redirect } from 'next/navigation'
 import { plans } from '@/lib/plan-catalog'
 import { planChoiceFrom } from '@/lib/plan-choice'
 
-export default function Page({ searchParams }: {
+export default async function Page({ searchParams }: {
   searchParams: { redirect_url?: string; redirect?: string }
 }) {
+  const destination = authDestination(searchParams)
+  if (await currentUser()) redirect(destination)
   const configuredTerms = process.env.AUTH_TERMS_URL
   let termsUrl = '/termos-de-servico'
   if (configuredTerms) {
@@ -16,14 +20,6 @@ export default function Page({ searchParams }: {
       // Keep the published in-app terms if the override is invalid.
     }
   }
-  const destination = authDestination(searchParams)
   const choice = planChoiceFrom(destination)
-  return (
-    <AuthForm
-      mode="register"
-      destination={destination}
-      termsUrl={termsUrl}
-      chosenPlan={choice ? plans[choice.plan].label : undefined}
-    />
-  )
+  return <AuthForm mode="register" destination={destination} termsUrl={termsUrl} chosenPlan={choice ? plans[choice.plan].label : undefined} />
 }

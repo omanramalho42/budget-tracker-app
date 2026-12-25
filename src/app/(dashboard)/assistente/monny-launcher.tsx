@@ -37,7 +37,7 @@ export function MonnyLauncher({ className }: { className?: string }) {
             <Link
               href={CHAT}
               onClick={() => saveHandoff({ question: t(text) })}
-              className="group flex min-h-14 items-center gap-3 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-500"
+              className="group flex min-h-14 items-center gap-3 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
             >
               <span className={cn('rounded-xl p-2.5', color)}>
                 <Icon aria-hidden className="size-4" />
@@ -56,7 +56,7 @@ export function MonnyLauncher({ className }: { className?: string }) {
         <div className="grid gap-2 min-[400px]:grid-cols-2">
           <Button
             asChild
-            className="h-12 rounded-full bg-violet-600 text-white hover:bg-violet-700"
+            className="h-12 rounded-xl"
           >
             <Link href={CHAT}>{t('openChat')}</Link>
           </Button>

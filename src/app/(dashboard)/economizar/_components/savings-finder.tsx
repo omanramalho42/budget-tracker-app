@@ -109,7 +109,7 @@ export default function SavingsFinder() {
 
   const enabled = status.data === 'on'
   return (
-    <main className="mx-auto flex w-full max-w-screen-lg flex-col gap-4 px-4 py-6 sm:px-6">
+    <main data-tour="page" className="mx-auto flex w-full max-w-screen-2xl flex-col gap-4 px-4 py-6 sm:px-6 lg:px-8">
       <div>
         <h1 className="text-3xl font-bold">{t('saveMoney')}</h1>
         <p className="text-muted-foreground">
@@ -117,7 +117,7 @@ export default function SavingsFinder() {
         </p>
       </div>
 
-      <SkeletonWrapper isLoading={status.isLoading} fullWidth={false}>
+      <div data-tour="compare-sharing"><SkeletonWrapper isLoading={status.isLoading} fullWidth={false}>
         {status.isError ? (
           <Card>
             <CardContent className="flex flex-wrap items-center gap-3 pt-6">
@@ -158,11 +158,11 @@ export default function SavingsFinder() {
             </CardContent>
           </Card>
         )}
-      </SkeletonWrapper>
+      </SkeletonWrapper></div>
 
       {enabled && (
         <>
-          <div className="flex flex-wrap items-center gap-3 text-sm">
+          <div data-tour="compare-location" className="flex flex-wrap items-center gap-3 text-sm">
             <Button variant="outline" onClick={locate} disabled={locating}>
               <LocateFixed className="mr-2 h-4 w-4" />
               {locating
@@ -199,37 +199,45 @@ export default function SavingsFinder() {
               </p>
             )}
           </div>
-          <StoreMapCard
-            origin={origin}
-            radiusKm={radiusKm}
-            items={items}
-            filter={filter}
-            onClearFilter={() => setFilter({ query: '', kind: null })}
-          />
-          <SearchCard
-            origin={origin}
-            radiusKm={radiusKm}
-            filter={filter}
-            onFilter={setFilter}
-            onAdd={(name) => {
-              if (items.some((item) => item.name === name)) {
-                toast.info(t('thisProductIsAlreadyOnThe'))
-                return
-              }
-              if (items.length >= 30) {
-                toast.error(t('theListTakesUpTo30'))
-                return
-              }
-              changeItems([...items, { name, quantity: 1 }])
-              toast.success(t('addedToTheList'))
-            }}
-          />
-          <BasketCard
-            items={items}
-            onChange={changeItems}
-            origin={origin}
-            radiusKm={radiusKm}
-          />
+          <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)]">
+            <div data-tour="compare-map" className="min-w-0 xl:row-span-2">
+              <StoreMapCard
+                origin={origin}
+                radiusKm={radiusKm}
+                items={items}
+                filter={filter}
+                onClearFilter={() => setFilter({ query: '', kind: null })}
+              />
+            </div>
+            <div data-tour="compare-search" className="min-w-0">
+              <SearchCard
+                origin={origin}
+                radiusKm={radiusKm}
+                filter={filter}
+                onFilter={setFilter}
+                onAdd={(name) => {
+                  if (items.some((item) => item.name === name)) {
+                    toast.info(t('thisProductIsAlreadyOnThe'))
+                    return
+                  }
+                  if (items.length >= 30) {
+                    toast.error(t('theListTakesUpTo30'))
+                    return
+                  }
+                  changeItems([...items, { name, quantity: 1 }])
+                  toast.success(t('addedToTheList'))
+                }}
+              />
+            </div>
+            <div className="min-w-0">
+              <BasketCard
+                items={items}
+                onChange={changeItems}
+                origin={origin}
+                radiusKm={radiusKm}
+              />
+            </div>
+          </div>
           <p className="text-xs text-muted-foreground">
             {t('pricesFromPastPurchasesMayHave')}{' '}
             <a

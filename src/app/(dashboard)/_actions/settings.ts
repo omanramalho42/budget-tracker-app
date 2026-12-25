@@ -11,6 +11,18 @@ import { isAlertLanguage } from '@/lib/alert-languages'
 import { smsSender, userAlertLanguage, verifiedNotificationContact, whatsappSender } from '@/lib/budget-delivery'
 import { isMailConfigured } from '@/lib/nodemailer'
 
+export async function saveAppearance(input: { themeMode: string; accentColor: string }) {
+  const values = z.object({
+    themeMode: z.enum(['light', 'dark', 'system']),
+    accentColor: z.enum(['purple', 'red', 'green', 'blue', 'orange']),
+  }).parse(input)
+  const userId = await getNotificationUserId()
+  if (!userId) throw new Error('Faça login novamente.')
+  await prisma.userSettings.update({ where: { userId }, data: values })
+  revalidatePath('/configuracoes')
+  return values
+}
+
 export async function saveDisplayName(input: {
   firstName: string
   lastName: string
@@ -47,10 +59,15 @@ export async function syncVerifiedPrimaryEmail() {
     (address) => address.id === user.primaryEmailAddressId && address.verification?.status === 'verified',
   )
   if (!primary) throw new Error(t('confirmPrimaryEmail'))
+  const previous = await prisma.user.findUnique({ where: { clerkUserId: userId }, select: { email: true } })
   await prisma.user.update({
     where: { clerkUserId: userId },
     data: { email: primary.emailAddress },
   })
+  if (previous?.email.endsWith('@pending.budget-tracker.invalid')) {
+    const { sendWelcomeForNewUser } = await import('@/lib/welcome-email')
+    await sendWelcomeForNewUser(primary.emailAddress, user.firstName ?? '')
+  }
   revalidatePath('/configuracoes')
 }
 

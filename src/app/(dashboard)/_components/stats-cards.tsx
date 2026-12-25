@@ -71,7 +71,7 @@ function StatsCards({ from, to, userSettings, accountId }: StatsCardsProps) {
           value={balance}
           title={t('wallet')}
           icon={
-            <Wallet className="h-12 w-12 items-center rounded-lg bg-violet-400/10 p-2 text-violet-500" />
+            <Wallet className="h-12 w-12 items-center rounded-lg bg-primary/10 p-2 text-primary" />
           }
         />
       </SkeletonWrapper>

@@ -96,7 +96,7 @@ export function MessageList({
           message.role === 'user' ? (
             <div
               key={message.id}
-              className="ml-auto max-w-[85%] whitespace-pre-wrap break-words rounded-3xl rounded-br-md bg-gradient-to-br from-violet-600 to-indigo-600 px-4 py-3 text-[15px] leading-relaxed text-white"
+              className="ml-auto max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-primary px-4 py-3 text-[15px] leading-relaxed text-primary-foreground"
             >
               {message.voice && (
                 <span className="mb-1 flex items-center gap-1 text-xs text-violet-100">

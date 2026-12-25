@@ -55,7 +55,7 @@ function History({ userSettings }: { userSettings: UserSettings }) {
     historyDataQuery.data && historyDataQuery.data.length > 0
 
   return (
-    <section className="min-w-0">
+    <section data-tour="home-history" className="min-w-0">
       <h2 className="text-2xl font-bold sm:text-3xl">{t('history')}</h2>
       <Card className="col-span-12 mt-2 w-full">
         <CardHeader className="gap-2 p-4 sm:p-6">

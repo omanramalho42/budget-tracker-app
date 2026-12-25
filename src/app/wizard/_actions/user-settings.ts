@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation'
 import { currentUser } from '@clerk/nextjs/server'
 
 import { prisma } from '@/lib/prisma'
+import { syncCurrentUser } from '@/lib/sync-user'
 
 import { COUNTRIES, LOCALE_COOKIE, toLocale } from '@/i18n/config'
 import { newUserSettings } from '@/i18n/region'
@@ -29,12 +30,13 @@ export async function updateUserCurrency(currency: string) {
   }
 
   // VERIFICAR SE O USUARIO EXISTE NO BD
-  const userDb = await prisma.user.findFirst({
+  const existing = await prisma.user.findUnique({
     where: {
       clerkUserId: user.id,
     },
   });
 
+  const userDb = existing ?? await syncCurrentUser(user)
   //USUARIO EXISTE NO BANCO DE DADOS
   if(userDb) {
     //PROCURAR AS CONFIGURAÇÕES DO USUÁRIO

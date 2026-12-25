@@ -54,9 +54,9 @@ import CompaniesCard from './_components/companies-card'
 function page() {
   const t = useTranslations('ManagePage')
   return (
-    <>
+    <main data-tour="page" className="min-w-0">
       <div className="border-b bg-card">
-        <div className="mx-4 flex flex-col gap-2 py-6 sm:mx-6 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-2 px-4 py-6 sm:px-6 sm:flex-row sm:items-center sm:justify-between lg:px-8">
           <div>
             <p className="text-2xl font-bold sm:text-3xl">{t('manage')}</p>
             <p className="text-sm text-muted-foreground sm:text-base">
@@ -66,8 +66,8 @@ function page() {
         </div>
       </div>
 
-      <div className="mx-4 flex flex-col gap-4 p-4 sm:mx-8">
-        <Card>
+      <div className="mx-auto grid w-full max-w-screen-2xl grid-cols-1 gap-4 px-4 py-6 sm:px-6 lg:grid-cols-2 lg:px-8">
+        <Card data-tour="manage-region">
           <CardHeader>
             <CardTitle>{t('countryTitle')}</CardTitle>
             <CardDescription>{t('countryDescription')}</CardDescription>
@@ -76,7 +76,7 @@ function page() {
             <RegionPicker />
           </CardContent>
         </Card>
-        <Card>
+        <Card data-tour="manage-currency">
           <CardHeader>
             <CardTitle>{t('currency')}</CardTitle>
             <CardDescription>
@@ -100,11 +100,11 @@ function page() {
             </Button>
           </CardContent>
         </Card>
-        <CardList />
-        <CategoryList type="income" />
+        <div data-tour="manage-cards" className="lg:col-span-2"><CardList /></div>
+        <div data-tour="manage-categories"><CategoryList type="income" /></div>
         <CategoryList type="expanse" />
       </div>
-    </>
+    </main>
   )
 }
 
@@ -174,7 +174,7 @@ function CategoryList({ type }: { type: TransactionType }) {
           </div>
         )}
         {dataAvaliable && (
-          <div className="grid grid-cols-1 gap-3 p-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 p-2 sm:grid-cols-2 2xl:grid-cols-3">
             {categoriesQuery.data.map((category: Category) => (
               <CategoryCard category={category} key={category.name} />
             ))}

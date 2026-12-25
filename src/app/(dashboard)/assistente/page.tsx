@@ -82,9 +82,9 @@ export default function AssistantPage() {
   )
 
   return (
-    <PageContainer>
+    <PageContainer data-tour="page">
       <PageHeader
-        icon={<Bot className="h-7 w-7 text-violet-500" />}
+        icon={<Bot className="h-7 w-7 text-primary" />}
         title={t('financialAssistants')}
         description={t('trackBudgetsReviewYourSpendingAnd')}
         actions={
@@ -108,7 +108,7 @@ export default function AssistantPage() {
       />
 
       <div className="flex flex-col gap-4">
-        <CustomAssistants />
+        <div data-tour="assistant-custom"><CustomAssistants /></div>
         {analysisQuery.isError && (
           <Card className="border-rose-500/50">
             <CardContent className="p-4 text-sm">
@@ -117,7 +117,7 @@ export default function AssistantPage() {
           </Card>
         )}
 
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div data-tour="assistant-summary" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <SkeletonWrapper isLoading={analysisQuery.isLoading}>
             <SummaryCard
               title={t('depositsPerMonth')}
@@ -155,7 +155,7 @@ export default function AssistantPage() {
                 (analysis?.avgSurplus ?? 0) < 0 ? 'text-rose-500' : undefined
               }
               icon={
-                <Wallet className="h-10 w-10 rounded-lg bg-violet-400/10 p-2 text-violet-500" />
+                <Wallet className="h-10 w-10 rounded-lg bg-primary/10 p-2 text-primary" />
               }
             />
           </SkeletonWrapper>
@@ -174,7 +174,7 @@ export default function AssistantPage() {
               }
               valueClassName="text-emerald-500"
               icon={
-                <PiggyBank className="h-10 w-10 rounded-lg bg-pink-400/10 p-2 text-pink-500" />
+                <PiggyBank className="h-10 w-10 rounded-lg bg-primary/10 p-2 text-primary" />
               }
             />
           </SkeletonWrapper>
@@ -222,7 +222,7 @@ export default function AssistantPage() {
             </CardContent>
           </Card>
 
-          <MonnyLauncher className="lg:col-span-2" />
+          <div data-tour="assistant-chat" className="lg:col-span-2"><MonnyLauncher /></div>
         </div>
 
         <div className="grid gap-4 lg:grid-cols-2">
@@ -465,7 +465,7 @@ function TipCard({
         {tip.id.startsWith('goals') && (
           <Link
             href="/cofrinho"
-            className="text-sm font-medium text-violet-500 hover:underline"
+            className="text-sm font-medium text-primary hover:underline"
           >
             {t('openSavingsGoals')}
           </Link>

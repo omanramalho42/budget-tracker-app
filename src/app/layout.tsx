@@ -8,6 +8,8 @@ import { NextIntlClientProvider } from 'next-intl'
 import { getLocale, getTranslations } from 'next-intl/server'
 
 import { ThemeProvider } from '@/components/providers/theme-provider'
+import { AccentHydrator } from '@/components/accent-hydrator'
+import { GuidedTour } from '@/components/guided-tour'
 import { DEFAULT_LANGUAGE, parseLocale } from '@/i18n/config'
 import { syncCurrentUser } from "@/lib/sync-user"
 
@@ -59,18 +61,20 @@ export default async function RootLayout({
       <head />
       <ClerkProvider localization={CLERK_TEXTS[language]}>
         <body
-          className={`antialiased ${geistSans.variable} ${geistMono.variable} antialiased`}
+          className={`font-sans antialiased ${geistSans.variable} ${geistMono.variable}`}
         >
           <NextIntlClientProvider>
             <Toaster theme='dark' richColors position="bottom-right" />
             <QueryClientProvider>
               <ThemeProvider
                 attribute="class"
-                defaultTheme="system"
+                defaultTheme="dark"
                 enableSystem
                 disableTransitionOnChange
               >
                 <TooltipProvider>
+                  <AccentHydrator themeMode={settings?.themeMode ?? 'dark'} accentColor={settings?.accentColor ?? 'purple'} />
+                  <GuidedTour />
                   <main>{children}</main>
                 </TooltipProvider>
               </ThemeProvider>

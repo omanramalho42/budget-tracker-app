@@ -20,15 +20,17 @@ export default async function AdminPage() {
     : null
   const preferences = user && (await storedChannelPreferences(user.id))
   return (
-    <AdminDashboard
-      alerts={
-        user && (
-          <LeadAlerts enabled={preferences?.leadAlertsEnabled ?? true}>
-            <PushCard publicKey={getVapidConfig()?.publicKey} />
-            <ChannelSettings userId={user.id} clerkUserId={user.clerkUserId} />
-          </LeadAlerts>
-        )
-      }
-    />
+    <div data-tour="page">
+      <AdminDashboard
+        alerts={
+          user && (
+            <LeadAlerts enabled={preferences?.leadAlertsEnabled ?? true}>
+              <PushCard publicKey={getVapidConfig()?.publicKey} />
+              <ChannelSettings userId={user.id} clerkUserId={user.clerkUserId} />
+            </LeadAlerts>
+          )
+        }
+      />
+    </div>
   )
 }
