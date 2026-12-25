@@ -16,7 +16,15 @@ const store = (cnpj: string, prices: (number | null)[], distanceKm = 1) => ({
   offers: prices.map((priceCents) =>
     priceCents === null
       ? null
-      : { product: 'x', priceCents, observedOn: '2026-12-01', mine: false },
+      : {
+          product: 'x',
+          priceCents,
+          observedOn: '2026-12-01',
+          mine: false,
+          size: null,
+          soldBy: null,
+          perMeasure: null,
+        },
   ),
 })
 const basket = [

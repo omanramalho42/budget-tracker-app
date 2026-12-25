@@ -2,6 +2,7 @@ import 'server-only'
 import { isValidCnpj } from '@/lib/cnpj'
 import { inngest } from '@/lib/inngest/client'
 import { itemKindSchema, withoutPlates } from '@/lib/item-kinds'
+import { measuredName } from '@/lib/item-measures'
 import { prisma } from '@/lib/prisma'
 import {
   getPriceConsent,
@@ -38,7 +39,10 @@ export async function syncSharedPrices(userId: string) {
     select: {
       id: true,
       name: true,
+      quantity: true,
       unitPrice: true,
+      unit: true,
+      size: true,
       kind: true,
       detail: true,
       transaction: {
@@ -50,14 +54,14 @@ export async function syncSharedPrices(userId: string) {
   })
   await replaceSharedPrices(
     userId,
-    items.flatMap(({ id, name, unitPrice, detail, transaction, ...item }) => {
+    items.flatMap((item) => {
+      const { id, name, unitPrice, detail, transaction } = item
       const cnpj = transaction.sourceRefId!
       const kind = itemKindSchema.parse(item.kind)
       const service = kind === 'service'
-      const product = (service ? withoutPlates(name) : name.trim()).slice(
-        0,
-        250,
-      )
+      const product = (
+        service ? withoutPlates(name) : measuredName(item)
+      ).slice(0, 250)
       const priceCents = Math.round(unitPrice * 100)
       if (!isValidCnpj(cnpj) || !product || priceCents < 1) return []
       return [

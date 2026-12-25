@@ -18,7 +18,7 @@ import { cn } from '@/lib/utils'
 import type { Point } from '@/services/microservice/prices'
 import type { StoreRoute } from '@/services/microservice/stores'
 
-import { money } from './format'
+import { money, priceOf } from './format'
 import RouteTrip from './route-trip'
 import type { StoreValue } from './store-values'
 import Walker from './walker'
@@ -158,6 +158,10 @@ export default function StoreMap({
         )}
         {stores.map((store, index) => {
           const cents = store.basketCents ?? store.match?.priceCents ?? null
+          const price =
+            store.basketCents === null && store.match
+              ? priceOf(store.match.priceCents, store.match)
+              : cents !== null && money(cents)
           // sem isto, a loja com menos itens pareceria a mais barata
           const listed = store.foundItems + store.missingItems.length
           const partial =
@@ -188,7 +192,7 @@ export default function StoreMap({
                 aria-pressed={active}
                 aria-label={[
                   store.name,
-                  cents !== null && money(cents),
+                  price,
                   partial && t('partialItems', { partial }),
                 ]
                   .filter(Boolean)
@@ -208,7 +212,7 @@ export default function StoreMap({
                   )}
                 >
                   <Store className="h-3.5 w-3.5" />
-                  {cents !== null && money(cents)}
+                  {price}
                   {partial && (
                     <span className="font-normal opacity-80">({partial})</span>
                   )}

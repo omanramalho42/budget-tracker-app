@@ -19,11 +19,21 @@ export const storeSchema = z.object({
   state: nullableText,
   distanceKm: z.number().nullable(),
 })
+// os padrões valem para uma versão do serviço anterior às medidas
+const measure = z.enum(['kg', 'L'])
+const measureFields = {
+  /** Embalagem ("2 L"); null se o nome não disser. */
+  size: nullableText.default(null),
+  /** "kg" ou "L" se o preço já é por medida, e não da embalagem. */
+  soldBy: measure.nullable().default(null),
+  perMeasure: z.object({ cents, measure }).nullable().default(null),
+}
 export const offerSchema = z.object({
   product: text,
   priceCents: cents,
   observedOn: text,
   mine: z.boolean(),
+  ...measureFields,
 })
 
 // os padrões valem para uma versão do serviço anterior aos tipos de gasto
@@ -52,11 +62,24 @@ const searchSchema = z.object({
     offerSchema.extend({
       cnpj: text,
       store: storeSchema,
-      size: nullableText,
+      /** `id` da opção em `options`. */
+      option: text.default(''),
       detail: nullableText.default(null),
       previous: offerSchema.nullable(),
     }),
   ),
+  /** Produtos e tamanhos diferentes que atendem à busca. */
+  options: z
+    .array(
+      z.object({
+        id: text,
+        product: text,
+        lowCents: cents,
+        stores: z.number(),
+        ...measureFields,
+      }),
+    )
+    .default([]),
   /** Tamanho usado no histórico e nas cidades. */
   referenceSize: nullableText,
   history: z.array(

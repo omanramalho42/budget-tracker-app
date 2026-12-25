@@ -217,6 +217,8 @@ export async function CreateTransaction(form: CreateTransactionSchemaType) {
               totalPrice: item.totalPrice,
               kind: item.kind,
               detail: item.kind === 'service' ? item.detail : null,
+              unit: item.unit,
+              size: item.size,
             })),
           },
         }),

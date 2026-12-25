@@ -5,7 +5,10 @@ import React, { useState } from 'react'
 
 import { useFieldArray, UseFormReturn } from 'react-hook-form'
 
-import { CreateTransactionSchemaType } from '@/schema/transaction'
+import {
+  CreateTransactionSchemaType,
+  type TransactionItemSchemaType,
+} from '@/schema/transaction'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -16,13 +19,43 @@ import {
 } from '@/components/ui/collapsible'
 
 import { useMoney } from '@/hooks/use-money'
+import { itemSizeSchema, itemUnit, pricePerMeasure } from '@/lib/item-measures'
 import { cn } from '@/lib/utils'
 import { ChevronDown, ListPlus, Trash2 } from 'lucide-react'
 
 import ItemKindSelect from './item-kind-select'
+import ItemMeasureField from './item-measure-field'
 
 interface TransactionItemsFieldProps {
   form: UseFormReturn<CreateTransactionSchemaType>
+}
+
+/** Medida do item, com o preço por kg ou litro se der para calcular. */
+function ItemMeasure({
+  item,
+  format,
+  onChange,
+}: {
+  item: TransactionItemSchemaType
+  format: (value: number) => string
+  onChange: React.ComponentProps<typeof ItemMeasureField>['onChange']
+}) {
+  const perMeasure = pricePerMeasure(item)
+  return (
+    <>
+      <ItemMeasureField
+        unit={itemUnit(item)}
+        size={itemSizeSchema.parse(item.size ?? null)}
+        itemName={item.name}
+        onChange={onChange}
+      />
+      {perMeasure && perMeasure.price > 0 && (
+        <p className="self-center text-xs text-muted-foreground">
+          {format(perMeasure.price)}/{perMeasure.measure}
+        </p>
+      )}
+    </>
+  )
 }
 
 // Itens opcionais de uma nota/cupom fiscal. A IA preenche a lista ao escanear
@@ -190,6 +223,16 @@ export default function TransactionItemsField({
                   aria-label={t('serviceDetails')}
                   maxLength={120}
                   {...form.register(`items.${index}.detail`)}
+                />
+              )}
+              {items[index] && items[index].kind !== 'service' && (
+                <ItemMeasure
+                  item={items[index]}
+                  format={moneyFormatter.format}
+                  onChange={({ unit, size }) => {
+                    form.setValue(`items.${index}.unit`, unit)
+                    form.setValue(`items.${index}.size`, size)
+                  }}
                 />
               )}
             </div>

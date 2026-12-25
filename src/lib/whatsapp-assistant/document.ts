@@ -2,6 +2,13 @@
 // poder ser testado sem enviar imagens de verdade.
 import { z } from 'zod'
 import { itemDetailSchema, itemKindSchema, itemKinds } from '../item-kinds'
+import {
+  applyDiscounts,
+  itemDiscountSchema,
+  itemSizeSchema,
+  itemUnits,
+  itemUnitSchema,
+} from '../item-measures'
 
 // Tipos de documento que o assistente do WhatsApp reconhece
 export const documentKinds = [
@@ -48,6 +55,9 @@ const ItemSchema = z.object({
   totalPrice: money.nonnegative(),
   kind: itemKindSchema,
   detail: itemDetailSchema,
+  unit: itemUnitSchema,
+  size: itemSizeSchema,
+  discount: itemDiscountSchema,
 })
 
 const EntrySchema = z.object({
@@ -84,7 +94,7 @@ export type DocumentAnalysis = {
   description: string
   cnpj: string | null
   category: string | null
-  items: z.infer<typeof ItemSchema>[]
+  items: Omit<z.infer<typeof ItemSchema>, 'discount'>[]
   issuer: string | null
   dueDate: string | null
   entries: z.infer<typeof EntrySchema>[]
@@ -151,6 +161,9 @@ export const documentJsonSchema = object({
       totalPrice: { type: 'number' },
       kind: { type: 'string', enum: [...itemKinds] },
       detail: nullable('string', 'Só em serviços, ex.: modelo do carro'),
+      unit: { type: 'string', enum: [...itemUnits] },
+      size: nullable('string', 'Tamanho impresso por inteiro, ex.: "1,5 L"'),
+      discount: { type: 'number', description: 'Desconto do item, ou 0' },
     }),
   },
   issuer: nullable(
@@ -191,10 +204,13 @@ export function interpretDocument(
   const kind = data.kind as DocumentKind
 
   // descarta só as linhas ilegíveis, sem perder o documento inteiro
-  const items = data.items.flatMap((item) => {
-    const row = ItemSchema.safeParse(item)
-    return row.success ? [row.data] : []
-  })
+  const items = applyDiscounts(
+    data.items.flatMap((item) => {
+      const row = ItemSchema.safeParse(item)
+      return row.success ? [row.data] : []
+    }),
+    data.amount,
+  )
   const entries = data.entries.flatMap((entry) => {
     const row = EntrySchema.safeParse(entry)
     return row.success ? [row.data] : []

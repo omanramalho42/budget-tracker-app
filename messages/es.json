@@ -308,6 +308,15 @@
     "automaticType": "Tipo automático",
     "unnamedItem": "artículo sin nombre"
   },
+  "ItemMeasure": {
+    "un": "Por unidad",
+    "kg": "Por kilo (kg)",
+    "l": "Por litro (L)",
+    "soldAs": "Cómo se vendió: {itemName}",
+    "sizeOf": "Tamaño del envase: {itemName}",
+    "sizeExample": "Tamaño, ej.: 1,5 L",
+    "invalidSize": "Usa un número y la medida, como 1,5 L o 500 g."
+  },
   "Overview": {
     "couldntRestoreTheFilters": "No se pudieron recuperar los filtros.",
     "couldntSaveTheFiltersInThis": "No se pudieron guardar los filtros en este navegador.",
@@ -1068,7 +1077,12 @@
     "places": "{count, plural, one {# lugar} other {# lugares}}",
     "stores": "{count, plural, one {# tienda} other {# tiendas}}",
     "to": "a",
-    "away": ", a {distance}"
+    "away": ", a {distance}",
+    "soldByKg": "Precio por kg",
+    "soldByLiter": "Precio por litro",
+    "sizeNotGiven": "Tamaño no informado",
+    "addOption": "Poner en la lista",
+    "differentOptions": "{count, plural, one {# opción diferente} other {# opciones diferentes}} para “{query}”"
   },
   "StoreMapCard": {
     "calculatingTheTime": "Calculando el tiempo…",
@@ -1442,7 +1456,8 @@
     "mostFrequentStoresInThisPeriod": "Establecimientos más frecuentes en el período",
     "receiptsByCnpjAndStatementsBy": "Recibos por CNPJ y facturas por descripción. Las cuotas y suscripciones cuentan como movimientos, no necesariamente visitas.",
     "storeEntries": "{name} · {count, plural, one {# movimiento} other {# movimientos}}",
-    "amountAverage": "{amount} · promedio de"
+    "amountAverage": "{amount} · promedio de",
+    "couldntChangeTheMeasure": "No se pudo cambiar la medida"
   },
   "TransactionsPage": {
     "transactionHistory": "Historial de transacciones",
