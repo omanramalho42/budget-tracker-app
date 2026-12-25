@@ -47,11 +47,17 @@ export function Medal({
   return (
     <span
       aria-hidden
-      className={cn('relative grid shrink-0 place-items-center', className)}
+      className={cn(
+        'relative grid aspect-square shrink-0 place-items-center',
+        className,
+      )}
     >
       <svg
         viewBox="0 0 100 100"
-        className={cn('col-start-1 row-start-1 size-full', locked && 'text-muted')}
+        className={cn(
+          'col-start-1 row-start-1 size-full',
+          locked && 'text-muted',
+        )}
       >
         <defs>
           <linearGradient id={gradient} x1="0.2" y1="0" x2="0.8" y2="1">

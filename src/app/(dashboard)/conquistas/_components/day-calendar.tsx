@@ -19,6 +19,7 @@ import type { AchievementsData, MonthTransaction } from '@/lib/achievements-data
 import { cn } from '@/lib/utils'
 
 import { LoadFailed } from './load-failed'
+import { MoneyMonny } from './money-monny'
 
 function shiftMonth(month: string, amount: number) {
   const date = fromDay(`${month}-01`)
@@ -88,9 +89,23 @@ export function DayCalendar({
         </Button>
       </div>
 
+      <div className="mt-3 min-h-44">
+        {data && (
+          <>
+            <MoneyMonny {...totals(data)} />
+            {data.length > 0 && (
+              <>
+                <h3 className="sr-only">{t('monthSummary')}</h3>
+                <Totals {...totals(data)} />
+              </>
+            )}
+          </>
+        )}
+      </div>
+
       <div
         aria-hidden
-        className="mt-3 grid grid-cols-7 gap-1 pb-1 text-center text-xs font-medium text-muted-foreground"
+        className="mt-4 grid grid-cols-7 gap-1 pb-1 text-center text-xs font-medium text-muted-foreground"
       >
         {Array.from({ length: 7 }, (_, index) => (
           <span key={index}>
@@ -167,6 +182,34 @@ export function DayCalendar({
   )
 }
 
+function Totals({ income, expense }: { income: number; expense: number }) {
+  const t = useTranslations('Achievements')
+  const money = useMoney()
+  return (
+    <dl className="mt-3 grid grid-cols-3 gap-2 tabular-nums">
+      {(
+        [
+          ['income', income, 'text-emerald-700 dark:text-emerald-400'],
+          ['expense', expense, 'text-rose-700 dark:text-rose-400'],
+          ['balance', income - expense, ''],
+        ] as const
+      ).map(([name, value, color]) => (
+        <div key={name} className="min-w-0">
+          <dt className="text-sm text-muted-foreground">{t(name)}</dt>
+          <dd
+            className={cn(
+              'break-words text-sm font-bold min-[400px]:text-base sm:text-lg',
+              color,
+            )}
+          >
+            {money.format(value)}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
 function DaySummary({ day, rows }: { day: Day; rows: MonthTransaction[] }) {
   const t = useTranslations('Achievements')
   const format = useDayFormat()
@@ -189,27 +232,7 @@ function DaySummary({ day, rows }: { day: Day; rows: MonthTransaction[] }) {
         <p className="mt-1 text-muted-foreground">{t('dayEmpty')}</p>
       ) : (
         <>
-          <dl className="mt-3 grid grid-cols-3 gap-2 tabular-nums">
-            {(
-              [
-                ['income', income, 'text-emerald-700 dark:text-emerald-400'],
-                ['expense', expense, 'text-rose-700 dark:text-rose-400'],
-                ['balance', income - expense, ''],
-              ] as const
-            ).map(([name, value, color]) => (
-              <div key={name} className="min-w-0">
-                <dt className="text-sm text-muted-foreground">{t(name)}</dt>
-                <dd
-                  className={cn(
-                    'break-words text-sm font-bold min-[400px]:text-base sm:text-lg',
-                    color,
-                  )}
-                >
-                  {money.format(value)}
-                </dd>
-              </div>
-            ))}
-          </dl>
+          <Totals income={income} expense={expense} />
           <ul className="mt-3 max-h-72 divide-y overflow-y-auto">
             {rows.map((row) => (
               <li key={row.id} className="flex items-center gap-3 py-2.5">

@@ -95,3 +95,34 @@ export const reached = (facts: Facts) =>
   ACHIEVEMENTS.filter(({ group, target }) => facts[group] >= target).map(
     ({ key }) => key,
   )
+
+/** O fogo do Monny cresce com a sequência, até o sétimo dia. */
+export const FIRE_LEVELS = 7
+export const fireLevel = (streak: number) => Math.min(streak, FIRE_LEVELS)
+
+/** Parte do que entrou que precisa sobrar para chegar aos níveis 2 a 6. */
+const MONEY_STEPS = [-0.1, 0, 0.1, 0.25, 0.5]
+export const MONEY_LEVELS = [1, 2, 3, 4, 5, 6] as const
+export type MoneyLevel = (typeof MONEY_LEVELS)[number]
+
+/**
+ * Nível de dinheiro do mês, do Monny sem um tostão ao milionário. Compara o
+ * saldo com o que entrou, para valer igual em qualquer renda e moeda. Sem
+ * nenhum valor no mês, não há nível.
+ */
+export function moneyLevel(income: number, expense: number) {
+  if (!income && !expense) return null
+  const balance = income - expense
+  // só com saídas, não há parte que sobre
+  const share = income > 0 ? balance / income : null
+  const passed =
+    share === null ? 0 : MONEY_STEPS.filter((step) => share >= step).length
+  const next = MONEY_STEPS[passed]
+  return {
+    level: MONEY_LEVELS[passed],
+    share,
+    /** quanto falta de saldo para o próximo nível */
+    missing:
+      share === null || next === undefined ? null : next * income - balance,
+  }
+}

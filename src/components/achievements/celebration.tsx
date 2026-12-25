@@ -7,7 +7,6 @@ import Link from 'next/link'
 import { toast } from 'sonner'
 
 import { MarkCelebrated } from '@/app/(dashboard)/_actions/achievements'
-import { Monny } from '@/components/monny'
 import { useCall } from '@/components/monny-call/voice-call-provider'
 import {
   Dialog,
@@ -20,7 +19,7 @@ import { cn } from '@/lib/utils'
 
 import styles from './achievements.module.css'
 import { Embers } from './embers'
-import { Flame } from './flame'
+import { FireMonny, partyArt } from './fire-monny'
 import { Medal } from './medal'
 import { useAchievements, useAchievementsSync } from './use-achievements'
 import { WeekStrip } from './week-strip'
@@ -32,6 +31,14 @@ const button =
   'flex min-h-12 w-full items-center justify-center gap-2 rounded-full font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'
 /** Medalhas mostradas de uma vez; as outras ficam na página. */
 const SHOWN = 6
+// posição (%), cor e atraso (s)
+const CONFETTI = Array.from({ length: 28 }, (_, index) => ({
+  left: (index * 37) % 100,
+  background: ['#fbbf24', '#f472b6', '#38bdf8', '#34d399', '#a78bfa'][
+    index % 5
+  ],
+  animationDelay: `${0.5 + ((index * 13) % 28) / 14}s`,
+}))
 
 /**
  * Comemora a primeira transação do dia e as conquistas novas. Cada uma aparece
@@ -78,7 +85,7 @@ export function Celebration() {
       <DialogContent
         className={cn(
           'flex h-dvh max-w-none flex-col gap-0 overflow-hidden border-0 p-0 font-[family-name:var(--font-geist-sans)] text-white sm:h-[min(44rem,calc(100dvh-2rem))] sm:max-w-md sm:rounded-3xl [&>button:last-child]:right-3 [&>button:last-child]:top-3 [&>button:last-child]:grid [&>button:last-child]:size-11 [&>button:last-child]:place-items-center',
-          step === 'streak' ? styles.burst : 'bg-[#1a0b47]',
+          step === 'streak' ? styles.burst : styles.trophyRoom,
         )}
       >
         {step === 'streak' ? (
@@ -111,17 +118,33 @@ function StreakStep({
     <>
       <Embers />
       <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center text-center">
-        <Flame className={cn('h-24', styles.flame)} />
-        <DialogTitle className="mt-6">
-          <span
-            className={cn(
-              'block text-[9rem] font-black leading-none tracking-tighter',
-              styles.pop,
-            )}
-          >
-            {count}
+        <div className="relative h-[min(20rem,42dvh)] w-full max-w-sm">
+          <span aria-hidden className={styles.rays} />
+          <span aria-hidden className={cn('absolute inset-0', styles.flash)} />
+          <FireMonny
+            src={partyArt(count - 1)}
+            className={cn('absolute inset-0 size-full', styles.before)}
+          />
+          <span className={cn('absolute inset-0', styles.after)}>
+            <FireMonny
+              src={partyArt(count)}
+              className={cn('size-full', styles.float)}
+            />
           </span>
-          <span className="mt-2 block text-2xl font-semibold">
+        </div>
+        <DialogTitle className="relative">
+          <span className="grid text-[7.5rem] font-black leading-none tracking-tighter">
+            <span
+              aria-hidden
+              className={cn('col-start-1 row-start-1', styles.oldDay)}
+            >
+              {count - 1}
+            </span>
+            <span className={cn('col-start-1 row-start-1', styles.newDay)}>
+              {count}
+            </span>
+          </span>
+          <span className="mt-1 block text-2xl font-semibold">
             {t('newStreak', { count })}
           </span>
         </DialogTitle>
@@ -160,49 +183,87 @@ function AchievementsStep({
   const single = fresh.length === 1
   return (
     <>
-      <div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-5 pt-8 text-center">
-        <Monny mood="ready" className="my-auto w-40 shrink-0 sm:w-48" />
-        <DialogTitle className="mt-4 text-3xl font-black">
-          {t('newAchievement', { count: fresh.length })}
-        </DialogTitle>
-        <DialogDescription className="mt-1 text-base text-violet-100">
-          {t('newAchievementText')}
-        </DialogDescription>
-        <ul
+      <span aria-hidden className="pointer-events-none absolute inset-0">
+        {CONFETTI.map(({ left, ...look }) => (
+          <i
+            key={left}
+            className={styles.confetti}
+            style={{ left: `${left}%`, ...look }}
+          />
+        ))}
+      </span>
+      <div className="relative flex min-h-0 flex-1 flex-col items-center overflow-y-auto overflow-x-hidden px-4 pt-6 text-center">
+        <div
           className={cn(
-            'mb-auto mt-6 grid w-full gap-x-3 gap-y-5',
-            single ? 'grid-cols-1' : 'grid-cols-3',
+            'relative mt-auto aspect-[950/910] shrink-0',
+            single ? 'w-[min(24rem,100%,52dvh)]' : 'w-[min(18rem,100%,38dvh)]',
           )}
         >
-          {/* as mais difíceis de cada grupo vêm por último na lista */}
-          {fresh
-            .slice()
-            .reverse()
-            .slice(0, SHOWN)
-            .map(({ key, group, target }) => (
-              <li key={key} className="flex flex-col items-center gap-2">
-                <Medal
-                  group={group}
-                  className={cn(single ? 'size-28' : 'size-16', styles.pop)}
-                />
-                <span
+          <span aria-hidden className={styles.rays} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/monny/conquista.webp"
+            alt=""
+            className={cn('relative size-full', styles.leap)}
+          />
+          {/* a placa leva o nome da conquista, no idioma da pessoa */}
+          <div
+            className={cn(
+              'absolute left-[26%] top-[62.5%] flex h-[25.5%] w-[71%] items-center gap-[3%] overflow-hidden rounded-2xl border-2 border-amber-300 bg-gradient-to-r from-[#20385f] to-[#1f6f86] px-[4%] text-left shadow-[0_0_24px_#fbbf2488]',
+              styles.plaque,
+              styles.shine,
+            )}
+          >
+            <Medal
+              group={fresh[fresh.length - 1].group}
+              className="h-[82%] shrink-0"
+            />
+            <span
+              className={cn(
+                'text-balance font-extrabold leading-tight text-amber-100',
+                single ? 'text-lg sm:text-xl' : 'text-sm',
+              )}
+            >
+              {single
+                ? t(fresh[0].key)
+                : t('newAchievements', { count: fresh.length })}
+            </span>
+          </div>
+        </div>
+        <DialogTitle className="mt-3 text-3xl font-black">
+          {t('unlockedNow')}
+        </DialogTitle>
+        <DialogDescription className="mb-auto mt-1 text-balance text-base text-violet-100">
+          {single
+            ? t(`how_${fresh[0].group}`, { target: fresh[0].target })
+            : t('newAchievementText')}
+        </DialogDescription>
+        {!single && (
+          <ul className="mb-auto mt-5 grid w-full grid-cols-3 gap-x-3 gap-y-4">
+            {/* as mais difíceis de cada grupo vêm por último na lista */}
+            {fresh
+              .slice()
+              .reverse()
+              .slice(0, SHOWN)
+              .map(({ key, group }, index) => (
+                <li
+                  key={key}
                   className={cn(
-                    'font-bold leading-tight',
-                    single ? 'text-xl' : 'text-sm',
+                    'flex flex-col items-center gap-1.5',
+                    styles.pop,
                   )}
+                  style={{ animationDelay: `${1 + index * 0.12}s` }}
                 >
-                  {t(key)}
-                </span>
-                {single && (
-                  <span className="text-violet-100">
-                    {t(`how_${group}`, { target })}
+                  <Medal group={group} className="size-14" />
+                  <span className="text-sm font-bold leading-tight">
+                    {t(key)}
                   </span>
-                )}
-              </li>
-            ))}
-        </ul>
+                </li>
+              ))}
+          </ul>
+        )}
       </div>
-      <div className="grid gap-2 p-4 sm:p-5">
+      <div className="relative grid gap-2 p-4 sm:p-5">
         <Link
           href="/conquistas"
           onClick={onClose}

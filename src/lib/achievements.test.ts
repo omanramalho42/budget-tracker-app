@@ -5,6 +5,8 @@ import { TIME_ZONES } from '@/i18n/time-zones'
 
 import {
   ACHIEVEMENTS,
+  fireLevel,
+  moneyLevel,
   reached,
   shiftDay,
   streakOf,
@@ -79,4 +81,24 @@ test('cada conquista abre ao chegar na meta', () => {
   ])
   const keys = ACHIEVEMENTS.map(({ key }) => key)
   assert.equal(new Set(keys).size, keys.length)
+})
+
+test('o fogo cresce até o sétimo dia', () => {
+  assert.deepEqual([0, 3, 7, 40].map(fireLevel), [0, 3, 7, 7])
+})
+
+test('o nível de dinheiro segue a parte que sobrou do mês', () => {
+  const level = (income: number, expense: number) =>
+    moneyLevel(income, expense)?.level
+  assert.equal(moneyLevel(0, 0), null)
+  assert.equal(level(0, 50), 1)
+  assert.equal(level(1000, 1500), 1)
+  assert.equal(level(1000, 1050), 2)
+  assert.equal(level(1000, 1000), 3)
+  assert.equal(level(1000, 900), 4)
+  assert.equal(level(1000, 700), 5)
+  assert.equal(level(1000, 500), 6)
+  assert.equal(level(1000, 0), 6)
+  assert.equal(moneyLevel(1000, 950)?.missing, 50)
+  assert.equal(moneyLevel(1000, 0)?.missing, null)
 })

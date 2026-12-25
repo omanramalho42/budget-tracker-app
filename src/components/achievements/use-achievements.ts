@@ -9,7 +9,7 @@ import type { AchievementsData } from '@/lib/achievements-data'
 
 export const achievementsKey = ['achievements'] as const
 
-export const fetchJson = async <T,>(url: string): Promise<T> => {
+export const fetchJson = async <T>(url: string): Promise<T> => {
   const response = await fetch(url)
   if (!response.ok) throw new Error(`${url}: ${response.status}`)
   return response.json()

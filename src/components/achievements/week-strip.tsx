@@ -32,8 +32,7 @@ export function WeekStrip({
               {format(day, { weekday: 'narrow' })}
             </span>
             <span className="sr-only">
-              {day <= today &&
-                t(done ? 'dayDone' : 'dayMissed', { date })}
+              {day <= today && t(done ? 'dayDone' : 'dayMissed', { date })}
             </span>
             {/* a faixa une os dias seguidos */}
             <span

@@ -21,9 +21,7 @@ async function todayOf(userId: string, now: Date) {
     where: { userId },
     select: { language: true, country: true },
   })
-  const { country } = savedRegion(
-    settings ?? { language: null, country: null },
-  )
+  const { country } = savedRegion(settings ?? { language: null, country: null })
   const timeZone = TIME_ZONES[country]
   return { timeZone, today: toDay(now, timeZone) }
 }
@@ -107,8 +105,9 @@ async function countFacts(userId: string, today: string) {
     deposits: goals
       .flatMap(({ deposits }) => deposits)
       .filter(({ amount }) => amount > 0).length,
-    goals: goals.filter((goal) => summarizeGoal(goal, goal.deposits).isCompleted)
-      .length,
+    goals: goals.filter(
+      (goal) => summarizeGoal(goal, goal.deposits).isCompleted,
+    ).length,
     blue: months.blue,
     cap: caps.kept,
   }

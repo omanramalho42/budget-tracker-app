@@ -4,9 +4,10 @@ import { useTranslations } from 'next-intl'
 
 import styles from '@/components/achievements/achievements.module.css'
 import { Embers } from '@/components/achievements/embers'
-import { Flame } from '@/components/achievements/flame'
+import { fireArt, FireMonny } from '@/components/achievements/fire-monny'
 import { WeekStrip } from '@/components/achievements/week-strip'
 import { Button } from '@/components/ui/button'
+import { FIRE_LEVELS, fireLevel } from '@/lib/achievements'
 import type { AchievementsData } from '@/lib/achievements-data'
 import { cn } from '@/lib/utils'
 
@@ -22,12 +23,15 @@ export function StreakHero({ data }: { data: AchievementsData }) {
     <section className="relative overflow-hidden rounded-3xl bg-[#0b0504] bg-[radial-gradient(ellipse_70%_45%_at_50%_30%,#6b1409,transparent)] p-5 text-white">
       <Embers />
       <div className="relative">
-        <div className="flex flex-col items-center py-6 text-center">
-          <Flame
-            lit={current > 0}
-            className={cn('h-28', current > 0 && styles.flame)}
+        <div className="flex flex-col items-center pb-6 text-center">
+          <FireMonny
+            src={fireArt(current)}
+            className={cn('h-60', styles.float)}
           />
-          <h2 className="mt-5 font-[family-name:var(--font-geist-sans)] text-[#ff7038]">
+          <p className="mt-2 rounded-full bg-white/10 px-3 py-1 text-sm font-semibold">
+            {t('fireLevel', { level: fireLevel(current), total: FIRE_LEVELS })}
+          </p>
+          <h2 className="mt-3 font-[family-name:var(--font-geist-sans)] text-[#ff7038]">
             <span className="block text-8xl font-black leading-none tracking-tighter">
               {current}
             </span>
