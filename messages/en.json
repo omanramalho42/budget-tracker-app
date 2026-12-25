@@ -472,6 +472,11 @@
     "saving": "Saving…",
     "save": "Save"
   },
+  "PhoneInput": {
+    "country": "Phone country",
+    "search": "Search country",
+    "none": "No country found."
+  },
   "ReceivableGuide": {
     "title": "How friendly reminders work",
     "addTitle": "Add what you agreed",
@@ -530,7 +535,7 @@
     "notifyBefore": "{days, plural, one {# day before} other {# days before}}",
     "category": "Category",
     "phone": "Person's WhatsApp (optional)",
-    "phoneHint": "Only used to open your chat with them. The app sends nothing. Start with + and the country code outside Brazil.",
+    "phoneHint": "Only used to open your chat with them. The app sends nothing.",
     "cancel": "Cancel",
     "save": "Save",
     "saved": "Reminder saved.",
@@ -856,7 +861,8 @@
     "account": "Account",
     "notifications": "Notifications",
     "plansAndCredits": "Plans and credits",
-    "subscription": "Subscription"
+    "subscription": "Subscription",
+    "riskArea": "Risk area"
   },
   "BasketCard": {
     "includesFuel": "Includes {tripCents} of fuel to drive {km}, round trip",
@@ -2138,6 +2144,25 @@
     "chosenPay": "Go to payment",
     "cardStyles": "Exclusive looks for your cards and banks"
   },
+  "RiskArea": {
+    "title": "Risk area",
+    "resetTitle": "Reset account",
+    "resetDescription": "Deletes everything you recorded and takes the account back to its first use. This can’t be undone.",
+    "reset": "Reset account",
+    "confirmTitle": "Reset your account?",
+    "confirmDescription": "Your data is deleted right away and can’t be recovered.",
+    "deletedLabel": "Will be deleted:",
+    "deleted": "transactions, categories, accounts and cards, imported statements, savings goals, reminders, spending limits, chats with Monny, diagnosis, achievements, received alerts, and app preferences.",
+    "keptLabel": "Stays the same:",
+    "kept": "your sign-in and profile, your plan and credits, your linked WhatsApp, alert channels, and connected apps.",
+    "exportFirst": "Want to keep a copy? Export it first in <link>Transactions</link>.",
+    "typeToConfirm": "Type {word} to confirm",
+    "word": "RESET",
+    "cancel": "Cancel",
+    "confirm": "Delete everything",
+    "resetting": "Deleting…",
+    "failed": "Couldn’t reset the account. Nothing was deleted. Try again."
+  },
   "SubscriptionSettings": {
     "title": "Subscription",
     "plan": "{plan} plan",
@@ -2573,6 +2598,7 @@
     "calling": "in progress",
     "answered": "answered",
     "missed": "not answered",
+    "missedHint": "Didn't see the call? It comes from {caller}. Save that number to your contacts and check whether your phone silences or blocks unknown numbers.",
     "callFailed": "not completed"
   },
   "DebtorInvite": {

@@ -2,8 +2,11 @@
 // nem banco, para poder ser testado.
 import type { Language } from '@/i18n/config'
 
-/** Quanto toca antes de desistir e quanto dura depois de atendida. */
-export const RING_MS = 25_000
+/**
+ * Quanto espera atender e quanto dura depois. O começo da espera ainda não
+ * toca: a operadora leva alguns segundos para chamar o celular.
+ */
+export const RING_MS = 40_000
 export const TALK_MS = 60_000
 
 const TEXTS: Record<
@@ -61,7 +64,10 @@ export const callGreeting = (language: Language, name: string) =>
 
 /** O que a ligação usa da conexão de controle da OpenAI. */
 export type CallSocket = {
-  on(event: 'transport.answered', listener: () => void): unknown
+  on(
+    event: 'transport.ringing' | 'transport.answered',
+    listener: () => void,
+  ): unknown
   on(
     event: 'transport.failed',
     listener: (event: { error: { code: string } }) => void,
@@ -80,19 +86,22 @@ export type CallSocket = {
 }
 
 export type CallProgress =
-  | { status: 'missed' }
+  /** `rang` é falso se a operadora nunca avisou que o telefone tocou. */
+  | { status: 'missed'; rang: boolean }
   | { status: 'failed'; error: string }
   /** `seconds` só existe se a pessoa já desligou. */
   | { status: 'answered'; seconds: number | null }
 
-/** Espera atender, pede a abertura e acompanha até desligar ou até `watchMs`. */
+/** Espera atender, pede a abertura e acompanha até desligar ou por `watchMs`. */
 export function followCall(
   socket: CallSocket,
   greeting: string,
   { ringMs, watchMs }: { ringMs: number; watchMs: number },
 ) {
   return new Promise<CallProgress>((resolve) => {
+    let rang = false
     let answered = false
+    let watch: ReturnType<typeof setTimeout> | undefined
     let done = false
     const finish = (progress: CallProgress) => {
       if (done) return
@@ -102,16 +111,19 @@ export function followCall(
       resolve(progress)
       socket.close()
     }
-    const ring = setTimeout(() => finish({ status: 'missed' }), ringMs)
-    const watch = setTimeout(
-      () => finish({ status: 'answered', seconds: null }),
-      watchMs,
-    )
+    const ring = setTimeout(() => finish({ status: 'missed', rang }), ringMs)
+    socket.on('transport.ringing', () => {
+      rang = true
+    })
     socket.on('transport.answered', () => {
       // os últimos eventos se repetem ao conectar
       if (answered || done) return
       answered = true
       clearTimeout(ring)
+      watch = setTimeout(
+        () => finish({ status: 'answered', seconds: null }),
+        watchMs,
+      )
       socket.send({
         type: 'session.instructions.append',
         delegation_id: null,
@@ -125,7 +137,7 @@ export function followCall(
       finish(
         answered
           ? { status: 'answered', seconds: usage.seconds }
-          : { status: 'missed' },
+          : { status: 'missed', rang },
       ),
     )
     const lost = () =>

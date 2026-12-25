@@ -22,6 +22,7 @@ export function ReminderCalls({
   available,
   access,
   phone,
+  caller,
   credits,
   lastCall,
 }: {
@@ -30,6 +31,8 @@ export function ReminderCalls({
   available: boolean
   access: 'admin' | 'deluxe' | null
   phone: string | null
+  /** Número que aparece na tela de quem recebe. */
+  caller: string | null
   credits: number
   lastCall: { status: string; error: string | null; at: string } | null
 }) {
@@ -134,6 +137,11 @@ export function ReminderCalls({
             ),
           })}
           {lastCall.error && ` (${lastCall.error})`}
+        </p>
+      )}
+      {ready && caller && lastCall?.status === 'missed' && (
+        <p className="text-xs text-muted-foreground">
+          {t('missedHint', { caller })}
         </p>
       )}
     </div>

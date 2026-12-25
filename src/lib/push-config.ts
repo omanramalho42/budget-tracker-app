@@ -1,4 +1,5 @@
 import 'server-only'
+import { vapidSubject } from '@/lib/vapid-subject'
 
 export function getVapidConfig() {
   const {
@@ -8,8 +9,7 @@ export function getVapidConfig() {
   const publicKey = process.env.VAPID_PUBLIC_KEY || process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
   if (!subject || !publicKey || !privateKey) return null
   return {
-    // o envio só aceita um endereço completo, e é comum salvar só o email
-    subject: /^[^\s:@]+@[^\s:@]+$/.test(subject) ? `mailto:${subject}` : subject,
+    subject: vapidSubject(subject),
     publicKey,
     privateKey,
   }

@@ -472,6 +472,11 @@
     "saving": "Salvando…",
     "save": "Salvar"
   },
+  "PhoneInput": {
+    "country": "País do telefone",
+    "search": "Buscar país",
+    "none": "Nenhum país encontrado."
+  },
   "ReceivableGuide": {
     "title": "Como funciona o lembrete amigável",
     "addTitle": "Cadastre o combinado",
@@ -856,7 +861,8 @@
     "account": "Conta",
     "notifications": "Notificações",
     "plansAndCredits": "Planos e créditos",
-    "subscription": "Assinatura"
+    "subscription": "Assinatura",
+    "riskArea": "Área de risco"
   },
   "BasketCard": {
     "includesFuel": "Inclui {tripCents} de combustível para rodar {km}, ida e volta",
@@ -2138,6 +2144,25 @@
     "chosenPay": "Ir para o pagamento",
     "cardStyles": "Visuais exclusivos para seus cartões e bancos"
   },
+  "RiskArea": {
+    "title": "Área de risco",
+    "resetTitle": "Zerar conta",
+    "resetDescription": "Apaga tudo o que você registrou e deixa a conta como no primeiro uso. Não dá para desfazer.",
+    "reset": "Zerar conta",
+    "confirmTitle": "Zerar sua conta?",
+    "confirmDescription": "Os dados são apagados na hora e não podem ser recuperados.",
+    "deletedLabel": "Será apagado:",
+    "deleted": "transações, categorias, contas e cartões, faturas importadas, cofrinhos, lembretes, tetos de gastos, conversas com o Monny, diagnóstico, conquistas, avisos recebidos e preferências do app.",
+    "keptLabel": "Continua igual:",
+    "kept": "seu login e perfil, seu plano e créditos, o WhatsApp vinculado, os canais de aviso e os aplicativos conectados.",
+    "exportFirst": "Quer guardar uma cópia? Exporte antes em <link>Transações</link>.",
+    "typeToConfirm": "Digite {word} para confirmar",
+    "word": "ZERAR",
+    "cancel": "Cancelar",
+    "confirm": "Apagar tudo",
+    "resetting": "Apagando…",
+    "failed": "Não foi possível zerar a conta. Nada foi apagado. Tente novamente."
+  },
   "SubscriptionSettings": {
     "title": "Assinatura",
     "plan": "Plano {plan}",
@@ -2573,6 +2598,7 @@
     "calling": "em andamento",
     "answered": "atendida",
     "missed": "não atendida",
+    "missedHint": "Não viu a chamada? Ela vem do {caller}. Salve esse número nos contatos e veja se o celular silencia ou bloqueia números desconhecidos.",
     "callFailed": "não completada"
   },
   "DebtorInvite": {

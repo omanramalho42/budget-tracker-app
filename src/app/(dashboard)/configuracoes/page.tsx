@@ -6,6 +6,7 @@ import { getNotificationUserId } from "@/lib/notifications";
 import { prisma } from "@/lib/prisma";
 import AccountSettings from "./account-settings";
 import { AppearanceSettings } from "@/components/appearance-settings";
+import { RiskArea } from "./risk-area";
 import { SubscriptionSettings } from "./subscription-settings";
 import { plans, refundDeadline } from "@/lib/plan-catalog";
 import { usedRefund } from "@/lib/stripe-billing";
@@ -89,6 +90,12 @@ export default async function SettingsPage() {
           <Link className="rounded-xl bg-background px-4 py-2" href="/planos">
             {t("plansAndCredits")}
           </Link>
+          <a
+            className="rounded-xl bg-red-500/10 px-4 py-2 text-red-700 dark:text-red-400"
+            href="#risco"
+          >
+            {t("riskArea")}
+          </a>
         </nav>
         <AccountSettings
           profile={{
@@ -100,6 +107,7 @@ export default async function SettingsPage() {
           }
         />
         {subscription && <SubscriptionSettings {...subscription} />}
+        <RiskArea />
       </div>
     </PageContainer>
   );
