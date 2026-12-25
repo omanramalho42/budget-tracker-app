@@ -8,8 +8,8 @@ import { withinLimit } from '@/lib/leads'
 import { canText, sendSmsConfirmation } from '@/lib/debtor-sms'
 import { isMailConfigured, mailSender, transporter } from '@/lib/nodemailer'
 import { prisma } from '@/lib/prisma'
-import { remindersAllowed } from '@/lib/reminder-access'
-import { inviterName } from '@/lib/reminders'
+import { debtorCallsOpen, reminderAccess } from '@/lib/reminder-access'
+import { inviterName, type DebtorChannel } from '@/lib/reminders'
 
 /** Limite por convite: o link não pode servir para encher a caixa de alguém. */
 const MAX_CONFIRMATIONS = 3
@@ -42,6 +42,11 @@ export const findInviteByEmail = (emailToken: string) =>
     ...withReminder,
   })
 
+/** Os que a pessoa confirma por um link. No WhatsApp, a mensagem dela já basta. */
+export type ConfirmedChannel = Exclude<DebtorChannel, 'whatsapp'>
+
+const noContact = { email: null, sms: null, call: null }
+
 export type ConfirmationResult =
   | 'sent'
   | 'closed'
@@ -52,20 +57,26 @@ export type ConfirmationResult =
 /** Envia o pedido de confirmação ao contato informado na página do convite. */
 export async function requestConfirmation(
   token: string,
-  { channel, to, ip }: { channel: 'email' | 'sms'; to: string; ip: string },
+  { channel, to, ip }: { channel: ConfirmedChannel; to: string; ip: string },
   region: Region,
 ): Promise<ConfirmationResult> {
   const invite = await findInvite(token)
   if (!invite || invite.acceptedAt || invite.declinedAt) return 'closed'
   const { userId, user, channels } = invite.reminder
-  if (!channels.includes(channel) || !(await remindersAllowed(userId)))
+  const access = await reminderAccess(userId)
+  if (
+    !channels.includes(channel) ||
+    !access ||
+    (channel === 'call' && !debtorCallsOpen(access))
+  )
     return 'closed'
   if (!(await withinLimit(ip))) return 'tooMany'
   const optedOut = await prisma.reminderOptOut.findUnique({
     where: { userId_emailHash: { userId, emailHash: hashContact(to) } },
   })
   if (optedOut) return 'blocked'
-  if (channel === 'sms' ? !smsSender() || !canText(to) : !isMailConfigured)
+  // a ligação também é confirmada por SMS: só quem tem o celular aceita
+  if (channel === 'email' ? !isMailConfigured : !smsSender() || !canText(to))
     return 'failed'
 
   // código novo a cada pedido: o que foi para outro contato deixa de valer
@@ -75,8 +86,7 @@ export async function requestConfirmation(
     where: { ...open, confirmationsSent: { lt: MAX_CONFIRMATIONS } },
     data: {
       ...region,
-      email: null,
-      sms: null,
+      ...noContact,
       [channel]: to,
       emailToken,
       confirmationsSent: { increment: 1 },
@@ -85,7 +95,11 @@ export async function requestConfirmation(
   if (!count) return 'tooMany'
   try {
     const recipient = { region, emailToken, name: inviterName(user) }
-    if (channel === 'sms') await sendSmsConfirmation({ to, ...recipient })
+    if (channel !== 'email')
+      await sendSmsConfirmation(
+        { to, ...recipient },
+        channel === 'call' ? 'confirmCall' : 'confirm',
+      )
     else
       await transporter.sendMail({
         from: { name: 'Budget Tracker', address: mailSender },
@@ -107,7 +121,7 @@ export async function requestConfirmation(
 export async function declineInvite(token: string) {
   await prisma.reminderInvite.updateMany({
     where: { token, acceptedAt: null, declinedAt: null },
-    data: { declinedAt: new Date(), email: null, sms: null },
+    data: { declinedAt: new Date(), ...noContact },
   })
 }
 
@@ -115,7 +129,9 @@ export async function acceptInvite(emailToken: string) {
   await prisma.reminderInvite.updateMany({
     where: {
       emailToken,
-      OR: [{ email: { not: null } }, { sms: { not: null } }],
+      OR: Object.keys(noContact).map((channel) => ({
+        [channel]: { not: null },
+      })),
       acceptedAt: null,
       declinedAt: null,
       reminder: { settledAt: null },
@@ -131,11 +147,11 @@ export async function stopDebtorReminders(emailToken: string) {
     select: {
       email: true,
       sms: true,
+      call: true,
       reminder: { select: { userId: true } },
     },
   })
-  const channel = invite?.sms ? 'sms' : 'email'
-  const contact = invite?.[channel]
+  const contact = invite?.email ?? invite?.sms ?? invite?.call
   if (!invite || !contact) return
   const { userId } = invite.reminder
   const emailHash = hashContact(contact)
@@ -147,8 +163,11 @@ export async function stopDebtorReminders(emailToken: string) {
     }),
     // os outros lembretes que a mesma conta já tinha para este contato
     prisma.reminderInvite.updateMany({
-      where: { [channel]: contact, reminder: { userId } },
-      data: { declinedAt: new Date(), [channel]: null },
+      where: {
+        OR: Object.keys(noContact).map((channel) => ({ [channel]: contact })),
+        reminder: { userId },
+      },
+      data: { declinedAt: new Date(), ...noContact },
     }),
   ])
 }

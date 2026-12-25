@@ -15,7 +15,7 @@ import { notifyHabits } from '@/lib/inngest/habits'
 import { sendLeadEmail, sendLeadWhatsApp } from '@/lib/inngest/leads'
 import { answerCallRequest } from '@/lib/inngest/monny-call'
 import { callAtNight, callReminders, placeReminderCall } from '@/lib/inngest/reminder-calls'
-import { remindDebtors, sendDebtorReminder } from '@/lib/inngest/debtor-reminders'
+import { callDebtor, remindDebtors, sendDebtorReminder } from '@/lib/inngest/debtor-reminders'
 import { notifyReminders } from '@/lib/inngest/reminders'
 import { summarizeDailyExpenses } from '@/lib/inngest/daily-expenses'
 
@@ -26,5 +26,5 @@ export const maxDuration = 210
 
 export const { GET, POST, PUT } = serve({
   client: inngest,
-  functions: [sendSignUpEmail, sendDailyNewsSummary, registerWhatsAppReceipt, transcribeWhatsAppAudio, registerWhatsAppRequest, scanBudgets, deliverBudgetPush, notifyHabits, syncSharedPricesJob, meterVoiceCall, summarizeDailyExpenses, renewMonthlyCredits, sendLeadEmail, sendLeadWhatsApp, notifyDiagnosisLead, sendDiagnosisEmail, notifyReminders, callReminders, callAtNight, placeReminderCall, answerCallRequest, remindDebtors, sendDebtorReminder],
+  functions: [sendSignUpEmail, sendDailyNewsSummary, registerWhatsAppReceipt, transcribeWhatsAppAudio, registerWhatsAppRequest, scanBudgets, deliverBudgetPush, notifyHabits, syncSharedPricesJob, meterVoiceCall, summarizeDailyExpenses, renewMonthlyCredits, sendLeadEmail, sendLeadWhatsApp, notifyDiagnosisLead, sendDiagnosisEmail, notifyReminders, callReminders, callAtNight, placeReminderCall, answerCallRequest, remindDebtors, sendDebtorReminder, callDebtor],
 })

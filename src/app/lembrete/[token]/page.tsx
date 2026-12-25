@@ -9,13 +9,15 @@ import {
   declineInvite,
   findInvite,
   requestConfirmation,
+  type ConfirmedChannel,
 } from '@/lib/debtor-invites'
 import { smsSender } from '@/lib/budget-delivery'
 import { claimPaid } from '@/lib/debtor-claims'
 import { acceptLink } from '@/lib/debtor-whatsapp'
 import { canText } from '@/lib/debtor-sms'
 import { parsePhone } from '@/lib/lead-gifts'
-import { remindersAllowed } from '@/lib/reminder-access'
+import { callConfig } from '@/lib/phone-call'
+import { debtorCallsOpen, reminderAccess } from '@/lib/reminder-access'
 import {
   formatMoney,
   inviterName,
@@ -42,6 +44,9 @@ const ERRORS = ['email', 'phone', 'blocked', 'tooMany', 'failed'] as const
 const fieldClass =
   'min-h-14 w-full rounded-2xl border-0 bg-white px-5 text-lg text-[#1a0b47] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#ff8a2b]'
 
+const confirmedChannel = (value: unknown): ConfirmedChannel =>
+  value === 'sms' || value === 'call' ? value : 'email'
+
 export default async function DebtorInvitePage({
   params: { token },
   searchParams,
@@ -62,20 +67,18 @@ export default async function DebtorInvitePage({
       </InvitePage>
     )
   // sem o plano de quem convidou, um novo aceite não teria lembrete
-  if (
-    !invite ||
-    (status !== 'accepted' && !(await remindersAllowed(invite.reminder.userId)))
-  )
+  const access = invite && (await reminderAccess(invite.reminder.userId))
+  if (!invite || (status !== 'accepted' && !access))
     return (
       <InvitePage title={t('closedTitle')}>
         <p>{t('closedText')}</p>
       </InvitePage>
     )
 
-  async function accept(form: FormData) {
+  async function accept(by: ConfirmedChannel, form: FormData) {
     'use server'
-    const channel = form.get('channel') === 'sms' ? 'sms' : 'email'
-    const field = channel === 'sms' ? 'phone' : 'email'
+    const channel = confirmedChannel(by)
+    const field = channel === 'email' ? 'email' : 'phone'
     const contact = (field === 'phone' ? phoneSchema : emailSchema).safeParse(
       form.get(field),
     )
@@ -127,9 +130,15 @@ export default async function DebtorInvitePage({
         <p>{t('claimedText', { name })}</p>
       </InvitePage>
     ) : (
-      <InvitePage title={t('acceptedTitle')}>
+      <InvitePage
+        title={t(invite.call ? 'acceptedCallTitle' : 'acceptedTitle')}
+      >
         {agreed}
-        <p>{t('acceptedText')}</p>
+        <p>
+          {t(invite.call ? 'acceptedCallText' : 'acceptedText', {
+            number: callConfig()?.from ?? '',
+          })}
+        </p>
         <p>{t('paidText', { name })}</p>
         <form action={paid}>
           <SubmitButton>{t('paid')}</SubmitButton>
@@ -139,7 +148,7 @@ export default async function DebtorInvitePage({
   if (status === 'pending' && searchParams.r === 'sent')
     return (
       <InvitePage title={t('sentTitle')}>
-        <p>{t(invite.sms ? 'sentSmsText' : 'sentText')}</p>
+        <p>{t(!invite.email ? 'sentSmsText' : 'sentText')}</p>
         <a
           href={`/lembrete/${encodeURIComponent(token)}`}
           className="inline-flex min-h-11 items-center font-bold text-white underline underline-offset-4"
@@ -150,28 +159,37 @@ export default async function DebtorInvitePage({
     )
 
   const error = ERRORS.find((item) => item === searchParams.r)
-  const errorChannel = searchParams.por === 'sms' ? 'sms' : 'email'
+  const errorChannel = confirmedChannel(searchParams.por)
   const { channels } = reminder
   const whatsapp = channels.includes('whatsapp')
     ? await acceptLink(token, (await getRegion()).language)
     : null
+  const byPhone = [
+    channels.includes('sms') && smsSender() && ('sms' as const),
+    channels.includes('call') &&
+      access &&
+      debtorCallsOpen(access) &&
+      ('call' as const),
+  ].flatMap((channel) => channel || [])
   const forms = [
     channels.includes('email') &&
       ({
-        channel: 'email',
         input: { type: 'email', name: 'email', autoComplete: 'email' },
-        label: t('email'),
-        submit: 'acceptEmail',
+        length: 254,
+        buttons: ['email'],
       } as const),
-    channels.includes('sms') &&
-      smsSender() &&
+    byPhone.length > 0 &&
       ({
-        channel: 'sms',
         input: { type: 'tel', name: 'phone', autoComplete: 'tel-national' },
-        label: t('phone'),
-        submit: 'acceptSms',
+        length: 30,
+        buttons: byPhone,
       } as const),
   ].flatMap((item) => item || [])
+  const submit = {
+    email: 'acceptEmail',
+    sms: 'acceptSms',
+    call: 'acceptCall',
+  } as const
   return (
     <InvitePage title={t('title', { name })}>
       {agreed}
@@ -188,22 +206,26 @@ export default async function DebtorInvitePage({
         </div>
       )}
       {!whatsapp && !forms.length && <p>{t('noChannel')}</p>}
-      {forms.map(({ channel, input, label, submit }, index) => {
-        const failed = channel === errorChannel ? error : undefined
+      {forms.map(({ input, length, buttons }, index) => {
+        const failed = buttons.some((item) => item === errorChannel)
+          ? error
+          : undefined
+        const secondary = Boolean(whatsapp) || index > 0
         return (
-          <form key={channel} action={accept} className="space-y-4">
-            {(whatsapp || index > 0) && (
+          <form key={input.name} className="space-y-4">
+            {secondary && (
               <p className="font-bold text-white">
-                {t(channel === 'sms' ? 'orSms' : 'orEmail')}
+                {t(input.name === 'phone' ? 'orPhone' : 'orEmail')}
               </p>
             )}
-            <input type="hidden" name="channel" value={channel} />
             <label className="block space-y-2">
-              <span className="text-base font-bold text-white">{label}</span>
+              <span className="text-base font-bold text-white">
+                {t(input.name)}
+              </span>
               <input
                 {...input}
                 required
-                maxLength={channel === 'sms' ? 30 : 254}
+                maxLength={length}
                 aria-describedby={failed ? 'invite-error' : undefined}
                 aria-invalid={
                   failed === 'email' || failed === 'phone' || undefined
@@ -220,9 +242,18 @@ export default async function DebtorInvitePage({
                 {t(`errors.${failed}`, { name })}
               </p>
             )}
-            <SubmitButton secondary={Boolean(whatsapp) || index > 0}>
-              {t(submit)}
-            </SubmitButton>
+            {buttons.map((channel, position) => (
+              <SubmitButton
+                key={channel}
+                action={accept.bind(null, channel)}
+                secondary={secondary || position > 0}
+              >
+                {t(submit[channel])}
+              </SubmitButton>
+            ))}
+            {byPhone.includes('call') && input.name === 'phone' && (
+              <p className="text-sm">{t('callHint')}</p>
+            )}
           </form>
         )
       })}

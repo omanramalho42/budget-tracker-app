@@ -2,9 +2,11 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import test from 'node:test'
 
+import { noticeText } from './notices'
 import {
   achievementNoticeKey,
   achievementsInNotice,
+  paidNoticeKey,
   pushNotice,
   pushTtl,
   streakNoticeKey,
@@ -63,4 +65,19 @@ test('orçamento sem tradução própria mantém o texto do idioma escolhido', (
 test('o aviso espera o celular voltar, mas o de sequência vence no fim do dia', () => {
   assert.equal(pushTtl(streak), 5 * 3600)
   assert.equal(pushTtl(`reminders:${user}:2026-12-25`), 24 * 3600)
+})
+
+test('quem avisou que pagou aparece no push, sem o valor', () => {
+  const { title, text } = noticeText(
+    { type: 'paid', title: 'João', amount: 150, currency: 'BRL' },
+    'pt_BR',
+  )
+  const push = pushNotice(paidNoticeKey(user, '2026-12-25'), 'pt_BR', {
+    title,
+    body: text ?? '',
+  })
+  assert.equal(push.title, 'Confirme um recebimento')
+  assert.match(push.body, /^João avisou que já resolveu o combinado com você/)
+  assert.doesNotMatch(push.body, /150/)
+  assert.equal(push.url, '/assistente#lembretes')
 })

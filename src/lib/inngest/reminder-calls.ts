@@ -122,13 +122,22 @@ export const placeReminderCall = inngest.createFunction(
       return dialCall(request)
     })
     if (!open) return
-    await step.sleep('talk', TALK_MS - WATCH_MS - GOODBYE_MS)
-    const { id, sessionId } = open
-    if (sessionId) await step.run('wrap-up', () => wrapUpCall(sessionId))
-    await step.sleep('goodbye', GOODBYE_MS)
-    await step.run('hang-up', () => finishDial(id))
+    await limitCall(step, open)
   },
 )
+
+type Step = Parameters<Parameters<typeof inngest.createFunction>[1]>[0]['step']
+
+/** Deixa a conversa seguir, avisa que está no fim e desliga em 2 minutos. */
+export async function limitCall(
+  step: Step,
+  { id, sessionId }: { id: string; sessionId: string | null },
+) {
+  await step.sleep('talk', TALK_MS - WATCH_MS - GOODBYE_MS)
+  if (sessionId) await step.run('wrap-up', () => wrapUpCall(sessionId))
+  await step.sleep('goodbye', GOODBYE_MS)
+  await step.run('hang-up', () => finishDial(id))
+}
 
 export function withinCallHours(kind: ScheduledCall, day: string, now = new Date()) {
   const hour = hourIn(REMINDER_TIME_ZONE, now)

@@ -1,7 +1,7 @@
 import 'server-only'
 import { Prisma } from '@prisma/client'
 
-import { toLocale } from '@/i18n/config'
+import { toLocale, type Language } from '@/i18n/config'
 import { savedRegion } from '@/i18n/region'
 import {
   currentAccess,
@@ -62,10 +62,11 @@ export type CallKind = 'reminder' | 'night' | 'talk'
 /** As que saem sozinhas, em um horário. */
 export type ScheduledCall = Exclude<CallKind, 'talk'>
 
-const CREDITS: Record<CallKind, number> = {
+const CREDITS: Record<CallKind | 'debtor', number> = {
   reminder: featureCredits.reminderCall,
   night: featureCredits.nightCall,
   talk: featureCredits.talkCall,
+  debtor: featureCredits.reminderCall,
 }
 
 type Request = {
@@ -116,6 +117,72 @@ export async function dialCall(request: Request) {
   )
     return null
 
+  const { phone } = contact
+  const region = savedRegion(user.settings ?? { language: null, country: null })
+  const { language } = region
+  const name = user.firstName?.trim() ?? ''
+  const reminders = () =>
+    user.reminders.length
+      ? reminderDetail(
+          user.reminders.map((reminder) => ({
+            kind: reminder.kind === 'receivable' ? 'receivable' : 'payable',
+            stage: 'due',
+            title: reminder.title,
+            amount: remainingAmount(reminder),
+            currency: reminder.currency,
+            dueDate: formatDay(reminder.dueDate),
+          })),
+          language,
+          toLocale(region),
+          MAX_ITEMS,
+        ).message
+      : exampleReminder(language)
+
+  return runCall({
+    userId,
+    kind,
+    dedupeKey,
+    access,
+    phone,
+    language,
+    prepare: async () => ({
+      instructions:
+        kind === 'talk'
+          ? talkInstructions(language, name)
+          : kind === 'night'
+            ? nightInstructions(
+                language,
+                name,
+                await recapOf(userId, day, user.settings?.currency || 'BRL'),
+              )
+            : callInstructions(language, name, reminders()),
+      greeting: callGreeting(language, name),
+    }),
+  })
+}
+
+/**
+ * Registra, cobra os créditos e disca, no máximo uma vez por `dedupeKey`. Quem
+ * chama já conferiu a permissão de quem vai atender.
+ */
+export async function runCall({
+  userId,
+  kind,
+  dedupeKey,
+  access,
+  phone,
+  language,
+  prepare,
+}: {
+  /** De quem são os créditos. */
+  userId: string
+  kind: CallKind | 'debtor'
+  dedupeKey: string
+  access: NonNullable<CallAccess>
+  phone: string
+  language: Language
+  prepare: () => Promise<{ instructions: string; greeting: string }>
+}) {
   let call
   try {
     call = await prisma.reminderCall.create({ data: { userId, kind, dedupeKey } })
@@ -147,26 +214,6 @@ export async function dialCall(request: Request) {
     return null
   }
 
-  const region = savedRegion(user.settings ?? { language: null, country: null })
-  const { language } = region
-  const name = user.firstName?.trim() ?? ''
-  const reminders = () =>
-    user.reminders.length
-      ? reminderDetail(
-          user.reminders.map((reminder) => ({
-            kind: reminder.kind === 'receivable' ? 'receivable' : 'payable',
-            stage: 'due',
-            title: reminder.title,
-            amount: remainingAmount(reminder),
-            currency: reminder.currency,
-            dueDate: formatDay(reminder.dueDate),
-          })),
-          language,
-          toLocale(region),
-          MAX_ITEMS,
-        ).message
-      : exampleReminder(language)
-
   // gravada durante a chamada: se a tarefa cair no meio, o que já foi dito fica
   let heard: Turn[] = []
   let savedAt = Date.now()
@@ -187,19 +234,9 @@ export async function dialCall(request: Request) {
   try {
     result = await placeCall({
       userId,
-      phone: contact.phone,
+      phone,
       language,
-      instructions:
-        kind === 'talk'
-          ? talkInstructions(language, name)
-          : kind === 'night'
-            ? nightInstructions(
-                language,
-                name,
-                await recapOf(userId, day, user.settings?.currency || 'BRL'),
-              )
-            : callInstructions(language, name, reminders()),
-      greeting: callGreeting(language, name),
+      ...(await prepare()),
       onSession: (sessionId) =>
         prisma.reminderCall.update({
           where: { id: call.id },

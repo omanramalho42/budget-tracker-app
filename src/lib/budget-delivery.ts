@@ -246,8 +246,10 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
     // quem já recebeu receberia o aviso de novo. Só repetimos se nenhum
     // aparelho recebeu.
     const { language } = await userAlertLanguage(notice.userId)
-    const { title, text } = textFor(language)
-    const body = (data && noticeText(data, language).text) ?? text
+    const general = textFor(language)
+    const own = data && noticeText(data, language)
+    const title = own?.title ?? general.title
+    const body = own?.text ?? general.text
     const payload = JSON.stringify({
       id,
       ...pushNotice(notice.dedupeKey, language, { title, body }),

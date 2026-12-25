@@ -10,9 +10,14 @@ import type { AlertLanguage } from '@/lib/alert-languages'
 export const STREAK_NOTICE = 'streak:'
 export const ACHIEVEMENT_NOTICE = 'achievements:'
 const REMINDER_NOTICE = 'reminders:'
+const PAID_NOTICE = `${REMINDER_NOTICE}paid:`
 
 export const streakNoticeKey = (userId: string, day: string, count: number) =>
   `${STREAK_NOTICE}${userId}:${day}:${count}`
+
+/** Quem deve avisou que pagou: no máximo um aviso por dia. */
+export const paidNoticeKey = (inviteId: string, day: string) =>
+  `${PAID_NOTICE}${inviteId}:${day}`
 
 export const achievementNoticeKey = (userId: string, keys: AchievementKey[]) =>
   `${ACHIEVEMENT_NOTICE}${userId}:${keys.join(',')}`
@@ -100,7 +105,7 @@ export function pushNotice(
       achievementsInNotice(dedupeKey),
     )
     text = { title, body: message }
-  } else if (kind === 'reminder')
+  } else if (kind === 'reminder' && !dedupeKey.startsWith(PAID_NOTICE))
     text = { title: t('PushNotices.reminderTitle'), body: fallback.body }
   // o texto de orçamento já existe em todos os idiomas dos avisos
   else if ((kind === 'warning' || kind === 'limit') && own)

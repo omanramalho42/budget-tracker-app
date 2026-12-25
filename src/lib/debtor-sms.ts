@@ -19,7 +19,7 @@ type Recipient = {
 }
 
 function message(
-  key: 'confirm' | 'reminder',
+  key: 'confirm' | 'confirmCall' | 'reminder',
   { to, region, emailToken, name }: Recipient,
 ) {
   const sms = smsSender()
@@ -41,8 +41,11 @@ function message(
 }
 
 /** Sem valor nem data: o número ainda pode ser de outra pessoa. */
-export async function sendSmsConfirmation(recipient: Recipient) {
-  const sms = message('confirm', recipient)
+export async function sendSmsConfirmation(
+  recipient: Recipient,
+  key: 'confirm' | 'confirmCall',
+) {
+  const sms = message(key, recipient)
   await sms.client.messages.create(sms.message)
 }
 

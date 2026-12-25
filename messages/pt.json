@@ -530,7 +530,7 @@
     "inviteTitle": "Mande o convite",
     "inviteText": "No item criado, toque em <b>{button}</b> e envie o link pelo seu WhatsApp.",
     "acceptTitle": "Espere o aceite",
-    "acceptText": "No link, a pessoa escolhe receber por WhatsApp, email ou SMS e confirma. Sem isso, o app não envia nada a ela.",
+    "acceptText": "No link, a pessoa escolhe receber por WhatsApp, email, SMS ou ligação e confirma. Sem isso, o app não envia nada a ela.",
     "dayTitle": "O lembrete chega no dia",
     "dayText": "No horário escolhido, ela recebe uma única mensagem, só se o valor ainda estiver em aberto. Se ela avisar que já pagou, você recebe uma notificação.",
     "receivedTitle": "Marque quando receber",
@@ -621,7 +621,8 @@
       "failed": "Não foi possível criar o link.",
       "tryAgain": "Tentar de novo",
       "message": "Oi, {name}! Tudo bem? Quer receber um lembrete no dia {date}, sobre os {amount} que combinamos? Se quiser, é só aceitar aqui: {link}",
-      "channelOffText": "A pessoa aceitou receber por {channel}, mas você desligou esse canal. Para voltar a enviar, ligue o canal em Editar."
+      "channelOffText": "A pessoa aceitou receber por {channel}, mas você desligou esse canal. Para voltar a enviar, ligue o canal em Editar.",
+      "acceptedCallText": "A pessoa aceitou e recebe uma ligação do Monny no dia combinado, na hora marcada, entre 9h e 20h de Fortaleza. Ela pode parar quando quiser. Se você marcar como recebido antes, ele não liga."
     },
     "hour": "Horário do lembrete",
     "hourPayable": "Se for para hoje e o horário já passou, o aviso chega na próxima hora cheia, até 21h.",
@@ -658,13 +659,15 @@
     "channelNames": {
       "whatsapp": "WhatsApp",
       "email": "Email",
-      "sms": "SMS"
+      "sms": "SMS",
+      "call": "Ligação do Monny"
     },
     "errors": {
       "plan": "Contas a pagar e cobranças fazem parte do plano Deluxe.",
       "limit": "Você já tem 5 cobranças ativas. Pause, receba ou exclua uma antes.",
       "save": "Não foi possível salvar. Confira os dados e tente de novo."
-    }
+    },
+    "debtorCallHint": "O Monny liga uma vez no dia, entre 9h e 20h, por até 2 minutos, e fala só do combinado, sem dizer o valor. Cada ligação atendida usa 30 créditos seus."
   },
   "AssistantPage": {
     "priority": "Prioridade",
@@ -2756,7 +2759,7 @@
   "ReminderCalls": {
     "title": "Ligação do Monny no vencimento",
     "maintenance": "Em manutenção",
-    "hint": "Às 10h, no horário de Fortaleza, o Monny liga para você se uma conta ou cobrança vence no dia. A voz é gerada por IA e ele nunca liga para outra pessoa.",
+    "hint": "Às 10h, no horário de Fortaleza, o Monny liga para você se uma conta ou cobrança vence no dia. A voz é gerada por IA.",
     "maintenanceHint": "Estamos preparando o número de telefone. A ligação será liberada em breve.",
     "needsPlan": "Faz parte do plano Deluxe.",
     "seePlans": "Ver planos",
@@ -2819,11 +2822,16 @@
     "claimedTitle": "Aviso enviado",
     "claimedText": "Avisamos {name} que você já pagou. Agora falta {name} confirmar que o valor chegou.",
     "phone": "Seu celular, com DDD",
-    "orSms": "Ou por SMS",
     "acceptSms": "Receber por SMS",
     "noChannel": "Nenhuma forma de envio está disponível agora. Tente de novo mais tarde.",
     "sentSmsText": "Enviamos um SMS para você. Abra o link e toque em Confirmar para começar a receber o lembrete.",
-    "changeContact": "Usar outro contato"
+    "changeContact": "Usar outro contato",
+    "orPhone": "Ou pelo celular",
+    "acceptCall": "Receber uma ligação",
+    "callHint": "Na ligação, uma voz de inteligência artificial lembra você do combinado em até 2 minutos. Enviamos antes um SMS para você confirmar o número.",
+    "acceptedCallTitle": "Ligação ativada",
+    "acceptedCallText": "O Monny, uma voz de inteligência artificial, liga para você no dia combinado. Salve o número {number} nos seus contatos para o celular não bloquear a chamada. Para parar, use o link que enviamos por SMS.",
+    "confirmCallText": "{name} convidou você para receber uma ligação de lembrete no dia combinado, com uma voz de inteligência artificial. Toque em Confirmar se foi você quem aceitou."
   },
   "DebtorEmail": {
     "someone": "Uma pessoa que usa o Budget Tracker",
@@ -2842,6 +2850,7 @@
   },
   "DebtorSms": {
     "confirm": "Budget Tracker: {name} convidou você para receber um lembrete. Se aceitar, confirme:",
-    "reminder": "Budget Tracker: hoje é o dia do seu combinado com {name}. Já resolveu ou quer parar os lembretes?"
+    "reminder": "Budget Tracker: hoje é o dia do seu combinado com {name}. Já resolveu ou quer parar os lembretes?",
+    "confirmCall": "Budget Tracker: {name} convidou você para receber uma ligação de lembrete, com voz de IA. Se aceitar, confirme:"
   }
 }
