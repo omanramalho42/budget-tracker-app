@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test, { afterEach } from 'node:test'
 
-import { syncSubscription } from './push-client'
+import { pushPlace, syncSubscription } from './push-client'
 
 const key = Buffer.alloc(65, 7).toString('base64url')
 const originalFetch = globalThis.fetch
@@ -59,4 +59,14 @@ test('inscrição feita com outra chave precisa ser refeita', async () => {
   const { calls, worker, current } = browser({ keyByte: 9 })
   assert.equal((await syncSubscription(worker, key)).stale, current)
   assert.deepEqual(calls, [])
+})
+
+test('reconhece o app instalado no celular', () => {
+  const at = (userAgent: string, installed = true, maxTouchPoints = 5) =>
+    pushPlace({ userAgent, maxTouchPoints }, installed)
+  assert.equal(at('Mozilla/5.0 (Linux; Android 15) Chrome/140'), 'android-app')
+  assert.equal(at('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0)'), 'ios-app')
+  assert.equal(at('Mozilla/5.0 (Macintosh; Intel Mac OS X)'), 'ios-app')
+  assert.equal(at('Mozilla/5.0 (Macintosh; Intel Mac OS X)', true, 0), 'browser')
+  assert.equal(at('Mozilla/5.0 (Linux; Android 15)', false), 'browser')
 })

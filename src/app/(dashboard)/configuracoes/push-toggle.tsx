@@ -1,146 +1,200 @@
-'use client'
+"use client";
 
-import { useTranslations } from 'next-intl'
-import { useEffect, useState } from 'react'
-import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
+import { useTranslations } from "next-intl";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import {
+  hasOldKey,
   keyBytes,
+  pushPlace,
   subscriptionRequest,
   syncSubscription,
-} from '@/lib/push-client'
+} from "@/lib/push-client";
 
-/** Liga e desliga o push neste aparelho, no próprio toque. */
+/** Sem isso, um service worker que não ativa deixaria a tela esperando sempre. */
+const READY_MS = 10_000;
+
+const readyWorker = async () => {
+  await navigator.serviceWorker.register("/sw.js");
+  return Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error("timeout")), READY_MS),
+    ),
+  ]);
+};
+
+/**
+ * Liga e desliga o push neste aparelho, no próprio toque. A opção sempre
+ * responde: quando não dá para ligar, o toque mostra o motivo.
+ */
 export function PushToggle({ publicKey }: { publicKey?: string }) {
-  const t = useTranslations('AccountSettings')
-  const failure = t('couldntUpdateNotificationsOnThisDevice')
-  const [registration, setRegistration] = useState<ServiceWorkerRegistration>()
+  const t = useTranslations("AccountSettings");
+  const failure = t("couldntUpdateNotificationsOnThisDevice");
   const [subscription, setSubscription] = useState<PushSubscription | null>(
     null,
-  )
-  const [stale, setStale] = useState<PushSubscription | null>(null)
-  const [status, setStatus] = useState('')
-  const [busy, setBusy] = useState(false)
+  );
+  const [status, setStatus] = useState("");
+  const [busy, setBusy] = useState(false);
+  // um toque vale mais do que a conferência que ainda estava em andamento
+  const round = useRef(0);
+  const changing = useRef(false);
 
-  useEffect(() => {
-    if (!publicKey) {
-      setStatus(t('pushNotificationsArentSetUpIn'))
-      return
-    }
+  /** Por que este aparelho não pode receber push, ou null se pode. */
+  const obstacle = useCallback(() => {
+    if (!publicKey) return t("pushNotificationsArentSetUpIn");
+    const place = pushPlace(
+      navigator,
+      window.matchMedia("(display-mode: standalone)").matches,
+    );
     if (
       !window.isSecureContext ||
-      !('serviceWorker' in navigator) ||
-      !('PushManager' in window) ||
-      !('Notification' in window)
-    ) {
-      setStatus(t('pushNeedsACompatibleBrowserAnd'))
-      return
-    }
-    let active = true
-    setStatus(t('gettingNotificationsReadyOnThisDevice'))
-    navigator.serviceWorker
-      .register('/sw.js')
-      .then(() => navigator.serviceWorker.ready)
-      .then(async (worker) => {
-        const found = await syncSubscription(worker, publicKey)
-        if (!active) return
-        setRegistration(worker)
-        setSubscription(found.active)
-        setStale(found.stale)
-        setStatus(
-          Notification.permission === 'denied'
-            ? t('notificationsAreBlockedInThisBrowsers')
-            : found.active
-              ? t('pushIsOnForThisDevice')
-              : Notification.permission === 'default'
-                ? t('whenYouTurnItOnThe')
-                : t('pushIsOffForThisDevice'),
-        )
-      })
-      .catch(() => {
-        if (active) setStatus(t('couldntGetPushReadyReloadThe'))
-      })
+      !("serviceWorker" in navigator) ||
+      !("PushManager" in window) ||
+      !("Notification" in window)
+    )
+      return t(
+        place === "ios-app"
+          ? "pushNeedsNewerIos"
+          : "pushNeedsACompatibleBrowserAnd",
+      );
+    if (Notification.permission === "denied")
+      return t(
+        place === "ios-app"
+          ? "pushBlockedIosApp"
+          : place === "android-app"
+            ? "pushBlockedAndroidApp"
+            : "notificationsAreBlockedInThisBrowsers",
+      );
+    return null;
+  }, [publicKey, t]);
+
+  useEffect(() => {
+    const check = async () => {
+      const current = ++round.current;
+      const show = (text: string, device: PushSubscription | null = null) => {
+        if (current !== round.current) return;
+        setSubscription(device);
+        setStatus(text);
+      };
+      const reason = obstacle();
+      if (reason || !publicKey) return show(reason ?? "");
+      try {
+        const { active } = await syncSubscription(
+          await readyWorker(),
+          publicKey,
+        );
+        show(
+          active
+            ? t("pushIsOnForThisDevice")
+            : Notification.permission === "default"
+              ? t("whenYouTurnItOnThe")
+              : t("pushIsOffForThisDevice"),
+          active,
+        );
+      } catch {
+        show(t("couldntGetPushReadyReloadThe"));
+      }
+    };
+    setStatus(t("gettingNotificationsReadyOnThisDevice"));
+    void check();
+    // a pessoa pode voltar depois de liberar os avisos nos ajustes do celular
+    const back = () => {
+      if (document.visibilityState === "visible" && !changing.current)
+        void check();
+    };
+    document.addEventListener("visibilitychange", back);
     return () => {
-      active = false
-    }
-  }, [publicKey, t])
+      round.current++;
+      document.removeEventListener("visibilitychange", back);
+    };
+  }, [obstacle, publicKey, t]);
 
   async function turnOff(device: PushSubscription) {
-    await subscriptionRequest('DELETE', { endpoint: device.endpoint }, failure)
-    setSubscription(null)
-    setStatus(t('pushIsOffForThisDevice'))
-    await device.unsubscribe()
+    await subscriptionRequest("DELETE", { endpoint: device.endpoint }, failure);
+    setSubscription(null);
+    setStatus(t("pushIsOffForThisDevice"));
+    await device.unsubscribe();
   }
 
-  async function turnOn(worker: ServiceWorkerRegistration, key: string) {
-    if (stale) {
-      await stale.unsubscribe()
-      setStale(null)
+  async function turnOn(key: string) {
+    // primeiro de tudo: o iPhone só mostra o pedido se ele vier direto do toque
+    const permission = await Notification.requestPermission();
+    if (permission !== "granted")
+      throw new Error(obstacle() ?? t("whenYouTurnItOnThe"));
+    const worker = await readyWorker().catch(() => {
+      throw new Error(t("couldntGetPushReadyReloadThe"));
+    });
+    const old = await worker.pushManager.getSubscription();
+    if (old && hasOldKey(old, key)) {
+      await old.unsubscribe();
       await subscriptionRequest(
-        'DELETE',
-        { endpoint: stale.endpoint },
+        "DELETE",
+        { endpoint: old.endpoint },
         failure,
-      ).catch(() => undefined)
+      ).catch(() => undefined);
     }
-    // A chamada direta a partir do clique permite ao navegador solicitar permissão.
     const device = await worker.pushManager.subscribe({
       userVisibleOnly: true,
       applicationServerKey: keyBytes(key),
-    })
+    });
     try {
-      await subscriptionRequest('POST', device.toJSON(), failure)
+      await subscriptionRequest("POST", device.toJSON(), failure);
     } catch (error) {
-      await device.unsubscribe().catch(() => false)
-      throw error
+      await device.unsubscribe().catch(() => false);
+      throw error;
     }
-    setSubscription(device)
-    setStatus(t('pushIsOnForThisDevice'))
+    setSubscription(device);
+    setStatus(t("pushIsOnForThisDevice"));
   }
 
   async function toggle() {
-    if (!registration || !publicKey) return
-    setBusy(true)
+    const reason = obstacle();
+    if ((reason && !subscription) || !publicKey) {
+      setStatus(reason ?? "");
+      toast.error(reason);
+      return;
+    }
+    round.current++;
+    changing.current = true;
+    setBusy(true);
     try {
-      if (subscription) await turnOff(subscription)
-      else await turnOn(registration, publicKey)
+      if (subscription) await turnOff(subscription);
+      else await turnOn(publicKey);
     } catch (error) {
-      setStatus(
-        Notification.permission === 'denied'
-          ? t('notificationsAreBlockedInThisBrowsers')
-          : // fechar o pedido de permissão não é uma falha
-            Notification.permission === 'default'
-            ? t('whenYouTurnItOnThe')
-            : // o texto do navegador vem em inglês e não ajuda
-              error instanceof DOMException
-              ? t('couldntUpdatePush')
-              : error instanceof Error
-                ? error.message
-                : t('couldntUpdatePush'),
-      )
+      // o texto do navegador vem em inglês e não ajuda
+      const message =
+        error instanceof Error && !(error instanceof DOMException)
+          ? error.message
+          : t("couldntUpdatePush");
+      setStatus(message);
+      toast.error(message);
     } finally {
-      setBusy(false)
+      changing.current = false;
+      setBusy(false);
     }
   }
 
   async function sendTest() {
-    if (!subscription) return
-    setBusy(true)
+    if (!subscription) return;
+    setBusy(true);
     try {
       await subscriptionRequest(
-        'POST',
+        "POST",
         { endpoint: subscription.endpoint },
-        t('couldntSendTest'),
-        '/api/push/test',
-      )
-      toast.success(t('testSent'))
+        t("couldntSendTest"),
+        "/api/push/test",
+      );
+      toast.success(t("testSent"));
     } catch (error) {
       toast.error(
         error instanceof Error && !(error instanceof DOMException)
           ? error.message
-          : t('couldntSendTest'),
-      )
+          : t("couldntSendTest"),
+      );
     } finally {
-      setBusy(false)
+      setBusy(false);
     }
   }
 
@@ -151,11 +205,11 @@ export function PushToggle({ publicKey }: { publicKey?: string }) {
           type="checkbox"
           className="mt-1"
           checked={Boolean(subscription)}
-          disabled={!registration || busy}
+          disabled={busy}
           onChange={toggle}
         />
         <span>
-          <strong>{t('pushNotifications')}</strong>
+          <strong>{t("pushNotifications")}</strong>
           <span className="block text-muted-foreground" role="status">
             {status}
           </span>
@@ -170,9 +224,9 @@ export function PushToggle({ publicKey }: { publicKey?: string }) {
           disabled={busy}
           onClick={sendTest}
         >
-          {t('sendTest')}
+          {t("sendTest")}
         </Button>
       )}
     </div>
-  )
+  );
 }

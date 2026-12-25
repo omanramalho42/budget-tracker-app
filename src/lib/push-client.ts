@@ -63,3 +63,17 @@ export async function syncSubscription(
     return { active: null, stale: null }
   }
 }
+
+/** Onde o app está aberto: em cada lugar, os avisos se liberam de um jeito. */
+export function pushPlace(
+  device: { userAgent: string; maxTouchPoints: number },
+  installed: boolean,
+) {
+  if (!installed) return 'browser'
+  if (/Android/i.test(device.userAgent)) return 'android-app'
+  // o iPad se apresenta como Mac
+  return /iPhone|iPad|iPod/.test(device.userAgent) ||
+    (/Macintosh/.test(device.userAgent) && device.maxTouchPoints > 1)
+    ? 'ios-app'
+    : 'browser'
+}
