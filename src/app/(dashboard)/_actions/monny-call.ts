@@ -13,6 +13,7 @@ import { canCall } from '@/lib/phone-call'
 import { featureCredits } from '@/lib/plan-catalog'
 import { prisma } from '@/lib/prisma'
 import { callAccess, callsOpen } from '@/lib/reminder-call'
+import { recordPayment } from '@/lib/pay-reminder'
 import { formatDay } from '@/lib/reminders'
 import { uncategorized } from '@/lib/uncategorized'
 import { updateTransactionHistory } from '@/lib/update-transaction-history'
@@ -40,7 +41,7 @@ async function caller() {
 
 const lastTalk = (userId: string) =>
   prisma.reminderCall.findFirst({
-    where: { userId, kind: 'talk' },
+    where: { userId, kind: { in: ['talk', 'night'] } },
     orderBy: { createdAt: 'desc' },
   })
 
@@ -59,7 +60,7 @@ export async function GetMonnyCallSetup() {
     available,
     access,
     phone,
-    credits: access === 'admin' ? null : featureCredits.talkCall,
+    credits: access === 'admin' ? null : featureCredits.dayCall,
   }
 }
 
@@ -99,6 +100,7 @@ export async function GetMonnyCall() {
       description: entry.description,
       date: formatDay(entry.date),
       category: entry.category,
+      settles: entry.reminderId !== null,
     })),
   }
 }
@@ -113,7 +115,7 @@ export async function RequestMonnyCall(): Promise<
   if (isOpen(await lastTalk(userId))) return 'open'
   if (
     access !== 'admin' &&
-    (await billingOverview(userId)).remaining < featureCredits.talkCall
+    (await billingOverview(userId)).remaining < featureCredits.dayCall
   )
     return 'credits'
   // um toque repetido no mesmo minuto cai na mesma ligação
@@ -157,7 +159,20 @@ export async function ConfirmCallEntries(input: {
     const { count } = await tx.callEntry.deleteMany({ where })
     if (!count || count !== entries.length) throw new Error('Entries changed')
     const created = []
+    let paidBill = false
     for (const entry of entries) {
+      if (entry.reminderId && entry.reminderDue) {
+        // nulo: ela já marcou como pago por outro caminho, e lançar duplicaria
+        const paid = await recordPayment(tx, userId, {
+          id: entry.reminderId,
+          amount: entry.amount,
+          date: formatDay(entry.date),
+          accountId,
+          seen: { dueDate: formatDay(entry.reminderDue) },
+        })
+        if (paid === 'expanse') paidBill = true
+        continue
+      }
       const type = entry.type === 'income' ? 'income' : 'expanse'
       const category = entry.category ?? (await uncategorized(userId, type, tx))
       created.push(
@@ -177,7 +192,7 @@ export async function ConfirmCallEntries(input: {
       )
     }
     await updateTransactionHistory(tx, userId, created, 1)
-    return created.some(({ type }) => type === 'expanse')
+    return paidBill || created.some(({ type }) => type === 'expanse')
   })
   if (spent) await notifyBudgetAfterExpense(userId)
 }

@@ -52,12 +52,13 @@ export const featureCredits = {
   whatsappText: 12,
   whatsappAudio: 17,
   whatsappReceipt: 20,
-  /** Só se a pessoa atender. */
-  reminderCall: 30,
-  /** Só se a pessoa atender. Costuma usar os 2 minutos. */
-  nightCall: 60,
-  /** "Monny, me liga": só se a pessoa atender. */
-  talkCall: 60,
+  // As ligações custam cerca de US$ 0,12 por minuto (Twilio e OpenAI). Com o
+  // dólar a R$ 5,68 em 24/12/2026, são uns 68 créditos de 1 centavo por minuto.
+  // Só cobra se a pessoa atender.
+  /** Aviso curto, de cerca de 1 minuto. */
+  reminderCall: 70,
+  /** Conversa do dia, marcada ou pedida no app: costuma usar os 2 minutos. */
+  dayCall: 140,
 } as const
 
 export function creditMonth(anchor: Date, offset: number) {

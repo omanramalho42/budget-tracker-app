@@ -14,7 +14,7 @@ import { featureCredits } from "@/lib/plan-catalog";
 import { prisma } from "@/lib/prisma";
 import { getVapidConfig } from "@/lib/push-config";
 import { NotificationChannels } from "./notification-channels";
-import { NightCalls } from "./night-calls";
+import { DayCalls } from "./day-calls";
 import { ReminderCalls } from "./reminder-calls";
 
 /** Canais dos avisos de uma pessoa, em Configurações e no painel de admin. */
@@ -103,9 +103,10 @@ export async function ChannelSettings({
         }
       />
       {available && access && phone && (
-        <NightCalls
+        <DayCalls
           days={preferences?.nightCallDays ?? []}
-          credits={access === "admin" ? null : featureCredits.nightCall}
+          hour={preferences?.nightCallHour ?? 20}
+          credits={access === "admin" ? null : featureCredits.dayCall}
         />
       )}
     </NotificationChannels>

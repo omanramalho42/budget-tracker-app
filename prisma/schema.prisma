@@ -366,6 +366,7 @@ model Reminder {
   userId        String
   user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   invite        ReminderInvite?
+  callEntries   CallEntry[]
 
   @@index([userId, settledAt, dueDate])
   @@index([settledAt, dueDate])
@@ -455,6 +456,10 @@ model CallEntry {
   date        DateTime
   categoryId  String?
   category    Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  // conta ou valor a receber que este lançamento quita, no vencimento da época
+  reminderId  String?
+  reminderDue DateTime?
+  reminder    Reminder? @relation(fields: [reminderId], references: [id], onDelete: SetNull)
   userId      String
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -514,8 +519,10 @@ model BudgetNotificationPreference {
   whatsappEnabledAt    DateTime?
   // autorização para o Monny ligar para a própria pessoa no vencimento
   callEnabledAt        DateTime?
-  // noites em que o Monny liga para saber do dia; 0 é domingo
+  // dias em que o Monny liga para conversar sobre o dia; 0 é domingo
   nightCallDays        Int[]     @default([])
+  // hora dessa ligação, no fuso dos avisos
+  nightCallHour        Int       @default(20)
   user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
@@ -916,4 +923,31 @@ model DiagnosisLead {
   unsubscribedAt DateTime?
 
   @@index([createdAt])
+}
+
+/// Direct automático do Instagram: uma linha só, editada em /admin. Sem ela,
+/// valem os textos de src/lib/instagram-text.ts, com o envio desligado.
+model InstagramReplySettings {
+  id        String   @id @default("default")
+  enabled   Boolean  @default(false)
+  keywords  String[]
+  message   String
+  updatedAt DateTime @updatedAt
+}
+
+/// Um direct por comentário, que é o limite da Meta. O texto do comentário não
+/// é guardado, só a palavra que valeu.
+model InstagramReply {
+  commentId   String   @id
+  /// Código da pessoa para o nosso perfil. Não é o id público dela.
+  recipientId String
+  username    String
+  keyword     String
+  /// sending, sent, failed ou repeated (já tinha recebido há menos de um dia)
+  status      String
+  error       String?
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([recipientId, createdAt])
 }

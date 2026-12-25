@@ -669,7 +669,7 @@
       "limit": "Ya tienes 5 cobros activos. Pausa, recibe o elimina uno antes.",
       "save": "No se pudo guardar. Revisa los datos e inténtalo de nuevo."
     },
-    "debtorCallHint": "Monny llama una vez ese día, entre las 9 h y las 20 h, por hasta 2 minutos, y solo menciona el acuerdo, sin decir el importe. Cada llamada atendida usa 30 créditos tuyos."
+    "debtorCallHint": "Monny llama una vez ese día, entre las 9 h y las 20 h, por hasta 2 minutos, y solo menciona el acuerdo, sin decir el importe. Cada llamada atendida usa 70 créditos tuyos."
   },
   "AssistantPage": {
     "priority": "Prioridad",
@@ -1887,6 +1887,8 @@
     "creditsRenewedNoPlan": "Tienes {credits} créditos para usar hasta el {date}."
   },
   "PushNotices": {
+    "callEntriesTitle": "Confirma lo que contaste",
+    "callEntriesText": "{count, plural, one {Hay # movimiento de tu charla con Monny por confirmar.} other {Hay # movimientos de tu charla con Monny por confirmar.}}",
     "streakTitle": "¡No dejes que se apague el fuego! 🔥",
     "streakText": "Tu racha de {count} días termina hoy. Registra una transacción y Monny mantiene la llama.",
     "achievementTitle": "{count, plural, one {¡Logro desbloqueado! 🏆} other {¡# logros desbloqueados! 🏆}}",
@@ -2709,6 +2711,57 @@
     "turnedOff": "Avisos de leads desactivados.",
     "failed": "No se pudo guardar."
   },
+  "InstagramCard": {
+    "title": "Directo automático de Instagram",
+    "description": "Quien comenta una de las palabras clave en una publicación recibe un directo que lo invita a conocer la app.",
+    "situation": {
+      "notConnected": "Aún no está conectado a Meta. Ya puedes dejar listas las palabras y el texto. El botón para activarlo estará disponible cuando se haga la conexión.",
+      "off": "Conectado y desactivado. No se envía ningún directo.",
+      "on": "Activado. Lo que guardes aquí vale para los próximos comentarios."
+    },
+    "error": "No se pudo cargar el directo automático.",
+    "loading": "Cargando...",
+    "keywords": "Palabras clave",
+    "keywordsHint": "Sepáralas con comas. Las mayúsculas y los acentos no importan.",
+    "message": "Texto del directo",
+    "messageHint": "Usa {tag} para poner el @ de quien comentó.",
+    "save": "Guardar",
+    "saved": "Directo guardado.",
+    "failed": "No se pudo guardar.",
+    "turnedOn": "Directo automático activado.",
+    "turnedOff": "Directo automático desactivado.",
+    "tryComment": "Probar un comentario",
+    "tryPlaceholder": "¡Quero!",
+    "tryHint": "Escribe un comentario para ver si recibiría el directo. No se envía nada.",
+    "tryMatch": "Recibiría el directo, por la palabra {keyword}.",
+    "tryNoMatch": "No recibiría el directo.",
+    "preview": "Lo que recibe la persona",
+    "history": "Directos enviados",
+    "counts": "{sent} enviados y {failed} fallidos en los últimos {period} días.",
+    "empty": "Ningún directo en los últimos {period} días.",
+    "when": "Cuándo",
+    "person": "Persona",
+    "keyword": "Palabra",
+    "status": "Estado",
+    "statuses": {
+      "sending": "Enviando",
+      "sent": "Enviado",
+      "failed": "Falló",
+      "repeated": "Ya había recibido uno ese día"
+    },
+    "reasons": {
+      "token": "La clave de acceso de Meta venció o fue cancelada",
+      "unavailable": "Instagram no respondió",
+      "code": "Código {code} de Meta"
+    },
+    "pageOf": "Página {page} de {pages}",
+    "previous": "Anterior",
+    "next": "Siguiente",
+    "confirmTitle": "¿Activar el directo automático?",
+    "confirmText": "Antes, desactiva la automatización de Meta (Comment to message). Con las dos activas, la misma persona puede recibir dos directos.",
+    "confirm": "Ya la desactivé, activar",
+    "cancel": "Cancelar"
+  },
   "PhoneGuide": {
     "push": {
       "title": "Cómo recibir push en el celular",
@@ -2750,9 +2803,10 @@
   },
   "MonnyCall": {
     "title": "Monny, llámame",
-    "description": "Monny llama a tu teléfono, le cuentas lo que gastaste o recibiste y lo confirmas aquí.",
+    "description": "Monny llama para charlar sobre tu día. Te cuenta tus gastos de hoy, quién debe pagarte y las cuentas próximas, y guarda lo que le cuentes para confirmar aquí.",
     "call": "Monny, llámame",
-    "calling": "Monny te está llamando. Contesta y cuéntale tus gastos en hasta 2 minutos.",
+    "calling": "Monny te está llamando. Contesta y charla hasta 2 minutos.",
+    "settles": "Lo marca como resuelto en Recordatorios",
     "reading": "Separando los movimientos de la conversación…",
     "details": "Llama a {phone}. Cada llamada contestada usa {credits} créditos. La conversación se borra después de separar los movimientos.",
     "detailsAdmin": "Llama a {phone}. No usa créditos, por ser la cuenta de admin. La conversación se borra después de separar los movimientos.",
@@ -2776,18 +2830,16 @@
     "couldntDiscard": "No se pudo descartar. Inténtalo de nuevo.",
     "editHint": "Si Monny escuchó algo mal, descártalo aquí o ajústalo en Transacciones después de confirmar."
   },
-  "NightCalls": {
-    "title": "Llamada de la noche",
-    "hint": "A las 20 h, hora de Fortaleza, Monny llama y pregunta cómo fue tu día. Si hay movimientos, pregunta si quieres oírlos y termina con un consejo comparando con tu historial. Dura hasta 2 minutos. Elige las noches:",
-    "cost": "Cada llamada atendida usa {credits} créditos.",
-    "costMonth": "Cada llamada atendida usa {credits} créditos. En esas noches, son unos {total} al mes. Sin créditos, Monny no llama.",
+  "DayCalls": {
+    "title": "Charla del día con Monny",
+    "hint": "Monny llama para saber cómo fue tu día. Te cuenta cuánto gastaste, quién acordó pagarte hoy o mañana y qué cuentas vencen pronto. Lo que le cuentes se convierte en movimientos para confirmar en la app. Dura hasta 2 minutos. Elige los días:",
+    "hour": "Hora (Fortaleza)",
+    "cost": "Cada llamada atendida usa {credits} créditos. Los {plan} de Deluxe alcanzan para hasta {calls} al mes, si no usas créditos en otras funciones. Sin créditos, Monny no llama hasta la renovación.",
     "costAdmin": "Sin gastar créditos, por ser la cuenta de admin.",
-    "saved": "Noches guardadas.",
-    "off": "Llamada de la noche desactivada.",
+    "saved": "Llamada guardada.",
+    "off": "Llamada desactivada.",
     "failed": "No se pudo guardar. Inténtalo de nuevo.",
-    "test": "Probar la llamada de la noche",
-    "testRequested": "Monny te llamará en unos instantes.",
-    "testFailed": "No se pudo pedir la llamada."
+    "tryNow": "¿Quieres hablar ahora? Toca <link>Monny, llámame</link> en Asistente."
   },
   "ReminderCalls": {
     "title": "Llamada de Monny en el vencimiento",

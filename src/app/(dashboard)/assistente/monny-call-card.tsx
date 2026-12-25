@@ -196,7 +196,9 @@ export function MonnyCallCard() {
                         timeZone: 'UTC',
                       })}
                       {' · '}
-                      {entry.category?.name ?? t('noCategory')}
+                      {entry.settles
+                        ? t('settles')
+                        : (entry.category?.name ?? t('noCategory'))}
                     </span>
                   </span>
                   <span

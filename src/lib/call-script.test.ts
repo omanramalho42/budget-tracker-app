@@ -5,10 +5,11 @@ import { test } from 'node:test'
 import {
   callGreeting,
   callInstructions,
+  dayTalkInstructions,
   followCall,
-  nightInstructions,
   type CallSocket,
 } from './call-script'
+import { dayAhead } from './day-recap'
 
 function fakeSocket() {
   const events = new EventEmitter()
@@ -80,21 +81,15 @@ test('a abertura diz que é IA e não revela a conta', () => {
   )
 })
 
-test('à noite, só fala de lançamentos quando existem', () => {
-  const none = nightInstructions('pt', 'Ana', null)
-  assert.match(none, /não há lançamentos registrados hoje/)
-  assert.match(none, /Dia de hoje: null$/)
-  const recap = {
-    quantidade: 1,
-    total_gasto: ['R$ 10,00'],
-    total_recebido: [],
-    maiores_lancamentos: [],
-    historico: null,
+test('a conversa só abre os dados depois de confirmar quem é', () => {
+  const day = {
+    hoje: '2026-12-25',
+    lancamentos_de_hoje: null,
+    ...dayAhead([], '2026-12-25'),
   }
-  assert.match(
-    nightInstructions('pt', 'Ana', recap),
-    /pergunte se ela quer ouvir\. Não diga nomes nem valores antes/,
-  )
+  const text = dayTalkInstructions('pt', 'Ana', day)
+  assert.match(text, /confirme que fala com Ana\. Antes disso, não diga nomes/)
+  assert.ok(text.endsWith(`Dados de hoje: ${JSON.stringify(day)}`))
 })
 
 test('ouvindo até o fim, guarda a conversa e pede a despedida antes', async () => {

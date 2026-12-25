@@ -669,7 +669,7 @@
       "limit": "Você já tem 5 cobranças ativas. Pause, receba ou exclua uma antes.",
       "save": "Não foi possível salvar. Confira os dados e tente de novo."
     },
-    "debtorCallHint": "O Monny liga uma vez no dia, entre 9h e 20h, por até 2 minutos, e fala só do combinado, sem dizer o valor. Cada ligação atendida usa 30 créditos seus."
+    "debtorCallHint": "O Monny liga uma vez no dia, entre 9h e 20h, por até 2 minutos, e fala só do combinado, sem dizer o valor. Cada ligação atendida usa 70 créditos seus."
   },
   "AssistantPage": {
     "priority": "Prioridade",
@@ -1887,6 +1887,8 @@
     "creditsRenewedNoPlan": "Você tem {credits} créditos para usar até {date}."
   },
   "PushNotices": {
+    "callEntriesTitle": "Confirme o que você contou",
+    "callEntriesText": "{count, plural, one {Tem # lançamento da sua conversa com o Monny para confirmar.} other {Tem # lançamentos da sua conversa com o Monny para confirmar.}}",
     "streakTitle": "Não deixe o fogo apagar! 🔥",
     "streakText": "Sua sequência de {count} dias acaba hoje. Registre uma transação e o Monny segura a chama.",
     "achievementTitle": "{count, plural, one {Conquista desbloqueada! 🏆} other {# conquistas desbloqueadas! 🏆}}",
@@ -2709,6 +2711,57 @@
     "turnedOff": "Avisos de leads desativados.",
     "failed": "Não foi possível salvar."
   },
+  "InstagramCard": {
+    "title": "Direct automático do Instagram",
+    "description": "Quem comenta uma das palavras-chave em um post recebe um direct convidando para conhecer o app.",
+    "situation": {
+      "notConnected": "Ainda não conectado à Meta. Você já pode deixar as palavras e o texto prontos. O botão de ligar fica disponível quando a conexão for feita.",
+      "off": "Conectado e desligado. Nenhum direct é enviado.",
+      "on": "Ligado. O que você salvar aqui vale para os próximos comentários."
+    },
+    "error": "Não foi possível carregar o direct automático.",
+    "loading": "Carregando...",
+    "keywords": "Palavras-chave",
+    "keywordsHint": "Separe por vírgula. Maiúsculas e acentos não fazem diferença.",
+    "message": "Texto do direct",
+    "messageHint": "Use {tag} para colocar o @ de quem comentou.",
+    "save": "Salvar",
+    "saved": "Direct salvo.",
+    "failed": "Não foi possível salvar.",
+    "turnedOn": "Direct automático ligado.",
+    "turnedOff": "Direct automático desligado.",
+    "tryComment": "Testar um comentário",
+    "tryPlaceholder": "Eu quero!",
+    "tryHint": "Escreva um comentário para ver se ele receberia o direct. Nada é enviado.",
+    "tryMatch": "Receberia o direct, pela palavra {keyword}.",
+    "tryNoMatch": "Não receberia o direct.",
+    "preview": "Como a pessoa recebe",
+    "history": "Directs enviados",
+    "counts": "{sent} enviados e {failed} com falha nos últimos {period} dias.",
+    "empty": "Nenhum direct nos últimos {period} dias.",
+    "when": "Quando",
+    "person": "Pessoa",
+    "keyword": "Palavra",
+    "status": "Situação",
+    "statuses": {
+      "sending": "Enviando",
+      "sent": "Enviado",
+      "failed": "Falhou",
+      "repeated": "Já tinha recebido no mesmo dia"
+    },
+    "reasons": {
+      "token": "A chave de acesso da Meta venceu ou foi cancelada",
+      "unavailable": "O Instagram não respondeu",
+      "code": "Código {code} da Meta"
+    },
+    "pageOf": "Página {page} de {pages}",
+    "previous": "Anterior",
+    "next": "Próxima",
+    "confirmTitle": "Ligar o direct automático?",
+    "confirmText": "Antes, desligue a automação da Meta (Comment to message). Com as duas ligadas, a mesma pessoa pode receber dois directs.",
+    "confirm": "Já desliguei, pode ligar",
+    "cancel": "Cancelar"
+  },
   "PhoneGuide": {
     "push": {
       "title": "Como receber push no celular",
@@ -2750,9 +2803,10 @@
   },
   "MonnyCall": {
     "title": "Monny, me liga",
-    "description": "O Monny liga para o seu telefone, você conta o que gastou ou recebeu e confirma aqui.",
+    "description": "O Monny liga para conversar sobre o seu dia. Ele conta seus gastos de hoje, quem deve pagar e as contas próximas, e guarda o que você contar para confirmar aqui.",
     "call": "Monny, me liga",
-    "calling": "O Monny está ligando para você. Atenda e conte seus gastos em até 2 minutos.",
+    "calling": "O Monny está ligando para você. Atenda e converse por até 2 minutos.",
+    "settles": "Marca como resolvido em Lembretes",
     "reading": "Separando os lançamentos da conversa…",
     "details": "Liga para {phone}. Cada ligação atendida usa {credits} créditos. A conversa é apagada depois que os lançamentos são separados.",
     "detailsAdmin": "Liga para {phone}. Sem gastar créditos, por ser a conta de admin. A conversa é apagada depois que os lançamentos são separados.",
@@ -2776,18 +2830,16 @@
     "couldntDiscard": "Não foi possível descartar. Tente de novo.",
     "editHint": "Se o Monny ouviu algo errado, descarte aqui ou ajuste em Transações depois de confirmar."
   },
-  "NightCalls": {
-    "title": "Ligação da noite",
-    "hint": "Às 20h, no horário de Fortaleza, o Monny liga e pergunta como foi o seu dia. Se houver lançamentos, ele pergunta se você quer ouvir e termina com uma dica comparando com o seu histórico. Dura até 2 minutos. Escolha as noites:",
-    "cost": "Cada ligação atendida usa {credits} créditos.",
-    "costMonth": "Cada ligação atendida usa {credits} créditos. Nessas noites, são cerca de {total} por mês. Sem créditos, o Monny não liga.",
+  "DayCalls": {
+    "title": "Conversa do dia com o Monny",
+    "hint": "O Monny liga para saber como foi o seu dia. Ele conta quanto você gastou, quem combinou de pagar hoje ou amanhã e as contas que vencem logo. O que você contar vira lançamento para confirmar no app. Dura até 2 minutos. Escolha os dias:",
+    "hour": "Horário (Fortaleza)",
+    "cost": "Cada ligação atendida usa {credits} créditos. Os {plan} do Deluxe dão para até {calls} por mês, se você não usar créditos em outras funções. Sem créditos, o Monny não liga até a renovação.",
     "costAdmin": "Sem gastar créditos, por ser a conta de admin.",
-    "saved": "Noites salvas.",
-    "off": "Ligação da noite desativada.",
+    "saved": "Ligação salva.",
+    "off": "Ligação desativada.",
     "failed": "Não foi possível salvar. Tente de novo.",
-    "test": "Testar a ligação da noite",
-    "testRequested": "O Monny vai ligar para você em instantes.",
-    "testFailed": "Não foi possível pedir a ligação."
+    "tryNow": "Quer conversar agora? Toque em <link>Monny, me liga</link>, em Assistente."
   },
   "ReminderCalls": {
     "title": "Ligação do Monny no vencimento",

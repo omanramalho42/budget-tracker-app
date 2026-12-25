@@ -125,7 +125,7 @@ export function ReminderCalls({
           disabled={busy}
           onClick={() =>
             run(
-              () => testCall('reminder'),
+              () => testCall(),
               t('testRequested'),
               t('testFailed'),
             )

@@ -91,6 +91,8 @@ Em **Ebook grátis**, na página pública, a pessoa deixa email e celular, aceit
 
 O quadro **Ligações e lembretes amigáveis** conta, por usuário, os convites criados, aceitos e recusados, os lembretes enviados e as ligações do Monny, com o motivo das falhas. Ele não mostra nome, contato nem valor de quem recebe. A entrega e a leitura no WhatsApp chegam da Twilio em `/api/twilio/lembretes/entrega`; por email, só se sabe que a mensagem saiu.
 
+O quadro **Direct automático do Instagram** guarda as palavras-chave e o texto do direct enviado a quem comenta em um post, liga e desliga o envio e mostra o que saiu. Só liga com as quatro variáveis `INSTAGRAM_*`. O que falta fazer na Meta está em [docs/direct-do-instagram.md](docs/direct-do-instagram.md).
+
 O consumo de IA e as consultas são registrados a partir da migration `add_admin_metrics`. O custo é uma estimativa pelos preços em [`src/lib/ai-pricing.ts`](src/lib/ai-pricing.ts): ao trocar de modelo, atualize a tabela.
 
 Em cupons e notas de gastos com CNPJ legível, o serviço informa o ramo da empresa. Se a IA não achar uma categoria adequada entre as do usuário, o ramo (CNAE) sugere uma existente ou uma nova, que só é criada quando o gasto é confirmado. Depois da confirmação, a conversa oferece cadastrar a empresa no catálogo do usuário, com os botões **Cadastrar empresa** e **Agora não**. O modelo desses botões é criado na conta Twilio no primeiro uso, ou definido em `TWILIO_CONTENT_SID_SAVE_COMPANY`.
@@ -121,13 +123,15 @@ O aceite pelo WhatsApp aparece na página do convite quando duas coisas estão p
 
 #### Ligação do Monny
 
-No dia do vencimento, às 10h de Fortaleza, o Monny liga para a própria pessoa e fala o que vence. Ela ativa em **Configurações**, e a ligação só vai para o telefone verificado dela, do Brasil. Vale para o plano Deluxe, com 30 créditos por ligação atendida (`featureCredits.reminderCall`), e para o admin, sem créditos. Ninguém liga para quem deve.
+No dia do vencimento, às 10h de Fortaleza, o Monny liga para a própria pessoa e fala o que vence. Ela ativa em **Configurações**, e a ligação só vai para o telefone verificado dela, do Brasil. Vale para o plano Deluxe, com 70 créditos por ligação atendida (`featureCredits.reminderCall`), e para o admin, sem créditos.
 
 A voz começa dizendo que é uma IA e pergunta com quem fala. Só depois diz o nome e o valor da conta. São até 40 segundos tocando e até 2 minutos de conversa (`TALK_MS`), porque Twilio e OpenAI cobram por minuto. Uns 20 segundos antes do limite, ele avisa que precisa desligar. O custo da voz entra no painel de admin; o da Twilio, não.
 
-Na **ligação da noite**, às 20h de Fortaleza, ele pergunta como foi o dia. Se houver lançamentos, pergunta se a pessoa quer ouvir e termina com uma dica que compara o dia com os 30 anteriores. As contas vêm prontas de [`src/lib/day-recap.ts`](src/lib/day-recap.ts), para a IA não calcular. A pessoa escolhe as noites, e cada ligação atendida usa 60 créditos (`featureCredits.nightCall`).
+A **conversa do dia** é uma ligação livre, como a voz ao vivo do app. O Monny já sabe dos lançamentos de hoje, de quem combinou de pagar até amanhã e das contas da semana. Os números vêm prontos de [`src/lib/day-recap.ts`](src/lib/day-recap.ts), para a IA não calcular. Ela sai nos dias e na hora escolhidos em **Configurações**, ou na hora, pelo botão **Monny, me liga**, em **Assistente**.
 
-No botão **Monny, me liga**, em **Assistente**, a pessoa pede a ligação e conta o que gastou ou recebeu. O servidor fica conectado durante a conversa para receber a transcrição. Depois, a IA separa os lançamentos em [`src/lib/monny-call.ts`](src/lib/monny-call.ts), a transcrição é apagada e eles esperam a confirmação na mesma tela (`CallEntry`). Cada ligação atendida usa 60 créditos (`featureCredits.talkCall`).
+O servidor fica conectado durante a conversa para receber a transcrição. Depois, a IA separa os lançamentos e as contas que a pessoa disse que pagou em [`src/lib/monny-call.ts`](src/lib/monny-call.ts), a transcrição é apagada e tudo espera a confirmação em **Assistente** (`CallEntry`). Na ligação marcada, um push avisa.
+
+Cada conversa atendida usa 140 créditos (`featureCredits.dayCall`), o custo estimado de 2 minutos. Assim, o plano só paga as ligações que cabem no orçamento dele. Se a tarifa ou o dólar mudar, reveja os valores em [`src/lib/plan-catalog.ts`](src/lib/plan-catalog.ts).
 
 O código que disca, avisa do limite e desliga fica em [`src/lib/phone-call.ts`](src/lib/phone-call.ts).
 
