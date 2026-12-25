@@ -474,7 +474,7 @@
   },
   "Reminders": {
     "title": "Cuentas y dinero por recibir",
-    "description": "Monny te avisa antes, el mismo día y si se atrasa. Nadie más recibe estos avisos.",
+    "description": "Monny te avisa antes, en el día y si se atrasa. Otra persona solo recibe un email el día acordado si acepta tu invitación.",
     "payable": "Por pagar",
     "receivable": "Me deben",
     "newPayable": "Nueva cuenta",
@@ -536,7 +536,27 @@
     "deleted": "Recordatorio eliminado.",
     "couldntDelete": "No se pudo eliminar el recordatorio.",
     "whatsappMessage": "¡Hola, {name}! ¿Cómo estás? Te escribo para recordarte los {amount} que acordamos para el {date}. Cuando puedas, ¿me avisas?",
-    "whatsappLate": "¡Hola, {name}! ¿Cómo estás? Te escribo para recordarte los {amount} que habíamos acordado para el {date}. ¿Me puedes avisar?"
+    "whatsappLate": "¡Hola, {name}! ¿Cómo estás? Te escribo para recordarte los {amount} que habíamos acordado para el {date}. ¿Me puedes avisar?",
+    "invite": {
+      "invited": "Invitar a recibir un recordatorio por email",
+      "pending": "Falta que la persona confirme el email",
+      "accepted": "Recibe un email el día acordado",
+      "declined": "No quiere recibir recordatorios",
+      "title": "Recordatorio para {name}",
+      "text": "Envía este enlace desde tu WhatsApp. La persona ve tu nombre, el importe y la fecha, y elige si quiere recibir un email el día acordado. Sin su aceptación, la app no envía recordatorios.",
+      "acceptedText": "La persona aceptó y recibe un email a las 9 h del día acordado, hora de Fortaleza. Puede parar cuando quiera. Si lo marcas como recibido antes, no se envía nada.",
+      "declinedText": "La persona prefirió no recibir recordatorios. Habla directamente con ella.",
+      "pendingText": "La persona escribió un email y falta que toque el botón de confirmación que le enviamos.",
+      "link": "Enlace de la invitación",
+      "copy": "Copiar enlace",
+      "copied": "Enlace copiado.",
+      "couldntCopy": "No se pudo copiar. Selecciona el enlace y cópialo.",
+      "send": "Enviar por WhatsApp",
+      "loading": "Creando el enlace",
+      "failed": "No se pudo crear el enlace.",
+      "tryAgain": "Intentar de nuevo",
+      "message": "¡Hola, {name}! ¿Cómo estás? ¿Quieres recibir un recordatorio por email el {date}, sobre los {amount} que acordamos? Si quieres, acepta aquí: {link}"
+    }
   },
   "AssistantPage": {
     "priority": "Prioridad",
@@ -2539,5 +2559,55 @@
     "answered": "atendida",
     "missed": "no atendida",
     "callFailed": "no completada"
+  },
+  "DebtorInvite": {
+    "pageTitle": "Invitación para recibir un recordatorio",
+    "someone": "Una persona que usa Budget Tracker",
+    "title": "{name} quiere recordarte un acuerdo",
+    "agreedFor": "acordado para el {date}",
+    "text": "Si aceptas, Budget Tracker envía un email ese día, solo si sigue pendiente. Puedes parar cuando quieras.",
+    "textRecurring": "Si aceptas, Budget Tracker envía un email en cada fecha acordada, solo si sigue pendiente. Puedes parar cuando quieras.",
+    "email": "Tu email",
+    "accept": "Quiero recibirlo",
+    "decline": "No quiero recibirlo",
+    "privacy": "Tu email se usa solo para estos recordatorios y no se muestra a {name}. Budget Tracker no hace cobros ni recibe pagos.",
+    "errors": {
+      "email": "Revisa el email e inténtalo de nuevo.",
+      "blocked": "Este email pidió no recibir recordatorios de {name}.",
+      "tooMany": "Demasiados intentos. Inténtalo más tarde.",
+      "failed": "No se pudo enviar el email de confirmación. Inténtalo de nuevo."
+    },
+    "sentTitle": "Solo falta confirmar",
+    "sentText": "Te enviamos un email. Ábrelo y toca Confirmar para empezar a recibir el recordatorio. Si no llega en unos minutos, revisa la carpeta de spam.",
+    "changeEmail": "Usar otro email",
+    "declinedTitle": "Listo, no se enviará nada",
+    "declinedText": "No recibirás recordatorios sobre este acuerdo.",
+    "acceptedTitle": "Recordatorio activado",
+    "acceptedText": "Recibes un email el día acordado. Para parar, usa el enlace que va en cada email.",
+    "closedTitle": "Esta invitación ya no está disponible",
+    "closedText": "El acuerdo ya se completó o el enlace cambió. No se enviará nada.",
+    "confirmTitle": "¿Confirmar el recordatorio?",
+    "confirmText": "{name} te invitó a recibir un email el día acordado. Toca Confirmar si fuiste tú quien aceptó.",
+    "confirm": "Confirmar",
+    "stopTitle": "¿Parar los recordatorios?",
+    "stopText": "Dejas de recibir cualquier recordatorio de {name} por Budget Tracker.",
+    "stop": "No recibir recordatorios",
+    "stoppedTitle": "No recibirás recordatorios",
+    "stoppedText": "Borramos tu email de esta invitación, y las nuevas invitaciones de la misma persona a esta dirección quedarán bloqueadas."
+  },
+  "DebtorEmail": {
+    "someone": "Una persona que usa Budget Tracker",
+    "stop": "No recibir recordatorios",
+    "confirmSubject": "Confirma para recibir el recordatorio",
+    "confirmTitle": "Solo falta confirmar",
+    "confirmText": "Este email se escribió en una invitación de {name} para recibir un recordatorio el día acordado. Si fuiste tú, toca el botón de abajo.",
+    "confirmIgnore": "Si no fuiste tú, ignora este email. Sin la confirmación, no se enviará ningún recordatorio.",
+    "confirmAction": "Confirmar",
+    "confirmWhy": "Recibiste este email porque alguien escribió esta dirección en una invitación.",
+    "reminderSubject": "Recordatorio de tu acuerdo con {name}",
+    "reminderTitle": "Hoy es el día acordado",
+    "reminderText": "Este es el recordatorio que pediste: {amount}, acordado con {name} para el {date}.",
+    "reminderContact": "Si ya está resuelto o necesitas otra fecha, habla directamente con {name}. Budget Tracker solo envía el recordatorio, no hace cobros ni recibe pagos.",
+    "reminderWhy": "Recibiste este email porque aceptaste la invitación de {name}."
   }
 }

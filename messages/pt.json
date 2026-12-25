@@ -474,7 +474,7 @@
   },
   "Reminders": {
     "title": "Contas e valores a receber",
-    "description": "O Monny avisa você antes, no dia e se atrasar. Ninguém mais recebe esses avisos.",
+    "description": "O Monny avisa você antes, no dia e se atrasar. Outra pessoa só recebe um email no dia combinado se aceitar o seu convite.",
     "payable": "A pagar",
     "receivable": "Me devem",
     "newPayable": "Nova conta",
@@ -536,7 +536,27 @@
     "deleted": "Lembrete excluído.",
     "couldntDelete": "Não foi possível excluir o lembrete.",
     "whatsappMessage": "Oi, {name}! Tudo bem? Passando para lembrar dos {amount} que combinamos para {date}. Quando puder, me dá um retorno?",
-    "whatsappLate": "Oi, {name}! Tudo bem? Passando para lembrar dos {amount} que tínhamos combinado para {date}. Consegue me dar um retorno?"
+    "whatsappLate": "Oi, {name}! Tudo bem? Passando para lembrar dos {amount} que tínhamos combinado para {date}. Consegue me dar um retorno?",
+    "invite": {
+      "invited": "Convidar para receber lembrete por email",
+      "pending": "Falta a pessoa confirmar o email",
+      "accepted": "Recebe um email no dia combinado",
+      "declined": "Não quer receber lembretes",
+      "title": "Lembrete para {name}",
+      "text": "Mande este link pelo seu WhatsApp. A pessoa vê seu nome, o valor e a data, e escolhe se quer receber um email no dia combinado. Sem o aceite dela, o app não envia lembretes.",
+      "acceptedText": "A pessoa aceitou e recebe um email às 9h do dia combinado, no horário de Fortaleza. Ela pode parar quando quiser. Se você marcar como recebido antes, nada é enviado.",
+      "declinedText": "A pessoa preferiu não receber lembretes. Fale diretamente com ela.",
+      "pendingText": "A pessoa informou um email e falta tocar no botão de confirmação que enviamos a ela.",
+      "link": "Link do convite",
+      "copy": "Copiar link",
+      "copied": "Link copiado.",
+      "couldntCopy": "Não foi possível copiar. Selecione o link e copie.",
+      "send": "Enviar pelo WhatsApp",
+      "loading": "Criando o link",
+      "failed": "Não foi possível criar o link.",
+      "tryAgain": "Tentar de novo",
+      "message": "Oi, {name}! Tudo bem? Quer receber um lembrete por email no dia {date}, sobre os {amount} que combinamos? Se quiser, é só aceitar aqui: {link}"
+    }
   },
   "AssistantPage": {
     "priority": "Prioridade",
@@ -2539,5 +2559,55 @@
     "answered": "atendida",
     "missed": "não atendida",
     "callFailed": "não completada"
+  },
+  "DebtorInvite": {
+    "pageTitle": "Convite para receber um lembrete",
+    "someone": "Uma pessoa que usa o Budget Tracker",
+    "title": "{name} quer te lembrar de um combinado",
+    "agreedFor": "combinado para {date}",
+    "text": "Se você aceitar, o Budget Tracker envia um email nesse dia, só se ainda estiver em aberto. Você pode parar quando quiser.",
+    "textRecurring": "Se você aceitar, o Budget Tracker envia um email em cada data combinada, só se ainda estiver em aberto. Você pode parar quando quiser.",
+    "email": "Seu email",
+    "accept": "Quero receber",
+    "decline": "Não quero receber",
+    "privacy": "Seu email é usado só para estes lembretes e não é mostrado a {name}. O Budget Tracker não faz cobranças nem recebe pagamentos.",
+    "errors": {
+      "email": "Confira o email e tente de novo.",
+      "blocked": "Este email pediu para não receber lembretes de {name}.",
+      "tooMany": "Muitas tentativas. Tente de novo mais tarde.",
+      "failed": "Não foi possível enviar o email de confirmação. Tente de novo."
+    },
+    "sentTitle": "Falta só confirmar",
+    "sentText": "Enviamos um email para você. Abra e toque em Confirmar para começar a receber o lembrete. Se não chegar em alguns minutos, olhe a caixa de spam.",
+    "changeEmail": "Usar outro email",
+    "declinedTitle": "Tudo certo, nada será enviado",
+    "declinedText": "Você não vai receber lembretes sobre este combinado.",
+    "acceptedTitle": "Lembrete ativado",
+    "acceptedText": "Você recebe um email no dia combinado. Para parar, use o link que vai em cada email.",
+    "closedTitle": "Este convite não está mais disponível",
+    "closedText": "O combinado já foi concluído ou o link mudou. Nada será enviado.",
+    "confirmTitle": "Confirmar o lembrete?",
+    "confirmText": "{name} convidou você para receber um email no dia combinado. Toque em Confirmar se foi você quem aceitou.",
+    "confirm": "Confirmar",
+    "stopTitle": "Parar os lembretes?",
+    "stopText": "Você deixa de receber qualquer lembrete de {name} pelo Budget Tracker.",
+    "stop": "Não receber lembretes",
+    "stoppedTitle": "Você não vai receber lembretes",
+    "stoppedText": "Apagamos seu email deste convite, e novos convites da mesma pessoa para este endereço serão bloqueados."
+  },
+  "DebtorEmail": {
+    "someone": "Uma pessoa que usa o Budget Tracker",
+    "stop": "Não receber lembretes",
+    "confirmSubject": "Confirme para receber o lembrete",
+    "confirmTitle": "Falta só confirmar",
+    "confirmText": "Este email foi informado em um convite de {name} para receber um lembrete no dia combinado. Se foi você, toque no botão abaixo.",
+    "confirmIgnore": "Se não foi você, ignore este email. Sem a confirmação, nenhum lembrete será enviado.",
+    "confirmAction": "Confirmar",
+    "confirmWhy": "Você recebeu este email porque alguém informou este endereço em um convite.",
+    "reminderSubject": "Lembrete do seu combinado com {name}",
+    "reminderTitle": "Hoje é o dia combinado",
+    "reminderText": "Este é o lembrete que você pediu: {amount}, combinado com {name} para {date}.",
+    "reminderContact": "Se já resolveu ou precisa de outra data, fale diretamente com {name}. O Budget Tracker só envia o lembrete, não faz cobranças nem recebe pagamentos.",
+    "reminderWhy": "Você recebeu este email porque aceitou o convite de {name}."
   }
 }

@@ -5,11 +5,13 @@ import { redirect } from "next/navigation";
 import { currentUser } from "@clerk/nextjs/server";
 import { z } from "zod";
 
+import { appUrl } from "@/lib/app-url";
 import { notifyBudgetAfterExpense } from "@/lib/budget-after-write";
 import { parsePhone } from "@/lib/lead-gifts";
 import { prisma } from "@/lib/prisma";
 import {
   formatDay,
+  inviteStatus,
   parseDay,
   remainingAmount,
   settle,
@@ -47,7 +49,12 @@ export async function GetReminders() {
   const reminders = await prisma.reminder.findMany({
     where: { userId, settledAt: null },
     orderBy: [{ dueDate: "asc" }, { createdAt: "asc" }],
-    include: { category: { select: { name: true, icon: true } } },
+    include: {
+      category: { select: { name: true, icon: true } },
+      invite: {
+        select: { email: true, acceptedAt: true, declinedAt: true },
+      },
+    },
   });
   return reminders.map((reminder) => ({
     id: reminder.id,
@@ -62,6 +69,8 @@ export async function GetReminders() {
     daysBefore: reminder.daysBefore,
     phone: reminder.phone,
     category: reminder.category,
+    // o endereço de quem aceitou não é mostrado a quem convidou
+    invite: reminder.invite && inviteStatus(reminder.invite),
   }));
 }
 export type ReminderItem = Awaited<ReturnType<typeof GetReminders>>[number];
@@ -145,6 +154,28 @@ export async function DeleteReminder(id: string) {
   });
 }
 
+/** Link do convite, criado na primeira vez, para mandar a quem deve. */
+export async function GetInviteLink(id: string) {
+  const userId = await getUserId();
+  const reminder = await prisma.reminder.findFirst({
+    where: {
+      id: z.string().uuid().parse(id),
+      userId,
+      kind: "receivable",
+      settledAt: null,
+    },
+    select: { id: true },
+  });
+  if (!reminder) throw new Error("Reminder not found");
+  const { token } = await prisma.reminderInvite.upsert({
+    where: { reminderId: reminder.id },
+    create: { reminderId: reminder.id },
+    update: {},
+    select: { token: true },
+  });
+  return appUrl(`/lembrete/${token}`);
+}
+
 /** Lança o gasto ou a entrada e fecha o lembrete ou passa para o próximo. */
 export async function PayReminder(form: PayReminderInput) {
   const input = PayReminderSchema.parse(form);
@@ -190,10 +221,13 @@ export async function PayReminder(form: PayReminderInput) {
       },
     });
     await updateTransactionHistory(tx, userId, [transaction], 1);
-    await tx.reminder.update({
-      where: { id: reminder.id },
-      data: settle(reminder, input.amount, new Date()),
-    });
+    const paid = settle(reminder, input.amount, new Date());
+    await tx.reminder.update({ where: { id: reminder.id }, data: paid });
+    // quitado: o email de quem devia não precisa mais ficar guardado
+    if ("settledAt" in paid)
+      await tx.reminderInvite.deleteMany({
+        where: { reminderId: reminder.id },
+      });
     return type;
   });
   if (type === "expanse") await notifyBudgetAfterExpense(userId);
