@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/dialog'
 import type { AchievementsData } from '@/lib/achievements-data'
 import { monnyArt } from '@/lib/monny-art'
+import { continuesTrail } from '@/lib/trail'
 import { cn } from '@/lib/utils'
 
 import styles from './achievements.module.css'
@@ -182,6 +183,7 @@ function AchievementsStep({
     data.celebrate.achievements.includes(key),
   )
   const single = fresh.length === 1
+  const next = continuesTrail(data)
   return (
     <>
       <span aria-hidden className="pointer-events-none absolute inset-0">
@@ -266,11 +268,11 @@ function AchievementsStep({
       </div>
       <div className="relative grid gap-2 p-4 sm:p-5">
         <Link
-          href="/conquistas"
+          href={next ? '/primeiros-passos' : '/conquistas'}
           onClick={onClose}
           className={cn(button, 'bg-white text-[#1a0b47]')}
         >
-          {t('seeAll')}
+          {t(next ? 'nextStep' : 'seeAll')}
         </Link>
         <button type="button" onClick={onClose} className={button}>
           {t('continue')}

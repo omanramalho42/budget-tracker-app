@@ -15,15 +15,20 @@ import {
 import { UNCATEGORIZED } from '@/lib/constants'
 import { prisma } from '@/lib/prisma'
 import { summarizeGoal } from '@/lib/savings'
+import { mainStepsDone, trailChoices } from '@/lib/trail'
 
 async function todayOf(userId: string, now: Date) {
   const settings = await prisma.userSettings.findUnique({
     where: { userId },
-    select: { language: true, country: true },
+    select: { language: true, country: true, tourProgress: true },
   })
   const { country } = savedRegion(settings ?? { language: null, country: null })
   const timeZone = TIME_ZONES[country]
-  return { timeZone, today: toDay(now, timeZone) }
+  return {
+    timeZone,
+    today: toDay(now, timeZone),
+    trail: trailChoices(settings?.tourProgress),
+  }
 }
 
 /**
@@ -71,7 +76,7 @@ async function saveDays(
 
 async function countFacts(userId: string, today: string) {
   const month = fromDay(`${today.slice(0, 7)}-01`)
-  const [categories, goals, invoices, [months], [caps]] = await Promise.all([
+  const [categories, goals, invoices, [months], [caps], [tools]] = await Promise.all([
     prisma.category.count({ where: { userId, name: { not: UNCATEGORIZED } } }),
     prisma.savingsGoal.findMany({
       where: { userId },
@@ -104,8 +109,52 @@ async function countFacts(userId: string, today: string) {
         HAVING ROUND(SUM(t.amount)::numeric * 100) <= a."limitCents"
       ) AS kept
     `,
+    // uma vez já basta para as ferramentas da trilha
+    prisma.$queryRaw<
+      Record<
+        | 'flows'
+        | 'scans'
+        | 'limits'
+        | 'searches'
+        | 'chats'
+        | 'alerts'
+        | 'bills'
+        | 'loans'
+        | 'calls',
+        number
+      >[]
+    >`
+      SELECT
+        (SELECT COUNT(DISTINCT type)::int FROM "Transaction"
+          WHERE "userId" = ${userId} AND type IN ('income', 'expanse')) AS flows,
+        (EXISTS (SELECT 1 FROM "Transaction"
+            WHERE "userId" = ${userId} AND "receiptUrl" <> '')
+          OR EXISTS (SELECT 1 FROM "InvoiceImport"
+            WHERE "userId" = ${userId}))::int AS scans,
+        EXISTS (SELECT 1 FROM "FinancialAssistant"
+          WHERE "userId" = ${userId})::int AS limits,
+        EXISTS (SELECT 1 FROM "CompanySearch"
+          WHERE "userId" = ${userId} AND kind IN ('search', 'basket')
+            AND outcome <> 'unavailable')::int AS searches,
+        EXISTS (SELECT 1 FROM "AssistantConversation"
+          WHERE "userId" = ${userId})::int AS chats,
+        (EXISTS (SELECT 1 FROM "WebPushSubscription"
+            WHERE "userId" = ${userId})
+          OR EXISTS (SELECT 1 FROM "BudgetNotificationPreference"
+            WHERE "userId" = ${userId}
+              AND COALESCE("emailEnabledAt", "smsEnabledAt", "whatsappEnabledAt") IS NOT NULL
+          ))::int AS alerts,
+        EXISTS (SELECT 1 FROM "Reminder"
+          WHERE "userId" = ${userId} AND kind = 'payable')::int AS bills,
+        EXISTS (SELECT 1 FROM "Reminder"
+          WHERE "userId" = ${userId} AND kind = 'receivable')::int AS loans,
+        EXISTS (SELECT 1 FROM "Reminder"
+          WHERE "userId" = ${userId} AND kind = 'receivable'
+            AND 'call' = ANY(channels))::int AS calls
+    `,
   ])
   return {
+    ...tools,
     categories,
     invoices,
     deposits: goals
@@ -119,10 +168,15 @@ async function countFacts(userId: string, today: string) {
   }
 }
 
+const findUnlocked = (userId: string) =>
+  prisma.achievement.findMany({ where: { userId } })
+
 /** Desbloqueia o que foi alcançado. Uma conquista ganha não se perde. */
-async function unlock(userId: string, facts: Facts) {
-  const find = () => prisma.achievement.findMany({ where: { userId } })
-  const saved = await find()
+async function unlock(
+  userId: string,
+  facts: Facts,
+  saved: Awaited<ReturnType<typeof findUnlocked>>,
+) {
   const known = new Set(saved.map(({ key }) => key))
   const fresh = reached(facts).filter((key) => !known.has(key))
   if (!fresh.length) return saved
@@ -130,7 +184,7 @@ async function unlock(userId: string, facts: Facts) {
     data: fresh.map((key) => ({ userId, key })),
     skipDuplicates: true,
   })
-  return find()
+  return findUnlocked(userId)
 }
 
 /**
@@ -142,7 +196,7 @@ export async function getAchievements(
   now = new Date(),
   { visit = true } = {},
 ) {
-  const { today, timeZone } = await todayOf(userId, now)
+  const { today, timeZone, trail } = await todayOf(userId, now)
   const [created, counted] = await Promise.all([
     prisma.$queryRaw<{ day: string; count: number }[]>`
       SELECT to_char("createdAt" AT TIME ZONE 'UTC' AT TIME ZONE ${timeZone}, 'YYYY-MM-DD') AS day,
@@ -167,13 +221,20 @@ export async function getAchievements(
     (a, b) => a.day.localeCompare(b.day),
   )
   const streak = streakOf(counts.keys(), today)
+  const earned = saved && (await findUnlocked(userId))
   const facts: Facts = {
     ...counted,
     streak: streak.best,
     records: created.reduce((sum, { count }) => sum + count, 0),
     access: saved?.length ?? days.length,
+    trail: 0,
   }
-  const unlocked = saved && (await unlock(userId, facts))
+  // um passo feito continua feito, mesmo que a pessoa apague o que criou
+  facts.trail = mainStepsDone([
+    ...(earned ?? []).map(({ key }) => key),
+    ...reached(facts),
+  ])
+  const unlocked = earned && (await unlock(userId, facts, earned))
   const todayRow = saved?.find(
     ({ day }) => day.toISOString().slice(0, 10) === today,
   )
@@ -197,6 +258,8 @@ export async function getAchievements(
         unlockedAt: row ? toDay(row.unlockedAt, timeZone) : null,
       }
     }),
+    /** Passos adiados e se o cartão do painel foi fechado. */
+    trail,
     /** O que ainda não foi comemorado na tela. */
     celebrate: {
       streak: !!todayRow?.recorded && !todayRow.celebrated,

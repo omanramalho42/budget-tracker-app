@@ -60,6 +60,26 @@ export type Facts = {
   /** meses fechados dentro de um teto de gastos */
   cap: number
   invoices: number
+  /** tipos de transação já usados: entrada e gasto */
+  flows: number
+  /** notas lidas por foto e faturas importadas */
+  scans: number
+  /** tetos e outros assistentes criados */
+  limits: number
+  /** buscas e listas de compras em Economizar */
+  searches: number
+  /** conversas com o Monny */
+  chats: number
+  /** canais de aviso ligados */
+  alerts: number
+  /** contas em "A pagar" */
+  bills: number
+  /** combinados em "Me devem" */
+  loans: number
+  /** combinados com ligação do Monny */
+  calls: number
+  /** passos feitos da trilha, sem os do Deluxe */
+  trail: number
 }
 
 const TARGETS = {
@@ -72,6 +92,16 @@ const TARGETS = {
   blue: [1],
   cap: [1],
   invoices: [1],
+  flows: [2],
+  scans: [1],
+  limits: [1],
+  searches: [1],
+  chats: [1],
+  alerts: [1],
+  bills: [1],
+  loans: [1],
+  calls: [1],
+  trail: [8],
 } as const satisfies Record<keyof Facts, readonly number[]>
 
 export type AchievementGroup = keyof typeof TARGETS
@@ -87,6 +117,29 @@ export const ACHIEVEMENTS = Object.entries(TARGETS).flatMap(
       target: target as number,
     })),
 )
+
+/** Onde cada conquista é feita no app. */
+export const ACHIEVEMENT_PLACES: Record<AchievementGroup, string> = {
+  streak: '/',
+  records: '/',
+  access: '/',
+  categories: '/manage',
+  deposits: '/cofrinho',
+  goals: '/cofrinho',
+  blue: '/',
+  cap: '/assistente',
+  invoices: '/',
+  flows: '/',
+  scans: '/',
+  limits: '/assistente#meus-assistentes',
+  searches: '/economizar',
+  chats: '/assistente/conversa',
+  alerts: '/configuracoes#notificacoes',
+  bills: '/assistente#lembretes',
+  loans: '/assistente?lembretes=receivable#lembretes',
+  calls: '/assistente?lembretes=receivable#lembretes',
+  trail: '/primeiros-passos',
+}
 
 export const isAchievementKey = (key: string): key is AchievementKey =>
   ACHIEVEMENTS.some((item) => item.key === key)

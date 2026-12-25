@@ -90,6 +90,12 @@ export default async function SettingsPage() {
           <Link className="rounded-xl bg-background px-4 py-2" href="/planos">
             {t("plansAndCredits")}
           </Link>
+          <Link
+            className="rounded-xl bg-background px-4 py-2"
+            href="/primeiros-passos"
+          >
+            {t("firstSteps")}
+          </Link>
           <a
             className="rounded-xl bg-red-500/10 px-4 py-2 text-red-700 dark:text-red-400"
             href="#risco"

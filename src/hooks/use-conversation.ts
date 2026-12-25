@@ -4,6 +4,8 @@ import type { QueryClient } from '@tanstack/react-query'
 
 import { GetConversation } from '@/app/(dashboard)/_actions/assistant-chat'
 
+import { achievementsKey } from '@/components/achievements/use-achievements'
+
 import { creditsKey } from './use-credits'
 
 export const historyKey = ['monny', 'conversations'] as const
@@ -15,6 +17,7 @@ export async function refreshConversation(client: QueryClient, id?: string) {
   await Promise.all([
     client.invalidateQueries({ queryKey: creditsKey }),
     client.invalidateQueries({ queryKey: historyKey }),
+    client.invalidateQueries({ queryKey: achievementsKey }),
     // buscada mesmo se a tela ainda não a mostrou
     id &&
       client.fetchQuery({
