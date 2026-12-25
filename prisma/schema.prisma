@@ -58,6 +58,7 @@ model User {
   financialAssistants          FinancialAssistant[]
   reminders                    Reminder[]
   reminderCalls                ReminderCall[]
+  callEntries                  CallEntry[]
   debtorMessages               DebtorMessage[]
   reminderOptOuts              ReminderOptOut[]
   budgetNotifications          BudgetNotification[]
@@ -280,6 +281,7 @@ model Category {
   transactions        Transaction[]
   financialAssistants FinancialAssistant[]
   reminders           Reminder[]
+  callEntries         CallEntry[]
 
   @@unique([name, userId, type])
 }
@@ -400,7 +402,7 @@ model ReminderOptOut {
 model ReminderCall {
   id         String    @id @default(uuid())
   createdAt  DateTime  @default(now())
-  // reminder | night
+  // reminder | night | talk
   kind       String    @default("reminder")
   // uma por pessoa, tipo e dia: repetir a tarefa nunca liga de novo
   dedupeKey  String    @unique
@@ -410,10 +412,32 @@ model ReminderCall {
   error      String?
   // identificador da sessão na OpenAI
   sessionId  String?
+  // conversa de uma ligação "talk", só até a IA separar os lançamentos
+  transcript Json?
   answeredAt DateTime?
   endedAt    DateTime?
   userId     String
   user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+// Lançamento contado em uma ligação, à espera da confirmação no app. Confirmar
+// ou descartar apaga a linha
+model CallEntry {
+  id          String    @id @default(uuid())
+  createdAt   DateTime  @default(now())
+  // ordem em que foi dito
+  position    Int
+  // expanse | income
+  type        String
+  amount      Float
+  description String
+  date        DateTime
+  categoryId  String?
+  category    Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
 }

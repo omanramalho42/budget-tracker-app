@@ -6,7 +6,14 @@ import type { Language } from '@/i18n/config'
 import { recordVoiceUsage } from '@/lib/ai-usage'
 import { VOICE_MODEL, VOICES } from '@/lib/assistant/config'
 import { closeVoiceSession } from '@/lib/assistant/voice'
-import { followCall, RING_MS, WATCH_MS, WRAP_UP } from '@/lib/call-script'
+import {
+  followCall,
+  RING_MS,
+  TALK_MS,
+  WATCH_MS,
+  WRAP_UP,
+  type Listening,
+} from '@/lib/call-script'
 
 const SOCKET_TIMEOUT_MS = 8_000
 
@@ -41,6 +48,7 @@ export async function placeCall({
   instructions,
   greeting,
   onSession,
+  listening,
 }: {
   /** De quem é o custo da voz. */
   userId: string
@@ -49,6 +57,8 @@ export async function placeCall({
   instructions: string
   greeting: string
   onSession: (sessionId: string) => Promise<unknown>
+  /** Fica até o limite da conversa, em vez de só no começo, para ouvir tudo. */
+  listening?: Listening
 }): Promise<CallResult> {
   const config = callConfig()
   if (!config || !canCall(phone)) return { status: 'failed', error: 'not_ready' }
@@ -89,7 +99,11 @@ export async function placeCall({
     const following = followCall(
       new SidebandWS(client, { session_id: sessionId }),
       greeting,
-      { ringMs: RING_MS, watchMs: WATCH_MS },
+      {
+        ringMs: RING_MS,
+        watchMs: listening ? TALK_MS : WATCH_MS,
+        listening,
+      },
     )
     await onSession(sessionId)
     const progress = await following

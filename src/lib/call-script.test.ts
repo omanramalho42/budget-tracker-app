@@ -96,3 +96,28 @@ test('à noite, só fala de lançamentos quando existem', () => {
     /pergunte se ela quer ouvir\. Não diga nomes nem valores antes/,
   )
 })
+
+test('ouvindo até o fim, guarda a conversa e pede a despedida antes', async () => {
+  const { socket, emit, sent } = fakeSocket()
+  let heard: unknown
+  const call = followCall(socket, 'oi', {
+    ringMs: 20,
+    watchMs: 40,
+    listening: {
+      onTurns: (turns) => {
+        heard = turns
+      },
+      wrapUp: { afterMs: 10, content: 'tchau' },
+    },
+  })
+  emit('transport.answered')
+  emit('session.output_transcript.delta', { delta: 'O que você gastou?' })
+  emit('session.input_transcript.delta', { delta: 'Vinte no ' })
+  emit('session.input_transcript.delta', { delta: 'mercado.' })
+  assert.deepEqual(await call, { status: 'answered', seconds: null })
+  assert.deepEqual(heard, [
+    { role: 'assistant', content: 'O que você gastou?' },
+    { role: 'user', content: 'Vinte no mercado.' },
+  ])
+  assert.deepEqual(sent, ['oi', 'tchau'])
+})

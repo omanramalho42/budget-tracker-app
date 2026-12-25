@@ -4,7 +4,7 @@ import { GOODBYE_MS, TALK_MS, WATCH_MS } from '@/lib/call-script'
 import { inngest } from '@/lib/inngest/client'
 import { prisma } from '@/lib/prisma'
 import { callConfig, wrapUpCall } from '@/lib/phone-call'
-import { dialCall, finishDial, type CallKind } from '@/lib/reminder-call'
+import { dialCall, finishDial, type ScheduledCall } from '@/lib/reminder-call'
 import {
   hourIn,
   parseDay,
@@ -24,7 +24,7 @@ const requestSchema = z.object({
 })
 
 /** Quando cada ligação pode sair: uma fila atrasada não liga fora disso. */
-const HOURS: Record<CallKind, { from: number; until: number }> = {
+const HOURS: Record<ScheduledCall, { from: number; until: number }> = {
   reminder: { from: 9, until: 18 },
   night: { from: 20, until: 21 },
 }
@@ -44,7 +44,7 @@ const RECIPIENTS = {
   }),
 }
 
-const requestCalls = (kind: CallKind, id: string, hour: number) =>
+const requestCalls = (kind: ScheduledCall, id: string, hour: number) =>
   inngest.createFunction(
     {
       id,
@@ -92,7 +92,7 @@ export const callReminders = requestCalls('reminder', 'call-reminders', 10)
 export const callAtNight = requestCalls('night', 'call-at-night', 20)
 
 export async function usersToCall(
-  kind: CallKind,
+  kind: ScheduledCall,
   day: string,
   after: string | null,
 ) {
@@ -130,7 +130,7 @@ export const placeReminderCall = inngest.createFunction(
   },
 )
 
-export function withinCallHours(kind: CallKind, day: string, now = new Date()) {
+export function withinCallHours(kind: ScheduledCall, day: string, now = new Date()) {
   const hour = hourIn(REMINDER_TIME_ZONE, now)
   const { from, until } = HOURS[kind]
   return day === todayIn(REMINDER_TIME_ZONE, now) && hour >= from && hour < until

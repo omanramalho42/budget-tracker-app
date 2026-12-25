@@ -37,6 +37,7 @@ import {
 } from 'lucide-react'
 import { PageContainer, PageHeader } from '@/components/page-layout'
 import CustomAssistants from './custom-assistants'
+import { MonnyCallCard } from './monny-call-card'
 import { MonnyLauncher } from './monny-launcher'
 import Reminders from './reminders'
 
@@ -110,6 +111,7 @@ export default function AssistantPage() {
 
       <div className="flex flex-col gap-4">
         <div data-tour="assistant-custom"><CustomAssistants /></div>
+        <MonnyCallCard />
         <Reminders />
         {analysisQuery.isError && (
           <Card className="border-rose-500/50">
