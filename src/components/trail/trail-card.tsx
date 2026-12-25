@@ -14,6 +14,7 @@ import { useTrail, useTrailChoice } from './use-trail'
 /** No painel: o próximo passo, até a trilha acabar ou a pessoa esconder. */
 export function TrailCard() {
   const t = useTranslations('Trail')
+  const tAchievements = useTranslations('Achievements')
   const { trail, choices } = useTrail()
   const { mutate, isPending, variables } = useTrailChoice()
   // os dados podem já estar prontos aqui, e o primeiro desenho é o do servidor
@@ -32,7 +33,8 @@ export function TrailCard() {
         <Medal group={group} className="size-16 sm:size-20" />
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-semibold text-violet-700 dark:text-violet-300">
-            {t('title')} · {t('progress', { done, total })}
+            {t('title')} ·{' '}
+            {tAchievements('unlockedOf', { count: done, total })}
           </span>
           <b className="block text-balance text-lg leading-snug">{t(group)}</b>
           <Progress
