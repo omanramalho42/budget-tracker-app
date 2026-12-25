@@ -665,3 +665,16 @@ model LeadWhatsApp {
   phone  String   @id
   sentAt DateTime
 }
+
+/// Análises do quiz feitas por IA, para limitar por aparelho, por rede e por dia.
+/// Não guarda respostas nem IP, só os códigos embaralhados.
+model QuizAnalysis {
+  id          String   @id @default(uuid())
+  visitorHash String
+  ipHash      String
+  createdAt   DateTime @default(now())
+
+  @@index([visitorHash, createdAt])
+  @@index([ipHash, createdAt])
+  @@index([createdAt])
+}

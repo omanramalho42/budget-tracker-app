@@ -12,6 +12,12 @@ export const LEAKS = [
 ] as const
 export const DEBTS = ['none', 'card', 'installments', 'late'] as const
 export const RESERVES = ['none', 'under1', 'upTo3', 'upTo6', 'over6'] as const
+export const PEOPLE = ['alone', 'shared', 'dependents'] as const
+export const INCOME_TYPES = ['fixed', 'variable', 'mixed'] as const
+export const IMPULSES = ['rarely', 'sometimes', 'often'] as const
+export const SAVINGS = ['monthly', 'leftover', 'withdraws', 'never'] as const
+export const SURPRISES = ['reserve', 'card', 'loan', 'unknown'] as const
+export const BLOCKERS = ['forget', 'start', 'discipline', 'tight'] as const
 export const HABITS = ['never', 'memory', 'sheet', 'app'] as const
 
 const money = z.number().finite().min(0).max(1_000_000_000)
@@ -23,6 +29,12 @@ export const answersSchema = z.object({
   extras: money,
   /** Onde os extras mais escapam. Sem extras, não há o que perguntar. */
   leak: z.enum(LEAKS).optional(),
+  people: z.enum(PEOPLE),
+  incomeType: z.enum(INCOME_TYPES),
+  impulse: z.enum(IMPULSES),
+  saving: z.enum(SAVINGS),
+  surprise: z.enum(SURPRISES),
+  blocker: z.enum(BLOCKERS),
   debt: z.enum(DEBTS),
   reserve: z.enum(RESERVES),
   habit: z.enum(HABITS),
@@ -44,6 +56,17 @@ const reserveScore = {
 } as const
 const habitScore = { never: 0, memory: 25, sheet: 75, app: 100 } as const
 
+const surpriseScore = { reserve: 100, card: 40, loan: 0, unknown: 10 } as const
+const savingScore = {
+  monthly: 100,
+  leftover: 50,
+  withdraws: 25,
+  never: 0,
+} as const
+const impulseScore = { rarely: 100, sometimes: 50, often: 0 } as const
+const blend = (main: number, other: number) =>
+  Math.round(main * 0.75 + other * 0.25)
+
 // na ordem em que o assunto é mais urgente, para desempatar
 const weights = { debt: 0.25, month: 0.35, reserve: 0.25, habit: 0.15 } as const
 export type Area = keyof typeof weights
@@ -60,6 +83,9 @@ const stepOf = {
 
 /** Guardar 20% da renda vale a nota máxima do mês. */
 const healthyShare = 0.2
+
+/** Parte dos extras que a categoria que mais escapa pode usar. */
+const capShare = { rarely: 0.5, sometimes: 0.4, often: 0.3 } as const
 
 /** Dois algarismos significativos, sempre para baixo: 1.234 vira 1.200. */
 function roundDown(value: number) {
@@ -80,12 +106,12 @@ export function diagnose(answers: Answers) {
   const { income, essentials, extras, goal, debt } = answers
   const left = income - essentials - extras
   const areas: Record<Area, number> = {
-    debt: debtScore[debt],
+    debt: blend(debtScore[debt], surpriseScore[answers.surprise]),
     month: Math.round(
       Math.min(1, Math.max(0, left / income / healthyShare)) * 100,
     ),
-    reserve: reserveScore[answers.reserve],
-    habit: habitScore[answers.habit],
+    reserve: blend(reserveScore[answers.reserve], savingScore[answers.saving]),
+    habit: blend(habitScore[answers.habit], impulseScore[answers.impulse]),
   }
   const score = Math.round(
     AREAS.reduce((sum, area) => sum + areas[area] * weights[area], 0),
@@ -99,11 +125,14 @@ export function diagnose(answers: Answers) {
     1,
     roundDown(left > 0 ? Math.min(left, income * healthyShare) : income * 0.05),
   )
+  const steady =
+    answers.incomeType === 'fixed' && answers.people !== 'dependents'
   const target = Math.max(
     monthly,
     roundDown(
       {
-        reserve: essentials * 3 || income,
+        // renda incerta ou gente que depende dela pedem uma reserva maior
+        reserve: essentials * (steady ? 3 : 6) || income,
         control: essentials || income,
         debt: income,
         trip: income,
@@ -111,7 +140,7 @@ export function diagnose(answers: Answers) {
       }[goal],
     ),
   )
-  const cap = answers.leak ? roundDown(extras * 0.4) : 0
+  const cap = answers.leak ? roundDown(extras * capShare[answers.impulse]) : 0
 
   const first = stepOf[weakest]
   const steps = STEPS.filter(
@@ -125,6 +154,7 @@ export function diagnose(answers: Answers) {
     score,
     level: levelOf(score),
     weakest,
+    profile: profileOf(answers),
     monthly,
     target,
     months: Math.ceil(target / monthly),
@@ -132,6 +162,58 @@ export function diagnose(answers: Answers) {
     cap,
     steps,
   }
+}
+
+/** O que as respostas revelam, na ordem em que o quiz pergunta. */
+export function traitsOf(answers: Partial<Answers>) {
+  const { income, essentials, extras } = answers
+  const left =
+    income !== undefined && essentials !== undefined && extras !== undefined
+      ? income - essentials - extras
+      : undefined
+  const found = {
+    dependents: answers.people === 'dependents',
+    unsteady:
+      answers.incomeType === 'variable' || answers.incomeType === 'mixed',
+    heavyEssentials: !!income && (essentials ?? 0) / income > 0.6,
+    overspending: left !== undefined && left < 0,
+    tight: left !== undefined && left >= 0 && left / income! < 0.1,
+    roomy: left !== undefined && left / income! >= healthyShare,
+    impulsive: answers.impulse === 'often',
+    hardToSave: answers.saving === 'never' || answers.saving === 'withdraws',
+    saver: answers.saving === 'monthly',
+    noReserve: answers.reserve === 'none' || answers.reserve === 'under1',
+    protected: answers.reserve === 'upTo6' || answers.reserve === 'over6',
+    exposed: answers.surprise === 'loan' || answers.surprise === 'unknown',
+    lateDebt: answers.debt === 'late',
+    heavyDebt: answers.debt === 'installments',
+    untracked: answers.habit === 'never' || answers.habit === 'memory',
+    organized: answers.habit === 'sheet' || answers.habit === 'app',
+  }
+  return (Object.keys(found) as (keyof typeof found)[]).filter(
+    (trait) => found[trait],
+  )
+}
+export type Trait = ReturnType<typeof traitsOf>[number]
+
+export type Profile =
+  | 'firefighter'
+  | 'tightrope'
+  | 'spender'
+  | 'starter'
+  | 'autopilot'
+  | 'builder'
+  | 'balanced'
+
+/** O perfil é o traço que mais pesa no plano. */
+export function profileOf(answers: Answers): Profile {
+  const has = (trait: Trait) => traitsOf(answers).includes(trait)
+  if (has('lateDebt')) return 'firefighter'
+  if (has('overspending')) return 'tightrope'
+  if (has('impulsive')) return 'spender'
+  if (has('hardToSave') || has('noReserve')) return 'starter'
+  if (has('untracked')) return 'autopilot'
+  return has('protected') && has('saver') ? 'builder' : 'balanced'
 }
 
 /** O que aconteceu no app depois da importação. */

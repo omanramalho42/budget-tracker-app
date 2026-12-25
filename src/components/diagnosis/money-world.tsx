@@ -7,6 +7,15 @@ import { useTranslations } from 'next-intl'
 import { RESERVES, type Answers } from '@/lib/diagnosis'
 import { cn } from '@/lib/utils'
 
+import { WorldMonny, type Act } from './world-monny'
+
+/** Medidas da cena; as peças são colocadas nela e acompanham a largura. */
+const WIDTH = 400
+const HEIGHT = 330
+const across = (value: number) => `${(value / WIDTH) * 100}%`
+const down = (value: number) => `${(value / HEIGHT) * 100}%`
+const letters = (size: number) => ({ fontSize: `${(size / WIDTH) * 100}cqw` })
+
 /** Céu do mundo, da tempestade ao sol. Sem nota ainda, um céu de fim de tarde. */
 function sky(health: number | null) {
   if (health === null) return ['#5a2be2', '#c4a6ff']
@@ -16,68 +25,88 @@ function sky(health: number | null) {
   return ['#1c9bf0', '#d6f5ff']
 }
 
+function Art({ name, className }: { name: string; className?: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={`/monny/ilha/${name}.webp`}
+      alt=""
+      draggable={false}
+      className={cn('block h-full w-auto max-w-none', className)}
+    />
+  )
+}
+
 /** Uma peça da ilha, que brota do chão quando a resposta chega. */
 function Piece({
   x,
   y,
+  height,
+  fromLeft = false,
   children,
 }: {
+  /** Onde ela toca o chão. */
   x: number
   y: number
+  height: number
+  /** `x` é a ponta esquerda da peça, e não o meio. */
+  fromLeft?: boolean
   children: ReactNode
 }) {
   const reduced = useReducedMotion()
   return (
-    <g transform={`translate(${x} ${y})`}>
-      <motion.g
+    <div
+      className={cn('absolute', !fromLeft && '-translate-x-1/2')}
+      style={{
+        left: across(x),
+        bottom: down(HEIGHT - y),
+        height: down(height),
+      }}
+    >
+      <motion.div
+        className={cn(
+          'relative h-full',
+          fromLeft ? 'origin-bottom-left' : 'origin-bottom',
+        )}
         initial={reduced ? false : { scale: 0, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: reduced ? 1 : 0, opacity: 0 }}
         transition={
           reduced
             ? { duration: 0 }
-            : { type: 'spring', stiffness: 260, damping: 15 }
+            : { type: 'spring', stiffness: 260, damping: 14 }
         }
-        // o ponto (0, 0) de cada peça é onde ela toca o chão
-        style={{ originX: '0px', originY: '0px', transformBox: 'view-box' }}
       >
         {children}
-      </motion.g>
-    </g>
+      </motion.div>
+    </div>
   )
 }
 
-const Coin = ({ x, y, r = 7 }: { x: number; y: number; r?: number }) => (
-  <g>
-    <circle cx={x} cy={y} r={r} fill="#f59e0b" />
-    <circle cx={x - r * 0.12} cy={y - r * 0.12} r={r * 0.74} fill="#ffd84d" />
-  </g>
-)
-
-const Cloud = ({
+/** Nuvem que passeia devagar de um lado para o outro. */
+function Drifting({
   x,
   y,
-  size = 1,
-  fill = '#fff',
-  opacity,
+  height,
+  seconds,
 }: {
   x: number
   y: number
-  size?: number
-  fill?: string
-  opacity?: number
-}) => (
-  <g
-    transform={`translate(${x} ${y}) scale(${size})`}
-    fill={fill}
-    opacity={opacity}
-  >
-    <circle cx="-24" cy="2" r="15" />
-    <circle cx="0" cy="-8" r="22" />
-    <circle cx="24" cy="0" r="17" />
-    <rect x="-39" y="0" width="80" height="17" rx="8.5" />
-  </g>
-)
+  height: number
+  seconds: number
+}) {
+  const reduced = useReducedMotion()
+  return (
+    <motion.div
+      className="absolute opacity-80"
+      style={{ left: across(x), top: down(y), height: down(height) }}
+      animate={reduced ? undefined : { x: ['0%', '28%', '0%'] }}
+      transition={{ duration: seconds, repeat: Infinity, ease: 'easeInOut' }}
+    >
+      <Art name="nuvem" />
+    </motion.div>
+  )
+}
 
 const goalSign = {
   reserve: '🛟',
@@ -94,16 +123,30 @@ const leakSign = {
   rides: '🚗',
 } as const
 
-/** A ilha que as respostas constroem. `health` muda o céu, de 0 a 100. */
+/** Como ele se sente com a nota que a pessoa tem. */
+const moodOf = (health: number | null) =>
+  health === null || (health >= 30 && health < 55)
+    ? 'espera'
+    : health < 30
+      ? 'duvida'
+      : 'fim'
+
+/**
+ * A ilha do Monny, que as respostas constroem. `health` muda o céu, de 0 a 100.
+ * Com `monny`, ele fica vivo; sem, é uma imagem parada, para os cartões.
+ */
 export function MoneyWorld({
   answers,
   health = null,
   label,
+  monny,
   className,
 }: {
   answers: Partial<Answers>
   health?: number | null
   label?: string
+  /** O que ele faz. `true`: reage só à nota. */
+  monny?: Act | true
   className?: string
 }) {
   const t = useTranslations('Diagnosis')
@@ -111,15 +154,20 @@ export function MoneyWorld({
   const { goal, income, essentials, extras, leak, debt, reserve, habit } =
     answers
   const [top, bottom] = sky(health)
-  const pig = reserve ? 0.55 + RESERVES.indexOf(reserve) * 0.16 : 0
+  const pig = reserve ? 30 + RESERVES.indexOf(reserve) * 9 : 0
   const lit = habit === 'sheet' || habit === 'app'
-  const empty = goal === undefined
+  const mood = moodOf(health)
 
   return (
     <div
       role="img"
-      aria-label={label ?? t(empty ? 'worldEmpty' : 'worldBuilding')}
-      className={cn('relative overflow-hidden rounded-[2rem]', className)}
+      aria-label={
+        label ?? t(goal === undefined ? 'worldEmpty' : 'worldBuilding')
+      }
+      className={cn(
+        'relative aspect-[400/330] overflow-hidden rounded-[2rem] [container-type:inline-size]',
+        className,
+      )}
     >
       <div
         className="absolute inset-0 transition-colors duration-700"
@@ -129,272 +177,219 @@ export function MoneyWorld({
         className="absolute inset-0 transition-colors duration-700 [mask-image:linear-gradient(transparent,black)]"
         style={{ backgroundColor: bottom }}
       />
-      <svg
-        viewBox="0 0 400 330"
-        aria-hidden
-        className="relative block size-full"
-      >
-        {health !== null && health >= 55 && (
-          <motion.g
-            initial={reduced ? false : { opacity: 0, y: 40 }}
-            animate={{ opacity: 1, y: 0 }}
-          >
-            <circle cx="338" cy="62" r="42" fill="#ffe27a" opacity=".35" />
-            <circle cx="338" cy="62" r="28" fill="#ffd23f" />
-          </motion.g>
-        )}
-        <Cloud x={62} y={64} size={0.8} opacity={0.6} />
-        <Cloud x={352} y={128} size={0.5} opacity={0.45} />
+      <div aria-hidden className="absolute inset-0">
+        <AnimatePresence>
+          {health !== null && health >= 55 && (
+            <motion.div
+              key="sun"
+              className="absolute"
+              style={{ right: across(18), top: down(14), height: down(82) }}
+              initial={reduced ? false : { y: '60%', opacity: 0 }}
+              animate={{ y: 0, opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 70, damping: 12 }}
+            >
+              <motion.div
+                className="h-full"
+                animate={reduced ? undefined : { rotate: 360 }}
+                transition={{ duration: 40, repeat: Infinity, ease: 'linear' }}
+              >
+                <Art name="sol" />
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+        <Drifting x={14} y={40} height={34} seconds={19} />
+        <Drifting x={300} y={112} height={22} seconds={14} />
 
-        <motion.g
-          animate={reduced ? undefined : { y: [0, -6, 0] }}
+        <motion.div
+          className="absolute inset-0"
+          animate={reduced ? undefined : { y: ['0%', '-2%', '0%'] }}
           transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
         >
-          <path
-            d="M52 214 Q66 262 128 280 Q168 318 206 318 Q246 314 270 280 Q334 260 348 214Z"
-            fill="#4a2a8c"
-          />
-          <path
-            d="M52 214 Q66 262 128 280 Q168 318 206 318 Q186 280 178 232Z"
-            fill="#5f3aac"
-          />
-          <ellipse cx="200" cy="212" rx="152" ry="42" fill="#2f9e5b" />
-          <ellipse cx="200" cy="206" rx="152" ry="42" fill="#55cf7f" />
-          <ellipse
-            cx="180"
-            cy="199"
-            rx="104"
-            ry="23"
-            fill="#74e096"
-            opacity=".7"
-          />
-
+          <div
+            className="absolute -translate-x-1/2"
+            style={{ left: '50%', top: down(150), height: down(178) }}
+          >
+            <Art name="ilha" />
+          </div>
           <AnimatePresence>
-            {goal && (
-              <Piece key="goal" x={262} y={184}>
-                <rect
-                  x="-2.5"
-                  y="-76"
-                  width="5"
-                  height="78"
-                  rx="2.5"
-                  fill="#1a0b47"
-                />
-                <path d="M2 -76 H48 L38 -58 L48 -40 H2Z" fill="#ff8a2b" />
-                <text x="19" y="-51" textAnchor="middle" fontSize="19">
-                  {goalSign[goal]}
-                </text>
-              </Piece>
-            )}
             {income !== undefined && (
-              <Piece key="income" x={92} y={204}>
-                <path d="M-6 0 Q-3 -26 -6 -44 H6 Q3 -26 6 0Z" fill="#8a5a34" />
-                <circle cx="-16" cy="-56" r="22" fill="#218a54" />
-                <circle cx="17" cy="-58" r="23" fill="#2aa564" />
-                <circle cx="0" cy="-76" r="24" fill="#34ba73" />
-                <Coin x={-18} y={-54} />
-                <Coin x={2} y={-80} />
-                <Coin x={20} y={-60} />
-                <Coin x={2} y={-52} r={6} />
+              <Piece key="income" x={76} y={208} height={104}>
+                <Art name="arvore" />
               </Piece>
             )}
             {essentials !== undefined && (
-              <Piece key="essentials" x={160} y={198}>
-                <rect
-                  x="-27"
-                  y="-40"
-                  width="54"
-                  height="42"
-                  rx="4"
-                  fill="#fff4e4"
-                />
-                <path
-                  d="M-36 -36 L0 -68 L36 -36Z"
-                  fill="#e2476b"
-                  stroke="#e2476b"
-                  strokeWidth="5"
-                  strokeLinejoin="round"
-                />
-                <rect
-                  x="-8"
-                  y="-24"
-                  width="16"
-                  height="26"
-                  rx="3"
-                  fill="#5a2be2"
-                />
-                <rect
-                  x="-22"
-                  y="-29"
-                  width="10"
-                  height="11"
-                  rx="2"
-                  fill="#ffd84d"
-                />
-                <rect
-                  x="12"
-                  y="-29"
-                  width="10"
-                  height="11"
-                  rx="2"
-                  fill="#ffd84d"
-                />
+              <Piece key="essentials" x={134} y={196} height={82}>
+                <Art name="casa" />
+              </Piece>
+            )}
+            {goal && (
+              <Piece key="goal" x={232} y={190} height={112} fromLeft>
+                <Art name="bandeira" />
+                <span
+                  className="absolute left-[58%] top-[23%] -translate-x-1/2 -translate-y-1/2 leading-none"
+                  style={letters(20)}
+                >
+                  {goalSign[goal]}
+                </span>
               </Piece>
             )}
             {extras !== undefined && (
-              <Piece key="extras" x={222} y={216}>
-                <rect
-                  x="-23"
-                  y="-24"
-                  width="46"
-                  height="26"
-                  rx="4"
-                  fill="#f3eeff"
-                />
-                <path d="M-29 -24 L-23 -46 H23 L29 -24Z" fill="#6ff0d0" />
-                <path
-                  d="M-13 -46 H-2 V-24 H-16Z M11 -46 H23 L29 -24 H14Z"
-                  fill="#fff"
-                />
+              <Piece key="extras" x={278} y={206} height={66}>
+                <Art name="loja" />
                 {leak && (
-                  <motion.text
+                  <motion.span
                     key={leak}
                     initial={reduced ? false : { scale: 0 }}
                     animate={{ scale: 1 }}
-                    x="0"
-                    y="-4"
-                    textAnchor="middle"
-                    fontSize="17"
+                    className="absolute inset-x-0 bottom-[8%] text-center leading-none"
+                    style={letters(19)}
                   >
                     {leakSign[leak]}
-                  </motion.text>
-                )}
-              </Piece>
-            )}
-            {leak && (
-              <Piece key="leak" x={278} y={238}>
-                {[0, 1, 2].map((i) => (
-                  <motion.g
-                    key={i}
-                    initial={{ y: i * 22, opacity: reduced ? 1 : 0 }}
-                    animate={
-                      reduced
-                        ? undefined
-                        : { y: [0, 66], opacity: [0, 1, 1, 0] }
-                    }
-                    transition={{
-                      duration: 2.4,
-                      delay: i * 0.8,
-                      repeat: Infinity,
-                      ease: 'easeIn',
-                    }}
-                  >
-                    <Coin x={0} y={0} r={6} />
-                  </motion.g>
-                ))}
-              </Piece>
-            )}
-            {reserve && (
-              <Piece key={`reserve-${reserve}`} x={124} y={232}>
-                {reserve === 'none' ? (
-                  <>
-                    <ellipse cx="0" cy="-3" rx="20" ry="7" fill="#2b8a50" />
-                    <ellipse cx="0" cy="-2" rx="14" ry="4.5" fill="#3a2065" />
-                  </>
-                ) : (
-                  <g transform={`scale(${pig})`}>
-                    <rect
-                      x="-20"
-                      y="-11"
-                      width="9"
-                      height="13"
-                      rx="4"
-                      fill="#e0709c"
-                    />
-                    <rect
-                      x="11"
-                      y="-11"
-                      width="9"
-                      height="13"
-                      rx="4"
-                      fill="#e0709c"
-                    />
-                    <ellipse cx="0" cy="-24" rx="31" ry="22" fill="#ff9dc0" />
-                    <path d="M12 -43 L25 -53 L27 -36Z" fill="#e0709c" />
-                    <ellipse cx="29" cy="-22" rx="8" ry="9" fill="#ff7fae" />
-                    <circle cx="17" cy="-30" r="3" fill="#1a0b47" />
-                    <rect
-                      x="-9"
-                      y="-44"
-                      width="16"
-                      height="4"
-                      rx="2"
-                      fill="#a83f6b"
-                    />
-                    <Coin x={-1} y={-54} r={8} />
-                  </g>
+                  </motion.span>
                 )}
               </Piece>
             )}
             {habit && (
-              <Piece key="habit" x={314} y={208}>
+              <Piece key="habit" x={334} y={212} height={108}>
                 {lit && (
-                  <path d="M0 -72 L70 -98 V-48Z" fill="#fff3b0" opacity=".45" />
+                  <motion.span
+                    className="absolute left-1/2 top-[7%] aspect-[2/1] h-[26%] origin-left bg-[#fff3b0] [clip-path:polygon(0_44%,100%_0,100%_100%,0_56%)]"
+                    initial={{ opacity: 0.6 }}
+                    animate={
+                      reduced
+                        ? undefined
+                        : { rotate: [-10, 12, -10], opacity: [0.6, 0.4, 0.6] }
+                    }
+                    transition={{
+                      duration: 5,
+                      repeat: Infinity,
+                      ease: 'easeInOut',
+                    }}
+                  />
                 )}
-                <path d="M-13 0 L-9 -62 H9 L13 0Z" fill="#fff" />
-                <path d="M-12 -16 L-10.8 -34 H10.8 L12 -16Z" fill="#e2476b" />
-                <rect
-                  x="-10"
-                  y="-79"
-                  width="20"
-                  height="17"
-                  rx="3"
-                  fill={lit ? '#ffe066' : '#6b6390'}
+                <Art
+                  name="farol"
+                  className={cn('relative', !lit && 'brightness-75')}
                 />
-                <path d="M-13 -78 L0 -91 L13 -78Z" fill="#1a0b47" />
               </Piece>
             )}
           </AnimatePresence>
-        </motion.g>
+
+          <div
+            className="absolute -translate-x-1/2"
+            style={{
+              left: '50%',
+              bottom: down(HEIGHT - 256),
+              width: across(196),
+              height: down(150),
+            }}
+          >
+            {monny ? (
+              <WorldMonny {...(monny === true ? { pose: mood } : monny)} />
+            ) : (
+              <Art
+                name={`monny-${mood}`}
+                className="mx-auto w-full object-contain object-bottom"
+              />
+            )}
+          </div>
+
+          <AnimatePresence>
+            {reserve && (
+              <Piece
+                key={`reserve-${reserve}`}
+                x={104}
+                y={246}
+                height={reserve === 'none' ? 14 : pig}
+              >
+                {reserve === 'none' ? (
+                  // sem reserva, só o buraco onde o cofrinho ficaria
+                  <span className="block aspect-[3/1] h-full rounded-[50%] border-b-2 border-white/40 bg-[#1a0b47]/60" />
+                ) : (
+                  <motion.div
+                    className="h-full origin-bottom"
+                    animate={reduced ? undefined : { rotate: [-3, 3, -3] }}
+                    transition={{
+                      duration: 1.8,
+                      repeat: Infinity,
+                      ease: 'easeInOut',
+                    }}
+                  >
+                    <Art name="porco" />
+                  </motion.div>
+                )}
+              </Piece>
+            )}
+            {leak && (
+              <Piece key="leak" x={300} y={262} height={18}>
+                <div className="aspect-square h-full">
+                  {[0, 1, 2].map((i) => (
+                    <motion.img
+                      key={i}
+                      src="/monny/meta/moeda.webp"
+                      alt=""
+                      className="absolute inset-0 size-full object-contain"
+                      initial={{
+                        y: reduced ? `${i * 90}%` : '-60%',
+                        opacity: reduced ? 1 : 0,
+                      }}
+                      animate={
+                        reduced
+                          ? undefined
+                          : {
+                              y: ['-60%', '340%'],
+                              opacity: [0, 1, 1, 0],
+                              rotate: [0, 200],
+                            }
+                      }
+                      transition={{
+                        duration: 2.4,
+                        delay: i * 0.8,
+                        repeat: Infinity,
+                        ease: 'easeIn',
+                      }}
+                    />
+                  ))}
+                </div>
+              </Piece>
+            )}
+          </AnimatePresence>
+        </motion.div>
 
         <AnimatePresence>
           {debt && debt !== 'none' && (
-            <motion.g
+            <motion.div
               key={debt}
-              initial={reduced ? false : { x: 160, opacity: 0 }}
+              className="absolute"
+              style={{ left: across(118), top: down(14), height: down(66) }}
+              initial={reduced ? false : { x: '140%', opacity: 0 }}
               animate={{ x: 0, opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ type: 'spring', stiffness: 60, damping: 14 }}
+              transition={{ type: 'spring', stiffness: 60, damping: 13 }}
             >
-              {debt === 'card' ? (
-                <Cloud x={196} y={66} size={0.7} fill="#e4e9f7" />
-              ) : (
-                <>
-                  <Cloud x={152} y={70} size={1} fill="#7780a3" />
-                  <Cloud
-                    x={204}
-                    y={58}
-                    size={1.2}
-                    fill={debt === 'late' ? '#434b70' : '#8f98b8'}
-                  />
-                </>
-              )}
               {debt === 'late' && (
-                <motion.path
-                  d="M204 76 L190 102 H202 L194 126 L220 94 H207 L216 76Z"
-                  fill="#ffd84d"
+                <motion.div
+                  className="absolute left-[52%] top-[78%] h-[92%]"
                   animate={
                     reduced
                       ? undefined
-                      : { opacity: [1, 1, 0.15, 1, 0.15, 0.15, 1] }
+                      : { opacity: [1, 1, 0.1, 1, 0.1, 0.1, 1] }
                   }
                   transition={{ duration: 3.5, repeat: Infinity }}
-                />
+                >
+                  <Art name="raio" />
+                </motion.div>
               )}
-            </motion.g>
+              <Art
+                name={debt === 'card' ? 'nuvem' : 'tempestade'}
+                className="relative"
+              />
+            </motion.div>
           )}
         </AnimatePresence>
-      </svg>
+      </div>
     </div>
   )
 }

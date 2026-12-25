@@ -5,6 +5,7 @@ import {
   answersSchema,
   diagnose,
   stepProgress,
+  traitsOf,
   type Answers,
 } from './diagnosis'
 
@@ -17,6 +18,12 @@ const answers: Answers = {
   debt: 'card',
   reserve: 'under1',
   habit: 'memory',
+  people: 'alone',
+  incomeType: 'fixed',
+  impulse: 'sometimes',
+  saving: 'leftover',
+  surprise: 'card',
+  blocker: 'start',
   currency: 'BRL',
 }
 
@@ -24,10 +31,10 @@ test('calcula a nota, a sobra e o plano', () => {
   const result = diagnose(answers)
   assert.equal(result.left, 500)
   assert.deepEqual(result.areas, {
-    debt: 85,
+    debt: 74,
     month: 63,
-    reserve: 20,
-    habit: 25,
+    reserve: 28,
+    habit: 31,
   })
   assert.equal(result.score, 52)
   assert.equal(result.level, 'cloudy')
@@ -56,6 +63,9 @@ test('os extremos ficam entre 0 e 100', () => {
     debt: 'none',
     reserve: 'over6',
     habit: 'app',
+    surprise: 'reserve',
+    saving: 'monthly',
+    impulse: 'rarely',
   })
   assert.equal(best.score, 100)
   assert.equal(best.cap, 0)
@@ -67,6 +77,9 @@ test('os extremos ficam entre 0 e 100', () => {
     debt: 'late',
     reserve: 'none',
     habit: 'never',
+    surprise: 'loan',
+    saving: 'never',
+    impulse: 'often',
   })
   assert.equal(worst.score, 1)
   assert.ok(worst.monthly > 0 && worst.target >= worst.monthly)
@@ -105,4 +118,30 @@ test('os passos andam com o que foi feito no app', () => {
   assert.equal(stepProgress('cap', spent(400), 500), 1)
   assert.equal(stepProgress('cap', spent(401), 500), 0)
   assert.equal(stepProgress('cap', { ...nothing, cap: null }, 500), 0)
+})
+
+test('o perfil se forma com as respostas', () => {
+  assert.deepEqual(traitsOf({}), [])
+  assert.deepEqual(traitsOf({ income: 1000, essentials: 700 }), [
+    'heavyEssentials',
+  ])
+  assert.ok(
+    traitsOf({ income: 1000, essentials: 700, extras: 400 }).includes(
+      'overspending',
+    ),
+  )
+  assert.equal(diagnose(answers).profile, 'starter')
+  assert.equal(diagnose({ ...answers, debt: 'late' }).profile, 'firefighter')
+  assert.equal(diagnose({ ...answers, extras: 2000 }).profile, 'tightrope')
+  assert.equal(
+    diagnose({ ...answers, reserve: 'over6', saving: 'monthly', habit: 'app' })
+      .profile,
+    'builder',
+  )
+})
+
+test('o plano muda com a renda, os dependentes e o impulso', () => {
+  assert.equal(diagnose({ ...answers, incomeType: 'variable' }).target, 15000)
+  assert.equal(diagnose({ ...answers, people: 'dependents' }).target, 15000)
+  assert.equal(diagnose({ ...answers, impulse: 'often' }).cap, 300)
 })

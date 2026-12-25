@@ -23,3 +23,22 @@ ALTER TABLE "Diagnosis" ADD CONSTRAINT "Diagnosis_goalId_fkey" FOREIGN KEY ("goa
 
 -- AddForeignKey
 ALTER TABLE "Diagnosis" ADD CONSTRAINT "Diagnosis_assistantId_fkey" FOREIGN KEY ("assistantId") REFERENCES "FinancialAssistant"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- CreateTable
+CREATE TABLE "QuizAnalysis" (
+    "id" TEXT NOT NULL,
+    "visitorHash" TEXT NOT NULL,
+    "ipHash" TEXT NOT NULL,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "QuizAnalysis_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateIndex
+CREATE INDEX "QuizAnalysis_visitorHash_createdAt_idx" ON "QuizAnalysis"("visitorHash", "createdAt");
+
+-- CreateIndex
+CREATE INDEX "QuizAnalysis_ipHash_createdAt_idx" ON "QuizAnalysis"("ipHash", "createdAt");
+
+-- CreateIndex
+CREATE INDEX "QuizAnalysis_createdAt_idx" ON "QuizAnalysis"("createdAt");

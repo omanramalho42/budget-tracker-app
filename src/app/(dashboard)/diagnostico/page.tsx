@@ -97,11 +97,15 @@ async function Progressed({ diagnosis }: { diagnosis: DiagnosisProgress }) {
           <MoneyWorld
             answers={answers}
             health={health}
+            monny
             label={t('worldPicture', { score: health })}
             className="w-full rounded-none"
           />
           <div className="space-y-3 p-5">
             <h2 className="text-xl font-bold">{t(`level_${level}`)}</h2>
+            <p>
+              {t('yourProfile')}: <b>{t(`profile_${result.profile}`)}</b>
+            </p>
             <Progress
               value={percent}
               aria-label={t('planDone', { percent })}

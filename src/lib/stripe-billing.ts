@@ -3,7 +3,7 @@ import Stripe from 'stripe'
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { loadBillingAccount } from '@/lib/billing-access'
-import { plans, planPrice, refundDeadline, type BillingInterval, type PaidPlan } from '@/lib/plan-catalog'
+import { offerPercent, plans, planPrice, refundDeadline, type BillingInterval, type PaidPlan } from '@/lib/plan-catalog'
 import { currentOffers, type PlanOffers } from '@/lib/stripe-prices'
 import { duplicateSubscriptions, hasOpenSubscription } from '@/lib/duplicate-subscriptions'
 
@@ -39,13 +39,26 @@ export async function planOffers(plan: PaidPlan): Promise<PlanOffers> {
   return currentOffers(prices.data)
 }
 
-export async function openCheckout(userId: string, plan: PaidPlan, months: BillingInterval) {
+/** Cupom da oferta do diagnóstico, criado na Stripe na primeira vez que é usado. */
+async function quizCoupon(stripe: Stripe) {
+  const id = 'budget-tracker-diagnostico-' + offerPercent
+  try {
+    await stripe.coupons.create({ id, percent_off: offerPercent, duration: 'once', name: 'Diagnóstico Budget Tracker' })
+  } catch (error) {
+    if (!(error instanceof Stripe.errors.StripeError) || error.code !== 'resource_already_exists') throw error
+  }
+  return id
+}
+
+/** `offerEnd` é quando acaba a oferta do diagnóstico; sem ela, vale o preço normal. */
+export async function openCheckout(userId: string, plan: PaidPlan, months: BillingInterval, offerEnd: number | null = null) {
   if (!process.env.STRIPE_WEBHOOK_SECRET) throw new Error('Webhook da Stripe não configurado.')
   const stripe = stripeClient()
   const returnUrl = billingAppUrl()
   const offer = (await planOffers(plan))[months]
   if (!offer) throw new Error('O plano não tem preço para este período.')
   const { amount: price, priceId } = offer
+  const coupon = offerEnd ? await quizCoupon(stripe) : ''
   await loadBillingAccount(userId)
   const checkoutUrl = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "userId" FROM "BillingAccount" WHERE "userId" = ${userId} FOR UPDATE`
@@ -73,7 +86,8 @@ export async function openCheckout(userId: string, plan: PaidPlan, months: Billi
     )
     if (hasSubscription) return null
     const matching = sessions.data.find(({ metadata, url }) =>
-      url && metadata?.plan === plan && metadata.months === String(months) && metadata.price === String(price) && (metadata.priceId ?? '') === (priceId ?? ''),
+      url && metadata?.plan === plan && metadata.months === String(months) && metadata.price === String(price) && (metadata.priceId ?? '') === (priceId ?? '') &&
+      (metadata.coupon ?? '') === coupon,
     )
     if (matching?.url) return matching.url
     for (const session of sessions.data) await stripe.checkout.sessions.expire(session.id)
@@ -82,7 +96,12 @@ export async function openCheckout(userId: string, plan: PaidPlan, months: Billi
       customer,
       success_url: returnUrl + '?pagamento=confirmando',
       cancel_url: returnUrl,
-      metadata: { plan, months: String(months), price: String(price), ...(priceId ? { priceId } : {}) },
+      metadata: { plan, months: String(months), price: String(price), ...(priceId ? { priceId } : {}), ...(coupon ? { coupon } : {}) },
+      ...(offerEnd ? {
+        discounts: [{ coupon }],
+        // A Stripe exige ao menos 30 minutos para pagar.
+        expires_at: Math.ceil(Math.max(offerEnd, Date.now() + 31 * 60_000) / 1000),
+      } : {}),
       subscription_data: { metadata: { budgetTrackerUserId: userId, plan } },
       line_items: [priceId ? { price: priceId, quantity: 1 } : {
         quantity: 1,

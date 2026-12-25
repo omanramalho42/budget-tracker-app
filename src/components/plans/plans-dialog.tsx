@@ -240,6 +240,7 @@ function PlansContent({
       </div>
       <PlanCards
         offers={data.offers}
+        offerEnd={data.offerEnd}
         owned={owned}
         stripeReady={data.stripeReady}
       />

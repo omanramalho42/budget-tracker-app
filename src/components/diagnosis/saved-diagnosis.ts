@@ -4,7 +4,13 @@ const KEY = 'budget-tracker-diagnosis'
 const KEEP_FOR = 30 * 86_400_000
 
 /** Respostas guardadas só neste navegador, prontas ou pela metade. */
-export type Draft = { answers: Partial<Answers>; step: number; savedAt: number }
+export type Draft = {
+  answers: Partial<Answers>
+  step: number
+  /** Análise escrita por IA, para não pedir outra ao recarregar. */
+  note: string | null
+  savedAt: number
+}
 
 export function readDraft(): Draft | null {
   try {
@@ -16,7 +22,12 @@ export function readDraft(): Draft | null {
       clearDraft()
       return null
     }
-    return { answers: answers.data, step: draft.step, savedAt: draft.savedAt }
+    return {
+      answers: answers.data,
+      step: draft.step,
+      note: typeof draft.note === 'string' ? draft.note : null,
+      savedAt: draft.savedAt,
+    }
   } catch {
     return null
   }
@@ -28,11 +39,20 @@ export function readFinished(): Answers | null {
   return answers.success ? answers.data : null
 }
 
-export function saveDraft(answers: Partial<Answers>, step: number) {
+export function saveDraft(
+  answers: Partial<Answers>,
+  step: number,
+  note: string | null = null,
+) {
   try {
     localStorage.setItem(
       KEY,
-      JSON.stringify({ answers, step, savedAt: Date.now() } satisfies Draft),
+      JSON.stringify({
+        answers,
+        step,
+        note,
+        savedAt: Date.now(),
+      } satisfies Draft),
     )
   } catch {
     // sem espaço ou em modo privado, o quiz funciona, mas não é lembrado
