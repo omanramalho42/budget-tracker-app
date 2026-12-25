@@ -3,7 +3,6 @@ import {
   type AchievementGroup,
   type AchievementKey,
 } from '@/lib/achievements'
-import type { AchievementsData } from '@/lib/achievements-data'
 
 /**
  * Trilha de primeiros passos, na ordem em que os passos abrem. Cada passo é uma
@@ -117,18 +116,5 @@ export function buildTrail({
 }
 export type Trail = ReturnType<typeof buildTrail>
 
-/** Se a comemoração deve levar ao próximo passo, e não à lista de conquistas. */
-export function continuesTrail({
-  achievements,
-  celebrate,
-  trail,
-}: Pick<AchievementsData, 'achievements' | 'celebrate' | 'trail'>) {
-  const fresh = (steps: TrailStep[]) =>
-    steps.some((step) => celebrate.achievements.includes(step))
-  if (trail.hidden) return false
-  const complete = achievements.some(
-    ({ key, unlocked }) => key === 'trail_8' && unlocked,
-  )
-  // no Deluxe, a ligação é o último passo
-  return complete ? fresh(['bills_1', 'loans_1']) : fresh(TRAIL_STEPS)
-}
+export const isTrailStep = (key: AchievementKey) =>
+  TRAIL_STEPS.some((step) => step === key)

@@ -40,20 +40,20 @@ export function CurrentStep({
   const { mutate, isPending } = useTrailChoice()
   const group = step && groupOf(step)
   return (
-    <section
-      data-tour="trail-now"
-      className="rounded-3xl bg-[#1d1140] bg-[radial-gradient(ellipse_90%_60%_at_50%_0%,#5b35a0,transparent)] p-5 text-white sm:p-6 lg:sticky lg:top-24"
-    >
-      <p className="flex items-baseline justify-between gap-3 text-sm font-semibold">
-        <span>{t(step ? 'now' : 'title')}</span>
-        <span className="tabular-nums">{t('progress', { done, total })}</span>
-      </p>
-      <Progress
-        aria-hidden
-        value={(done / total) * 100}
-        className="mt-2 h-2.5 bg-white/15"
-        indicator="bg-amber-400"
-      />
+    <section className="rounded-3xl bg-[#1d1140] bg-[radial-gradient(ellipse_90%_60%_at_50%_0%,#5b35a0,transparent)] p-5 text-white sm:p-6 lg:sticky lg:top-24">
+      {/* o guia aponta só para cá: o cartão inteiro não deixa espaço no celular */}
+      <div data-tour="trail-now">
+        <p className="flex items-baseline justify-between gap-3 text-sm font-semibold">
+          <span>{t(step ? 'now' : 'title')}</span>
+          <span className="tabular-nums">{t('progress', { done, total })}</span>
+        </p>
+        <Progress
+          aria-hidden
+          value={(done / total) * 100}
+          className="mt-2 h-2.5 bg-white/15"
+          indicator="bg-amber-400"
+        />
+      </div>
       {step && group ? (
         <>
           <Monny className="mx-auto mt-5 h-40 w-44 sm:h-48 sm:w-52" />

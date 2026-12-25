@@ -12,28 +12,27 @@ import { buildTrail, type TrailChoice } from '@/lib/trail'
 
 /** A trilha da pessoa, montada com as conquistas e o que o plano dela inclui. */
 export function useTrail() {
-  const { data, isError, refetch } = useAchievements()
+  const achievements = useAchievements()
+  const { data } = achievements
   const access = useQuery({
     queryKey: [...remindersKey, 'access'],
     queryFn: () => GetReminderAccess(),
   })
   const known = access.data
-  // sem saber o plano, a trilha segue só com os passos de todos
-  const ready = data && (known || access.isError)
   return {
-    trail: ready
+    trail: data && known
       ? buildTrail({
           unlocked: data.achievements
             .filter(({ unlocked }) => unlocked)
             .map(({ key }) => key),
           skipped: data.trail.skipped,
-          deluxe: known?.allowed ?? false,
-          calls: known?.channels.call ?? false,
+          deluxe: known.allowed,
+          calls: known.channels.call,
         })
       : null,
     choices: data?.trail,
-    isError,
-    refetch,
+    isError: achievements.isError || access.isError,
+    refetch: () => Promise.all([achievements.refetch(), access.refetch()]),
   }
 }
 

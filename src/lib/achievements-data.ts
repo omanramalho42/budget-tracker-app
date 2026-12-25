@@ -136,8 +136,9 @@ async function countFacts(userId: string, today: string) {
         EXISTS (SELECT 1 FROM "CompanySearch"
           WHERE "userId" = ${userId} AND kind IN ('search', 'basket')
             AND outcome <> 'unavailable')::int AS searches,
-        EXISTS (SELECT 1 FROM "AssistantConversation"
-          WHERE "userId" = ${userId})::int AS chats,
+        EXISTS (SELECT 1 FROM "AssistantConversation" c
+          JOIN "AssistantMessage" m ON m."conversationId" = c.id
+          WHERE c."userId" = ${userId} AND m.role = 'user')::int AS chats,
         (EXISTS (SELECT 1 FROM "WebPushSubscription"
             WHERE "userId" = ${userId})
           OR EXISTS (SELECT 1 FROM "BudgetNotificationPreference"

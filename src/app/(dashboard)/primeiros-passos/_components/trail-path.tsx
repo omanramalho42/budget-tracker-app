@@ -144,7 +144,7 @@ function Step({
           )}
           {t(active ? 'now' : text)}
         </p>
-        {state === 'skipped' && !active && (
+        {(state === 'skipped' || state === 'current') && !active && (
           <Button
             variant="link"
             className="h-11 p-0"

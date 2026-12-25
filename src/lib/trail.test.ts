@@ -7,7 +7,6 @@ import { ACHIEVEMENTS } from './achievements'
 import {
   buildTrail,
   choiceKey,
-  continuesTrail,
   groupOf,
   mainStepsDone,
   TRAIL_STEPS,
@@ -77,28 +76,6 @@ test('as escolhas convivem com o progresso dos guias', () => {
   const saved = { home: 1, [choiceKey('scans_1')]: 1, [choiceKey('hidden')]: 1 }
   assert.deepEqual(trailChoices(saved), { hidden: true, skipped: ['scans_1'] })
   assert.deepEqual(trailChoices(null), { hidden: false, skipped: [] })
-})
-
-test('a comemoração leva ao próximo passo só enquanto há trilha', () => {
-  const party = (key: TrailStep | 'streak_3', complete = false) =>
-    continuesTrail({
-      achievements: [
-        {
-          key: 'trail_8',
-          group: 'trail',
-          target: 8,
-          value: 0,
-          unlocked: complete,
-          unlockedAt: null,
-        },
-      ],
-      celebrate: { streak: false, achievements: [key] },
-      trail: { hidden: false, skipped: [] },
-    })
-  assert.equal(party('records_1'), true)
-  assert.equal(party('streak_3'), false)
-  assert.equal(party('alerts_1', true), false)
-  assert.equal(party('bills_1', true), true)
 })
 
 test('todo passo e toda conquista têm texto nos três idiomas', () => {

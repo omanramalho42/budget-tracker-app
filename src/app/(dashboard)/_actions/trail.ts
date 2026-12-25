@@ -12,9 +12,11 @@ export async function SaveTrailChoice(choice: TrailChoice) {
   const userId = await getNotificationUserId()
   if (!userId) throw new Error('Unauthorized')
   // junta no banco, para não desfazer um guia concluído ao mesmo tempo
-  await prisma.$executeRaw`
+  const saved = await prisma.$executeRaw`
     UPDATE "UserSettings"
     SET "tourProgress" = "tourProgress" || jsonb_build_object(${key}::text, 1)
     WHERE "userId" = ${userId}
   `
+  // as configurações nascem no /wizard: sem elas, nada foi guardado
+  if (!saved) throw new Error('Settings not found')
 }

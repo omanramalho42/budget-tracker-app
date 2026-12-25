@@ -16,12 +16,13 @@ export function TrailCard() {
   const t = useTranslations('Trail')
   const tAchievements = useTranslations('Achievements')
   const { trail, choices } = useTrail()
-  const { mutate, isPending, variables } = useTrailChoice()
+  const { mutate, isError, variables } = useTrailChoice()
   // os dados podem já estar prontos aqui, e o primeiro desenho é o do servidor
   const [mounted, setMounted] = useState(false)
   useEffect(() => setMounted(true), [])
   if (!mounted || !trail?.current || choices?.hidden) return null
-  if (isPending && variables === 'hidden') return null
+  // some no toque e só volta se não der para salvar
+  if (variables === 'hidden' && !isError) return null
   const group = groupOf(trail.current)
   const { done, total } = trail
   return (

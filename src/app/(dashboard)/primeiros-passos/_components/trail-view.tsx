@@ -15,7 +15,7 @@ import { TrailPath } from './trail-path'
 export function TrailView() {
   const { trail, choices, isError, refetch } = useTrail()
   const client = useQueryClient()
-  // passo adiado que a pessoa resolveu fazer agora
+  // passo adiado que a pessoa resolveu fazer agora, até ela voltar ao atual
   const [picked, setPicked] = useState<TrailStep | null>(null)
   const [mounted, setMounted] = useState(false)
   useEffect(() => {
