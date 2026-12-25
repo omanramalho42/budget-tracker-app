@@ -9,6 +9,7 @@
     "start": "next start",
     "lint": "next lint",
     "whatsapp:templates": "tsx scripts/whatsapp-alert-templates.ts",
+    "whatsapp:numero": "tsx scripts/whatsapp-sender.ts",
     "test": "tsx --test \"src/**/*.test.ts\"",
     "postinstall": "prisma generate && node scripts/copy-pdf-worker.mjs && node scripts/copy-flags.mjs"
   },

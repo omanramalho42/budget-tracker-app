@@ -484,9 +484,9 @@
     "inviteTitle": "Send the invitation",
     "inviteText": "On the new item, tap <b>{button}</b> and send the link from your own WhatsApp.",
     "acceptTitle": "Wait for their yes",
-    "acceptText": "They enter their email and confirm in the message they get. Without that, the app sends them nothing.",
+    "acceptText": "From the link, they choose WhatsApp or email and confirm. Without that, the app sends them nothing.",
     "dayTitle": "The reminder arrives on the day",
-    "dayText": "At 9 a.m., Fortaleza time, they get an email, only if the amount is still open.",
+    "dayText": "At 9 a.m., Fortaleza time, they get a single message where they chose, only if the amount is still open.",
     "receivedTitle": "Mark it when you get paid",
     "receivedText": "Tap <b>{button}</b>. The amount goes into your transactions. If you get only part of it, the rest stays open.",
     "direct": "Rather talk to them yourself? Tap <b>{button}</b> and WhatsApp opens with a message ready for you to send."
