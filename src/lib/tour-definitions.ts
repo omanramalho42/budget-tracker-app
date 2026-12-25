@@ -80,12 +80,12 @@ const definitions: Record<TourPageId, { intro: Copy; steps: TourStep[] }> = {
     steps: [
       step('[data-tour="wizard-region"]', ['País e idioma', 'Country and language', 'País e idioma'], ['Ajuste o idioma e o formato das datas.', 'Set your language and date format.', 'Configura el idioma y el formato de fechas.']),
       step('[data-tour="wizard-account"]', ['Conta ou cartão', 'Account or card', 'Cuenta o tarjeta'], ['Cadastre pelo menos uma conta ou cartão para abrir o painel.', 'Add at least one account or card to unlock the dashboard.', 'Añade al menos una cuenta o tarjeta para abrir el panel.']),
-      step('[data-tour="wizard-diagnosis"]', ['Diagnóstico', 'Financial checkup', 'Diagnóstico'], ['Responda ao quiz para criar objetivos e conhecer sua situação financeira.', 'Take the quiz to create goals and understand your finances.', 'Responde el cuestionario para crear metas y conocer tus finanzas.']),
+      step('[data-tour="wizard-diagnosis"]', ['Diagnóstico', 'Financial checkup', 'Diagnóstico'], ['Responda ao quiz para conhecer sua situação financeira.', 'Take the quiz to understand your finances.', 'Responde el cuestionario para conocer tus finanzas.']),
     ],
   },
   diagnosis: {
-    intro: ['Responda ao diagnóstico financeiro no seu ritmo.', 'Complete your financial checkup at your own pace.', 'Completa tu diagnóstico financiero a tu ritmo.'],
-    steps: [step('[data-tour="page"]', ['Suas respostas', 'Your answers', 'Tus respuestas'], ['Combine alternativas e respostas livres para receber orientações mais úteis.', 'Use multiple choice and written answers for more useful guidance.', 'Combina opciones y respuestas abiertas para recibir consejos más útiles.'])],
+    intro: ['Aqui fica o seu diagnóstico financeiro.', 'Your financial checkup lives here.', 'Aquí está tu diagnóstico financiero.'],
+    steps: [step('[data-tour="page"]', ['Seu diagnóstico', 'Your checkup', 'Tu diagnóstico'], ['Responda ao quiz e, com o diagnóstico na conta, acompanhe cada passo do plano.', 'Take the quiz and, once the checkup is in your account, follow each step of the plan.', 'Responde el cuestionario y, con el diagnóstico en tu cuenta, sigue cada paso del plan.'])],
   },
 }
 

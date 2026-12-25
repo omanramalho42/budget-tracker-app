@@ -16,7 +16,7 @@ test('cada página autenticada tem um guia com etapas em todos os idiomas', () =
 
 test('rotas aninhadas usam o guia correto, sem mostrar guia no acesso público', () => {
   assert.equal(tourPageForPath('/assistente/conversa'), 'chat')
-  assert.equal(tourPageForPath('/wizard/diagnostico'), 'diagnosis')
+  assert.equal(tourPageForPath('/diagnostico'), 'diagnosis')
   assert.equal(tourPageForPath('/'), 'home')
   assert.equal(tourPageForPath('/inicio'), null)
   assert.equal(tourPageForPath('/sign-in'), null)

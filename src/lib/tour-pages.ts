@@ -10,7 +10,6 @@ export type TourPageId = (typeof TOUR_PAGE_IDS)[number]
 export function tourPageForPath(pathname: string): TourPageId | null {
   if (pathname === '/') return 'home'
   if (pathname.startsWith('/assistente/conversa')) return 'chat'
-  if (pathname.startsWith('/wizard/diagnostico')) return 'diagnosis'
   const routes: Record<string, TourPageId> = {
     '/transactions': 'transactions',
     '/assistente': 'assistant',
@@ -22,6 +21,7 @@ export function tourPageForPath(pathname: string): TourPageId | null {
     '/planos': 'plans',
     '/admin': 'admin',
     '/wizard': 'wizard',
+    '/diagnostico': 'diagnosis',
   }
   return routes[pathname] ?? null
 }

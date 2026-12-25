@@ -1,15 +1,17 @@
 import { RegionPicker } from '@/components/region-picker'
 import { currentUser } from '@clerk/nextjs/server'
+import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { BadgeCheck, CreditCard, Mail, Sparkles, Wallet } from 'lucide-react'
 
 import { CurrencyComboBox } from '@/components/currency-combo-box'
+import { DiagnosisCard } from '@/components/diagnosis/diagnosis-card'
+import { Button } from '@/components/ui/button'
 import { EmailSettings } from '@/app/(dashboard)/configuracoes/security-settings'
 import { prisma } from '@/lib/prisma'
 import { isPendingEmail } from '@/lib/user-email'
 import { WizardAccounts } from './_components/wizard-accounts'
 import { WizardFinish } from './_components/wizard-finish'
-import { DiagnosisLink } from './_components/diagnosis-link'
 
 function StepNumber({ children }: { children: string }) {
   return <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-violet-500/20 text-sm font-bold text-violet-200">{children}</span>
@@ -19,13 +21,19 @@ export default async function WizardPage() {
   const user = await currentUser()
   if (!user) redirect('/sign-in?redirect=wizard')
 
-  const linkedProfile = await prisma.user.findUnique({ where: { clerkUserId: user.id }, select: { email: true } })
+  const linkedProfile = await prisma.user.findUnique({ where: { clerkUserId: user.id }, select: { id: true, email: true } })
   const socialEmail = user.primaryEmailAddress?.emailAddress
     ?? user.emailAddresses[0]?.emailAddress
     ?? user.externalAccounts.find((account) => account.emailAddress)?.emailAddress
     ?? (linkedProfile?.email && !isPendingEmail(linkedProfile.email) ? linkedProfile.email : undefined)
   const hasVerifiedEmail = user.emailAddresses.some(
     (address) => address.id === user.primaryEmailAddressId && address.verification?.status === 'verified',
+  )
+
+  const quizLink = (
+    <Button asChild variant="outline" className="min-h-11 w-full rounded-xl">
+      <Link href="/inicio#diagnostico">Fazer o diagnóstico</Link>
+    </Button>
   )
 
   return (
@@ -64,8 +72,8 @@ export default async function WizardPage() {
       </section>
 
       <section data-tour="wizard-diagnosis" aria-labelledby="wizard-diagnosis-title" className="rounded-3xl border bg-card p-5 sm:p-6">
-        <div className="mb-5 flex items-start gap-3"><StepNumber>3</StepNumber><div><h2 id="wizard-diagnosis-title" className="flex items-center gap-2 text-lg font-semibold"><BadgeCheck className="size-5 text-violet-300" aria-hidden="true" /> Diagnóstico financeiro</h2><p className="mt-1 text-sm leading-6 text-muted-foreground">Responda ao questionário para entender seus gastos e planejar objetivos. Você tem três diagnósticos disponíveis.</p></div></div>
-        <DiagnosisLink />
+        <div className="mb-5 flex items-start gap-3"><StepNumber>3</StepNumber><div><h2 id="wizard-diagnosis-title" className="flex items-center gap-2 text-lg font-semibold"><BadgeCheck className="size-5 text-violet-300" aria-hidden="true" /> Diagnóstico financeiro</h2><p className="mt-1 text-sm leading-6 text-muted-foreground">Veja sua nota, seu perfil e por onde começar. Se você já fez o quiz neste navegador, o resultado aparece aqui.</p></div></div>
+        {linkedProfile ? <DiagnosisCard userId={linkedProfile.id}>{quizLink}</DiagnosisCard> : quizLink}
       </section>
 
       <div className="rounded-3xl border border-violet-400/25 bg-violet-500/10 p-5 sm:p-6"><WizardFinish /></div>
