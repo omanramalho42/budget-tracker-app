@@ -1,0 +1,260 @@
+"use client";
+
+import { useTranslations } from "next-intl";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Loader2 } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { toast } from "sonner";
+
+import MoneyInput from "@/components/money-input";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import {
+  DAYS_BEFORE,
+  RECURRENCES,
+  remindersKey,
+  type ReminderKind,
+} from "@/lib/reminders";
+import { ReminderSchema, type ReminderInput } from "@/schema/reminder";
+
+import {
+  CreateReminder,
+  UpdateReminder,
+  type ReminderItem,
+} from "../_actions/reminders";
+import CategoryPicker from "../_components/category-picker";
+
+const selectClass =
+  "h-10 w-full rounded-md border bg-background px-3 text-base md:text-sm";
+
+export function ReminderDialog({
+  kind,
+  reminder,
+  onClose,
+}: {
+  kind: ReminderKind;
+  reminder?: ReminderItem;
+  onClose: () => void;
+}) {
+  const t = useTranslations("Reminders");
+  const client = useQueryClient();
+  const receivable = kind === "receivable";
+  const form = useForm<ReminderInput>({
+    resolver: zodResolver(ReminderSchema),
+    defaultValues: {
+      kind,
+      title: reminder?.title ?? "",
+      amount: reminder?.amount,
+      dueDate: reminder?.dueDate ?? "",
+      recurrence: reminder
+        ? reminder.recurrence
+        : receivable
+          ? null
+          : "MONTHLY",
+      daysBefore: reminder?.daysBefore ?? (receivable ? 0 : 3),
+      phone: reminder?.phone ?? "",
+      category: reminder?.category?.name ?? "",
+    },
+  });
+  const save = useMutation({
+    mutationFn: (values: ReminderInput) =>
+      reminder
+        ? UpdateReminder({ ...values, id: reminder.id })
+        : CreateReminder(values),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: remindersKey });
+      toast.success(t("saved"));
+      onClose();
+    },
+    onError: () => toast.error(t("couldntSave")),
+  });
+
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open && !save.isPending) onClose();
+      }}
+    >
+      <DialogContent className="max-h-[90vh] w-[95vw] max-w-lg overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>
+            {reminder
+              ? t(receivable ? "editReceivable" : "editPayable")
+              : t(receivable ? "newReceivable" : "newPayable")}
+          </DialogTitle>
+          <DialogDescription>{t("formDescription")}</DialogDescription>
+        </DialogHeader>
+        <Form {...form}>
+          <form
+            className="space-y-4"
+            onSubmit={form.handleSubmit((values) => save.mutate(values))}
+          >
+            <FormField
+              control={form.control}
+              name="title"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>
+                    {t(receivable ? "personName" : "billName")}
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      maxLength={60}
+                      placeholder={t(
+                        receivable ? "personExample" : "billExample",
+                      )}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <MoneyInput
+                form={form}
+                name="amount"
+                label={t("amount")}
+                placeholder="0,00"
+                currency={reminder?.currency}
+              />
+              <FormField
+                control={form.control}
+                name="dueDate"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      {t(receivable ? "agreedDate" : "dueDate")}
+                    </FormLabel>
+                    <FormControl>
+                      <Input type="date" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="recurrence"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t("repeats")}</FormLabel>
+                    <FormControl>
+                      <select
+                        className={selectClass}
+                        value={field.value ?? ""}
+                        onChange={(event) =>
+                          field.onChange(event.target.value || null)
+                        }
+                      >
+                        <option value="">{t("once")}</option>
+                        {RECURRENCES.map((value) => (
+                          <option key={value} value={value}>
+                            {t(value)}
+                          </option>
+                        ))}
+                      </select>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="daysBefore"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t("notify")}</FormLabel>
+                    <FormControl>
+                      <select
+                        className={selectClass}
+                        value={field.value}
+                        onChange={(event) =>
+                          field.onChange(Number(event.target.value))
+                        }
+                      >
+                        {DAYS_BEFORE.map((days) => (
+                          <option key={days} value={days}>
+                            {days
+                              ? t("notifyBefore", { days })
+                              : t("notifyOnDay")}
+                          </option>
+                        ))}
+                      </select>
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+            {receivable && (
+              <FormField
+                control={form.control}
+                name="phone"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t("phone")}</FormLabel>
+                    <FormControl>
+                      <Input type="tel" autoComplete="off" {...field} />
+                    </FormControl>
+                    <FormDescription>{t("phoneHint")}</FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
+            <FormField
+              control={form.control}
+              name="category"
+              render={({ field }) => (
+                <FormItem className="flex flex-col">
+                  <FormLabel>{t("category")}</FormLabel>
+                  <CategoryPicker
+                    type={receivable ? "income" : "expanse"}
+                    value={field.value}
+                    onChange={field.onChange}
+                  />
+                </FormItem>
+              )}
+            />
+            <DialogFooter className="gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={save.isPending}
+                onClick={onClose}
+              >
+                {t("cancel")}
+              </Button>
+              <Button type="submit" disabled={save.isPending}>
+                {save.isPending && (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                )}
+                {t("save")}
+              </Button>
+            </DialogFooter>
+          </form>
+        </Form>
+      </DialogContent>
+    </Dialog>
+  );
+}

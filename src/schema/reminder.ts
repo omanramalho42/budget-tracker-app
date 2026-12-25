@@ -1,0 +1,55 @@
+import { z } from "zod";
+
+import { parsePhone } from "@/lib/lead-gifts";
+import { DAYS_BEFORE, RECURRENCES, REMINDER_KINDS } from "@/lib/reminders";
+
+// centavos inteiros, como nas movimentações do cofrinho
+const amount = z.coerce
+  .number()
+  .max(1_000_000_000)
+  .transform((value) => Math.round(value * 100) / 100)
+  .refine((value) => value >= 0.01, "amountPositive" as const);
+
+const day = z
+  .string()
+  .min(1, "required")
+  .regex(/^20\d{2}-\d{2}-\d{2}$/)
+  .refine((value) => {
+    const date = new Date(`${value}T00:00:00Z`);
+    return !isNaN(date.getTime()) && date.toISOString().startsWith(value);
+  });
+
+export const ReminderSchema = z.object({
+  kind: z.enum(REMINDER_KINDS),
+  title: z.string().trim().min(1, "required").max(60),
+  amount,
+  dueDate: day,
+  recurrence: z.enum(RECURRENCES).nullable(),
+  daysBefore: z
+    .number()
+    .refine((value) => DAYS_BEFORE.some((days) => days === value)),
+  /** Como a pessoa digitou; sem código do país, vale o do Brasil. */
+  phone: z
+    .string()
+    .trim()
+    .max(30)
+    .refine((value) => !value || parsePhone(value, "BR"), "phone" as const),
+  /** Nome da categoria; vazio fica sem categoria. */
+  category: z.string().trim().max(60),
+});
+export type ReminderInput = z.infer<typeof ReminderSchema>;
+
+export const UpdateReminderSchema = ReminderSchema.extend({
+  id: z.string().uuid(),
+});
+export type UpdateReminderInput = z.infer<typeof UpdateReminderSchema>;
+
+export const PayReminderSchema = z.object({
+  id: z.string().uuid(),
+  amount,
+  date: day,
+  accountId: z.string().uuid().nullable(),
+  /** O que estava na tela, para um toque repetido não pagar o mês seguinte. */
+  seen: z.object({ dueDate: day, paidAmount: z.number() }),
+});
+export type PayReminderInput = z.infer<typeof PayReminderSchema>;

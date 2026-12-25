@@ -1,6 +1,7 @@
 import { toLocale } from '@/i18n/config'
 import { regionTranslator, savedRegion } from '@/i18n/region'
 import { inngest } from '@/lib/inngest/client'
+import type { NoticeData } from '@/lib/notices'
 import { prisma } from '@/lib/prisma'
 
 const dayMs = 86_400_000
@@ -73,6 +74,14 @@ export const summarizeDailyExpenses = inngest.createFunction(
             const locale = toLocale(region)
             const t = regionTranslator(region)
             const date = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeZone: 'America/Fortaleza' }).format(start)
+            const data: NoticeData = {
+              type: 'summary',
+              day,
+              count,
+              totals: amounts.size
+                ? Array.from(amounts, ([currency, amount]) => ({ currency, amount }))
+                : [{ currency: user.settings?.currency || 'BRL', amount: 0 }],
+            }
             const formatted = Array.from(amounts.entries()).map(([currency, amount]) =>
               new Intl.NumberFormat(locale, { style: 'currency', currency }).format(amount),
             )
@@ -83,6 +92,7 @@ export const summarizeDailyExpenses = inngest.createFunction(
               message: count
                 ? t('BudgetNotices.dailySummaryDetail', { date, count, total: formatted.join(' + ') })
                 : t('BudgetNotices.dailySummaryEmpty', { date }),
+              data,
             }
           }),
         })
