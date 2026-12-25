@@ -484,9 +484,9 @@
     "inviteTitle": "Mande o convite",
     "inviteText": "No item criado, toque em <b>{button}</b> e envie o link pelo seu WhatsApp.",
     "acceptTitle": "Espere o aceite",
-    "acceptText": "A pessoa informa o email dela e confirma na mensagem que recebe. Sem isso, o app não envia nada a ela.",
+    "acceptText": "No link, a pessoa escolhe receber pelo WhatsApp ou pelo email e confirma. Sem isso, o app não envia nada a ela.",
     "dayTitle": "O lembrete chega no dia",
-    "dayText": "Às 9h, no horário de Fortaleza, ela recebe um email, só se o valor ainda estiver em aberto.",
+    "dayText": "Às 9h, no horário de Fortaleza, ela recebe uma única mensagem por onde escolheu, só se o valor ainda estiver em aberto.",
     "receivedTitle": "Marque quando receber",
     "receivedText": "Toque em <b>{button}</b>. O valor entra nas suas transações. Se vier só uma parte, o restante continua em aberto.",
     "direct": "Prefere falar direto? Toque em <b>{button}</b> e o WhatsApp abre com a mensagem pronta para você enviar."

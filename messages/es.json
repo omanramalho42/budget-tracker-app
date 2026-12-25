@@ -484,9 +484,9 @@
     "inviteTitle": "Envía la invitación",
     "inviteText": "En el elemento creado, toca <b>{button}</b> y envía el enlace desde tu WhatsApp.",
     "acceptTitle": "Espera su aceptación",
-    "acceptText": "La persona escribe su email y confirma en el mensaje que recibe. Sin eso, la app no le envía nada.",
+    "acceptText": "En el enlace, la persona elige WhatsApp o email y confirma. Sin eso, la app no le envía nada.",
     "dayTitle": "El recordatorio llega ese día",
-    "dayText": "A las 9:00, hora de Fortaleza, recibe un email, solo si el importe sigue pendiente.",
+    "dayText": "A las 9:00, hora de Fortaleza, recibe un único mensaje por donde eligió, solo si el importe sigue pendiente.",
     "receivedTitle": "Márcalo cuando recibas",
     "receivedText": "Toca <b>{button}</b>. El importe entra en tus transacciones. Si llega solo una parte, el resto sigue pendiente.",
     "direct": "¿Prefieres hablar directamente? Toca <b>{button}</b> y WhatsApp se abre con el mensaje listo para que lo envíes."
