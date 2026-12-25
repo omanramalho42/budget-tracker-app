@@ -71,6 +71,7 @@
     "input-otp": "^1.2.4",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.9",
+    "libphonenumber-js": "^1.13.19",
     "lucide-react": "^0.453.0",
     "maplibre-gl": "^5.24.2",
     "multer-storage-cloudinary": "^4.0.0",

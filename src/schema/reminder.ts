@@ -28,7 +28,7 @@ export const ReminderSchema = z.object({
   daysBefore: z
     .number()
     .refine((value) => DAYS_BEFORE.some((days) => days === value)),
-  /** Como a pessoa digitou; sem código do país, vale o do Brasil. */
+  /** Com o código do país; sem ele, vale o do Brasil. */
   phone: z
     .string()
     .trim()

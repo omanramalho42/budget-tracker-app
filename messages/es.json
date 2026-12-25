@@ -472,6 +472,9 @@
     "saving": "Guardando…",
     "save": "Guardar"
   },
+  "PhoneInput": {
+    "country": "País del teléfono"
+  },
   "Reminders": {
     "title": "Cuentas y dinero por recibir",
     "description": "Monny te avisa antes, en el día y si se atrasa. Otra persona solo recibe un email el día acordado si acepta tu invitación.",
@@ -516,7 +519,7 @@
     "notifyBefore": "{days, plural, one {# día antes} other {# días antes}}",
     "category": "Categoría",
     "phone": "WhatsApp de la persona (opcional)",
-    "phoneHint": "Solo para abrir la conversación con ella. La app no envía nada. Fuera de Brasil, empieza con + y el código del país.",
+    "phoneHint": "Solo para abrir la conversación con ella. La app no envía nada.",
     "cancel": "Cancelar",
     "save": "Guardar",
     "saved": "Recordatorio guardado.",

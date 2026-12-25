@@ -472,6 +472,9 @@
     "saving": "Salvando…",
     "save": "Salvar"
   },
+  "PhoneInput": {
+    "country": "País do telefone"
+  },
   "Reminders": {
     "title": "Contas e valores a receber",
     "description": "O Monny avisa você antes, no dia e se atrasar. Outra pessoa só recebe um email no dia combinado se aceitar o seu convite.",

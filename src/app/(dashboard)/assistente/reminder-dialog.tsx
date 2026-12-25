@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import MoneyInput from "@/components/money-input";
+import { PhoneInput } from "@/components/phone-input";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -214,7 +215,7 @@ export function ReminderDialog({
                   <FormItem>
                     <FormLabel>{t("phone")}</FormLabel>
                     <FormControl>
-                      <Input type="tel" autoComplete="off" {...field} />
+                      <PhoneInput autoComplete="off" {...field} />
                     </FormControl>
                     <FormDescription>{t("phoneHint")}</FormDescription>
                     <FormMessage />

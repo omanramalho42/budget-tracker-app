@@ -472,6 +472,9 @@
     "saving": "Saving…",
     "save": "Save"
   },
+  "PhoneInput": {
+    "country": "Phone country"
+  },
   "Reminders": {
     "title": "Bills and money owed to you",
     "description": "Monny lets you know before, on the day and if it is late. Someone else only gets an email on the agreed day if they accept your invitation.",
@@ -516,7 +519,7 @@
     "notifyBefore": "{days, plural, one {# day before} other {# days before}}",
     "category": "Category",
     "phone": "Person's WhatsApp (optional)",
-    "phoneHint": "Only used to open your chat with them. The app sends nothing. Start with + and the country code outside Brazil.",
+    "phoneHint": "Only used to open your chat with them. The app sends nothing.",
     "cancel": "Cancel",
     "save": "Save",
     "saved": "Reminder saved.",
