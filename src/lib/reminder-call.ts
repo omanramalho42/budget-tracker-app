@@ -1,13 +1,8 @@
 import 'server-only'
 import { Prisma } from '@prisma/client'
-import OpenAI from 'openai'
-import { SidebandWS } from 'openai/resources/live/sideband/ws'
 
 import { toLocale } from '@/i18n/config'
 import { savedRegion } from '@/i18n/region'
-import { recordVoiceUsage } from '@/lib/ai-usage'
-import { VOICE_MODEL, VOICES } from '@/lib/assistant/config'
-import { closeVoiceSession } from '@/lib/assistant/voice'
 import {
   currentAccess,
   loadBillingAccount,
@@ -20,31 +15,16 @@ import {
   callGreeting,
   callInstructions,
   exampleReminder,
-  followCall,
-  RING_MS,
-  TALK_MS,
+  nightInstructions,
 } from '@/lib/call-script'
+import { dayRecap, HISTORY_DAYS } from '@/lib/day-recap'
 import { reminderDetail } from '@/lib/notices'
+import { callConfig, canCall, endCall, placeCall } from '@/lib/phone-call'
 import { featureCredits } from '@/lib/plan-catalog'
 import { prisma } from '@/lib/prisma'
 import { formatDay, parseDay, remainingAmount } from '@/lib/reminders'
 
 const MAX_ITEMS = 3
-
-/** Tronco SIP da Twilio por onde a OpenAI liga. */
-export function callConfig() {
-  const domain = process.env.TWILIO_SIP_TRUNK_DOMAIN?.trim()
-  const username = process.env.TWILIO_SIP_USERNAME?.trim()
-  const password = process.env.TWILIO_SIP_PASSWORD?.trim()
-  const from = process.env.TWILIO_VOICE_FROM?.trim()
-  if (!process.env.OPENAI_API_KEY || !domain || !username || !password || !from)
-    return null
-  return { domain, username, password, from }
-}
-
-/** Só celulares e fixos do Brasil: o preço muda muito em cada país. */
-export const canCall = (phone: string | undefined): phone is string =>
-  /^\+55\d{10,11}$/.test(phone ?? '')
 
 export type CallAccess = 'admin' | 'deluxe' | null
 
@@ -67,8 +47,17 @@ export async function callAccess(
   return access?.plan === 'DELUXE' ? 'deluxe' : null
 }
 
+/** `reminder`: o que vence hoje. `night`: como foi o dia. */
+export type CallKind = 'reminder' | 'night'
+
+const CREDITS: Record<CallKind, number> = {
+  reminder: featureCredits.reminderCall,
+  night: featureCredits.nightCall,
+}
+
 type Request = {
   userId: string
+  kind: CallKind
   dedupeKey: string
   day: string
   test: boolean
@@ -78,17 +67,18 @@ type Request = {
  * Liga uma vez e devolve o que ainda falta encerrar. A linha no banco vem antes
  * da ligação, então repetir esta etapa nunca liga de novo.
  */
-export async function dialReminder(request: Request) {
-  const { userId, dedupeKey, day, test } = request
-  const config = callConfig()
-  if (!config) return null
+export async function dialCall(request: Request) {
+  const { userId, kind, dedupeKey, day, test } = request
+  if (!callConfig()) return null
   const user = await prisma.user.findUniqueOrThrow({
     where: { id: userId },
     select: {
       clerkUserId: true,
       firstName: true,
-      settings: { select: { language: true, country: true } },
-      budgetNotificationPreference: { select: { callEnabledAt: true } },
+      settings: { select: { language: true, country: true, currency: true } },
+      budgetNotificationPreference: {
+        select: { callEnabledAt: true, nightCallDays: true },
+      },
       reminders: {
         where: { settledAt: null, dueDate: parseDay(day) },
         orderBy: { createdAt: 'asc' },
@@ -96,8 +86,12 @@ export async function dialReminder(request: Request) {
     },
   })
   // pode ter pago ou desativado depois que a ligação entrou na fila
-  if (!test && !user.budgetNotificationPreference?.callEnabledAt) return null
-  if (!test && !user.reminders.length) return null
+  const preference = user.budgetNotificationPreference
+  const wanted =
+    kind === 'night'
+      ? preference?.nightCallDays.includes(parseDay(day).getUTCDay())
+      : preference?.callEnabledAt && user.reminders.length
+  if (!test && !wanted) return null
   const contact = await verifiedNotificationContact(user.clerkUserId)
   const access = await callAccess(userId, contact.email)
   if (
@@ -110,7 +104,7 @@ export async function dialReminder(request: Request) {
 
   let call
   try {
-    call = await prisma.reminderCall.create({ data: { userId, dedupeKey } })
+    call = await prisma.reminderCall.create({ data: { userId, kind, dedupeKey } })
   } catch (error) {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -119,7 +113,7 @@ export async function dialReminder(request: Request) {
       // a tentativa anterior caiu no meio: só falta garantir que desligou
       return prisma.reminderCall.findFirst({
         where: { dedupeKey, endedAt: null },
-        select: { id: true },
+        select: { id: true, sessionId: true },
       })
     throw error
   }
@@ -132,7 +126,7 @@ export async function dialReminder(request: Request) {
   let charge
   try {
     if (access !== 'admin')
-      charge = await spendCredits(userId, featureCredits.reminderCall, call.id)
+      charge = await spendCredits(userId, CREDITS[kind], call.id)
   } catch (error) {
     if (!(error instanceof PlanAccessError)) throw error
     await end('failed', 'no_credits')
@@ -140,115 +134,98 @@ export async function dialReminder(request: Request) {
   }
 
   const region = savedRegion(user.settings ?? { language: null, country: null })
+  const { language } = region
   const name = user.firstName?.trim() ?? ''
-  const reminders = user.reminders.length
-    ? reminderDetail(
-        user.reminders.map((reminder) => ({
-          kind: reminder.kind === 'receivable' ? 'receivable' : 'payable',
-          stage: 'due',
-          title: reminder.title,
-          amount: remainingAmount(reminder),
-          currency: reminder.currency,
-          dueDate: formatDay(reminder.dueDate),
-        })),
-        region.language,
-        toLocale(region),
-        MAX_ITEMS,
-      ).message
-    : exampleReminder(region.language)
+  const reminders = () =>
+    user.reminders.length
+      ? reminderDetail(
+          user.reminders.map((reminder) => ({
+            kind: reminder.kind === 'receivable' ? 'receivable' : 'payable',
+            stage: 'due',
+            title: reminder.title,
+            amount: remainingAmount(reminder),
+            currency: reminder.currency,
+            dueDate: formatDay(reminder.dueDate),
+          })),
+          language,
+          toLocale(region),
+          MAX_ITEMS,
+        ).message
+      : exampleReminder(language)
 
-  // repetir a criação poderia fazer uma segunda ligação
-  const client = new OpenAI({ timeout: 15_000, maxRetries: 0 })
-  let sessionId: string | undefined
+  let result
   try {
-    // o SDK ainda só descreve o transporte do navegador
-    const { session } = await client.post<{ session: { id: string } }>(
-      '/live/sessions',
-      {
-        body: {
-          session: {
-            model: VOICE_MODEL,
-            instructions: callInstructions(region.language, name, reminders),
-            audio: { output: { voice: VOICES[region.language] } },
-            delegation: { type: 'client' },
-            safety_identifier: userId,
-          },
-          transport: {
-            type: 'sip',
-            destination: contact.phone,
-            trunk: {
-              provider_url: `sips:${config.domain}:5061`,
-              auth: {
-                type: 'digest',
-                username: config.username,
-                password: config.password,
-              },
-              caller_number: config.from,
-            },
-          },
-        },
-      },
-    )
-    sessionId = session.id
-    // conecta antes de gravar: os eventos antigos só ficam por 3 segundos
-    const following = followCall(
-      new SidebandWS(client, { session_id: sessionId }),
-      callGreeting(region.language, name),
-      { ringMs: RING_MS, watchMs: TALK_MS / 2 },
-    )
+    result = await placeCall({
+      userId,
+      phone: contact.phone,
+      language,
+      instructions:
+        kind === 'night'
+          ? nightInstructions(
+              language,
+              name,
+              await recapOf(userId, day, user.settings?.currency || 'BRL'),
+            )
+          : callInstructions(language, name, reminders()),
+      greeting: callGreeting(language, name),
+      onSession: (sessionId) =>
+        prisma.reminderCall.update({
+          where: { id: call.id },
+          data: { sessionId },
+        }),
+    })
+  } catch (error) {
+    console.error('Falha ao preparar a ligação.', error)
+    result = { status: 'failed', error: 'unexpected' } as const
+  }
+  if (result.status === 'answered') {
     await prisma.reminderCall.update({
       where: { id: call.id },
-      data: { sessionId },
+      data: {
+        status: 'answered',
+        answeredAt: new Date(),
+        ...(result.seconds !== null && { endedAt: new Date() }),
+      },
     })
-    const progress = await following
-    if (progress.status === 'answered') {
-      const answered = await prisma.reminderCall.update({
-        where: { id: call.id },
-        data: {
-          status: 'answered',
-          answeredAt: new Date(),
-          ...(progress.seconds !== null && { endedAt: new Date() }),
-        },
-      })
-      if (progress.seconds === null) return { id: answered.id }
-      await recordVoiceUsage(userId, VOICE_MODEL, progress.seconds)
-      return null
-    }
-    await hangUp(client, sessionId)
-    await end(
-      progress.status,
-      progress.status === 'failed'
-        ? progress.error
-        : progress.rang
-          ? undefined
-          : 'no_ringing',
-    )
-  } catch (error) {
-    console.error('Falha na ligação de lembrete.', error)
-    if (sessionId) await hangUp(client, sessionId)
-    await end(
-      'failed',
-      error instanceof OpenAI.APIError
-        ? `openai_${error.code ?? error.status ?? 'connection'}`
-        : 'unexpected',
-    )
+    return result.seconds === null
+      ? { id: call.id, sessionId: result.sessionId }
+      : null
   }
+  await end(result.status, result.error)
   await refundCredits(charge)
   return null
 }
 
-const hangUp = (client: OpenAI, sessionId: string) =>
-  // já desligou: não há o que encerrar
-  client.live.sessions.hangup(sessionId).catch(() => undefined)
+async function recapOf(userId: string, day: string, currency: string) {
+  const today = parseDay(day).getTime()
+  const DAY_MS = 86_400_000
+  const entries = await prisma.transaction.findMany({
+    where: {
+      userId,
+      isActive: true,
+      // um dia a mais de cada lado: o fuso é acertado no cálculo
+      date: {
+        gte: new Date(today - (HISTORY_DAYS + 1) * DAY_MS),
+        lt: new Date(today + 2 * DAY_MS),
+      },
+    },
+    select: {
+      type: true,
+      amount: true,
+      date: true,
+      description: true,
+      category: { select: { name: true } },
+      account: { select: { currency: true } },
+    },
+  })
+  return dayRecap(entries, day, currency)
+}
 
 /** Desliga a chamada que passou do tempo e registra o custo da voz. */
-export async function endReminderCall(id: string) {
+export async function finishDial(id: string) {
   const call = await prisma.reminderCall.findUnique({ where: { id } })
   if (!call || call.endedAt) return
-  const seconds = call.sessionId
-    ? await closeVoiceSession(call.sessionId)
-    : null
-  if (call.sessionId) await hangUp(new OpenAI(), call.sessionId)
+  if (call.sessionId) await endCall(call.userId, call.sessionId)
   await prisma.reminderCall.update({
     where: { id },
     data: {
@@ -259,5 +236,4 @@ export async function endReminderCall(id: string) {
       }),
     },
   })
-  if (seconds) await recordVoiceUsage(call.userId, VOICE_MODEL, seconds)
 }

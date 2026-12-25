@@ -6,6 +6,7 @@ import {
   callGreeting,
   callInstructions,
   followCall,
+  nightInstructions,
   type CallSocket,
 } from './call-script'
 
@@ -76,5 +77,22 @@ test('a abertura diz que é IA e não revela a conta', () => {
   assert.match(
     callInstructions('pt', 'Ana', 'Pagar "Luz"'),
     /Lembrete de hoje: "Pagar \\"Luz\\""$/,
+  )
+})
+
+test('à noite, só fala de lançamentos quando existem', () => {
+  const none = nightInstructions('pt', 'Ana', null)
+  assert.match(none, /não há lançamentos registrados hoje/)
+  assert.match(none, /Dia de hoje: null$/)
+  const recap = {
+    quantidade: 1,
+    total_gasto: ['R$ 10,00'],
+    total_recebido: [],
+    maiores_lancamentos: [],
+    historico: null,
+  }
+  assert.match(
+    nightInstructions('pt', 'Ana', recap),
+    /pergunte se ela quer ouvir\. Não diga nomes nem valores antes/,
   )
 })

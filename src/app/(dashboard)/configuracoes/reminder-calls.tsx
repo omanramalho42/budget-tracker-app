@@ -8,7 +8,7 @@ import { toast } from 'sonner'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 
-import { saveReminderCalls, testReminderCall } from '../_actions/settings'
+import { saveReminderCalls, testCall } from '../_actions/settings'
 import { PhoneGuide } from './phone-guide'
 
 const STATUS = {
@@ -124,7 +124,11 @@ export function ReminderCalls({
           variant="outline"
           disabled={busy}
           onClick={() =>
-            run(testReminderCall, t('testRequested'), t('testFailed'))
+            run(
+              () => testCall('reminder'),
+              t('testRequested'),
+              t('testFailed'),
+            )
           }
         >
           {busy ? t('testing') : t('test')}

@@ -2682,6 +2682,19 @@
       "note": "Sin estos filtros, puedes recibir más llamadas de telemarketing. Empieza por <b>guardar el número</b> y cambia lo demás solo si la llamada sigue sin llegar."
     }
   },
+  "NightCalls": {
+    "title": "Llamada de la noche",
+    "hint": "A las 20 h, hora de Fortaleza, Monny llama y pregunta cómo fue tu día. Si hay movimientos, pregunta si quieres oírlos y termina con un consejo comparando con tu historial. Dura hasta 2 minutos. Elige las noches:",
+    "cost": "Cada llamada atendida usa {credits} créditos.",
+    "costMonth": "Cada llamada atendida usa {credits} créditos. En esas noches, son unos {total} al mes. Sin créditos, Monny no llama.",
+    "costAdmin": "Sin gastar créditos, por ser la cuenta de admin.",
+    "saved": "Noches guardadas.",
+    "off": "Llamada de la noche desactivada.",
+    "failed": "No se pudo guardar. Inténtalo de nuevo.",
+    "test": "Probar la llamada de la noche",
+    "testRequested": "Monny te llamará en unos instantes.",
+    "testFailed": "No se pudo pedir la llamada."
+  },
   "ReminderCalls": {
     "title": "Llamada de Monny en el vencimiento",
     "maintenance": "En mantenimiento",

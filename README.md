@@ -123,7 +123,11 @@ O aceite pelo WhatsApp aparece na página do convite quando duas coisas estão p
 
 No dia do vencimento, às 10h de Fortaleza, o Monny liga para a própria pessoa e fala o que vence. Ela ativa em **Configurações**, e a ligação só vai para o telefone verificado dela, do Brasil. Vale para o plano Deluxe, com 30 créditos por ligação atendida (`featureCredits.reminderCall`), e para o admin, sem créditos. Ninguém liga para quem deve.
 
-A voz começa dizendo que é uma IA e pergunta com quem fala. Só depois diz o nome e o valor da conta. São até 25 segundos tocando e pouco mais de um minuto de conversa, porque Twilio e OpenAI cobram por minuto. O custo da voz entra no painel de admin; o da Twilio, não.
+A voz começa dizendo que é uma IA e pergunta com quem fala. Só depois diz o nome e o valor da conta. São até 40 segundos tocando e até 2 minutos de conversa (`TALK_MS`), porque Twilio e OpenAI cobram por minuto. Uns 20 segundos antes do limite, ele avisa que precisa desligar. O custo da voz entra no painel de admin; o da Twilio, não.
+
+Na **ligação da noite**, às 20h de Fortaleza, ele pergunta como foi o dia. Se houver lançamentos, pergunta se a pessoa quer ouvir e termina com uma dica que compara o dia com os 30 anteriores. As contas vêm prontas de [`src/lib/day-recap.ts`](src/lib/day-recap.ts), para a IA não calcular. A pessoa escolhe as noites, e cada ligação atendida usa 60 créditos (`featureCredits.nightCall`).
+
+O código que disca, avisa do limite e desliga fica em [`src/lib/phone-call.ts`](src/lib/phone-call.ts).
 
 Enquanto não for liberada, a tela mostra **Em manutenção** e nada é discado. O passo a passo para comprar o número, testar e liberar está em [`docs/liberar-lembretes-e-ligacao.md`](docs/liberar-lembretes-e-ligacao.md).
 

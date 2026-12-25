@@ -12,7 +12,8 @@ import { smsSender, userAlertLanguage, verifiedNotificationContact, whatsappSend
 import { isMailConfigured } from '@/lib/nodemailer'
 import { inngest } from '@/lib/inngest/client'
 import { REMINDER_CALL_EVENT } from '@/lib/inngest/reminder-calls'
-import { callAccess, callConfig, callsOpen, canCall } from '@/lib/reminder-call'
+import { callConfig, canCall } from '@/lib/phone-call'
+import { callAccess, callsOpen, type CallKind } from '@/lib/reminder-call'
 import { REMINDER_TIME_ZONE, todayIn } from '@/lib/reminders'
 
 export async function saveAppearance(input: { themeMode: string; accentColor: string }) {
@@ -124,9 +125,9 @@ export async function saveHabitAlerts(enabled: boolean) {
   revalidatePath('/configuracoes')
 }
 
-export async function saveReminderCalls(enabled: boolean) {
+/** Quem está ligando ou desligando as ligações, já com a permissão conferida. */
+async function callSettingsUser(on: boolean) {
   const t = await getTranslations('SettingsErrors')
-  const on = z.boolean().parse(enabled)
   const { userId: clerkId } = await auth()
   const userId = await getNotificationUserId()
   if (!userId || !clerkId) throw new Error(t('pleaseSignInAgain'))
@@ -137,6 +138,12 @@ export async function saveReminderCalls(enabled: boolean) {
     if (!access || !callsOpen(access) || !canCall(phone))
       throw new Error(t('channelNeedsContact'))
   }
+  return userId
+}
+
+export async function saveReminderCalls(enabled: boolean) {
+  const on = z.boolean().parse(enabled)
+  const userId = await callSettingsUser(on)
   const callEnabledAt = on ? new Date() : null
   await prisma.budgetNotificationPreference.upsert({
     where: { userId },
@@ -146,8 +153,23 @@ export async function saveReminderCalls(enabled: boolean) {
   revalidatePath('/configuracoes')
 }
 
+/** Noites da ligação, de 0 (domingo) a 6. Vazio desativa. */
+export async function saveNightCalls(days: number[]) {
+  const nightCallDays = Array.from(
+    new Set(z.array(z.number().int().min(0).max(6)).max(7).parse(days)),
+  ).sort()
+  const userId = await callSettingsUser(nightCallDays.length > 0)
+  await prisma.budgetNotificationPreference.upsert({
+    where: { userId },
+    create: { userId, nightCallDays },
+    update: { nightCallDays },
+  })
+  revalidatePath('/configuracoes')
+}
+
 /** Liga agora para o telefone do próprio admin, para ouvir a voz e ver o custo. */
-export async function testReminderCall() {
+export async function testCall(input: CallKind) {
+  const kind = z.enum(['reminder', 'night']).parse(input)
   const t = await getTranslations('SettingsErrors')
   const userId = await getNotificationUserId()
   if (!userId || !callConfig() || !(await isAdmin()))
@@ -158,6 +180,7 @@ export async function testReminderCall() {
     name: REMINDER_CALL_EVENT,
     data: {
       userId,
+      kind,
       day: todayIn(REMINDER_TIME_ZONE),
       dedupeKey: `test:${userId}:${minute}`,
       test: true,
