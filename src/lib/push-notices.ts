@@ -46,6 +46,13 @@ export function achievementText(language: Language, keys: AchievementKey[]) {
   }
 }
 
+/** O aviso de sequência sai às 19h e não serve mais depois que o dia vira. */
+export const STREAK_NOTICE_MS = 5 * 60 * 60_000
+
+/** Por quantos segundos o push espera um celular desligado ou sem internet. */
+export const pushTtl = (dedupeKey: string) =>
+  dedupeKey.startsWith(STREAK_NOTICE) ? STREAK_NOTICE_MS / 1000 : 86_400
+
 /** Arte de cada aviso em public/monny/push, e a tela que ele abre. */
 const LOOKS = {
   streak: { art: 'sequencia', url: '/conquistas' },

@@ -99,7 +99,7 @@ export function NotificationDialog() {
         )}
         <DialogFooter className="gap-2">
           <Button asChild variant="ghost">
-            <Link href="/configuracoes" onClick={() => setOpen(false)}>
+            <Link href="/configuracoes#notificacoes" onClick={() => setOpen(false)}>
               {t('setUpPush')}
             </Link>
           </Button>

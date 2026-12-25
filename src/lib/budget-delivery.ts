@@ -2,7 +2,6 @@ import 'server-only'
 import { clerkClient } from '@clerk/nextjs/server'
 import { Prisma } from '@prisma/client'
 import twilio from 'twilio'
-import { sendNotification } from 'web-push'
 import { savedRegion } from '@/i18n/region'
 import {
   ALERT_LANGUAGES,
@@ -29,8 +28,9 @@ import {
 } from '@/lib/notices'
 import { prisma } from '@/lib/prisma'
 import { countUnreadNotifications } from '@/lib/notifications'
-import { pushNotice } from '@/lib/push-notices'
-import { getVapidConfig, isPushEndpoint } from '@/lib/push-config'
+import { pushNotice, pushTtl } from '@/lib/push-notices'
+import { getVapidConfig } from '@/lib/push-config'
+import { sendToDevice } from '@/lib/push-send'
 import { isMailConfigured, mailSender, transporter } from '@/lib/nodemailer'
 import { getWhatsAppConfig } from '@/lib/twilio-whatsapp'
 
@@ -248,31 +248,16 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
       ...(lead && { url: '/admin#leads' }),
       unread: await countUnreadNotifications(notice.userId),
     })
+    const ttl = pushTtl(notice.dedupeKey)
     let delivered = 0
     let failure: string | null = null
     await Promise.all(
       devices.map(async (device) => {
-        if (!isPushEndpoint(device.endpoint)) return
-        try {
-          await sendNotification(
-            {
-              endpoint: device.endpoint,
-              keys: { p256dh: device.p256dh, auth: device.auth },
-            },
-            payload,
-            { vapidDetails, TTL: 3600, timeout: 8000 },
-          )
-          delivered++
-        } catch (error) {
-          const status = (error as { statusCode?: number }).statusCode
-          if (status !== 404 && status !== 410) {
-            failure = `Falha no provedor de Web Push (HTTP ${status ?? 'indisponível'})`
-            console.error(failure, device.id)
-            return
-          }
-          await prisma.webPushSubscription.deleteMany({
-            where: { id: device.id, userId: notice.userId },
-          })
+        const sent = await sendToDevice(device, payload, vapidDetails, ttl)
+        if (sent.result === 'sent') delivered++
+        if (sent.result === 'failed') {
+          failure = `Falha no provedor de Web Push (HTTP ${sent.status ?? 'indisponível'})`
+          console.error(failure, device.id)
         }
       }),
     )

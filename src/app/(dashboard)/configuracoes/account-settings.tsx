@@ -14,17 +14,15 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { subscriptionRequest } from "@/lib/push-client";
 import { saveDisplayName } from "../_actions/settings";
-import { PushCard, subscriptionRequest } from "./push-card";
 import { EmailSettings, PasswordSettings } from "./security-settings";
 
 export default function AccountSettings({
   profile,
-  publicKey,
   channels,
 }: {
   profile: { firstName: string | null; lastName: string | null };
-  publicKey?: string;
   channels: ReactNode;
 }) {
   const t = useTranslations("AccountSettings");
@@ -35,7 +33,7 @@ export default function AccountSettings({
   const [firstName, setFirstName] = useState(profile.firstName ?? "");
   const [lastName, setLastName] = useState(profile.lastName ?? "");
   const [saving, setSaving] = useState(false);
-  const [pushBusy, setPushBusy] = useState(false);
+  const [leaving, setLeaving] = useState(false);
 
   async function savePhoto(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -72,7 +70,7 @@ export default function AccountSettings({
   }
 
   async function leaveAccount() {
-    setPushBusy(true);
+    setLeaving(true);
     try {
       const worker =
         "serviceWorker" in navigator
@@ -98,7 +96,7 @@ export default function AccountSettings({
       try {
         await signOut({ redirectUrl: "/" });
       } finally {
-        setPushBusy(false);
+        setLeaving(false);
       }
     }
   }
@@ -188,7 +186,7 @@ export default function AccountSettings({
                 type="button"
                 variant="outline"
                 onClick={leaveAccount}
-                disabled={pushBusy}
+                disabled={leaving}
               >
                 {t("signOut")}
               </Button>
@@ -204,14 +202,7 @@ export default function AccountSettings({
         <h2 id="notifications-heading" className="mb-3 text-xl font-semibold">
           {t("notifications")}
         </h2>
-        <div className="grid items-start gap-4 md:grid-cols-2">
-          <PushCard
-            publicKey={publicKey}
-            disabled={pushBusy}
-            onBusyChange={setPushBusy}
-          />
-          {channels}
-        </div>
+        {channels}
       </section>
     </div>
   );

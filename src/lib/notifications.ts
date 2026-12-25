@@ -5,7 +5,7 @@ import { getUserTranslator } from '@/i18n/region'
 import { prisma } from '@/lib/prisma'
 import { evaluateAssistants } from '@/lib/financial-assistants'
 import { GetFormatterForCurrency } from '@/lib/helpers'
-import { STREAK_NOTICE } from '@/lib/push-notices'
+import { STREAK_NOTICE, STREAK_NOTICE_MS } from '@/lib/push-notices'
 
 export async function recordBudgetActivation(userId: string, budget: {
   id: string
@@ -29,9 +29,6 @@ export async function recordBudgetActivation(userId: string, budget: {
     select: { id: true },
   })
 }
-
-/** O aviso de sequência sai às 19h e não serve mais depois que o dia vira. */
-const STREAK_NOTICE_MS = 5 * 60 * 60_000
 
 /** Os avisos que aparecem no sino. */
 const inbox = (userId: string) => ({

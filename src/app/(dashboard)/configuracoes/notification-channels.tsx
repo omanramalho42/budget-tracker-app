@@ -18,10 +18,12 @@ import {
   saveHabitAlerts,
 } from '../_actions/settings'
 import { AlertLanguageSelect } from './alert-language-select'
+import { PushToggle } from './push-toggle'
 
 type Channel = { enabled: boolean; ready: boolean; detail: string }
 
 export function NotificationChannels({
+  pushKey,
   email,
   sms,
   whatsapp,
@@ -32,6 +34,7 @@ export function NotificationChannels({
   languages,
   children,
 }: {
+  pushKey?: string
   email: Channel
   sms: Channel
   whatsapp: Channel
@@ -53,7 +56,7 @@ export function NotificationChannels({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t('emailSmsAndWhatsapp')}</CardTitle>
+        <CardTitle>{t('pushEmailSmsAndWhatsapp')}</CardTitle>
         <CardDescription>
           {t('chooseHowToGetNewBudget')}
         </CardDescription>
@@ -76,6 +79,7 @@ export function NotificationChannels({
             }
           }}
         >
+          <PushToggle publicKey={pushKey} />
           {(
             [
               ['email', t('email'), email],

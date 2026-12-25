@@ -1,5 +1,6 @@
 import React from 'react'
 import { isAdmin } from '@/lib/admin'
+import { getVapidConfig } from '@/lib/push-config'
 import { Celebration } from '@/components/achievements/celebration'
 import { CallIsland } from '@/components/monny-call/call-island'
 import { VoiceCallProvider } from '@/components/monny-call/voice-call-provider'
@@ -19,7 +20,7 @@ export default async function DashLayout({
     <PlansDialogProvider>
       <VoiceCallProvider>
         <div className="relative flex min-h-screen w-full flex-col has-[[data-fill-screen]]:h-dvh has-[[data-fill-screen]]:min-h-0">
-          <RegisterServiceWorker />
+          <RegisterServiceWorker publicKey={getVapidConfig()?.publicKey} />
           <RouteReveal />
           <WhatsAppLiveSync />
           <WhatsNewBanner />
