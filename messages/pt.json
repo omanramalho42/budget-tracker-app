@@ -845,6 +845,9 @@
     "pushNeedsACompatibleBrowserAnd": "Push requer um navegador compatível e uma conexão HTTPS. No iPhone ou iPad, toque em Compartilhar, depois em Adicionar à Tela de Início, e abra o app por lá.",
     "gettingNotificationsReadyOnThisDevice": "Preparando as notificações neste dispositivo…",
     "notificationsAreBlockedInThisBrowsers": "As notificações estão bloqueadas neste navegador. Libere nas permissões do site e recarregue a página.",
+    "pushBlockedAndroidApp": "As notificações do Budget Tracker estão bloqueadas no celular. Segure o ícone do app, abra Informações do app, depois Notificações, e permita. Depois volte aqui e ative.",
+    "pushBlockedIosApp": "As notificações do Budget Tracker estão bloqueadas no aparelho. Abra Ajustes, depois Notificações, escolha Budget Tracker e permita. Depois volte aqui e ative.",
+    "pushNeedsNewerIos": "Para receber push, atualize o iPhone ou iPad para o iOS 16.4 ou mais novo.",
     "pushIsOnForThisDevice": "Ativado neste aparelho. Ative também nos outros em que quiser receber.",
     "whenYouTurnItOnThe": "Ao ativar, o navegador vai pedir permissão para enviar notificações.",
     "pushIsOffForThisDevice": "Desativado neste aparelho.",
@@ -2627,6 +2630,45 @@
     "turnedOff": "Avisos de leads desativados.",
     "failed": "Não foi possível salvar."
   },
+  "PhoneGuide": {
+    "push": {
+      "title": "Como receber push no celular",
+      "iphone": {
+        "installTitle": "Adicione à Tela de Início",
+        "installText": "No Safari, toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>. Se não vir Compartilhar, toque antes nos três pontos.",
+        "enableTitle": "Ative pelo app",
+        "enableText": "Abra o Budget Tracker pelo ícone novo, volte a esta tela, marque <b>Notificações push</b> e toque em <b>Permitir</b>.",
+        "allowTitle": "Bloqueou sem querer?",
+        "allowText": "Abra <b>Ajustes</b>, depois <b>Notificações</b>, escolha Budget Tracker e permita."
+      },
+      "android": {
+        "installTitle": "Instale o app",
+        "installText": "No Chrome, toque nos três pontos e em <b>Adicionar à tela inicial</b>. É opcional, mas deixa o app à mão.",
+        "enableTitle": "Ative nesta tela",
+        "enableText": "Marque <b>Notificações push</b> e toque em <b>Permitir</b> quando o celular perguntar.",
+        "allowTitle": "Bloqueou sem querer?",
+        "allowText": "Segure o ícone do app, abra <b>Informações do app</b>, depois <b>Notificações</b>, e permita."
+      }
+    },
+    "call": {
+      "title": "A ligação do Monny não chegou?",
+      "any": {
+        "contactTitle": "Salve o número do Monny",
+        "contactText": "Crie um contato com o número <b>{caller}</b>. Assim, o celular não trata a ligação como desconhecida.",
+        "carrierTitle": "Confira a operadora",
+        "carrierText": "Algumas bloqueiam a chamada antes de tocar. Na Vivo, envie <b>DESATIVAR</b> por SMS para <b>5050</b> e espere até 24 horas. Para religar o filtro, envie <b>ANTISPAM</b>."
+      },
+      "iphone": {
+        "ringTitle": "Deixe o iPhone tocar",
+        "ringText": "Em <b>Ajustes</b>, <b>Apps</b>, <b>Telefone</b>, marque <b>Nunca</b> em Filtrar Números Desconhecidos. Confira também se o Não Perturbe está desligado."
+      },
+      "android": {
+        "ringTitle": "Deixe o Android tocar",
+        "ringText": "No app <b>Telefone</b>, toque nos três pontos e em <b>Configurações</b>. Desligue o bloqueio de números desconhecidos e o filtro de spam. Os nomes mudam conforme a marca. Confira também o Não Perturbe."
+      },
+      "note": "Sem esses filtros, você pode receber mais ligações de telemarketing. Comece por <b>salvar o número</b> e só mude o resto se a ligação ainda não chegar."
+    }
+  },
   "ReminderCalls": {
     "title": "Ligação do Monny no vencimento",
     "maintenance": "Em manutenção",
@@ -2648,7 +2690,6 @@
     "calling": "em andamento",
     "answered": "atendida",
     "missed": "não atendida",
-    "missedHint": "Não viu a chamada? Ela vem do {caller}. Salve esse número nos contatos e veja se o celular silencia ou bloqueia números desconhecidos.",
     "callFailed": "não completada"
   },
   "DebtorInvite": {

@@ -1,15 +1,9 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useState, type ReactNode } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { useState } from 'react'
 
-import { Button } from '@/components/ui/button'
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from '@/components/ui/collapsible'
+import { GuideSteps, guideBold, StepGuide } from '@/components/step-guide'
 
 const CLOSED_KEY = 'receivable-guide-closed'
 
@@ -21,10 +15,6 @@ const STEPS = [
   { id: 'day', art: 'lembrar' },
   { id: 'received', art: 'receber', button: 'received' },
 ] as const
-
-const bold = (chunks: ReactNode) => (
-  <strong className="font-medium text-foreground">{chunks}</strong>
-)
 
 function wasClosed() {
   try {
@@ -50,66 +40,21 @@ export function ReceivableGuide({ invited }: { invited: boolean }) {
   }
 
   return (
-    <Collapsible
-      open={open}
-      onOpenChange={toggle}
-      className="rounded-lg border bg-muted/40"
-    >
-      <CollapsibleTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          className="group h-auto min-h-11 w-full justify-between gap-3 whitespace-normal px-4 text-left"
-        >
-          {t('title')}
-          <ChevronDown
-            aria-hidden
-            className="h-4 w-4 shrink-0 transition-transform group-data-[state=open]:rotate-180"
-          />
-        </Button>
-      </CollapsibleTrigger>
-      <CollapsibleContent className="space-y-4 px-4 pb-4 pt-2 text-sm text-muted-foreground">
-        {/* no celular os passos deslizam para o lado, com o próximo à vista */}
-        <ol className="-mx-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 lg:mx-0 lg:grid lg:grid-cols-5 lg:overflow-visible lg:px-0 lg:pb-0">
-          {STEPS.map((step, index) => (
-            <li
-              key={step.id}
-              className="w-[78%] max-w-72 shrink-0 snap-start space-y-3 lg:w-auto lg:max-w-none"
-            >
-              <div className="relative">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={`/monny/passos/${step.art}.webp`}
-                  alt=""
-                  width={640}
-                  height={480}
-                  className="h-auto w-full rounded-lg"
-                />
-                <span
-                  aria-hidden
-                  className="absolute left-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground ring-2 ring-white"
-                >
-                  {index + 1}
-                </span>
-              </div>
-              <div className="min-w-0 space-y-1">
-                <p className="font-medium text-foreground">
-                  {t(`${step.id}Title`)}
-                </p>
-                <p>
-                  {t.rich(`${step.id}Text`, {
-                    b: bold,
-                    button: 'button' in step ? tReminders(step.button) : '',
-                  })}
-                </p>
-              </div>
-            </li>
-          ))}
-        </ol>
-        <p className="border-t pt-3">
-          {t.rich('direct', { b: bold, button: tReminders('message') })}
-        </p>
-      </CollapsibleContent>
-    </Collapsible>
+    <StepGuide title={t('title')} open={open} onOpenChange={toggle}>
+      <GuideSteps
+        className="lg:grid-cols-5"
+        steps={STEPS.map((step) => ({
+          art: step.art,
+          title: t(`${step.id}Title`),
+          text: t.rich(`${step.id}Text`, {
+            b: guideBold,
+            button: 'button' in step ? tReminders(step.button) : '',
+          }),
+        }))}
+      />
+      <p className="border-t pt-3">
+        {t.rich('direct', { b: guideBold, button: tReminders('message') })}
+      </p>
+    </StepGuide>
   )
 }
