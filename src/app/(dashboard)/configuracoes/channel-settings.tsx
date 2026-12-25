@@ -8,11 +8,13 @@ import {
   whatsappSender,
 } from "@/lib/budget-delivery";
 import { isMailConfigured } from "@/lib/nodemailer";
-import { callAccess, callConfig, callsOpen, canCall } from "@/lib/reminder-call";
+import { callConfig, canCall } from "@/lib/phone-call";
+import { callAccess, callsOpen } from "@/lib/reminder-call";
 import { featureCredits } from "@/lib/plan-catalog";
 import { prisma } from "@/lib/prisma";
 import { getVapidConfig } from "@/lib/push-config";
 import { NotificationChannels } from "./notification-channels";
+import { NightCalls } from "./night-calls";
 import { ReminderCalls } from "./reminder-calls";
 
 /** Canais dos avisos de uma pessoa, em Configurações e no painel de admin. */
@@ -46,6 +48,8 @@ export async function ChannelSettings({
       select: { createdAt: true, status: true, error: true },
     }),
   ]);
+  const available = callsOpen(access);
+  const phone = canCall(contacts.phone) ? contacts.phone : null;
   return (
     <NotificationChannels
       pushKey={getVapidConfig()?.publicKey}
@@ -84,9 +88,9 @@ export async function ChannelSettings({
     >
       <ReminderCalls
         enabled={Boolean(preferences?.callEnabledAt)}
-        available={callsOpen(access)}
+        available={available}
         access={access}
-        phone={canCall(contacts.phone) ? contacts.phone : null}
+        phone={phone}
         caller={callConfig()?.from ?? null}
         credits={featureCredits.reminderCall}
         lastCall={
@@ -98,6 +102,12 @@ export async function ChannelSettings({
           }
         }
       />
+      {available && access && phone && (
+        <NightCalls
+          days={preferences?.nightCallDays ?? []}
+          credits={access === "admin" ? null : featureCredits.nightCall}
+        />
+      )}
     </NotificationChannels>
   );
 }

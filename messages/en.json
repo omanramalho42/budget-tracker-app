@@ -2711,6 +2711,19 @@
       "note": "Without these filters, you may get more telemarketing calls. Start by <b>saving the number</b> and change the rest only if the call still doesn't arrive."
     }
   },
+  "NightCalls": {
+    "title": "Evening call",
+    "hint": "At 8 PM, Fortaleza time, Monny calls and asks how your day went. If there are entries, he asks whether you want to hear them and ends with a tip based on your own history. It lasts up to 2 minutes. Choose the evenings:",
+    "cost": "Each answered call uses {credits} credits.",
+    "costMonth": "Each answered call uses {credits} credits. On these evenings, that is about {total} per month. Without credits, Monny doesn't call.",
+    "costAdmin": "No credits used, since this is the admin account.",
+    "saved": "Evenings saved.",
+    "off": "Evening call turned off.",
+    "failed": "Couldn't save. Try again.",
+    "test": "Test the evening call",
+    "testRequested": "Monny will call you shortly.",
+    "testFailed": "Couldn't request the call."
+  },
   "ReminderCalls": {
     "title": "Monny's call on the due date",
     "maintenance": "Under maintenance",

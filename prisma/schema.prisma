@@ -400,7 +400,9 @@ model ReminderOptOut {
 model ReminderCall {
   id         String    @id @default(uuid())
   createdAt  DateTime  @default(now())
-  // uma por pessoa e dia: repetir a tarefa nunca liga de novo
+  // reminder | night
+  kind       String    @default("reminder")
+  // uma por pessoa, tipo e dia: repetir a tarefa nunca liga de novo
   dedupeKey  String    @unique
   // calling | answered | missed | failed
   status     String    @default("calling")
@@ -469,6 +471,8 @@ model BudgetNotificationPreference {
   whatsappEnabledAt    DateTime?
   // autorização para o Monny ligar para a própria pessoa no vencimento
   callEnabledAt        DateTime?
+  // noites em que o Monny liga para saber do dia; 0 é domingo
+  nightCallDays        Int[]     @default([])
   user                 User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
