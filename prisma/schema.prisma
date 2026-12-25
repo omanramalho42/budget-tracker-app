@@ -322,6 +322,8 @@ model BudgetNotification {
 
 model BudgetNotificationPreference {
   dailyExpensesEnabled Boolean @default(false)
+  // só tem efeito para o admin: avisar quando chega um lead do diagnóstico
+  leadAlertsEnabled Boolean @default(true)
   userId        String    @id
   emailEnabledAt DateTime?
   smsEnabledAt   DateTime?
@@ -676,5 +678,28 @@ model QuizAnalysis {
 
   @@index([visitorHash, createdAt])
   @@index([ipHash, createdAt])
+  @@index([createdAt])
+}
+
+/// Quem deixou o email ao terminar o diagnóstico da página pública. Sem valores
+/// em dinheiro: só a nota, o perfil e as escolhas que orientam o contato.
+model DiagnosisLead {
+  id             String    @id @default(uuid())
+  email          String    @unique
+  language       String
+  country        String
+  /// Identifica a pessoa no link de saída, que abre sem login.
+  token          String    @unique
+  score          Int
+  profile        String
+  goal           String
+  leak           String?
+  firstStep      String
+  createdAt      DateTime  @default(now())
+  /// Quando a pessoa marcou que aceita receber as mensagens.
+  consentAt      DateTime
+  emailSentAt    DateTime?
+  unsubscribedAt DateTime?
+
   @@index([createdAt])
 }

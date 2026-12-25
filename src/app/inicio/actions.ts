@@ -6,6 +6,7 @@ import { z } from 'zod'
 
 import { getRegion } from '@/i18n/region'
 import { answersSchema, type Answers } from '@/lib/diagnosis'
+import { saveDiagnosisLead } from '@/lib/diagnosis-leads'
 import { parsePhone } from '@/lib/lead-gifts'
 import { joinList } from '@/lib/leads'
 import { getNotificationUserId } from '@/lib/notifications'
@@ -55,6 +56,40 @@ export async function startQuizOffer(): Promise<number | null> {
   } catch (error) {
     console.error('Falha ao começar a oferta do quiz', error)
     return null
+  }
+}
+
+export type QuizLeadState = {
+  status: 'idle' | 'saved'
+  error?: 'email' | 'consent' | 'tooMany' | 'failed'
+}
+
+/** Email deixado ao terminar o quiz, para a cópia do resultado e as ofertas. */
+export async function saveQuizLead(
+  form: Answers,
+  _previous: QuizLeadState,
+  fields: FormData,
+): Promise<QuizLeadState> {
+  const refuse = (error: QuizLeadState['error']): QuizLeadState => ({
+    status: 'idle',
+    error,
+  })
+  // campo escondido que só robôs preenchem
+  if (fields.get('website')) return { status: 'saved' }
+  const address = email.safeParse(fields.get('email'))
+  if (!address.success) return refuse('email')
+  if (!fields.get('consent')) return refuse('consent')
+  const answers = answersSchema.safeParse(form)
+  if (!answers.success) return refuse('failed')
+  try {
+    const saved = await saveDiagnosisLead(
+      { email: address.data, ip: visitorIp(), answers: answers.data },
+      await getRegion(),
+    )
+    return saved ? { status: 'saved' } : refuse('tooMany')
+  } catch (error) {
+    console.error('Falha ao guardar o lead do diagnóstico', error)
+    return refuse('failed')
   }
 }
 

@@ -1546,6 +1546,8 @@
     "one_off": "Compra única"
   },
   "BudgetNotices": {
+    "newLead": "Nuevo lead del diagnóstico",
+    "newLeadDetail": "{email} hizo el diagnóstico: nota {score} de 100, perfil {profile}.",
     "budgetTurnedOn": "Presupuesto activado",
     "activationDetail": "{name} · límite mensual de {limit}. Aviso a partir del {threshold} %.",
     "monthlyLimitReached": "Límite mensual alcanzado",
@@ -2280,5 +2282,61 @@
     "reembolsoText": "Devolvemos lo que pagaste, una vez por cuenta.",
     "cancelarTitle": "Cancela cuando quieras",
     "cancelarText": "Desde la app, sin multa."
+  },
+  "QuizLead": {
+    "title": "Tu resultado está listo",
+    "text": "¿Quieres recibir una copia por email, con tu nota, tu perfil y el primer paso?",
+    "email": "Email",
+    "example": "tu@ejemplo.com",
+    "consent": "Acepto recibir mi resultado y ofertas de Budget Tracker por email. Guardan mi email, mi nota, mi perfil y mi objetivo, sin los montos. Puedo salir cuando quiera.",
+    "submit": "Enviar y ver el resultado",
+    "sending": "Enviando…",
+    "skip": "Ver sin dejar mi email",
+    "errors": {
+      "email": "Revisa el email. Parece incompleto.",
+      "consent": "Marca la casilla para poder enviar la copia.",
+      "tooMany": "Hubo demasiados pedidos seguidos. Mira el resultado sin dejar tu email.",
+      "failed": "No pudimos guardarlo ahora. Inténtalo de nuevo o mira el resultado sin dejar tu email."
+    }
+  },
+  "DiagnosisEmail": {
+    "subject": "Tu diagnóstico financiero: {score} de 100",
+    "invite": "Para llevar tu mundo a la app, abre el enlace en el mismo navegador en que respondiste el quiz y suscríbete a un plan.",
+    "open": "Continuar mi plan",
+    "why": "Recibiste este email porque pediste una copia del diagnóstico en el sitio de Budget Tracker."
+  },
+  "LeadsCard": {
+    "title": "Leads del diagnóstico",
+    "description": "Quienes dejaron su email al terminar el quiz.",
+    "summary": "{total, plural, one {# persona dejó} other {# personas dejaron}} su email al terminar el quiz. Suscriptores hoy: {subscribers}.",
+    "filter": "Filtrar leads",
+    "status_all": "Todos",
+    "status_none": "Sin cuenta",
+    "status_account": "Con cuenta, sin suscripción",
+    "status_subscriber": "Suscriptor",
+    "export": "Descargar CSV",
+    "exportHint": "El CSV sigue el filtro y excluye a quienes salieron de la lista.",
+    "failed": "No se pudieron cargar los leads.",
+    "email": "Email",
+    "score": "Nota",
+    "profile": "Perfil",
+    "goal": "Objetivo",
+    "status": "Situación",
+    "date": "Fecha",
+    "left": "Salió de la lista",
+    "empty": "Todavía no hay leads aquí.",
+    "loading": "Cargando…",
+    "pageOf": "Página {page} de {pages}",
+    "previous": "Anterior",
+    "next": "Siguiente"
+  },
+  "LeadAlerts": {
+    "title": "Avisos del admin",
+    "text": "Los canales de abajo son los mismos de tu cuenta: cambiarlos aquí también cambia Configuración.",
+    "newLeads": "Nuevos leads del diagnóstico",
+    "newLeadsHint": "Aviso en la campana de la app y en los canales activados abajo.",
+    "turnedOn": "Avisos de leads activados.",
+    "turnedOff": "Avisos de leads desactivados.",
+    "failed": "No se pudo guardar."
   }
 }

@@ -18,13 +18,13 @@ export function leadGiftMessages(language: Language) {
   ]
 }
 
-const escape = (text: string) =>
+export const escape = (text: string) =>
   text.replace(/[&<>"]/g, (char) => `&#${char.charCodeAt(0)};`)
 
-const font =
+export const font =
   "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;"
 
-const button = (href: string, label: string, colors: string) =>
+export const button = (href: string, label: string, colors: string) =>
   `<a href="${escape(href)}" style="display:block;${colors}${font}font-size:17px;font-weight:700;line-height:24px;text-align:center;text-decoration:none;padding:16px 20px;border-radius:14px;">${escape(label)}</a>`
 
 /** Email com o ebook, o trailer e os links para o teste grátis e os planos. */

@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { MotionConfig, motion } from 'framer-motion'
 
@@ -14,11 +14,12 @@ import { adminPeriods } from '@/schema/admin'
 
 import { AiUsageCard } from './ai-usage-card'
 import { getJson, useFormats } from './format'
+import { LeadsCard } from './leads-card'
 import { SearchQualityCard } from './search-quality-card'
 import { SubscriptionsCard } from './subscriptions-card'
 import { UsersCard } from './users-card'
 
-export default function AdminDashboard() {
+export default function AdminDashboard({ alerts }: { alerts: ReactNode }) {
   const t = useTranslations('AdminDashboard')
   const { formatUsd, integer } = useFormats()
   const [period, setPeriod] = useState<number>(30)
@@ -107,6 +108,7 @@ export default function AdminDashboard() {
           ))}
         </div>
         {data && <SubscriptionsCard subscriptions={data.subscriptions} />}
+        <LeadsCard />
         <UsersCard period={period} />
         {data && (
           <>
@@ -114,6 +116,7 @@ export default function AdminDashboard() {
             <SearchQualityCard data={data} />
           </>
         )}
+        {alerts}
       </PageContainer>
     </MotionConfig>
   )

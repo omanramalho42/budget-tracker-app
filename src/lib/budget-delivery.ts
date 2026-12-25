@@ -17,6 +17,7 @@ import {
   listAlertTemplates,
   type AlertTemplate,
 } from '@/lib/alert-templates'
+import { LEAD_NOTICE } from '@/lib/lead-notice'
 import { prisma } from '@/lib/prisma'
 import { getVapidConfig, isPushEndpoint } from '@/lib/push-config'
 import { isMailConfigured, mailSender, transporter } from '@/lib/nodemailer'
@@ -159,6 +160,8 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
       userId: true,
       createdAt: true,
       dedupeKey: true,
+      title: true,
+      message: true,
       user: { select: { clerkUserId: true } },
     },
   })
@@ -172,7 +175,15 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
     return
   }
   const creditsRenewed = notice.dedupeKey.startsWith('credits-renewed:')
-  const ownText = dailySummary
+  // o aviso de lead já nasce no idioma do admin e só vai para os contatos dele
+  const lead = notice.dedupeKey.startsWith(LEAD_NOTICE) && {
+    title: notice.title,
+    text: notice.message,
+    message: `Budget Tracker: ${notice.message}`,
+  }
+  const ownText = lead
+    ? () => lead
+    : dailySummary
     ? dailySummaryText
     : creditsRenewed
       ? creditsRenewedText
@@ -200,7 +211,7 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
               endpoint: device.endpoint,
               keys: { p256dh: device.p256dh, auth: device.auth },
             },
-            JSON.stringify({ id, body }),
+            JSON.stringify({ id, body, ...(lead && { url: '/admin#leads' }) }),
             { vapidDetails, TTL: 3600, timeout: 8000 },
           )
           delivered++

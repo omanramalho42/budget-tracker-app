@@ -14,6 +14,8 @@ self.addEventListener('push', (event) => {
           ? payload.body
           : 'Você tem uma nova notificação.',
       icon: '/logo-192.png',
+      // só páginas do próprio app
+      data: /^\/(?!\/)/.test(payload?.url) ? payload.url : '/notificacoes',
       tag: typeof payload?.id === 'string' ? payload.id : 'budget-tracker',
     }),
   )
@@ -23,7 +25,10 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close()
   event.waitUntil(
     (async () => {
-      const destination = new URL('/notificacoes', self.location.origin)
+      const destination = new URL(
+        event.notification.data ?? '/notificacoes',
+        self.location.origin,
+      )
       const windows = await clients.matchAll({
         type: 'window',
         includeUncontrolled: true,
