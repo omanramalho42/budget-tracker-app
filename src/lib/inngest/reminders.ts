@@ -3,6 +3,7 @@ import { savedRegion } from "@/i18n/region";
 import { inngest } from "@/lib/inngest/client";
 import { reminderDetail, type NoticeData } from "@/lib/notices";
 import { prisma } from "@/lib/prisma";
+import { remindersAllowed } from "@/lib/reminder-access";
 import {
   formatDay,
   hourIn,
@@ -50,6 +51,7 @@ export async function recordReminderNotices(
   // o maior prazo de aviso é de 7 dias
   const open = {
     settledAt: null,
+    pausedAt: null,
     dueDate: { lte: new Date(today.getTime() + 7 * 86_400_000) },
   };
   const users = await prisma.user.findMany({
@@ -70,7 +72,7 @@ export async function recordReminderNotices(
       const stage = pendingStage(reminder, today, hour);
       return stage ? [{ reminder, stage }] : [];
     });
-    if (!pending.length) continue;
+    if (!pending.length || !(await remindersAllowed(userId))) continue;
     const data: Extract<NoticeData, { type: "reminder" }> = {
       type: "reminder",
       items: pending.map(({ reminder, stage }) => ({

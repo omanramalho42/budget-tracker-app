@@ -177,6 +177,7 @@ export async function financialSummary(
       moeda: reminder.currency,
       vencimento: formatDay(reminder.dueDate),
       repete: reminder.recurrence,
+      avisosPausados: reminder.pausedAt !== null,
     })),
     dicasCalculadas: analysis.tips.map((tip) => tip.title),
   }

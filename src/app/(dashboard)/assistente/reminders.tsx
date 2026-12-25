@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Bell,
+  BellOff,
+  BellRing,
   Check,
   Mail,
   MessageCircle,
@@ -48,17 +50,21 @@ import {
   daysUntil,
   formatMoney,
   localToday,
+  MAX_RECEIVABLES,
   parseDay,
   REMINDER_KINDS,
   remindersKey,
   whatsappLink,
   type ReminderKind,
 } from "@/lib/reminders";
+import { reminderErrorReason } from "@/lib/reminder-error";
 import { cn } from "@/lib/utils";
 
 import {
   DeleteReminder,
+  GetReminderAccess,
   GetReminders,
+  PauseReminder,
   RejectPaidClaim,
   type ReminderItem,
 } from "../_actions/reminders";
@@ -86,6 +92,10 @@ export default function Reminders() {
     queryKey: remindersKey,
     queryFn: () => GetReminders(),
   });
+  const { data: access } = useQuery({
+    queryKey: [...remindersKey, "access"],
+    queryFn: () => GetReminderAccess(),
+  });
   const [kind, setKind] = useState<ReminderKind>("payable");
   const [editor, setEditor] = useState<ReminderItem | "new" | null>(null);
   const [paying, setPaying] = useState<ReminderItem | null>(null);
@@ -100,6 +110,8 @@ export default function Reminders() {
     onError: () => toast.error(t("couldntDelete")),
   });
   const items = data?.filter((item) => item.kind === kind) ?? [];
+  const active = items.filter((item) => !item.paused).length;
+  const full = kind === "receivable" && active >= MAX_RECEIVABLES;
 
   return (
     <Card id="lembretes" className="scroll-mt-20">
@@ -108,12 +120,27 @@ export default function Reminders() {
           <CardTitle>{t("title")}</CardTitle>
           <CardDescription>{t("description")}</CardDescription>
         </div>
-        <Button type="button" disabled={!data} onClick={() => setEditor("new")}>
+        <Button type="button" disabled={!data || !access?.allowed || full}
+          onClick={() => setEditor("new")}
+        >
           <Plus className="mr-2 h-4 w-4" />
           {t(kind === "payable" ? "newPayable" : "newReceivable")}
         </Button>
       </CardHeader>
       <CardContent className="space-y-4">
+        {access && !access.allowed && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-violet-500/40 bg-violet-500/10 p-4">
+            <div className="min-w-0 flex-1 basis-60 space-y-1 text-sm">
+              <p className="font-semibold">{t("planTitle")}</p>
+              <p className="text-muted-foreground">
+                {t(data?.length ? "planTextSaved" : "planText")}
+              </p>
+            </div>
+            <Button size="sm" asChild>
+              <Link href="/planos">{t("seePlans")}</Link>
+            </Button>
+          </div>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Tabs
             value={kind}
@@ -133,6 +160,14 @@ export default function Reminders() {
             </p>
           )}
         </div>
+        {data && access?.allowed && kind === "receivable" && (
+          <p className="text-sm text-muted-foreground">
+            {t(full ? "limitReached" : "limitUsed", {
+              active,
+              max: MAX_RECEIVABLES,
+            })}
+          </p>
+        )}
         {data && kind === "receivable" && (
           <ReceivableGuide invited={items.some(({ invite }) => invite)} />
         )}
@@ -160,6 +195,7 @@ export default function Reminders() {
                     <ReminderRow
                       key={item.id}
                       item={item}
+                      allowed={access?.allowed ?? false}
                       onPay={() => setPaying(item)}
                       onEdit={() => setEditor(item)}
                       onDelete={() => setRemoval(item)}
@@ -177,10 +213,11 @@ export default function Reminders() {
           <Bell className="h-4 w-4" /> {t("channels")}
         </Link>
       </CardContent>
-      {editor && (
+      {editor && access && (
         <ReminderDialog
           kind={kind}
           reminder={editor === "new" ? undefined : editor}
+          available={access.channels}
           onClose={() => setEditor(null)}
         />
       )}
@@ -224,11 +261,14 @@ export default function Reminders() {
 
 function ReminderRow({
   item,
+  allowed,
   onPay,
   onEdit,
   onDelete,
 }: {
   item: ReminderItem;
+  /** Sem o plano, dá para pagar, pausar e excluir o que já existe. */
+  allowed: boolean;
   onPay: () => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -249,6 +289,15 @@ function ReminderRow({
     mutationFn: () => RejectPaidClaim(item.id),
     onSuccess: () => client.invalidateQueries({ queryKey: remindersKey }),
     onError: () => toast.error(t("couldntSave")),
+  });
+  const pause = useMutation({
+    mutationFn: () => PauseReminder(item.id, !item.paused),
+    onSuccess: async () => {
+      await client.invalidateQueries({ queryKey: remindersKey });
+      toast.success(t(item.paused ? "resumed" : "pausedNow"));
+    },
+    onError: (error) =>
+      toast.error(t(`errors.${reminderErrorReason(error) ?? "save"}`)),
   });
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-3 p-3 sm:p-4">
@@ -281,6 +330,11 @@ function ReminderRow({
                   ? t("dueTomorrow")
                   : t("dueInDays", { days })}
           </Badge>
+          {item.paused && (
+            <Badge variant="secondary" className="gap-1">
+              <BellOff className="h-3 w-3" /> {t("paused")}
+            </Badge>
+          )}
           <span>{date}</span>
           {item.recurrence && (
             <span className="inline-flex items-center gap-1">
@@ -310,7 +364,7 @@ function ReminderRow({
             </Button>
           </div>
         )}
-        {receivable && (
+        {receivable && allowed && (
           <Button
             variant="link"
             size="sm"
@@ -367,8 +421,19 @@ function ReminderRow({
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={onEdit}>
+            <DropdownMenuItem disabled={!allowed} onSelect={onEdit}>
               <Pencil className="mr-2 h-4 w-4" /> {t("edit")}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              disabled={pause.isPending || (item.paused && !allowed)}
+              onSelect={() => pause.mutate()}
+            >
+              {item.paused ? (
+                <BellRing className="mr-2 h-4 w-4" />
+              ) : (
+                <BellOff className="mr-2 h-4 w-4" />
+              )}
+              {t(item.paused ? "resume" : "pause")}
             </DropdownMenuItem>
             <DropdownMenuItem onSelect={onDelete}>
               <Trash2 className="mr-2 h-4 w-4" /> {t("delete")}

@@ -5,11 +5,14 @@ import { MESSAGES } from '@/i18n/messages'
 import { savedRegion } from '@/i18n/region'
 import { debtorReminderEmail } from '@/lib/debtor-emails'
 import { logDebtorMessage } from '@/lib/debtor-log'
+import { sendDebtorSms } from '@/lib/debtor-sms'
 import { sendDebtorWhatsApp } from '@/lib/debtor-whatsapp'
 import { inngest } from '@/lib/inngest/client'
 import { isMailConfigured, mailSender, transporter } from '@/lib/nodemailer'
 import { prisma } from '@/lib/prisma'
+import { remindersAllowed } from '@/lib/reminder-access'
 import {
+  DEBTOR_CHANNELS,
   hourIn,
   inviterName,
   parseDay,
@@ -27,20 +30,26 @@ const requestSchema = z.object({
 })
 
 /**
- * Aceitou, não pediu para parar nem avisou que pagou, ainda está em aberto, o
- * combinado é hoje e a hora chegou. Quem aceita depois dela recebe na próxima.
+ * Aceitou, não pediu para parar nem avisou que pagou, ainda está em aberto, sem
+ * pausa e com o canal ativo, o combinado é hoje e a hora chegou. Quem aceita depois dela recebe na próxima.
  */
 const dueOn = (day: string) => ({
   acceptedAt: { not: null },
   declinedAt: null,
   paidClaimedAt: null,
   AND: [
-    { OR: [{ email: { not: null } }, { whatsapp: { not: null } }] },
+    {
+      OR: DEBTOR_CHANNELS.map((channel) => ({
+        [channel]: { not: null },
+        reminder: { channels: { has: channel } },
+      })),
+    },
     { OR: [{ sentFor: null }, { sentFor: { not: parseDay(day) } }] },
   ],
   reminder: {
     kind: 'receivable',
     settledAt: null,
+    pausedAt: null,
     dueDate: parseDay(day),
     hour: { lte: hourIn(REMINDER_TIME_ZONE) },
   },
@@ -123,46 +132,54 @@ export async function remindDebtor(inviteId: string, day: string) {
   })
   if (!invite) return false
   const { reminder } = invite
+  if (!(await remindersAllowed(reminder.userId))) return false
   const region = savedRegion(invite)
   const name = inviterName(reminder.user)
   const message = {
     userId: reminder.userId,
     dedupeKey: `${inviteId}:${day}`,
   }
-  if (invite.whatsapp) {
-    const t = createTranslator({
-      locale: region.language,
-      messages: MESSAGES[region.language],
-      namespace: 'DebtorInvite',
-    })
-    const mark = (sentFor: Date | null, where = {}) =>
+  if (invite.whatsapp || invite.sms) {
+    const save = (sentFor: Date | null, where = {}) =>
       prisma.reminderInvite.updateMany({
         where: { id: inviteId, ...where },
         data: { sentFor },
       })
-    await sendDebtorWhatsApp(
-      {
-        to: invite.whatsapp,
-        language: region.language,
-        name: name || t('someoneInText'),
-      },
-      async () => {
-        const { count } = await mark(parseDay(day), dueOn(day))
+    const channel = invite.whatsapp ? 'whatsapp' : 'sms'
+    const mark = {
+      claim: async () => {
+        const { count } = await save(parseDay(day), dueOn(day))
         if (!count) return null
         try {
           return await logDebtorMessage({
             ...message,
-            channel: 'whatsapp',
+            channel,
             status: 'sending',
           })
         } catch (error) {
           // nada saiu ainda: sem desfazer, a pessoa ficaria sem o lembrete
-          await mark(invite.sentFor)
+          await save(invite.sentFor)
           throw error
         }
       },
-      () => mark(invite.sentFor),
-    )
+      release: () => save(invite.sentFor),
+    } as const
+    if (invite.whatsapp) {
+      const { language } = region
+      const t = createTranslator({
+        locale: language,
+        messages: MESSAGES[language],
+        namespace: 'DebtorInvite',
+      })
+      await sendDebtorWhatsApp(
+        { to: invite.whatsapp, language, name: name || t('someoneInText') },
+        mark,
+      )
+    } else if (invite.sms)
+      await sendDebtorSms(
+        { to: invite.sms, region, emailToken: invite.emailToken, name },
+        mark,
+      )
     // já marcado, antes de enviar
     return false
   }

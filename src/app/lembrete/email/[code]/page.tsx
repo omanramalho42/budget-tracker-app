@@ -2,10 +2,11 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 
+import { claimPaid } from '@/lib/debtor-claims'
 import {
   acceptInvite,
   findInviteByEmail,
-  stopDebtorEmails,
+  stopDebtorReminders,
 } from '@/lib/debtor-invites'
 import { inviterName, inviteStatus } from '@/lib/reminders'
 
@@ -17,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('pageTitle'), robots: { index: false } }
 }
 
-/** Aberta pelo email: confirma o endereço ou para os lembretes. */
+/** Aberta pelo email ou SMS: confirma o contato, avisa que pagou ou para os lembretes. */
 export default async function DebtorEmailPage({
   params: { code },
   searchParams,
@@ -45,24 +46,51 @@ export default async function DebtorEmailPage({
   }
   async function stop() {
     'use server'
-    await stopDebtorEmails(code)
+    await stopDebtorReminders(code)
+    redirect(path)
+  }
+
+  async function paid() {
+    'use server'
+    // o código da página do convite não vem do formulário
+    const current = await findInviteByEmail(code)
+    if (current) await claimPaid(current.token)
     redirect(path)
   }
 
   const name = inviterName(invite.reminder.user) || t('someone')
   const stopping = searchParams.parar !== undefined
   const accepted = status === 'accepted'
+  const claimed = accepted && Boolean(invite.paidClaimedAt)
   return (
     <InvitePage
       title={t(
-        stopping ? 'stopTitle' : accepted ? 'acceptedTitle' : 'confirmTitle',
+        stopping
+          ? 'stopTitle'
+          : claimed
+            ? 'claimedTitle'
+            : accepted
+              ? 'acceptedTitle'
+              : 'confirmTitle',
       )}
     >
       <p>
-        {t(stopping ? 'stopText' : accepted ? 'acceptedText' : 'confirmText', {
-          name,
-        })}
+        {t(
+          stopping
+            ? 'stopText'
+            : claimed
+              ? 'claimedText'
+              : accepted
+                ? 'acceptedText'
+                : 'confirmText',
+          { name },
+        )}
       </p>
+      {!stopping && accepted && !claimed && (
+        <form action={paid}>
+          <SubmitButton>{t('paid')}</SubmitButton>
+        </form>
+      )}
       {!stopping && !accepted && (
         <form action={confirm}>
           <SubmitButton>{t('confirm')}</SubmitButton>

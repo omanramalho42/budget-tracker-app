@@ -29,7 +29,7 @@ const COUNTS = [
   'answered',
   'failed',
 ] as const
-const CHANNELS = ['whatsapp', 'email', 'call'] as const
+const CHANNELS = ['whatsapp', 'email', 'sms', 'call'] as const
 const STATUSES = [
   'sending',
   'sent',

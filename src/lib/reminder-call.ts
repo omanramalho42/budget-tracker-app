@@ -80,7 +80,7 @@ export async function dialCall(request: Request) {
         select: { callEnabledAt: true, nightCallDays: true },
       },
       reminders: {
-        where: { settledAt: null, dueDate: parseDay(day) },
+        where: { settledAt: null, pausedAt: null, dueDate: parseDay(day) },
         orderBy: { createdAt: 'asc' },
       },
     },

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { parsePhone } from "@/lib/lead-gifts";
 import {
   DAYS_BEFORE,
+  DEBTOR_CHANNELS,
   RECURRENCES,
   REMINDER_HOURS,
   REMINDER_KINDS,
@@ -45,6 +46,8 @@ export const ReminderSchema = z.object({
       const phone = parsePhone(value, "BR");
       return phone !== null && isPossiblePhoneNumber(phone);
     }, "phone" as const),
+  /** Por onde quem deve pode receber. */
+  channels: z.array(z.enum(DEBTOR_CHANNELS)).min(1, "channels"),
   /** Nome da categoria; vazio fica sem categoria. */
   category: z.string().trim().max(60),
 });

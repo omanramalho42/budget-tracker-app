@@ -148,11 +148,25 @@ export const formatMoney = (amount: number, currency: string) =>
   // o espaço da moeda não quebra linha, e alguns SMS não o reconhecem
   GetFormatterForCurrency(currency).format(amount).replace(/\s/g, " ");
 
+/** Cobranças ao mesmo tempo. As pausadas e as já recebidas não contam. */
+export const MAX_RECEIVABLES = 5;
+
+/** Por onde quem deve pode aceitar e receber o lembrete. */
+export const DEBTOR_CHANNELS = ["whatsapp", "email", "sms"] as const;
+export type DebtorChannel = (typeof DEBTOR_CHANNELS)[number];
+
+/** Canal escolhido por quem deve; vazio antes de informar um contato. */
+export const inviteChannel = (
+  invite: Record<DebtorChannel, string | null>,
+): DebtorChannel | null =>
+  DEBTOR_CHANNELS.find((channel) => invite[channel]) ?? null;
+
 /** Situação do convite para quem deve receber lembretes. */
 export type InviteStatus = "invited" | "pending" | "accepted" | "declined";
 
 export const inviteStatus = (invite: {
   email: string | null;
+  sms: string | null;
   acceptedAt: Date | null;
   declinedAt: Date | null;
 }): InviteStatus =>
@@ -160,7 +174,7 @@ export const inviteStatus = (invite: {
     ? "declined"
     : invite.acceptedAt
       ? "accepted"
-      : invite.email
+      : invite.email || invite.sms
         ? "pending"
         : "invited";
 

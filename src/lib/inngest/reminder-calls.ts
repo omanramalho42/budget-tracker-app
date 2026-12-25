@@ -33,7 +33,9 @@ const HOURS: Record<CallKind, { from: number; until: number }> = {
 const RECIPIENTS = {
   reminder: (day: string) => ({
     budgetNotificationPreference: { callEnabledAt: { not: null } },
-    reminders: { some: { settledAt: null, dueDate: parseDay(day) } },
+    reminders: {
+      some: { settledAt: null, pausedAt: null, dueDate: parseDay(day) },
+    },
   }),
   night: (day: string) => ({
     budgetNotificationPreference: {

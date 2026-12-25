@@ -10,8 +10,12 @@ import {
   findInvite,
   requestConfirmation,
 } from '@/lib/debtor-invites'
+import { smsSender } from '@/lib/budget-delivery'
 import { claimPaid } from '@/lib/debtor-claims'
 import { acceptLink } from '@/lib/debtor-whatsapp'
+import { canText } from '@/lib/debtor-sms'
+import { parsePhone } from '@/lib/lead-gifts'
+import { remindersAllowed } from '@/lib/reminder-access'
 import {
   formatMoney,
   inviterName,
@@ -28,14 +32,22 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const emailSchema = z.string().trim().toLowerCase().email().max(254)
-const ERRORS = ['email', 'blocked', 'tooMany', 'failed'] as const
+const phoneSchema = z
+  .string()
+  .max(30)
+  .transform((value) => parsePhone(value, 'BR') ?? '')
+  .refine(canText)
+const ERRORS = ['email', 'phone', 'blocked', 'tooMany', 'failed'] as const
+
+const fieldClass =
+  'min-h-14 w-full rounded-2xl border-0 bg-white px-5 text-lg text-[#1a0b47] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#ff8a2b]'
 
 export default async function DebtorInvitePage({
   params: { token },
   searchParams,
 }: {
   params: { token: string }
-  searchParams: { r?: string }
+  searchParams: { r?: string; por?: string }
 }) {
   const [t, locale, invite] = await Promise.all([
     getTranslations('DebtorInvite'),
@@ -43,27 +55,44 @@ export default async function DebtorInvitePage({
     findInvite(token),
   ])
   const status = invite && inviteStatus(invite)
-  if (!invite || status === 'declined')
+  if (status === 'declined')
     return (
-      <InvitePage title={t(invite ? 'declinedTitle' : 'closedTitle')}>
-        <p>{t(invite ? 'declinedText' : 'closedText')}</p>
+      <InvitePage title={t('declinedTitle')}>
+        <p>{t('declinedText')}</p>
+      </InvitePage>
+    )
+  // sem o plano de quem convidou, um novo aceite não teria lembrete
+  if (
+    !invite ||
+    (status !== 'accepted' && !(await remindersAllowed(invite.reminder.userId)))
+  )
+    return (
+      <InvitePage title={t('closedTitle')}>
+        <p>{t('closedText')}</p>
       </InvitePage>
     )
 
   async function accept(form: FormData) {
     'use server'
-    const email = emailSchema.safeParse(form.get('email'))
-    const result = email.success
+    const channel = form.get('channel') === 'sms' ? 'sms' : 'email'
+    const field = channel === 'sms' ? 'phone' : 'email'
+    const contact = (field === 'phone' ? phoneSchema : emailSchema).safeParse(
+      form.get(field),
+    )
+    const result = contact.success
       ? await requestConfirmation(
           token,
           {
-            email: email.data,
+            channel,
+            to: contact.data,
             ip: headers().get('x-forwarded-for')?.split(',')[0].trim() ?? '',
           },
           await getRegion(),
         )
-      : 'email'
-    redirect(`/lembrete/${encodeURIComponent(token)}?r=${result}`)
+      : field
+    redirect(
+      `/lembrete/${encodeURIComponent(token)}?r=${result}&por=${channel}`,
+    )
   }
   async function decline() {
     'use server'
@@ -110,18 +139,39 @@ export default async function DebtorInvitePage({
   if (status === 'pending' && searchParams.r === 'sent')
     return (
       <InvitePage title={t('sentTitle')}>
-        <p>{t('sentText')}</p>
+        <p>{t(invite.sms ? 'sentSmsText' : 'sentText')}</p>
         <a
           href={`/lembrete/${encodeURIComponent(token)}`}
           className="inline-flex min-h-11 items-center font-bold text-white underline underline-offset-4"
         >
-          {t('changeEmail')}
+          {t('changeContact')}
         </a>
       </InvitePage>
     )
 
   const error = ERRORS.find((item) => item === searchParams.r)
-  const whatsapp = await acceptLink(token, (await getRegion()).language)
+  const errorChannel = searchParams.por === 'sms' ? 'sms' : 'email'
+  const { channels } = reminder
+  const whatsapp = channels.includes('whatsapp')
+    ? await acceptLink(token, (await getRegion()).language)
+    : null
+  const forms = [
+    channels.includes('email') &&
+      ({
+        channel: 'email',
+        input: { type: 'email', name: 'email', autoComplete: 'email' },
+        label: t('email'),
+        submit: 'acceptEmail',
+      } as const),
+    channels.includes('sms') &&
+      smsSender() &&
+      ({
+        channel: 'sms',
+        input: { type: 'tel', name: 'phone', autoComplete: 'tel-national' },
+        label: t('phone'),
+        submit: 'acceptSms',
+      } as const),
+  ].flatMap((item) => item || [])
   return (
     <InvitePage title={t('title', { name })}>
       {agreed}
@@ -135,36 +185,47 @@ export default async function DebtorInvitePage({
             {t('acceptWhatsApp')}
           </a>
           <p className="text-sm">{t('whatsAppHint')}</p>
-          <p className="pt-3 font-bold text-white">{t('orEmail')}</p>
         </div>
       )}
-      <form action={accept} className="space-y-4">
-        <label className="block space-y-2">
-          <span className="text-base font-bold text-white">{t('email')}</span>
-          <input
-            type="email"
-            name="email"
-            required
-            maxLength={254}
-            autoComplete="email"
-            aria-describedby={error ? 'invite-error' : undefined}
-            aria-invalid={error === 'email' || undefined}
-            className="min-h-14 w-full rounded-2xl border-0 bg-white px-5 text-lg text-[#1a0b47] focus-visible:outline focus-visible:outline-4 focus-visible:outline-offset-2 focus-visible:outline-[#ff8a2b]"
-          />
-        </label>
-        {error && (
-          <p
-            id="invite-error"
-            role="alert"
-            className="text-base font-bold text-[#ffb47d]"
-          >
-            {t(`errors.${error}`, { name })}
-          </p>
-        )}
-        <SubmitButton secondary={Boolean(whatsapp)}>
-          {t(whatsapp ? 'acceptEmail' : 'accept')}
-        </SubmitButton>
-      </form>
+      {!whatsapp && !forms.length && <p>{t('noChannel')}</p>}
+      {forms.map(({ channel, input, label, submit }, index) => {
+        const failed = channel === errorChannel ? error : undefined
+        return (
+          <form key={channel} action={accept} className="space-y-4">
+            {(whatsapp || index > 0) && (
+              <p className="font-bold text-white">
+                {t(channel === 'sms' ? 'orSms' : 'orEmail')}
+              </p>
+            )}
+            <input type="hidden" name="channel" value={channel} />
+            <label className="block space-y-2">
+              <span className="text-base font-bold text-white">{label}</span>
+              <input
+                {...input}
+                required
+                maxLength={channel === 'sms' ? 30 : 254}
+                aria-describedby={failed ? 'invite-error' : undefined}
+                aria-invalid={
+                  failed === 'email' || failed === 'phone' || undefined
+                }
+                className={fieldClass}
+              />
+            </label>
+            {failed && (
+              <p
+                id="invite-error"
+                role="alert"
+                className="text-base font-bold text-[#ffb47d]"
+              >
+                {t(`errors.${failed}`, { name })}
+              </p>
+            )}
+            <SubmitButton secondary={Boolean(whatsapp) || index > 0}>
+              {t(submit)}
+            </SubmitButton>
+          </form>
+        )
+      })}
       <form action={decline}>
         <SubmitButton secondary>{t('decline')}</SubmitButton>
       </form>

@@ -32,10 +32,16 @@ export function InviteDialog({
   onClose: () => void
 }) {
   const t = useTranslations('Reminders.invite')
+  const tNames = useTranslations('Reminders.channelNames')
   const closed =
     reminder.invite === 'accepted' || reminder.invite === 'declined'
       ? reminder.invite
       : null
+  // o canal que a pessoa escolheu foi desligado depois do aceite
+  const channelOff =
+    closed === 'accepted' &&
+    reminder.inviteChannel !== null &&
+    !reminder.channels.includes(reminder.inviteChannel)
   const {
     data: link,
     isError,
@@ -63,9 +69,19 @@ export function InviteDialog({
             {t('title', { name: reminder.title })}
           </DialogTitle>
           <DialogDescription>
-            {t(closed ? `${closed}Text` : 'text', {
-              time: formatHour(reminder.hour),
-            })}
+            {t(
+              channelOff
+                ? 'channelOffText'
+                : closed
+                  ? `${closed}Text`
+                  : 'text',
+              {
+                time: formatHour(reminder.hour),
+                channel: reminder.inviteChannel
+                  ? tNames(reminder.inviteChannel)
+                  : '',
+              },
+            )}
           </DialogDescription>
         </DialogHeader>
         {!closed &&

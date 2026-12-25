@@ -3,16 +3,25 @@
 import { redirect } from "next/navigation";
 
 import { currentUser } from "@clerk/nextjs/server";
+import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 
 import { appUrl } from "@/lib/app-url";
+import { smsSender } from "@/lib/budget-delivery";
+import { debtorSender } from "@/lib/debtor-whatsapp";
 import { parsePhone } from "@/lib/lead-gifts";
+import { isMailConfigured } from "@/lib/nodemailer";
 import { clearClaim, payReminder, typeOf } from "@/lib/pay-reminder";
 import { prisma } from "@/lib/prisma";
+import { remindersAllowed } from "@/lib/reminder-access";
+import { ReminderError } from "@/lib/reminder-error";
 import { firstHistoryMonth, type ReceivedMonth } from "@/lib/reminder-history";
 import {
+  DEBTOR_CHANNELS,
   formatDay,
+  inviteChannel,
   inviteStatus,
+  MAX_RECEIVABLES,
   parseDay,
   remainingAmount,
   type Recurrence,
@@ -39,6 +48,26 @@ async function getUserId() {
   return userDb.id;
 }
 
+/** Quem usa "A pagar" e "Me devem". Sem o plano, só resta fechar o que existe. */
+async function getAllowedUserId() {
+  const userId = await getUserId();
+  if (!(await remindersAllowed(userId))) throw new ReminderError("plan");
+  return userId;
+}
+
+/** Se a pessoa pode usar os lembretes e os canais que já estão no ar. */
+export async function GetReminderAccess() {
+  return {
+    allowed: await remindersAllowed(await getUserId()),
+    channels: {
+      whatsapp: Boolean(debtorSender()),
+      email: isMailConfigured,
+      sms: Boolean(smsSender()),
+    },
+  };
+}
+export type ReminderAccess = Awaited<ReturnType<typeof GetReminderAccess>>;
+
 /** Os abertos, do vencimento mais próximo ao mais distante. */
 export async function GetReminders() {
   const userId = await getUserId();
@@ -50,6 +79,8 @@ export async function GetReminders() {
       invite: {
         select: {
           email: true,
+          whatsapp: true,
+          sms: true,
           acceptedAt: true,
           declinedAt: true,
           paidClaimedAt: true,
@@ -72,8 +103,13 @@ export async function GetReminders() {
     hour: reminder.hour,
     phone: reminder.phone,
     category: reminder.category,
+    paused: reminder.pausedAt !== null,
+    channels: DEBTOR_CHANNELS.filter((channel) =>
+      reminder.channels.includes(channel),
+    ),
     // o endereço de quem aceitou não é mostrado a quem convidou
     invite: reminder.invite && inviteStatus(reminder.invite),
+    inviteChannel: reminder.invite && inviteChannel(reminder.invite),
     /** Quem deve avisou que pagou e falta confirmar. */
     paidClaimed: Boolean(reminder.invite?.paidClaimedAt),
   }));
@@ -138,6 +174,8 @@ async function toData(userId: string, input: ReminderInput) {
     daysBefore: input.daysBefore,
     hour: input.hour,
     phone: input.kind === "receivable" ? parsePhone(input.phone, "BR") : null,
+    // nas contas a pagar não há outra pessoa para avisar
+    ...(input.kind === "receivable" && { channels: input.channels }),
     categoryId: category?.id ?? null,
   };
 }
@@ -147,26 +185,37 @@ const dueOn = (day: string) => {
   return { dueDate, dueDay: dueDate.getUTCDate(), notifiedStage: null };
 };
 
+/** Trava a pessoa: dois pedidos ao mesmo tempo não passam do limite. */
+async function checkLimit(tx: Prisma.TransactionClient, userId: string) {
+  await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE`;
+  const active = await tx.reminder.count({
+    where: { userId, kind: "receivable", settledAt: null, pausedAt: null },
+  });
+  if (active >= MAX_RECEIVABLES) throw new ReminderError("limit");
+}
+
 export async function CreateReminder(form: ReminderInput) {
   const input = ReminderSchema.parse(form);
-  const userId = await getUserId();
+  const userId = await getAllowedUserId();
   const settings = await prisma.userSettings.findUnique({
     where: { userId },
     select: { currency: true },
   });
-  await prisma.reminder.create({
-    data: {
-      ...(await toData(userId, input)),
-      ...dueOn(input.dueDate),
-      userId,
-      currency: settings?.currency || "BRL",
-    },
+  const data = {
+    ...(await toData(userId, input)),
+    ...dueOn(input.dueDate),
+    userId,
+    currency: settings?.currency || "BRL",
+  };
+  await prisma.$transaction(async (tx) => {
+    if (input.kind === "receivable") await checkLimit(tx, userId);
+    await tx.reminder.create({ data });
   });
 }
 
 export async function UpdateReminder(form: UpdateReminderInput) {
   const { id, ...input } = UpdateReminderSchema.parse(form);
-  const userId = await getUserId();
+  const userId = await getAllowedUserId();
   const data = await toData(userId, input);
   await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "Reminder" WHERE "id" = ${id} FOR UPDATE`;
@@ -190,6 +239,29 @@ export async function UpdateReminder(form: UpdateReminderInput) {
   });
 }
 
+/** Pausado não envia nada nem conta no limite. Pausar vale mesmo sem o plano. */
+export async function PauseReminder(id: string, paused: boolean) {
+  const reminderId = z.string().uuid().parse(id);
+  const userId = await (paused ? getUserId() : getAllowedUserId());
+  const where = { id: reminderId, userId, settledAt: null };
+  if (z.boolean().parse(paused)) {
+    await prisma.reminder.updateMany({
+      where: { ...where, pausedAt: null },
+      data: { pausedAt: new Date() },
+    });
+    return;
+  }
+  await prisma.$transaction(async (tx) => {
+    const reminder = await tx.reminder.findFirst({
+      where: { ...where, pausedAt: { not: null } },
+      select: { kind: true },
+    });
+    if (!reminder) return;
+    if (reminder.kind === "receivable") await checkLimit(tx, userId);
+    await tx.reminder.updateMany({ where, data: { pausedAt: null } });
+  });
+}
+
 export async function DeleteReminder(id: string) {
   const userId = await getUserId();
   await prisma.reminder.deleteMany({
@@ -199,7 +271,7 @@ export async function DeleteReminder(id: string) {
 
 /** Link do convite, criado na primeira vez, para mandar a quem deve. */
 export async function GetInviteLink(id: string) {
-  const userId = await getUserId();
+  const userId = await getAllowedUserId();
   const reminder = await prisma.reminder.findFirst({
     where: {
       id: z.string().uuid().parse(id),
