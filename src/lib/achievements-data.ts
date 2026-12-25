@@ -1,0 +1,226 @@
+import 'server-only'
+import { Prisma } from '@prisma/client'
+
+import { savedRegion } from '@/i18n/region'
+import { TIME_ZONES } from '@/i18n/time-zones'
+import {
+  ACHIEVEMENTS,
+  fromDay,
+  isAchievementKey,
+  reached,
+  streakOf,
+  toDay,
+  type Facts,
+} from '@/lib/achievements'
+import { UNCATEGORIZED } from '@/lib/constants'
+import { prisma } from '@/lib/prisma'
+import { summarizeGoal } from '@/lib/savings'
+
+async function todayOf(userId: string, now: Date) {
+  const settings = await prisma.userSettings.findUnique({
+    where: { userId },
+    select: { language: true, country: true },
+  })
+  const { country } = savedRegion(settings ?? { language: null, country: null })
+  const timeZone = TIME_ZONES[country]
+  return { timeZone, today: toDay(now, timeZone) }
+}
+
+/**
+ * Guarda o acesso de hoje e os dias em que houve transação criada, inclusive os
+ * de antes deste recurso. Devolve os dias guardados, ou null se a tabela ainda
+ * não existe: num preview, ela só chega quando a migration vai para produção.
+ */
+async function saveDays(userId: string, today: string, recorded: string[]) {
+  const find = () => prisma.activityDay.findMany({ where: { userId } })
+  try {
+    const saved = await find()
+    const known = new Map(
+      saved.map((row) => [row.day.toISOString().slice(0, 10), row.recorded]),
+    )
+    const pending = recorded.filter((day) => !known.get(day))
+    if (known.has(today) && !pending.length) return saved
+    await prisma.activityDay.createMany({
+      data: Array.from(new Set([...pending, today])).map((day) => ({
+        userId,
+        day: fromDay(day),
+      })),
+      skipDuplicates: true,
+    })
+    if (pending.length)
+      await prisma.activityDay.updateMany({
+        where: { userId, day: { in: pending.map(fromDay) } },
+        data: { recorded: true },
+      })
+    return await find()
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === 'P2021'
+    )
+      return null
+    throw error
+  }
+}
+
+async function countFacts(userId: string, today: string) {
+  const month = fromDay(`${today.slice(0, 7)}-01`)
+  const [categories, goals, invoices, [months], [caps]] = await Promise.all([
+    prisma.category.count({ where: { userId, name: { not: UNCATEGORIZED } } }),
+    prisma.savingsGoal.findMany({
+      where: { userId },
+      select: {
+        targetAmount: true,
+        targetDate: true,
+        deposits: { select: { amount: true, date: true } },
+      },
+    }),
+    prisma.invoiceImport.count({ where: { userId } }),
+    prisma.$queryRaw<{ blue: number }[]>`
+      SELECT COUNT(*)::int AS blue FROM (
+        SELECT 1 FROM "Transaction"
+        WHERE "userId" = ${userId} AND "isActive" AND "date" < ${month}
+        GROUP BY date_trunc('month', "date")
+        HAVING SUM(amount) FILTER (WHERE type = 'income')
+             > SUM(amount) FILTER (WHERE type = 'expanse')
+      ) AS closed
+    `,
+    // só meses que o teto acompanhou do começo ao fim
+    prisma.$queryRaw<{ kept: number }[]>`
+      SELECT COUNT(*)::int AS kept FROM (
+        SELECT 1 FROM "FinancialAssistant" a
+        JOIN "Transaction" t ON t."categoryId" = a."categoryId"
+          AND t."userId" = a."userId" AND t."isActive" AND t.type = 'expanse'
+        WHERE a."userId" = ${userId} AND a.kind = 'CATEGORY_BUDGET' AND a.enabled
+          AND t."date" >= date_trunc('month', a."createdAt") + interval '1 month'
+          AND t."date" < ${month}
+        GROUP BY a.id, a."limitCents", date_trunc('month', t."date")
+        HAVING ROUND(SUM(t.amount)::numeric * 100) <= a."limitCents"
+      ) AS kept
+    `,
+  ])
+  return {
+    categories,
+    invoices,
+    deposits: goals
+      .flatMap(({ deposits }) => deposits)
+      .filter(({ amount }) => amount > 0).length,
+    goals: goals.filter(
+      (goal) => summarizeGoal(goal, goal.deposits).isCompleted,
+    ).length,
+    blue: months.blue,
+    cap: caps.kept,
+  }
+}
+
+/** Desbloqueia o que foi alcançado. Uma conquista ganha não se perde. */
+async function unlock(userId: string, facts: Facts) {
+  const find = () => prisma.achievement.findMany({ where: { userId } })
+  const saved = await find()
+  const known = new Set(saved.map(({ key }) => key))
+  const fresh = reached(facts).filter((key) => !known.has(key))
+  if (!fresh.length) return saved
+  await prisma.achievement.createMany({
+    data: fresh.map((key) => ({ userId, key })),
+    skipDuplicates: true,
+  })
+  return find()
+}
+
+/** Sequência, dias e conquistas. Chamar também conta como acesso de hoje. */
+export async function getAchievements(userId: string, now = new Date()) {
+  const { today, timeZone } = await todayOf(userId, now)
+  const [created, counted] = await Promise.all([
+    prisma.$queryRaw<{ day: string; count: number }[]>`
+      SELECT to_char("createdAt" AT TIME ZONE 'UTC' AT TIME ZONE ${timeZone}, 'YYYY-MM-DD') AS day,
+             COUNT(*)::int AS count
+      FROM "Transaction" WHERE "userId" = ${userId} GROUP BY 1
+    `,
+    countFacts(userId, today),
+  ])
+  const saved = await saveDays(
+    userId,
+    today,
+    created.map(({ day }) => day),
+  )
+
+  const counts = new Map(created.map(({ day, count }) => [day, count]))
+  for (const { day, recorded } of saved ?? []) {
+    const key = day.toISOString().slice(0, 10)
+    // a transação foi apagada, mas o dia continua valendo
+    if (recorded && !counts.has(key)) counts.set(key, 1)
+  }
+  const days = Array.from(counts, ([day, count]) => ({ day, count })).sort(
+    (a, b) => a.day.localeCompare(b.day),
+  )
+  const streak = streakOf(counts.keys(), today)
+  const facts: Facts = {
+    ...counted,
+    streak: streak.best,
+    records: created.reduce((sum, { count }) => sum + count, 0),
+    access: saved?.length ?? days.length,
+  }
+  const unlocked = saved && (await unlock(userId, facts))
+  const todayRow = saved?.find(
+    ({ day }) => day.toISOString().slice(0, 10) === today,
+  )
+  const passed = new Set(reached(facts))
+
+  return {
+    today,
+    streak,
+    days,
+    access: facts.access,
+    achievements: ACHIEVEMENTS.map((item) => {
+      const row = unlocked?.find(({ key }) => key === item.key)
+      return {
+        ...item,
+        // sequência perdida recomeça do zero, mesmo que a melhor tenha sido longa
+        value: Math.min(
+          item.group === 'streak' ? streak.current : facts[item.group],
+          item.target,
+        ),
+        unlocked: !!row || passed.has(item.key),
+        unlockedAt: row ? toDay(row.unlockedAt, timeZone) : null,
+      }
+    }),
+    /** O que ainda não foi comemorado na tela. */
+    celebrate: {
+      streak: !!todayRow?.recorded && !todayRow.celebrated,
+      achievements: (unlocked ?? [])
+        .filter(({ celebrated }) => !celebrated)
+        .map(({ key }) => key)
+        .filter(isAchievementKey),
+    },
+  }
+}
+export type AchievementsData = Awaited<ReturnType<typeof getAchievements>>
+
+/** Transações de um mês (AAAA-MM), pela data em que aconteceram. */
+export async function getMonthTransactions(userId: string, month: string) {
+  const start = fromDay(`${month}-01`)
+  const end = new Date(
+    Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, 1),
+  )
+  const rows = await prisma.transaction.findMany({
+    where: { userId, isActive: true, date: { gte: start, lt: end } },
+    orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
+    select: {
+      id: true,
+      date: true,
+      amount: true,
+      type: true,
+      description: true,
+      categoryIcon: true,
+      category: { select: { name: true } },
+    },
+  })
+  return rows.map(({ date, category, ...row }) => ({
+    ...row,
+    day: date.toISOString().slice(0, 10),
+    category: category.name,
+  }))
+}
+export type MonthTransaction = Awaited<
+  ReturnType<typeof getMonthTransactions>
+>[number]

@@ -87,6 +87,14 @@ const definitions: Record<TourPageId, { intro: Copy; steps: TourStep[] }> = {
     intro: ['Aqui fica o seu diagnóstico financeiro.', 'Your financial checkup lives here.', 'Aquí está tu diagnóstico financiero.'],
     steps: [step('[data-tour="page"]', ['Seu diagnóstico', 'Your checkup', 'Tu diagnóstico'], ['Responda ao quiz e, com o diagnóstico na conta, acompanhe cada passo do plano.', 'Take the quiz and, once the checkup is in your account, follow each step of the plan.', 'Responde el cuestionario y, con el diagnóstico en tu cuenta, sigue cada paso del plan.'])],
   },
+  achievements: {
+    intro: ['Aqui ficam a sua sequência de dias e as suas conquistas.', 'Your day streak and achievements live here.', 'Aquí están tu racha de días y tus logros.'],
+    steps: [
+      step('[data-tour="achievements-streak"]', ['Sua sequência', 'Your streak', 'Tu racha'], ['Crie uma transação por dia para o fogo do Monny crescer.', 'Create a transaction every day to grow Monny’s fire.', 'Crea una transacción cada día para que crezca el fuego de Monny.']),
+      step('[data-tour="achievements-calendar"]', ['Seu mês, dia a dia', 'Your month, day by day', 'Tu mes, día a día'], ['Toque em um dia para ver o resumo dele. O Monny mostra quanto da renda sobrou no mês.', 'Tap a day to see its summary. Monny shows how much of your income is left this month.', 'Toca un día para ver su resumen. Monny muestra cuánto de tus ingresos sobró en el mes.']),
+      step('[data-tour="achievements-list"]', ['Conquistas', 'Achievements', 'Logros'], ['Veja o que você já desbloqueou e quanto falta para as próximas.', 'See what you have unlocked and how close you are to the next ones.', 'Mira lo que ya desbloqueaste y cuánto falta para los próximos.']),
+    ],
+  },
 }
 
 export function tourDefinition(page: TourPageId, language: TourLanguage) {

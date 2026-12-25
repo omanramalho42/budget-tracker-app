@@ -59,19 +59,21 @@ export function GuidedTour() {
     setRun(false)
     if (!page || !isLoaded || !user) return
     let active = true
-    let timer: ReturnType<typeof setTimeout> | undefined
+    let timer: ReturnType<typeof setInterval> | undefined
     fetch('/api/user-tour', { cache: 'no-store' })
       .then((response) => response.ok ? response.json() : null)
       .then((data) => {
         if (!active || !data || data.completed?.[page] >= TOUR_VERSION) return
-        timer = setTimeout(() => {
-          if (!active) return
+        timer = setInterval(() => {
+          // o guia espera a pessoa fechar a janela aberta, como a comemoração do dia
+          if (document.querySelector('[role=dialog][data-state=open]')) return
+          clearInterval(timer)
           setSession((value) => value + 1)
           setRun(true)
         }, 850)
       })
       .catch(() => {})
-    return () => { active = false; if (timer) clearTimeout(timer) }
+    return () => { active = false; clearInterval(timer) }
   }, [page, isLoaded, user?.id])
 
   useEffect(() => {

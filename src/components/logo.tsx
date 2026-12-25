@@ -19,7 +19,7 @@ export function Logo({ compact = false }: { compact?: boolean }) {
       />
       <span
         className={
-          (compact ? "hidden min-[380px]:inline " : "") +
+          (compact ? "hidden min-[460px]:inline " : "") +
           "whitespace-nowrap bg-gradient-to-r from-violet-700 to-blue-700 bg-clip-text text-lg font-extrabold tracking-tight text-transparent dark:from-violet-300 dark:to-sky-300"
         }
       >
