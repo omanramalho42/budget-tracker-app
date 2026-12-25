@@ -15,6 +15,7 @@ import {
 
 import { authDestination } from '../(auth)/auth-destination'
 import { AskMonny } from './_components/ask-monny'
+import { EbookList } from './_components/ebook-list'
 import { Hero } from './_components/hero'
 import { LandingNav } from './_components/landing-nav'
 import { MoneyButton } from './_components/money-button'
@@ -55,6 +56,7 @@ export default async function LandingPage({
   const signedIn = Boolean(userId)
   // sem preço da Stripe, não há o que comparar
   const monthly = offers.PREMIUM[1]?.amount
+  const sender = process.env.TWILIO_WHATSAPP_FROM
   const facts = {
     days: trialDays,
     credits: trialCredits,
@@ -137,6 +139,12 @@ export default async function LandingPage({
           </div>
         </div>
       </section>
+
+      <EbookList
+        signedIn={signedIn}
+        whatsapp={sender ? sender.replace(/\D/g, '') : null}
+        days={trialDays}
+      />
 
       <section className="overflow-hidden bg-[#ff8a2b] px-5 pt-16 text-[#1a0b47] sm:px-8 lg:pt-20">
         <div className="mx-auto grid max-w-6xl items-center gap-6 lg:grid-cols-[1.2fr_1fr]">

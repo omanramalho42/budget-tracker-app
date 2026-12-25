@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { OpenAILiveWebRTC } from 'openai/live/webrtc'
 
 import type { VoiceStart } from '@/lib/assistant/api'
+import { liveStatus, type LiveStatus } from '@/lib/assistant/call-status'
 import { PING_SECONDS } from '@/lib/assistant/config'
 import type { Credits } from '@/lib/assistant/credits'
 import {
@@ -12,12 +13,7 @@ import {
   type Turn,
 } from '@/lib/assistant/transcript'
 
-export type CallStatus =
-  | 'off'
-  | 'connecting'
-  | 'listening'
-  | 'thinking'
-  | 'speaking'
+export type CallStatus = 'off' | 'connecting' | LiveStatus
 
 export type CallProblem =
   | { kind: 'microphoneBlocked' | 'noMicrophone' | 'callFailed' | 'callEnded' }
@@ -38,6 +34,23 @@ async function post<T>(url: string, body: unknown): Promise<T> {
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
+/** Mede o volume de um som, de 0 a 1. `level` cai aos poucos, para animar. */
+function volumeMeter(context: AudioContext, stream: MediaStream) {
+  const analyser = context.createAnalyser()
+  analyser.fftSize = 512
+  context.createMediaStreamSource(stream).connect(analyser)
+  const samples = new Uint8Array(analyser.fftSize)
+  let level = 0
+  return () => {
+    analyser.getByteTimeDomainData(samples)
+    let sum = 0
+    samples.forEach((sample) => (sum += ((sample - 128) / 128) ** 2))
+    const volume = Math.min(1, Math.sqrt(sum / samples.length) * 5)
+    level = Math.max(volume, level * 0.85)
+    return { volume, level }
+  }
+}
+
 /** Tudo de uma chamada, para encerrar de uma vez. */
 type Call = {
   id?: string
@@ -50,6 +63,8 @@ type Call = {
   sent: number
   lastHeardAt: number
   delegation?: string
+  /** Quando a última resposta foi entregue para ele falar. */
+  answeredAt?: number
   /** Um envio por vez, para as falas serem gravadas na ordem. */
   queue: Promise<unknown>
   timers: number[]
@@ -80,7 +95,7 @@ export function useVoiceCall({
   const [turns, setTurns] = useState<Turn[]>([])
   const [muted, setMuted] = useState(false)
   const [startedAt, setStartedAt] = useState<number | null>(null)
-  const levelRef = useRef<HTMLDivElement>(null)
+  const meters = useRef(new Set<HTMLElement>())
   const current = useRef<Call>()
   const starting = useRef(false)
   const mounted = useRef(false)
@@ -92,6 +107,24 @@ export function useVoiceCall({
     answerFailed,
   })
   handlers.current = { onStarted, onCredits, onProblem, onOver, answerFailed }
+
+  const showLevel = (voice: number, microphone: number) =>
+    meters.current.forEach(({ style }) => {
+      style.setProperty('--level', voice.toFixed(3))
+      style.setProperty('--mic', microphone.toFixed(3))
+    })
+
+  /**
+   * Passa a escrever no elemento `--level`, o volume da voz do Monny, e
+   * `--mic`, o de quem fala com ele. Devolve como parar.
+   */
+  const addMeter = useCallback((element: HTMLElement) => {
+    const { current: elements } = meters
+    elements.add(element)
+    return () => {
+      elements.delete(element)
+    }
+  }, [])
 
   /** Tira da fila as falas que ainda não foram gravadas. */
   const takeTurns = (call: Call, includeLast: boolean) => {
@@ -122,7 +155,7 @@ export function useVoiceCall({
     call.connection.close()
     call.audio.srcObject = null
     void call.context.close()
-    levelRef.current?.style.setProperty('--level', '0')
+    showLevel(0, 0)
     setStatus('off')
     setMuted(false)
     setStartedAt(null)
@@ -140,6 +173,7 @@ export function useVoiceCall({
   const respond = useCallback(
     async (call: Call, delegationId: string) => {
       call.delegation = delegationId
+      call.answeredAt = undefined
       setStatus('thinking')
       // a transcrição chega um pouco depois do pedido
       for (let tries = 0; tries < 10; tries++) {
@@ -166,7 +200,7 @@ export function useVoiceCall({
       // a pessoa já perguntou outra coisa ou desligou
       if (call.over || call.delegation !== delegationId) return
       call.delegation = undefined
-      setStatus('listening')
+      call.answeredAt = performance.now()
       try {
         for (const part of splitForSpeech(content)) {
           call.connection.send({
@@ -248,30 +282,24 @@ export function useVoiceCall({
         audio.srcObject = stream
         void audio.play().catch(() => {})
         void context.resume().catch(() => {})
-        const analyser = context.createAnalyser()
-        analyser.fftSize = 512
-        context.createMediaStreamSource(stream).connect(analyser)
-        const samples = new Uint8Array(analyser.fftSize)
-        let level = 0
+        const voice = volumeMeter(context, stream)
+        const speaker = volumeMeter(context, microphone)
         let loudAt = 0
         const draw = () => {
-          analyser.getByteTimeDomainData(samples)
-          let sum = 0
-          samples.forEach((sample) => (sum += ((sample - 128) / 128) ** 2))
-          const volume = Math.min(1, Math.sqrt(sum / samples.length) * 5)
-          level = Math.max(volume, level * 0.85)
-          levelRef.current?.style.setProperty('--level', level.toFixed(3))
+          const { volume, level } = voice()
+          showLevel(level, speaker().level)
           const now = performance.now()
           if (volume > 0.06) loudAt = now
-          const speaking = loudAt > 0 && now - loudAt < 500
+          const next = liveStatus({
+            now,
+            loudAt,
+            answeredAt: call.answeredAt,
+            waiting: Boolean(call.delegation),
+          })
+          // a resposta já foi dita; o que vier depois é conversa
+          if (next === 'listening') call.answeredAt = undefined
           setStatus((previous) =>
-            previous === 'connecting' || previous === 'off'
-              ? previous
-              : speaking
-                ? 'speaking'
-                : call.delegation
-                  ? 'thinking'
-                  : 'listening',
+            previous === 'connecting' || previous === 'off' ? previous : next,
           )
           call.frame = requestAnimationFrame(draw)
         }
@@ -396,5 +424,5 @@ export function useVoiceCall({
     }
   }, [finish])
 
-  return { status, turns, muted, startedAt, levelRef, start, stop, toggleMute }
+  return { status, turns, muted, startedAt, addMeter, start, stop, toggleMute }
 }

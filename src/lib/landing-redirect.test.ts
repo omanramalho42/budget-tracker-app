@@ -22,6 +22,11 @@ test('páginas do app levam à landing e guardam o destino', () => {
   )
 })
 
+test('os planos abrem na parte de preços', () => {
+  assert.equal(to('/planos')?.hash, '#precos')
+  assert.equal(to('/manage')?.hash, '')
+})
+
 test('API, server actions e autorização de apps não vão para a landing', () => {
   assert.equal(to('/api/accounts'), null)
   assert.equal(to('/manage', 'POST'), null)

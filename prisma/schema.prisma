@@ -630,3 +630,38 @@ model CreditDebit {
 
   @@id([userId, operationId])
 }
+
+/// Quem entrou na lista da página pública para receber o ebook e o trailer.
+model Lead {
+  id             String    @id @default(uuid())
+  email          String    @unique
+  /// E.164 (+55...)
+  phone          String
+  language       String
+  country        String
+  /// Identifica a pessoa no link de saída, que abre sem login.
+  token          String    @unique
+  createdAt      DateTime  @default(now())
+  /// Quando a pessoa marcou que aceita receber as mensagens.
+  consentAt      DateTime
+  emailSentAt    DateTime?
+  unsubscribedAt DateTime?
+
+  @@index([phone])
+}
+
+/// Pedidos da lista no último dia, para limitar os seguidos. O IP não é guardado.
+model LeadRequest {
+  id        String   @id @default(uuid())
+  ipHash    String
+  createdAt DateTime @default(now())
+
+  @@index([ipHash, createdAt])
+  @@index([createdAt])
+}
+
+/// Último envio da lista a cada número, mesmo que o contato troque de telefone.
+model LeadWhatsApp {
+  phone  String   @id
+  sentAt DateTime
+}

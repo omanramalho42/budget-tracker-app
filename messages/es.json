@@ -1715,7 +1715,9 @@
     "data": "Los datos proporcionados a Budget Tracker se usan para ofrecer las funciones solicitadas, como autenticación, organización financiera y notificaciones habilitadas. La aceptación de estos términos preserva los derechos previstos en la legislación aplicable, incluidos los derechos de los titulares de datos personales.",
     "changesTitle": "Cambios en estos términos",
     "changes": "Cuando haya cambios, la versión actualizada estará disponible en esta página. Los cambios relevantes se comunicarán en la aplicación antes de entrar en vigor, cuando corresponda.",
-    "backToSignUp": "Volver al registro"
+    "backToSignUp": "Volver al registro",
+    "listTitle": "Lista del ebook",
+    "list": "El correo y el teléfono que dejas en la lista del ebook se usan para enviarte el ebook, el tráiler y ofertas de Budget Tracker, con tu consentimiento. Puedes salir cuando quieras con el enlace del correo o respondiendo SALIR en WhatsApp."
   },
   "Monny": {
     "talkToMonny": "Habla con Monny",
@@ -1771,6 +1773,13 @@
     "mute": "Apagar micrófono",
     "unmute": "Encender micrófono",
     "endCall": "Terminar llamada",
+    "listeningShort": "Escuchando",
+    "answerReady": "¡Respuesta lista!",
+    "stageAsk": "Hola Monny, ¿me ayudas?",
+    "stageFound": "¡Ya lo encontré!",
+    "minimizeCall": "Minimizar llamada",
+    "returnToCall": "Volver a la llamada con Monny",
+    "backgroundCall": "Llamada con Monny en segundo plano",
     "aiVoice": "Voz generada por IA",
     "microphoneBlocked": "El micrófono está bloqueado. Permite el acceso en el navegador para hablar con Monny.",
     "noMicrophone": "No se encontró ningún micrófono en este dispositivo.",
@@ -2118,10 +2127,63 @@
     "worthPrices": "Ver los planes",
     "worthJudge": "Sin tarjeta. Úsalo, evalúalo por tu cuenta y decide después.",
     "worthSample": "Los precios de los hábitos son ejemplos.",
-    "worthLess": "Todavía es menos que un mes de Monny."
+    "worthLess": "Todavía es menos que un mes de Monny.",
+    "navList": "Ebook gratis"
   },
   "ScreenTransition": {
     "signIn": "Abriendo el inicio de sesión…",
     "signUp": "Preparando tu registro…"
+  },
+  "EbookList": {
+    "cover": "Portada del ebook 10 consejos de inversión con Monny",
+    "title": "Llévate gratis el ebook de Monny",
+    "text": "Son 10 consejos, de las deudas a la primera inversión, en portugués. También van el tráiler de la app y la invitación para probar la app gratis por {days} días.",
+    "email": "Correo",
+    "emailExample": "tu@ejemplo.com",
+    "phone": "WhatsApp",
+    "phoneExample": "+34 612 345 678",
+    "consent": "Acepto recibir el ebook, el tráiler y ofertas de Budget Tracker por correo y WhatsApp. Puedo salir cuando quiera.",
+    "submit": "Recibir recompensa",
+    "sending": "Enviando…",
+    "doneTitle": "¡El ebook es tuyo!",
+    "doneText": "También lo enviamos a tu correo. Si no aparece en unos minutos, revisa el spam.",
+    "download": "Descargar el ebook",
+    "whatsapp": "Recibir en WhatsApp",
+    "start": "Empezar {days} días gratis",
+    "errors": {
+      "email": "Revisa el correo. Parece incompleto.",
+      "phone": "Revisa el número. Empieza con + y el código del país.",
+      "consent": "Marca la casilla para que podamos enviarte el ebook.",
+      "tooMany": "Fueron muchos pedidos seguidos. Inténtalo de nuevo en una hora.",
+      "failed": "No pudimos enviarlo ahora. Inténtalo de nuevo en un momento."
+    }
+  },
+  "LeaveList": {
+    "title": "¿Salir de la lista?",
+    "text": "Dejarás de recibir correos y mensajes de WhatsApp de la lista del ebook.",
+    "confirm": "Salir de la lista",
+    "doneTitle": "Saliste de la lista",
+    "doneText": "No te enviaremos más mensajes de la lista del ebook.",
+    "back": "Ir a Budget Tracker"
+  },
+  "LeadEmail": {
+    "subject": "Tu ebook llegó, con {days} días gratis",
+    "preview": "Descarga los 10 consejos de Monny y prueba la app sin tarjeta.",
+    "title": "Tu ebook está aquí",
+    "intro": "Son 10 consejos de Monny, de las deudas a la primera inversión, uno por página. El ebook está en portugués.",
+    "download": "Descargar el ebook",
+    "trailer": "Ver el tráiler de Budget Tracker",
+    "trialTitle": "Ahora descubre a dónde va tu dinero",
+    "trialText": "Crea tu cuenta y usa Budget Tracker por {days} días, con {credits} créditos de IA. No pedimos tarjeta y la prueba termina sola.",
+    "benefitScan": "Fotografía el recibo y Monny completa el gasto.",
+    "benefitWhatsApp": "Registra un gasto por mensaje o audio en WhatsApp.",
+    "benefitAsk": "Pregunta cuánto gastaste y recibe la respuesta al momento.",
+    "benefitPrices": "Compara precios cerca de ti antes de comprar.",
+    "start": "Empezar mis {days} días gratis",
+    "plansTitle": "¿Ya quieres más créditos?",
+    "plansText": "Suscríbete a Premium o Deluxe para tener créditos cada mes y hablar con Monny por voz. Si te arrepientes en los primeros 7 días, devolvemos el valor, una vez por cuenta.",
+    "plans": "Elegir mi plan",
+    "why": "Recibiste este correo porque entraste en la lista del ebook en el sitio de Budget Tracker.",
+    "leave": "Salir de la lista"
   }
 }

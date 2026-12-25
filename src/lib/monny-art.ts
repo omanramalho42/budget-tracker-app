@@ -1,4 +1,10 @@
-export type MonnyMood = 'idle' | 'listening' | 'thinking' | 'speaking'
+export type MonnyMood =
+  | 'idle'
+  | 'listening'
+  | 'thinking'
+  | 'speaking'
+  /** Acabou de dar a resposta. */
+  | 'ready'
 
 type MonnyArt = {
   body: string
@@ -14,6 +20,7 @@ const NORMAL: MonnyArt = {
     listening: '/monny/ouvindo.webp',
     thinking: '/monny/digitando.webp',
     speaking: '/monny/falando.webp',
+    ready: '/monny/falando.webp',
   },
 }
 
@@ -22,9 +29,9 @@ const CHRISTMAS: MonnyArt = {
   face: '/monny/natal/rosto.webp',
   moods: {
     listening: '/monny/natal/ouvindo.webp',
-    // não há versão natalina dele digitando
-    thinking: '/monny/natal/ouvindo.webp',
+    thinking: '/monny/natal/pensando.webp',
     speaking: '/monny/natal/falando.webp',
+    ready: '/monny/natal/pronto.webp',
   },
 }
 

@@ -33,6 +33,10 @@ export default async function TermsPage() {
         <p>{t("data")}</p>
       </section>
       <section>
+        <h2 className="mb-1 text-base font-semibold">{t("listTitle")}</h2>
+        <p>{t("list")}</p>
+      </section>
+      <section>
         <h2 className="mb-1 text-base font-semibold">{t("changesTitle")}</h2>
         <p>{t("changes")}</p>
       </section>

@@ -10,6 +10,7 @@ import { syncSharedPricesJob } from '@/lib/inngest/shared-prices'
 import { scanBudgets, deliverBudgetPush } from '@/lib/inngest/budget-notifications'
 
 import { renewMonthlyCredits } from '@/lib/inngest/credit-renewals'
+import { sendLeadEmail, sendLeadWhatsApp } from '@/lib/inngest/leads'
 import { summarizeDailyExpenses } from '@/lib/inngest/daily-expenses'
 
 // a leitura de documentos pela IA pode levar até 40 s, além do download da foto
@@ -17,5 +18,5 @@ export const maxDuration = 60
 
 export const { GET, POST, PUT } = serve({
   client: inngest,
-  functions: [sendSignUpEmail, sendDailyNewsSummary, registerWhatsAppReceipt, transcribeWhatsAppAudio, registerWhatsAppRequest, scanBudgets, deliverBudgetPush, syncSharedPricesJob, meterVoiceCall, summarizeDailyExpenses, renewMonthlyCredits],
+  functions: [sendSignUpEmail, sendDailyNewsSummary, registerWhatsAppReceipt, transcribeWhatsAppAudio, registerWhatsAppRequest, scanBudgets, deliverBudgetPush, syncSharedPricesJob, meterVoiceCall, summarizeDailyExpenses, renewMonthlyCredits, sendLeadEmail, sendLeadWhatsApp],
 })
