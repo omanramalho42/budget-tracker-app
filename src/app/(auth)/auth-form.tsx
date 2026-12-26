@@ -8,6 +8,8 @@ import { useRef, useState, type FormEvent } from "react";
 
 import { ScreenReveal } from "@/components/screen-transition";
 
+import { CodeStep } from "./code-step";
+
 type Mode = "login" | "register" | "reset";
 type Step = "details" | "code" | "password";
 
@@ -70,6 +72,8 @@ export default function AuthForm({
   const [secondFactor, setSecondFactor] = useState(false);
   const [step, setStep] = useState<Step>("details");
   const [email, setEmail] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [codeSentAt, setCodeSentAt] = useState(0);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
@@ -113,6 +117,18 @@ export default function AuthForm({
     }
   }
 
+  function askForCode() {
+    setCodeSentAt(Date.now());
+    setStep("code");
+  }
+
+  function editDetails() {
+    setSecondFactor(false);
+    setError("");
+    setMessage("");
+    setStep("details");
+  }
+
   async function complete(session: string, register = false) {
     const setActive = register ? registration.setActive : login.setActive;
     await setActive?.({ session });
@@ -130,7 +146,7 @@ export default function AuthForm({
     ) {
       await result.prepareSecondFactor({ strategy: "email_code" });
       setSecondFactor(true);
-      setStep("code");
+      askForCode();
     } else {
       setError(t("anotherMethodRequired"));
     }
@@ -140,13 +156,57 @@ export default function AuthForm({
     if (mode === "register") {
       await signUp?.prepareEmailAddressVerification({ strategy: "email_code" });
     } else if (mode === "reset" && !secondFactor) {
-      await signIn?.create({
-        strategy: "reset_password_email_code",
-        identifier: email,
-      });
+      try {
+        await signIn?.create({
+          strategy: "reset_password_email_code",
+          identifier: email,
+        });
+      } catch (cause) {
+        // não revela se o e-mail tem conta, nem no primeiro envio nem no reenvio
+        if (
+          (cause as { errors?: { code?: string }[] })?.errors?.[0]?.code !==
+          "form_identifier_not_found"
+        )
+          throw cause;
+      }
     } else {
       await signIn?.prepareSecondFactor({ strategy: "email_code" });
     }
+  }
+
+  async function verifyCode(code: string) {
+    let accepted = false;
+    await run(async () => {
+      if (!signIn || !signUp) return;
+      if (!/^[0-9]{6}$/.test(code)) {
+        setError(t("enterSixDigits"));
+      } else if (mode === "register") {
+        const result = await signUp.attemptEmailAddressVerification({ code });
+        if (result.status === "complete" && result.createdSessionId) {
+          await complete(result.createdSessionId, true);
+          accepted = true;
+        } else setError(t("missingInformation"));
+      } else if (mode === "reset" && !secondFactor) {
+        const result = await signIn.attemptFirstFactor({
+          strategy: "reset_password_email_code",
+          code,
+        });
+        if (result.status === "needs_new_password") {
+          setStep("password");
+          accepted = true;
+        } else setError(t("couldntValidateRecovery"));
+      } else {
+        const result = await signIn.attemptSecondFactor({
+          strategy: "email_code",
+          code,
+        });
+        if (result.status === "complete" && result.createdSessionId) {
+          await complete(result.createdSessionId);
+          accepted = true;
+        } else setError(t("couldntConfirmAccess"));
+      }
+    });
+    return accepted;
   }
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -156,38 +216,6 @@ export default function AuthForm({
 
     void run(async () => {
       if (!signIn || !signUp) return;
-      if (step === "code") {
-        const code = value("code");
-        if (!/^[0-9]{6}$/.test(code)) {
-          setError(t("enterSixDigits"));
-          return;
-        }
-        if (mode === "register") {
-          const result = await signUp.attemptEmailAddressVerification({ code });
-          if (result.status === "complete" && result.createdSessionId) {
-            await complete(result.createdSessionId, true);
-          } else {
-            setError(t("missingInformation"));
-          }
-        } else if (mode === "reset" && !secondFactor) {
-          const result = await signIn.attemptFirstFactor({
-            strategy: "reset_password_email_code",
-            code,
-          });
-          if (result.status === "needs_new_password") setStep("password");
-          else setError(t("couldntValidateRecovery"));
-        } else {
-          const result = await signIn.attemptSecondFactor({
-            strategy: "email_code",
-            code,
-          });
-          if (result.status === "complete" && result.createdSessionId)
-            await complete(result.createdSessionId);
-          else setError(t("couldntConfirmAccess"));
-        }
-        return;
-      }
-
       const password = value("password");
       if (step === "password") {
         if (password !== value("confirmation")) {
@@ -204,7 +232,7 @@ export default function AuthForm({
         try {
           await signUp.create({
             ...details,
-            firstName: value("firstName").trim(),
+            firstName: firstName.trim(),
           });
         } catch (cause) {
           const failure = (
@@ -220,18 +248,10 @@ export default function AuthForm({
           await signUp.create(details);
         }
         await sendCode();
-        setStep("code");
+        askForCode();
       } else if (mode === "reset" && !secondFactor) {
-        try {
-          await sendCode();
-        } catch (cause) {
-          if (
-            (cause as { errors?: { code?: string }[] })?.errors?.[0]?.code !==
-            "form_identifier_not_found"
-          )
-            throw cause;
-        }
-        setStep("code");
+        await sendCode();
+        askForCode();
       } else {
         await handleSignIn(
           await signIn.create({ identifier: email, password }),
@@ -274,15 +294,13 @@ export default function AuthForm({
     );
 
   const title =
-    step === "code"
-      ? t("checkYourEmail")
-      : step === "password"
-        ? t("createNewPassword")
-        : {
-            login: t("signInTitle"),
-            register: t("signUpTitle"),
-            reset: t("forgotTitle"),
-          }[mode];
+    step === "password"
+      ? t("createNewPassword")
+      : {
+          login: t("signInTitle"),
+          register: t("signUpTitle"),
+          reset: t("forgotTitle"),
+        }[mode];
   const next =
     destination === "/"
       ? ""
@@ -302,186 +320,183 @@ export default function AuthForm({
     <div className="relative w-full">
       <Image src={mascot} alt="" aria-hidden="true" width={240} height={200} priority={mode === 'login'} className={`pointer-events-none relative z-0 mx-auto object-contain lg:hidden ${mascotMobile}`} />
       <Image src={mascot} alt="" aria-hidden="true" width={310} height={390} priority={mode === 'login'} className={`pointer-events-none absolute z-0 hidden object-contain lg:block ${mascotDesktop}`} />
-    <section className="relative z-10 w-full rounded-[24px] border border-[#4d3b65] bg-[#1a1424] p-6 shadow-[0_24px_80px_rgba(0,0,0,.38)] sm:p-9">
+    <section className={`relative z-10 w-full rounded-[24px] border border-[#4d3b65] bg-[#1a1424] ${step === "code" ? "p-3 pb-7 sm:p-4 sm:pb-10" : "p-6 sm:p-9"} shadow-[0_24px_80px_rgba(0,0,0,.38)]`}>
       <ScreenReveal ready={Boolean(loaded)} />
-      <h1 className="text-[28px] font-bold tracking-tight sm:text-[30px]">{title}</h1>
-      {chosenPlan && step === "details" && (
-        <p className="mt-3 rounded-xl bg-violet-400/15 px-3 py-2.5 text-sm">
-          {t("chosenPlan", { plan: chosenPlan })}
-        </p>
-      )}
-      {step === 'details' && mode !== 'reset' && (
-        <p className="mt-1 text-sm leading-relaxed text-[#beb0d0]">{mode === 'login' ? t('signInTitle') : t('signUpTitle')}</p>
-      )}
-      {step === "code" && (
-        <p className="mt-2 break-words text-sm text-[#c4badb]">
-          {t(mode === "reset" ? "recoveryCodeSentTo" : "enterCodeSentTo", {
-            email,
-          })}
-        </p>
-      )}
-      <form key={step} className="mt-7 grid gap-4" onSubmit={submit}>
-        {step === "details" && (
-          <>
-            {mode === "register" && (
+      {step === "code" ? (
+        <CodeStep
+          email={email}
+          description={t(
+            mode === "reset" && !secondFactor
+              ? "recoveryCodeSent"
+              : "codeSentToEmail",
+          )}
+          sentAt={codeSentAt}
+          pending={pending}
+          error={error}
+          message={message}
+          alternative={
+            // no segundo fator a senha já foi conferida
+            mode === "login" || secondFactor
+              ? undefined
+              : {
+                  href: "/sign-in" + next,
+                  label: t(
+                    mode === "reset" ? "signInWithPassword" : "haveAccount",
+                  ),
+                }
+          }
+          onVerify={verifyCode}
+          onResend={() =>
+            void run(async () => {
+              await sendCode();
+              setCodeSentAt(Date.now());
+              setMessage(t("codeResent"));
+            })
+          }
+          onBack={editDetails}
+        />
+      ) : (
+        <>
+          <h1 className="text-[28px] font-bold tracking-tight sm:text-[30px]">{title}</h1>
+          {chosenPlan && step === "details" && (
+            <p className="mt-3 rounded-xl bg-violet-400/15 px-3 py-2.5 text-sm">
+              {t("chosenPlan", { plan: chosenPlan })}
+            </p>
+          )}
+          {step === 'details' && mode !== 'reset' && (
+            <p className="mt-1 text-sm leading-relaxed text-[#beb0d0]">{mode === 'login' ? t('signInTitle') : t('signUpTitle')}</p>
+          )}
+          <form key={step} className="mt-7 grid gap-4" onSubmit={submit}>
+            {step === "details" && (
+              <>
+                {mode === "register" && (
+                  <label className="grid gap-2 text-sm">
+                    {t("firstName")}
+                    <input
+                      className={inputStyle}
+                      name="firstName"
+                      autoComplete="given-name"
+                      value={firstName}
+                      onChange={(event) => setFirstName(event.target.value)}
+                      required
+                    />
+                  </label>
+                )}
+                <label className="grid gap-2 text-sm">
+                  {t("email")}
+                  <input
+                    className={inputStyle}
+                    type="email"
+                      autoComplete="email"
+                      placeholder="nome@exemplo.com"
+                    required
+                    value={email}
+                    onChange={(event) => setEmail(event.target.value)}
+                  />
+                </label>
+              </>
+            )}
+            {(step === "password" || (step === "details" && mode !== "reset")) && (
               <label className="grid gap-2 text-sm">
-                {t("firstName")}
+                {step === "password" ? t("newPassword") : t("password")}
                 <input
                   className={inputStyle}
-                  name="firstName"
-                  autoComplete="given-name"
+                  name="password"
+                  type="password"
+                  required
+                  autoComplete={
+                    mode === "login" ? "current-password" : "new-password"
+                  }
+                />
+              </label>
+            )}
+            {step === "password" && (
+              <label className="grid gap-2 text-sm">
+                {t("confirmNewPassword")}
+                <input
+                  className={inputStyle}
+                  name="confirmation"
+                  type="password"
+                  autoComplete="new-password"
                   required
                 />
               </label>
             )}
-            <label className="grid gap-2 text-sm">
-              {t("email")}
-              <input
-                className={inputStyle}
-                type="email"
-                  autoComplete="email"
-                  placeholder="nome@exemplo.com"
-                required
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-              />
-            </label>
-          </>
-        )}
-        {(step === "password" || (step === "details" && mode !== "reset")) && (
-          <label className="grid gap-2 text-sm">
-            {step === "password" ? t("newPassword") : t("password")}
-            <input
-              className={inputStyle}
-              name="password"
-              type="password"
-              required
-              autoComplete={
-                mode === "login" ? "current-password" : "new-password"
-              }
-            />
-          </label>
-        )}
-        {step === "password" && (
-          <label className="grid gap-2 text-sm">
-            {t("confirmNewPassword")}
-            <input
-              className={inputStyle}
-              name="confirmation"
-              type="password"
-              autoComplete="new-password"
-              required
-            />
-          </label>
-        )}
-        {step === "code" && (
-          <label className="grid gap-2 text-sm">
-            {t("verificationCode")}
-            <input
-              className={
-                inputStyle + " text-center font-mono text-2xl tracking-[.25em]"
-              }
-              name="code"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={6}
-              required
-              onChange={(event) => {
-                event.target.value = event.target.value.replace(/\D/g, "");
-              }}
-            />
-          </label>
-        )}
-        {mode === "register" &&
-          step === "details" &&
-          (termsUrl ? (
-            <div className="flex items-center gap-2 text-sm">
-              <input id="terms" type="checkbox" name="terms" required />
-              <label htmlFor="terms">
-                {t.rich("agreeToTerms", {
-                  terms: (chunks) => (
-                    <a
-                      className={linkStyle}
-                      href={termsUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      {chunks}
-                    </a>
-                  ),
-                })}
-              </label>
+            {mode === "register" &&
+              step === "details" &&
+              (termsUrl ? (
+                <div className="flex items-center gap-2 text-sm">
+                  <input id="terms" type="checkbox" name="terms" required />
+                  <label htmlFor="terms">
+                    {t.rich("agreeToTerms", {
+                      terms: (chunks) => (
+                        <a
+                          className={linkStyle}
+                          href={termsUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          {chunks}
+                        </a>
+                      ),
+                    })}
+                  </label>
+                </div>
+              ) : (
+                <p className="text-sm text-violet-200">{t("signUpUnavailable")}</p>
+              ))}
+            {mode === "register" && <div id="clerk-captcha" />}
+            <button
+              disabled={!loaded || pending || (mode === "register" && !termsUrl)}
+              className="min-h-12 rounded-xl bg-gradient-to-r from-[#b995ff] to-[#8a5ced] px-3 font-bold text-[#150b26] shadow-[0_6px_22px_rgba(124,72,223,.2)] transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300 disabled:opacity-50"
+            >
+              {pending
+                ? t("pleaseWait")
+                : step === "password"
+                  ? t("resetPassword")
+                  : {
+                      login: t("signIn"),
+                      register: t("createAccount"),
+                      reset: t("sendCode"),
+                    }[mode]}
+            </button>
+          </form>
+          {step === 'details' && mode !== 'reset' && social.length > 0 && (
+            <div className="mt-6 space-y-3" aria-label="Acesso com conta social">
+              <div className="flex items-center gap-3 text-xs text-[#b8a9ca]"><span className="h-px flex-1 bg-[#554662]" /><span>ou continue com</span><span className="h-px flex-1 bg-[#554662]" /></div>
+              {social.includes('oauth_google') && <button type="button" disabled={!loaded || pending} onClick={() => void socialLogin('oauth_google')} className="flex min-h-11 w-full items-center justify-center gap-3 rounded-xl border border-[#5a4b70] bg-[#241b2d] px-4 text-sm font-semibold text-[#f7f3ff] transition hover:bg-[#332440] focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300 disabled:opacity-50"><span aria-hidden="true" className="font-bold text-[#c9a5ff]">G</span> Google</button>}
+              {social.includes('oauth_apple') && <button type="button" disabled={!loaded || pending} onClick={() => void socialLogin('oauth_apple')} className="flex min-h-11 w-full items-center justify-center rounded-xl border border-[#5a4b70] bg-[#241b2d] px-4 text-sm font-semibold text-[#f7f3ff] transition hover:bg-[#332440] focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300 disabled:opacity-50">Apple</button>}
             </div>
-          ) : (
-            <p className="text-sm text-violet-200">{t("signUpUnavailable")}</p>
-          ))}
-        {mode === "register" && <div id="clerk-captcha" />}
-        <button
-          disabled={!loaded || pending || (mode === "register" && !termsUrl)}
-          className="min-h-12 rounded-xl bg-gradient-to-r from-[#b995ff] to-[#8a5ced] px-3 font-bold text-[#150b26] shadow-[0_6px_22px_rgba(124,72,223,.2)] transition hover:brightness-110 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-300 disabled:opacity-50"
-        >
-          {pending
-            ? t("pleaseWait")
-            : step === "code"
-              ? t("verifyCode")
-              : step === "password"
-                ? t("resetPassword")
-                : {
-                    login: t("signIn"),
-                    register: t("createAccount"),
-                    reset: t("sendCode"),
-                  }[mode]}
-        </button>
-      </form>
-      {step === 'details' && mode !== 'reset' && social.length > 0 && (
-        <div className="mt-6 space-y-3" aria-label="Acesso com conta social">
-          <div className="flex items-center gap-3 text-xs text-[#b8a9ca]"><span className="h-px flex-1 bg-[#554662]" /><span>ou continue com</span><span className="h-px flex-1 bg-[#554662]" /></div>
-          {social.includes('oauth_google') && <button type="button" disabled={!loaded || pending} onClick={() => void socialLogin('oauth_google')} className="flex min-h-11 w-full items-center justify-center gap-3 rounded-xl border border-[#5a4b70] bg-[#241b2d] px-4 text-sm font-semibold text-[#f7f3ff] transition hover:bg-[#332440] focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300 disabled:opacity-50"><span aria-hidden="true" className="font-bold text-[#c9a5ff]">G</span> Google</button>}
-          {social.includes('oauth_apple') && <button type="button" disabled={!loaded || pending} onClick={() => void socialLogin('oauth_apple')} className="flex min-h-11 w-full items-center justify-center rounded-xl border border-[#5a4b70] bg-[#241b2d] px-4 text-sm font-semibold text-[#f7f3ff] transition hover:bg-[#332440] focus-visible:outline focus-visible:outline-2 focus-visible:outline-violet-300 disabled:opacity-50">Apple</button>}
-        </div>
+          )}
+          {step === 'details' && mode === 'register' && termsUrl && social.length > 0 && (
+            <p className="mt-3 text-xs text-[#c4badb]">Ao continuar com uma conta social, você aceita os <a className={linkStyle} href={termsUrl} target="_blank" rel="noopener noreferrer">Termos de Serviço</a>.</p>
+          )}
+          {error && (
+            <p role="alert" className="mt-3 text-sm text-rose-300">
+              {error}
+            </p>
+          )}
+          {message && (
+            <p role="status" className="mt-3 text-sm text-violet-200">
+              {message}
+            </p>
+          )}
+          <div className="mt-7 flex flex-wrap justify-center gap-x-2 gap-y-4 text-center text-sm">
+            {mode === "login" ? (
+              <>
+                <Link className={linkStyle} href={"/forgot-password" + next}>
+                  {t("forgotPassword")}
+                </Link>
+                <span className="w-full text-[#beb0d0]">Ainda não tem conta? <Link className={linkStyle} href={"/sign-up" + next}>Criar conta</Link></span>
+              </>
+            ) : (
+              <Link className={linkStyle} href={"/sign-in" + next}>
+                {t("backToSignIn")}
+              </Link>
+            )}
+          </div>
+        </>
       )}
-      {step === 'details' && mode === 'register' && termsUrl && social.length > 0 && (
-        <p className="mt-3 text-xs text-[#c4badb]">Ao continuar com uma conta social, você aceita os <a className={linkStyle} href={termsUrl} target="_blank" rel="noopener noreferrer">Termos de Serviço</a>.</p>
-      )}
-      {error && (
-        <p role="alert" className="mt-3 text-sm text-rose-300">
-          {error}
-        </p>
-      )}
-      {message && (
-        <p role="status" className="mt-3 text-sm text-violet-200">
-          {message}
-        </p>
-      )}
-      <div className="mt-7 flex flex-wrap justify-center gap-x-2 gap-y-4 text-center text-sm">
-        {step === "code" && (
-          <button
-            type="button"
-            disabled={pending}
-            className={linkStyle}
-            onClick={() =>
-              void run(async () => {
-                await sendCode();
-                setMessage(t("codeResent"));
-              })
-            }
-          >
-            {t("resendCode")}
-          </button>
-        )}
-        {mode === "login" ? (
-          <>
-            <Link className={linkStyle} href={"/forgot-password" + next}>
-              {t("forgotPassword")}
-            </Link>
-            <span className="w-full text-[#beb0d0]">Ainda não tem conta? <Link className={linkStyle} href={"/sign-up" + next}>Criar conta</Link></span>
-          </>
-        ) : (
-          <Link className={linkStyle} href={"/sign-in" + next}>
-            {t("backToSignIn")}
-          </Link>
-        )}
-      </div>
     </section>
     </div>
   );
