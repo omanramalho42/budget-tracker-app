@@ -7,7 +7,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 
 import { TransactionType } from '@/lib/types'
 import { playUiSound } from '@/lib/ui-sounds'
-import { cn, fileToBase64 } from '@/lib/utils'
+import { cn } from '@/lib/utils'
 
 import { useForm } from 'react-hook-form'
 
@@ -20,7 +20,6 @@ import { CreateTransaction } from '../transactions/_actions/transactions/transac
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { toast } from 'sonner'
-import axios from 'axios'
 
 import {
   Dialog,
@@ -53,7 +52,7 @@ import {
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue
+  SelectValue,
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import CategoryPicker from './category-picker'
@@ -102,27 +101,30 @@ function CreateTransactionDialog({
   const tValidation = useTranslations('Validation')
   const locale = useLocale()
   const [open, setOpen] = useState<boolean>(false)
+  const [transactionType, setTransactionType] = useState<TransactionType>(type)
 
   const form = useForm<CreateTransactionSchemaType>({
     resolver: zodResolver(CreateTransactionSchema),
-      defaultValues: {
-        type,
-        date: new Date(),
-        installments: 1,
-        receiptUrl: "",
-        description: "",   // ✅ importante
-        amount: 0,         // ✅ importante
-        isRecurring: false, // ✅ importante
-        paymentMethod: undefined, // 👈 adicionar aqui
-        accountId: null,
-        merchant: '', cnpj: '', items: [],
-      }
+    defaultValues: {
+      type,
+      date: new Date(),
+      installments: 1,
+      receiptUrl: '',
+      description: '', // ✅ importante
+      amount: 0, // ✅ importante
+      isRecurring: false, // ✅ importante
+      paymentMethod: undefined, // 👈 adicionar aqui
+      accountId: null,
+      merchant: '',
+      cnpj: '',
+      items: [],
+    },
   })
 
   // 🏦 pré-seleciona a conta padrão ao abrir o formulário
   const accountsQuery = useAccounts()
   const defaultAccountId = Array.isArray(accountsQuery.data)
-    ? accountsQuery.data.find((account) => account.isDefault)?.id ?? null
+    ? (accountsQuery.data.find((account) => account.isDefault)?.id ?? null)
     : null
 
   React.useEffect(() => {
@@ -140,7 +142,7 @@ function CreateTransactionDialog({
     [form],
   )
 
-  const lookup = useCompanyLookup(form.watch('cnpj'), type, open)
+  const lookup = useCompanyLookup(form.watch('cnpj'), transactionType, open)
   const { found, filling, sharing, suggestion, saved } = lookup
   const companyName = lookup.name
   const companyCnpj = lookup.cnpj
@@ -160,7 +162,7 @@ function CreateTransactionDialog({
     const next = {
       cnpj: companyCnpj,
       merchant: companyName.slice(0, 180),
-      description: `${type === 'expanse' ? t('purchaseAt') : t('receivedFrom')} ${companyName}`,
+      description: `${transactionType === 'expanse' ? t('purchaseAt') : t('receivedFrom')} ${companyName}`,
       category: suggestion?.name ?? '',
     }
     for (const field of ['merchant', 'description', 'category'] as const) {
@@ -168,7 +170,16 @@ function CreateTransactionDialog({
       if (!current || current === last[field]) form.setValue(field, next[field])
     }
     filled.current = next
-  }, [open, sharing, companyCnpj, companyName, suggestion, type, form])
+  }, [
+    open,
+    sharing,
+    companyCnpj,
+    companyName,
+    suggestion,
+    transactionType,
+    form,
+    t,
+  ])
   const clearFilled = () => {
     filled.current = { cnpj: '', merchant: '', description: '', category: '' }
   }
@@ -178,7 +189,7 @@ function CreateTransactionDialog({
       return await CreateTransaction(values)
     },
     onSuccess: async (_, values) => {
-      playUiSound(type === 'income' ? 'money-in' : 'money-out')
+      playUiSound(values.type === 'income' ? 'money-in' : 'money-out')
       toast.success(t('transactionCreated'), {
         id: 'create-transaction',
       })
@@ -189,25 +200,27 @@ function CreateTransactionDialog({
         category: undefined,
         date: new Date(),
         description: '',
-        type,
+        type: transactionType,
         installments: 1,
-        receiptUrl: "",
+        receiptUrl: '',
         isRecurring: false,
         paymentMethod: undefined,
         accountId: defaultAccountId,
-        merchant: '', cnpj: '', items: [],
+        merchant: '',
+        cnpj: '',
+        items: [],
       })
 
       // Invalidate and refetch
-      await queryClient.invalidateQueries({ 
-        queryKey: [
-          'overview',
-        ],
+      await queryClient.invalidateQueries({
+        queryKey: ['overview'],
       })
       await queryClient.invalidateQueries({ queryKey: ['accounts'] })
       await queryClient.invalidateQueries({ queryKey: ['transactions'] })
       await queryClient.invalidateQueries({ queryKey: ['assistant'] })
-      await queryClient.invalidateQueries({ queryKey: ['budget-notifications'] })
+      await queryClient.invalidateQueries({
+        queryKey: ['budget-notifications'],
+      })
       if (values.newCategoryIcon) {
         await queryClient.invalidateQueries({ queryKey: ['categories'] })
       }
@@ -220,7 +233,7 @@ function CreateTransactionDialog({
 
       // quem compartilha preços não precisa salvar a empresa à parte. Se
       // falhar, a transação já está salva e a próxima compra tenta de novo
-      if (type === 'expanse' && sharing && values.cnpj && !saved) {
+      if (values.type === 'expanse' && sharing && values.cnpj && !saved) {
         AddCompany(values.cnpj, found ? undefined : values.merchant)
           .then(() => {
             queryClient.removeQueries({ queryKey: ['company-lookup'] })
@@ -230,7 +243,7 @@ function CreateTransactionDialog({
       }
     },
     onError: (error) => {
-      console.log(error ,"error")
+      console.log(error, 'error')
       toast.error(t('somethingWentWrong'), {
         id: 'create-transaction',
       })
@@ -268,315 +281,376 @@ function CreateTransactionDialog({
             : undefined,
       })
     },
-    [mutate, filling, newCategory],
+    [mutate, filling, newCategory, t],
   )
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next)
+        if (next) {
+          setTransactionType(type)
+          form.setValue('type', type)
+        }
+      }}
+    >
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent className="w-[95vw] max-w-lg sm:max-w-2xl max-h-[90vh] overflow-y-auto">
-        <DialogHeader className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-5">
-          <DialogTitle>
-            {t('createNewTransaction')}
-            <span
-              className={cn(
-                'm-1',
-                type === 'income' ? 'text-emerald-400' : 'text-violet-400',
-              )}
-            >
-              {tType(type)}
-            </span>
-          </DialogTitle>
+      <DialogContent className="flex max-h-[min(94dvh,920px)] w-[calc(100vw-1rem)] max-w-2xl flex-col gap-0 overflow-hidden rounded-2xl border-border/80 bg-card p-0 shadow-2xl">
+        <DialogHeader className="shrink-0 gap-3 border-b px-5 py-5 pr-12 text-left sm:px-7">
+          <DialogTitle>{t('createTransactionTitle')}</DialogTitle>
+          <div
+            role="group"
+            aria-label={t('transactionKind')}
+            className="flex w-fit rounded-lg border bg-muted/50 p-1"
+          >
+            {(['income', 'expanse'] as const).map((kind) => (
+              <Button
+                key={kind}
+                type="button"
+                size="sm"
+                variant={transactionType === kind ? 'default' : 'ghost'}
+                aria-pressed={transactionType === kind}
+                className={cn(
+                  'h-8',
+                  transactionType === kind &&
+                    (kind === 'income'
+                      ? 'bg-emerald-600 hover:bg-emerald-700'
+                      : 'bg-rose-600 hover:bg-rose-700'),
+                )}
+                onClick={() => {
+                  setTransactionType(kind)
+                  form.setValue('type', kind, { shouldValidate: true })
+                  form.setValue('category', undefined)
+                }}
+              >
+                {kind === 'income' ? '+' : '−'} {tType(kind)}
+              </Button>
+            ))}
+          </div>
         </DialogHeader>
 
-        <Form {...form}>
-          <form 
-            className="space-y-4"
-            onSubmit={form.handleSubmit(onSubmit)}
-          >
-            <ReceiptScannerDialog
-              trigger={
-                <Button type="button" variant="outline">
-                  {t('scanReceiptWithAi')}
-                </Button>
-              }
-              onApply={applyReceipt}
-            />
-
-            <FormField
-              control={form.control}
-              name={'description'}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('description')}</FormLabel>
-                  <FormControl>
-                    <LoadingField loading={filling && !field.value}>
-                      <Input
-                        type="text"
-                        value={field.value}
-                        onChange={field.onChange}
-                      />
-                    </LoadingField>
-                  </FormControl>
-                  <FormDescription>
-                    {t('transactionDescriptionOptional')}
-                  </FormDescription>
-                </FormItem>
-              )}
-            />
-
-            <MoneyInput
-              form={form}
-              label={t('totalAmount')}
-              placeholder={t('amount')}
-              name="amount"
-            />
-
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label className="text-sm font-medium">{t('store')}
-                <LoadingField loading={filling && !form.watch('merchant')}>
-                  <Input {...form.register('merchant')} placeholder={t('storeName')} />
-                </LoadingField>
-              </label>
-              <label className="text-sm font-medium">{t('issuersCnpj')}
-                <Input {...form.register('cnpj')} placeholder={t('optional')} maxLength={18} />
-                <span className="text-xs text-destructive">{form.formState.errors.cnpj && tValidation('cnpj')}</span>
-              </label>
-            </div>
-            <CompanyLookup
-              lookup={lookup}
-              type={type}
-              category={form.watch('category')}
-              onCategory={handleCategoryChange}
-            />
-            <TransactionItemsField form={form} />
-            {type === 'expanse' && <ComparePrices cnpj={form.watch('cnpj')} date={form.watch('date')} items={form.watch('items') || []} />}
-
-            <FormField
-              control={form.control}
-              name="accountId"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('account')}</FormLabel>
-                  <FormControl>
-                    <AccountPicker
-                      value={field.value}
-                      onChange={field.onChange}
-                    />
-                  </FormControl>
-                  <FormDescription>
-                    {t('whichAccountThisAmountComesFrom')}
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="paymentMethod"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('paymentMethod')}</FormLabel>
-                  <FormControl>
-                    <Select
-                      value={field.value}
-                      onValueChange={field.onChange}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder={t('selectAMethod')} />
-                      </SelectTrigger>
-
-                      <SelectContent>
-                        <SelectItem value="credit">{t('creditCard')}</SelectItem>
-                        <SelectItem value="debit">{t('debitCard')}</SelectItem>
-                        <SelectItem value="pix">{t('pix')}</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </FormControl>
-
-                  <FormDescription>
-                    {t('howThisTransactionWasPaid')}
-                  </FormDescription>
-
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <div className='hover:bg-accent/50 flex items-center justify-center gap-3 rounded-lg border p-3 has-[[aria-checked=true]]:border-blue-600 has-[[aria-checked=true]]:bg-blue-50 dark:has-[[aria-checked=true]]:border-blue-900 dark:has-[[aria-checked=true]]:bg-blue-950'>
-              <FormField
-                control={form.control}
-                name="isRecurring"
-                render={({ field }) => (
-                  <FormItem className="flex flex-row items-center gap-6 justify-between rounded-lg p-2">
-                    <FormControl>
-                      <Switch
-                        className='data-[state=checked]:border-blue-600 data-[state=checked]:bg-blue-600 data-[state=checked]:text-white dark:data-[state=checked]:border-blue-700 dark:data-[state=checked]:bg-blue-700'
-                        checked={field.value}
-                        onCheckedChange={field.onChange}
-                      />
-                    </FormControl>
-                    <div className="grid gap-1.5 font-normal space-y-0.5">
-                      <FormLabel className="text-sm leading-none font-medium">
-                        {t('recurringPayment')}
-                      </FormLabel>
-                      <FormDescription className='text-muted-foreground text-sm'>
-                        {t('repeatsAutomaticallyAtTheFrequencyBelow')}
-                      </FormDescription>
-                    </div>
-                  </FormItem>
-                )}
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-7">
+          <Form {...form}>
+            <form className="space-y-4" onSubmit={form.handleSubmit(onSubmit)}>
+              <ReceiptScannerDialog
+                trigger={
+                  <Button type="button" variant="outline">
+                    {t('scanReceiptWithAi')}
+                  </Button>
+                }
+                onApply={applyReceipt}
               />
-            </div>
 
-            <div className='flex flex-row-reverse gap-2'>
-              {form.watch('isRecurring') && (
-                <Fragment>
-                  <FormField
-                    control={form.control}
-                    name="installments"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>{t('noOfInstallments')}</FormLabel>
-                        <FormControl>
-                          <Input
-                            type="number"
-                            min={1}
-                            value={field.value}
-                            onChange={field.onChange}
-                            disabled={form.watch('recurrenceInterval') === 'DAILY'}
-                          />
-                        </FormControl>
-                        <FormDescription>
-                          {t('setTheNumberOfInstallments')}
-                        </FormDescription>
-                      </FormItem>
-                    )}
-                  />
-
-                  <FormField
-                    control={form.control}
-                    name="recurrenceInterval"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>{t('recurrenceFrequency')}</FormLabel>
-                        <FormControl>
-                          <Select
-                            // {...field}
-                            value={field.value}
-                            onValueChange={(value) => {
-                              field.onChange(value)
-
-                              if (value === 'DAILY') {
-                                form.setValue('installments', 1)
-                              }
-                            }}
-                          >
-                            <SelectTrigger>
-                              <SelectValue placeholder={t('selectAFrequency')} />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="MONTHLY">{t('monthly')}</SelectItem>
-                              <SelectItem value="YEARLY">{t('yearly')}</SelectItem>
-                              <SelectItem value="WEEKLY">{t('weekly')}</SelectItem>
-                              <SelectItem value="DAILY">{t('daily')}</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </FormControl>
-                        <FormDescription>
-                          {t('chooseHowOftenThePaymentRepeats')}
-                        </FormDescription>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </Fragment>
-              )}
-            </div>
-
-            <div className="flex flex-col gap-4 sm:flex-row w-full">
               <FormField
                 control={form.control}
-                name={'category'}
-                render={() => (
-                  <FormItem className="flex flex-col w-full">
-                    <FormLabel className="mr-5">
-                      {t('categoryOptional')}
-                    </FormLabel>
-                    <FormControl className='w-full'>
-                      <CategoryPicker
-                        type={type}
-                        onChange={handleCategoryChange}
-                        value={form.watch('category') ?? ''}
-                        newCategory={newCategory}
-                        loading={filling && !form.watch('category')}
-                      />
+                name={'description'}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('description')}</FormLabel>
+                    <FormControl>
+                      <LoadingField loading={filling && !field.value}>
+                        <Input
+                          type="text"
+                          value={field.value}
+                          onChange={field.onChange}
+                        />
+                      </LoadingField>
                     </FormControl>
                     <FormDescription>
-                      {t('transactionCategory')}
+                      {t('transactionDescriptionOptional')}
                     </FormDescription>
                   </FormItem>
                 )}
               />
 
+              <MoneyInput
+                form={form}
+                label={t('totalAmount')}
+                placeholder={t('amount')}
+                name="amount"
+              />
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="text-sm font-medium">
+                  {t('store')}
+                  <LoadingField loading={filling && !form.watch('merchant')}>
+                    <Input
+                      {...form.register('merchant')}
+                      placeholder={t('storeName')}
+                    />
+                  </LoadingField>
+                </label>
+                <label className="text-sm font-medium">
+                  {t('issuersCnpj')}
+                  <Input
+                    {...form.register('cnpj')}
+                    placeholder={t('optional')}
+                    maxLength={18}
+                  />
+                  <span className="text-xs text-destructive">
+                    {form.formState.errors.cnpj && tValidation('cnpj')}
+                  </span>
+                </label>
+              </div>
+              <CompanyLookup
+                lookup={lookup}
+                type={transactionType}
+                category={form.watch('category')}
+                onCategory={handleCategoryChange}
+              />
+              <TransactionItemsField form={form} />
+              {transactionType === 'expanse' && (
+                <ComparePrices
+                  cnpj={form.watch('cnpj')}
+                  date={form.watch('date')}
+                  items={form.watch('items') || []}
+                />
+              )}
+
               <FormField
                 control={form.control}
-                name={'date'}
+                name="accountId"
                 render={({ field }) => (
-                  <FormItem className="flex w-full flex-col">
-                    <FormLabel>{t('transactionDate')}</FormLabel>
-
-                    <Popover modal>
-                      <PopoverTrigger asChild>
-                        <FormControl>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            className={cn(
-                              'w-full justify-between text-left font-normal',
-                              !field.value && 'text-muted-foreground',
-                            )}
-                          >
-                            {field.value && !isNaN(new Date(field.value).getTime()) ? (
-                              new Date(field.value).toLocaleDateString(locale, { dateStyle: 'long' })
-                            ) : (
-                              <span>{t('pickADate')}</span>
-                            )}
-                            <CalendarIcon className="h-4 w-4 opacity-50" />
-                          </Button>
-                        </FormControl>
-                      </PopoverTrigger>
-
-                      <PopoverContent
-                        align="center"
-                        side="bottom"
-                        className="z-[9999] max-w-sm p-2"
-                      >
-                        <Calendar
-                          mode="single"
-                          selected={field.value}
-                          onSelect={(value) => {
-                            if (!value) return
-                            field.onChange(value)
-                          }}
-                          initialFocus
-                        />
-                      </PopoverContent>
-                    </Popover>
-
+                  <FormItem>
+                    <FormLabel>{t('account')}</FormLabel>
+                    <FormControl>
+                      <AccountPicker
+                        value={field.value}
+                        onChange={field.onChange}
+                      />
+                    </FormControl>
                     <FormDescription>
-                      {t('setADateForThis')}
+                      {t('whichAccountThisAmountComesFrom')}
                     </FormDescription>
                     <FormMessage />
                   </FormItem>
                 )}
               />
 
-            </div>
-          </form>
-        </Form>
-        <DialogFooter className='gap-2 sm:gap-0'>
+              <FormField
+                control={form.control}
+                name="paymentMethod"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('paymentMethod')}</FormLabel>
+                    <FormControl>
+                      <Select
+                        value={field.value}
+                        onValueChange={field.onChange}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder={t('selectAMethod')} />
+                        </SelectTrigger>
+
+                        <SelectContent>
+                          <SelectItem value="credit">
+                            {t('creditCard')}
+                          </SelectItem>
+                          <SelectItem value="debit">
+                            {t('debitCard')}
+                          </SelectItem>
+                          <SelectItem value="pix">{t('pix')}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </FormControl>
+
+                    <FormDescription>
+                      {t('howThisTransactionWasPaid')}
+                    </FormDescription>
+
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <div className="flex items-center justify-center gap-3 rounded-lg border p-3 hover:bg-accent/50 has-[[aria-checked=true]]:border-blue-600 has-[[aria-checked=true]]:bg-blue-50 dark:has-[[aria-checked=true]]:border-blue-900 dark:has-[[aria-checked=true]]:bg-blue-950">
+                <FormField
+                  control={form.control}
+                  name="isRecurring"
+                  render={({ field }) => (
+                    <FormItem className="flex flex-row items-center justify-between gap-6 rounded-lg p-2">
+                      <FormControl>
+                        <Switch
+                          className="data-[state=checked]:border-blue-600 data-[state=checked]:bg-blue-600 data-[state=checked]:text-white dark:data-[state=checked]:border-blue-700 dark:data-[state=checked]:bg-blue-700"
+                          checked={field.value}
+                          onCheckedChange={field.onChange}
+                        />
+                      </FormControl>
+                      <div className="grid gap-1.5 space-y-0.5 font-normal">
+                        <FormLabel className="text-sm font-medium leading-none">
+                          {t('recurringPayment')}
+                        </FormLabel>
+                        <FormDescription className="text-sm text-muted-foreground">
+                          {t('repeatsAutomaticallyAtTheFrequencyBelow')}
+                        </FormDescription>
+                      </div>
+                    </FormItem>
+                  )}
+                />
+              </div>
+
+              <div className="flex flex-row-reverse gap-2">
+                {form.watch('isRecurring') && (
+                  <Fragment>
+                    <FormField
+                      control={form.control}
+                      name="installments"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t('noOfInstallments')}</FormLabel>
+                          <FormControl>
+                            <Input
+                              type="number"
+                              min={1}
+                              value={field.value}
+                              onChange={field.onChange}
+                              disabled={
+                                form.watch('recurrenceInterval') === 'DAILY'
+                              }
+                            />
+                          </FormControl>
+                          <FormDescription>
+                            {t('setTheNumberOfInstallments')}
+                          </FormDescription>
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="recurrenceInterval"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t('recurrenceFrequency')}</FormLabel>
+                          <FormControl>
+                            <Select
+                              // {...field}
+                              value={field.value}
+                              onValueChange={(value) => {
+                                field.onChange(value)
+
+                                if (value === 'DAILY') {
+                                  form.setValue('installments', 1)
+                                }
+                              }}
+                            >
+                              <SelectTrigger>
+                                <SelectValue
+                                  placeholder={t('selectAFrequency')}
+                                />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="MONTHLY">
+                                  {t('monthly')}
+                                </SelectItem>
+                                <SelectItem value="YEARLY">
+                                  {t('yearly')}
+                                </SelectItem>
+                                <SelectItem value="WEEKLY">
+                                  {t('weekly')}
+                                </SelectItem>
+                                <SelectItem value="DAILY">
+                                  {t('daily')}
+                                </SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </FormControl>
+                          <FormDescription>
+                            {t('chooseHowOftenThePaymentRepeats')}
+                          </FormDescription>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </Fragment>
+                )}
+              </div>
+
+              <div className="flex w-full flex-col gap-4 sm:flex-row">
+                <FormField
+                  control={form.control}
+                  name={'category'}
+                  render={() => (
+                    <FormItem className="flex w-full flex-col">
+                      <FormLabel className="mr-5">
+                        {t('categoryOptional')}
+                      </FormLabel>
+                      <FormControl className="w-full">
+                        <CategoryPicker
+                          type={transactionType}
+                          onChange={handleCategoryChange}
+                          value={form.watch('category') ?? ''}
+                          newCategory={newCategory}
+                          loading={filling && !form.watch('category')}
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        {t('transactionCategory')}
+                      </FormDescription>
+                    </FormItem>
+                  )}
+                />
+
+                <FormField
+                  control={form.control}
+                  name={'date'}
+                  render={({ field }) => (
+                    <FormItem className="flex w-full flex-col">
+                      <FormLabel>{t('transactionDate')}</FormLabel>
+
+                      <Popover modal>
+                        <PopoverTrigger asChild>
+                          <FormControl>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              className={cn(
+                                'w-full justify-between text-left font-normal',
+                                !field.value && 'text-muted-foreground',
+                              )}
+                            >
+                              {field.value &&
+                              !isNaN(new Date(field.value).getTime()) ? (
+                                new Date(field.value).toLocaleDateString(
+                                  locale,
+                                  { dateStyle: 'long' },
+                                )
+                              ) : (
+                                <span>{t('pickADate')}</span>
+                              )}
+                              <CalendarIcon className="h-4 w-4 opacity-50" />
+                            </Button>
+                          </FormControl>
+                        </PopoverTrigger>
+
+                        <PopoverContent
+                          align="center"
+                          side="bottom"
+                          className="z-[9999] max-w-sm p-2"
+                        >
+                          <Calendar
+                            mode="single"
+                            selected={field.value}
+                            onSelect={(value) => {
+                              if (!value) return
+                              field.onChange(value)
+                            }}
+                            initialFocus
+                          />
+                        </PopoverContent>
+                      </Popover>
+
+                      <FormDescription>{t('setADateForThis')}</FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </form>
+          </Form>
+        </div>
+        <DialogFooter className="shrink-0 gap-2 border-t bg-card px-5 py-4 sm:px-7">
           <DialogClose asChild>
             <Button
               type="button"

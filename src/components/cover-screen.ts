@@ -35,9 +35,8 @@ export function coverScreen({
     'fixed inset-0 z-[2147482000] grid place-items-center bg-[#101116] text-white'
   element.innerHTML = `
     <div class="grid justify-items-center gap-7">
-      <div class="relative size-36">
-        <span class="absolute inset-3 rounded-full bg-[radial-gradient(circle_at_32%_26%,#ffb869,#ff8a2b_52%,#f56a0a)]"></span>
-        <img src="/monny/rosto.webp" alt="" class="absolute inset-0 size-36 object-contain motion-safe:animate-bounce" />
+      <div class="relative size-36 overflow-hidden rounded-full bg-[radial-gradient(circle_at_32%_26%,#ffb869,#ff8a2b_52%,#f56a0a)]">
+        <img src="/monny/rosto.webp" alt="" class="absolute inset-3 size-30 object-contain motion-safe:animate-pulse" />
       </div>
       <p class="text-lg font-bold"></p>
       <span class="h-1.5 w-40 overflow-hidden rounded-full bg-white/15"><i class="block h-full w-1/2 rounded-full bg-[#ff8a2b]"></i></span>
@@ -69,9 +68,15 @@ export function coverScreen({
   )
   cover = { element, covered }
   setTimeout(() => {
-    if (cover?.element === element) void uncoverScreen()
+    if (cover?.element === element) uncoverScreen()
   }, LIMIT)
-  addEventListener('popstate', () => void uncoverScreen(), { once: true })
+  addEventListener(
+    'popstate',
+    () => {
+      uncoverScreen()
+    },
+    { once: true },
+  )
   return covered
 }
 

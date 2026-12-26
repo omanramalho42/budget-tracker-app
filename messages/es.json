@@ -93,6 +93,8 @@
     "somethingWentWrong": "Algo salió mal",
     "creatingTransaction": "Creando transacción...",
     "createNewTransaction": "Crear una nueva transacción de",
+    "createTransactionTitle": "Crear transacción",
+    "transactionKind": "Tipo de transacción",
     "scanReceiptWithAi": "📄 Escanear recibo con IA",
     "description": "Descripción",
     "transactionDescriptionOptional": "Descripción de la transacción (opcional)",
@@ -1259,7 +1261,8 @@
   "DashboardPage": {
     "greeting": "¡Hola, {firstName}! 👋",
     "newDeposit": "Nuevo depósito 🤑",
-    "newWithdrawal": "Nuevo retiro 😡"
+    "newWithdrawal": "Nuevo retiro 😡",
+    "newCard": "Nueva tarjeta"
   },
   "Diagnosis": {
     "title": "¿Cómo está tu mundo financiero?",
@@ -1469,6 +1472,7 @@
     "delete": "Eliminar"
   },
   "TransactionTable": {
+    "searchDescriptionOrStore": "Filtrar por descripción o tienda...",
     "selectAllTransactionsOnThisPage": "Seleccionar todas las transacciones de esta página",
     "selectTransaction": "Seleccionar transacción: {description}",
     "category": "Categoría",
@@ -1514,6 +1518,8 @@
   },
   "TransactionsPage": {
     "transactionHistory": "Historial de transacciones",
+    "description": "Sigue, filtra y exporta todos tus movimientos.",
+    "newTransaction": "Nueva transacción",
     "selectAPeriodOfUpTo": "Selecciona un período de hasta 1 año."
   },
   "ConsentForm": {

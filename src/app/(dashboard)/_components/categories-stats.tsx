@@ -23,6 +23,7 @@ interface CategoriesCardsProps {
   from: Date
   to: Date
   accountId?: string | null
+  compact?: boolean
 }
 
 function CategoriesStats({
@@ -30,6 +31,7 @@ function CategoriesStats({
   to,
   userSettings,
   accountId,
+  compact = false,
 }: CategoriesCardsProps) {
   const statsQuery = useQuery<GetCategoriesStatsResponseType>({
     queryKey: ['overview', 'stats', 'categories', from, to, accountId],
@@ -44,7 +46,11 @@ function CategoriesStats({
   }, [userSettings.currency])
 
   return (
-    <div className="grid w-full gap-4 md:grid-cols-2">
+    <div
+      className={
+        compact ? 'grid w-full gap-4' : 'grid w-full gap-4 md:grid-cols-2'
+      }
+    >
       <SkeletonWrapper isLoading={statsQuery.isFetching}>
         <CategoriesCard
           formatter={formatter}
@@ -96,8 +102,7 @@ function CategoriesCard({
           <div className="flex h-60 w-full flex-col items-center justify-center text-center">
             {t('noDataForTheSelectedPeriod')}
             <p className="text-sm text-muted-foreground">
-              {t('tryAnotherPeriod')}{' '}
-              {tType(`${type}Plural`)}
+              {t('tryAnotherPeriod')} {tType(`${type}Plural`)}
             </p>
           </div>
         )}
@@ -114,7 +119,8 @@ function CategoriesCard({
                 <div key={item.category?.id} className="flex flex-col">
                   <div className="flex items-center justify-between">
                     <span className="flex items-center text-gray-400">
-                      {item.category?.icon} {categoryName(item.category?.name ?? '')}
+                      {item.category?.icon}{' '}
+                      {categoryName(item.category?.name ?? '')}
                       <span className="ml-2 text-xs text-muted-foreground">
                         ({percentage.toFixed(0)} %)
                       </span>

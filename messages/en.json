@@ -93,6 +93,8 @@
     "somethingWentWrong": "Something went wrong",
     "creatingTransaction": "Creating transaction...",
     "createNewTransaction": "Create a new",
+    "createTransactionTitle": "Create transaction",
+    "transactionKind": "Transaction type",
     "scanReceiptWithAi": "📄 Scan receipt with AI",
     "description": "Description",
     "transactionDescriptionOptional": "Transaction description (optional)",
@@ -1259,7 +1261,8 @@
   "DashboardPage": {
     "greeting": "Hi, {firstName}! 👋",
     "newDeposit": "New deposit 🤑",
-    "newWithdrawal": "New withdrawal 😡"
+    "newWithdrawal": "New withdrawal 😡",
+    "newCard": "New card"
   },
   "Diagnosis": {
     "title": "What does your money world look like?",
@@ -1469,6 +1472,7 @@
     "delete": "Delete"
   },
   "TransactionTable": {
+    "searchDescriptionOrStore": "Filter by description or store...",
     "selectAllTransactionsOnThisPage": "Select all transactions on this page",
     "selectTransaction": "Select transaction: {description}",
     "category": "Category",
@@ -1514,6 +1518,8 @@
   },
   "TransactionsPage": {
     "transactionHistory": "Transaction history",
+    "description": "Track, filter and export all your transactions.",
+    "newTransaction": "New transaction",
     "selectAPeriodOfUpTo": "Select a period of up to 1 year."
   },
   "ConsentForm": {
