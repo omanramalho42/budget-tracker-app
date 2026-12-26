@@ -239,6 +239,10 @@
   },
   "History": {
     "history": "Historial",
+    "chartType": "Vista del gráfico del historial",
+    "bars": "Barras",
+    "area": "Área",
+    "chartDescription": "Gráfico de depósitos y retiros del período seleccionado",
     "deposits": "Depósitos",
     "withdrawals": "Retiros",
     "deposit": "Depósito",
@@ -422,6 +426,14 @@
     "sms": "SMS"
   },
   "AdminDashboard": {
+    "sections": "Secciones del panel",
+    "overview": "Resumen",
+    "subscriptions": "Suscripciones",
+    "leads": "Prospectos",
+    "instagram": "Instagram",
+    "reminders": "Recordatorios",
+    "aiUsage": "Uso de IA",
+    "lookupQuality": "Calidad de consultas",
     "users": "Usuarios",
     "newInPeriod": "{new} nuevos en el período",
     "activeUsers": "Usuarios activos",
@@ -1637,6 +1649,10 @@
     "firstSteps": "Primeros pasos"
   },
   "NotificationDialog": {
+    "filterNotifications": "Filtrar notificaciones",
+    "all": "Todas",
+    "unread": "Sin leer",
+    "noUnread": "No tienes notificaciones sin leer.",
     "couldntCheckTheAlerts": "No se pudieron consultar los avisos.",
     "unreadNotifications": "Notificaciones ({unread} sin leer)",
     "notifications": "Notificaciones",
