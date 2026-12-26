@@ -8,7 +8,12 @@ import { isAdmin } from '@/lib/admin'
 import { getNotificationUserId } from '@/lib/notifications'
 import { prisma } from '@/lib/prisma'
 import { isAlertLanguage } from '@/lib/alert-languages'
-import { smsSender, userAlertLanguage, verifiedNotificationContact, whatsappSender } from '@/lib/budget-delivery'
+import {
+  smsSender,
+  userAlertLanguage,
+  verifiedNotificationContact,
+  whatsappSender,
+} from '@/lib/budget-delivery'
 import { isMailConfigured } from '@/lib/nodemailer'
 import { inngest } from '@/lib/inngest/client'
 import { REMINDER_CALL_EVENT } from '@/lib/inngest/reminder-calls'
@@ -16,11 +21,16 @@ import { callConfig, canCall } from '@/lib/phone-call'
 import { callAccess, callsOpen } from '@/lib/reminder-call'
 import { REMINDER_HOURS, REMINDER_TIME_ZONE, todayIn } from '@/lib/reminders'
 
-export async function saveAppearance(input: { themeMode: string; accentColor: string }) {
-  const values = z.object({
-    themeMode: z.enum(['light', 'dark', 'system']),
-    accentColor: z.enum(['purple', 'red', 'green', 'blue', 'orange']),
-  }).parse(input)
+export async function saveAppearance(input: {
+  themeMode: string
+  accentColor: string
+}) {
+  const values = z
+    .object({
+      themeMode: z.enum(['light', 'dark', 'system']),
+      accentColor: z.enum(['purple', 'red', 'green', 'blue', 'orange']),
+    })
+    .parse(input)
   const userId = await getNotificationUserId()
   if (!userId) throw new Error('Faça login novamente.')
   await prisma.userSettings.update({ where: { userId }, data: values })
@@ -61,10 +71,15 @@ export async function syncVerifiedPrimaryEmail() {
   const clerk = await clerkClient()
   const user = await clerk.users.getUser(userId)
   const primary = user.emailAddresses.find(
-    (address) => address.id === user.primaryEmailAddressId && address.verification?.status === 'verified',
+    (address) =>
+      address.id === user.primaryEmailAddressId &&
+      address.verification?.status === 'verified',
   )
   if (!primary) throw new Error(t('confirmPrimaryEmail'))
-  const previous = await prisma.user.findUnique({ where: { clerkUserId: userId }, select: { email: true } })
+  const previous = await prisma.user.findUnique({
+    where: { clerkUserId: userId },
+    select: { email: true },
+  })
   await prisma.user.update({
     where: { clerkUserId: userId },
     data: { email: primary.emailAddress },
@@ -87,11 +102,16 @@ export async function readBudgetNotifications() {
   revalidatePath('/notificacoes')
 }
 
-export async function updateBudgetNotification(id: string, action: 'read' | 'dismiss') {
+export async function updateBudgetNotification(
+  id: string,
+  action: 'read' | 'dismiss',
+) {
   const t = await getTranslations('SettingsErrors')
   const userId = await getNotificationUserId()
   if (!userId) throw new Error(t('pleaseSignInAgain'))
-  const input = z.object({ id: z.string().uuid(), action: z.enum(['read', 'dismiss']) }).parse({ id, action })
+  const input = z
+    .object({ id: z.string().uuid(), action: z.enum(['read', 'dismiss']) })
+    .parse({ id, action })
   const now = new Date()
   await prisma.budgetNotification.updateMany({
     where: { id: input.id, userId, dismissedAt: null },
@@ -108,6 +128,25 @@ export async function saveDailyExpensePreference(enabled: boolean) {
     where: { userId },
     create: { userId, dailyExpensesEnabled },
     update: { dailyExpensesEnabled },
+  })
+  revalidatePath('/configuracoes')
+}
+
+export async function saveNewsEmailPreference(enabled: boolean) {
+  const t = await getTranslations('SettingsErrors')
+  const on = z.boolean().parse(enabled)
+  const { userId: clerkId } = await auth()
+  const userId = await getNotificationUserId()
+  if (!userId || !clerkId) throw new Error(t('pleaseSignInAgain'))
+  if (on) {
+    const { email } = await verifiedNotificationContact(clerkId)
+    if (!email || !isMailConfigured) throw new Error(t('channelNeedsContact'))
+    await prisma.user.update({ where: { id: userId }, data: { email } })
+  }
+  await prisma.budgetNotificationPreference.upsert({
+    where: { userId },
+    create: { userId, newsEnabledAt: on ? new Date() : null },
+    update: { newsEnabledAt: on ? new Date() : null },
   })
   revalidatePath('/configuracoes')
 }
@@ -211,7 +250,12 @@ export async function saveBudgetChannels(input: {
 }) {
   const t = await getTranslations('SettingsErrors')
   const { email, sms, whatsapp, language } = z
-    .object({ email: z.boolean(), sms: z.boolean(), whatsapp: z.boolean(), language: z.string().refine(isAlertLanguage).nullable() })
+    .object({
+      email: z.boolean(),
+      sms: z.boolean(),
+      whatsapp: z.boolean(),
+      language: z.string().refine(isAlertLanguage).nullable(),
+    })
     .parse(input)
   const { userId: clerkId } = await auth()
   const id = await getNotificationUserId()
@@ -221,11 +265,13 @@ export async function saveBudgetChannels(input: {
     if (
       (email && (!contact.email || !isMailConfigured)) ||
       (sms && (!contact.phone || !smsSender())) ||
-      (whatsapp && (!contact.whatsapp || !(await whatsappSender(language ?? (await userAlertLanguage(id)).appLanguage))))
+      (whatsapp &&
+        (!contact.whatsapp ||
+          !(await whatsappSender(
+            language ?? (await userAlertLanguage(id)).appLanguage,
+          ))))
     ) {
-      throw new Error(
-        t('channelNeedsContact'),
-      )
+      throw new Error(t('channelNeedsContact'))
     }
   }
   await prisma.$transaction(async (tx) => {

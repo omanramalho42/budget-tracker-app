@@ -6,7 +6,11 @@ import Image from 'next/image'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
 import {
   Dialog,
   DialogContent,
@@ -36,44 +40,37 @@ const FEATURES = [
   {
     icon: CreditCard,
     title: 'importYourCardStatement' as const,
-    description:
-      'uploadTheMonthlyStatementPhotosOr' as const,
+    description: 'uploadTheMonthlyStatementPhotosOr' as const,
   },
   {
     icon: ReceiptText,
     title: 'receiptItems' as const,
-    description:
-      'whenYouScanAGroceryReceipt' as const,
+    description: 'whenYouScanAGroceryReceipt' as const,
   },
   {
     icon: Landmark,
     title: 'multipleBankAccounts' as const,
-    description:
-      'addBanksCardsAndWalletsEach' as const,
+    description: 'addBanksCardsAndWalletsEach' as const,
   },
   {
     icon: ListChecks,
     title: 'reviewWithFilters' as const,
-    description:
-      'whenImportingFilterBySelectedUncategorized' as const,
+    description: 'whenImportingFilterBySelectedUncategorized' as const,
   },
   {
     icon: Share2,
     title: 'exportAndShare' as const,
-    description:
-      'exportTransactionsOrSelectedItemsAs' as const,
+    description: 'exportTransactionsOrSelectedItemsAs' as const,
   },
   {
     icon: CalendarRange,
     title: 'periodsOfUpTo1Year' as const,
-    description:
-      'theDatePickerAcceptsUpTo' as const,
+    description: 'theDatePickerAcceptsUpTo' as const,
   },
   {
     icon: FileSpreadsheet,
     title: 'handierHistory' as const,
-    description:
-      'adjustablePaginationAndBulkActionsOn' as const,
+    description: 'adjustablePaginationAndBulkActionsOn' as const,
   },
 ]
 
@@ -131,15 +128,46 @@ export function WhatsNewBanner() {
   return (
     <>
       {visible && (
-        <div className={`fixed bottom-0 left-3 z-40 w-36 origin-bottom motion-safe:transition-[transform,opacity] motion-safe:duration-700 motion-safe:ease-out sm:left-6 sm:w-44 ${entered ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0'} ${imageReady ? '' : 'invisible'}`}>
+        <div
+          data-monny-news
+          className={`fixed bottom-0 left-3 z-40 w-36 origin-bottom motion-safe:transition-[transform,opacity] motion-safe:duration-700 motion-safe:ease-out sm:left-6 sm:w-44 ${entered ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0'} ${imageReady ? '' : 'invisible'}`}
+        >
           <Tooltip open={tooltipOpen} onOpenChange={setTooltipOpen}>
             <TooltipTrigger asChild>
-              <button type="button" onClick={() => { if (hideTimer.current) clearTimeout(hideTimer.current); setTooltipOpen(false); setVisible(false); setOpen(true) }} onMouseEnter={() => setTooltipOpen(true)} onMouseLeave={() => setTooltipOpen(false)} onFocus={() => setTooltipOpen(true)} onBlur={() => setTooltipOpen(false)} aria-label="Monny: ver novidades desta atualização" className="relative block w-full cursor-pointer rounded-t-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400">
-                <Image src="/monny/whats-new.webp" alt="" aria-hidden="true" width={176} height={176} className="h-auto w-full" priority onLoad={() => setImageReady(true)} onError={() => setVisible(false)} />
-                <Badge className="absolute right-0 top-3 gap-1 border border-violet-200/40 bg-violet-600 px-2 py-1 text-[11px] text-white shadow-lg shadow-violet-950/40"><Sparkles className="size-3" aria-hidden="true" /> Novidade</Badge>
+              <button
+                type="button"
+                onClick={() => {
+                  if (hideTimer.current) clearTimeout(hideTimer.current)
+                  setTooltipOpen(false)
+                  setVisible(false)
+                  setOpen(true)
+                }}
+                onMouseEnter={() => setTooltipOpen(true)}
+                onMouseLeave={() => setTooltipOpen(false)}
+                onFocus={() => setTooltipOpen(true)}
+                onBlur={() => setTooltipOpen(false)}
+                aria-label="Monny: ver novidades desta atualização"
+                className="relative block w-full cursor-pointer rounded-t-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400"
+              >
+                <Image
+                  src="/monny/whats-new.webp"
+                  alt=""
+                  aria-hidden="true"
+                  width={176}
+                  height={176}
+                  className="h-auto w-full"
+                  priority
+                  onLoad={() => setImageReady(true)}
+                  onError={() => setVisible(false)}
+                />
+                <Badge className="absolute right-0 top-3 gap-1 border border-violet-200/40 bg-violet-600 px-2 py-1 text-[11px] text-white shadow-lg shadow-violet-950/40">
+                  <Sparkles className="size-3" aria-hidden="true" /> Novidade
+                </Badge>
               </button>
             </TooltipTrigger>
-            <TooltipContent side="top" sideOffset={4}>Toque no Monny para ver o que mudou</TooltipContent>
+            <TooltipContent side="top" sideOffset={4}>
+              Toque no Monny para ver o que mudou
+            </TooltipContent>
           </Tooltip>
         </div>
       )}

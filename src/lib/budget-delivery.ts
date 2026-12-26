@@ -35,6 +35,8 @@ import { pushNotice, pushTtl } from '@/lib/push-notices'
 import { getVapidConfig } from '@/lib/push-config'
 import { sendToDevice } from '@/lib/push-send'
 import { isMailConfigured, mailSender, transporter } from '@/lib/nodemailer'
+import { budgetEmail } from '@/lib/budget-email'
+import { emailUnsubscribeUrl } from '@/lib/email-unsubscribe'
 import { getWhatsAppConfig } from '@/lib/twilio-whatsapp'
 
 // A aprovação da Meta demora horas, então basta reler de tempos em tempos
@@ -204,7 +206,10 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
   })
   if (!notice || Date.now() - notice.createdAt.getTime() > 86_400_000) return
   const dailySummary = notice.dedupeKey.startsWith('daily-expenses:')
-  if (dailySummary && !(await storedChannelPreferences(notice.userId))?.dailyExpensesEnabled) {
+  if (
+    dailySummary &&
+    !(await storedChannelPreferences(notice.userId))?.dailyExpensesEnabled
+  ) {
     await prisma.budgetNotification.updateMany({
       where: { id, [field]: null },
       data: { [field]: new Date() },
@@ -212,7 +217,10 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
     return
   }
   const isLead = notice.dedupeKey.startsWith(LEAD_NOTICE)
-  if (isLead && !(await wantsLeadNotices(notice.userId, notice.user.clerkUserId))) {
+  if (
+    isLead &&
+    !(await wantsLeadNotices(notice.userId, notice.user.clerkUserId))
+  ) {
     await prisma.budgetNotification.updateMany({
       where: { id, [field]: null },
       data: { [field]: new Date() },
@@ -229,10 +237,10 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
   const ownText = lead
     ? () => lead
     : dailySummary
-    ? dailySummaryText
-    : creditsRenewed
-      ? creditsRenewedText
-      : null
+      ? dailySummaryText
+      : creditsRenewed
+        ? creditsRenewedText
+        : null
   const textFor = ownText ?? alertText
   // lembretes e resumos guardam os valores e são escritos no idioma dos avisos
   const data = parseNoticeData(notice.data)
@@ -272,9 +280,12 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
     if (failure && delivered === 0) throw new Error(failure)
   } else {
     const preferences = await storedChannelPreferences(notice.userId)
-    const enabledAt = channel === 'email'
-      ? preferences?.emailEnabledAt
-      : channel === 'sms' ? preferences?.smsEnabledAt : preferences?.whatsappEnabledAt
+    const enabledAt =
+      channel === 'email'
+        ? preferences?.emailEnabledAt
+        : channel === 'sms'
+          ? preferences?.smsEnabledAt
+          : preferences?.whatsappEnabledAt
     if (enabledAt && enabledAt <= notice.createdAt) {
       const destination = await verifiedNotificationContact(
         notice.user.clerkUserId,
@@ -284,11 +295,23 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
       const { title, message } = detailed ?? textFor(language)
       try {
         if (channel === 'email' && isMailConfigured && destination.email) {
+          const stop = emailUnsubscribeUrl(notice.userId, 'alerts', enabledAt)
+          const content = budgetEmail({
+            title,
+            message,
+            data: data ?? null,
+            language,
+            unsubscribeUrl: stop,
+          })
           await transporter.sendMail({
-            from: mailSender,
+            from: `"Budget Tracker" <${mailSender}>`,
             to: destination.email,
             subject: title,
-            text: message,
+            ...content,
+            headers: {
+              'List-Unsubscribe': `<${stop}>`,
+              'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+            },
           })
         }
         const sms = channel === 'sms' ? smsSender() : null
@@ -307,7 +330,9 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
         const wrongText =
           !detailed && ownText && !whatsapp?.template.contentVariables
         if (whatsapp && destination.whatsapp && !wrongText) {
-          await twilio(whatsapp.accountSid, whatsapp.authToken, { timeout: 8000 }).messages.create({
+          await twilio(whatsapp.accountSid, whatsapp.authToken, {
+            timeout: 8000,
+          }).messages.create({
             from: whatsapp.from,
             to: destination.whatsapp,
             ...whatsapp.template,

@@ -1,10 +1,10 @@
 import nodemailer from 'nodemailer'
 import path from 'node:path'
 import type { Translate } from '@/i18n/types'
-import {
-  WELCOME_EMAIL_TEMPLATE,
-  NEWS_SUMMARY_EMAIL_TEMPLATE,
-} from '@/lib/nodemailer/templates'
+import { prisma } from '@/lib/prisma'
+import { emailUnsubscribeUrl } from '@/lib/email-unsubscribe'
+import { newsEmail } from '@/lib/news-email'
+import { WELCOME_EMAIL_TEMPLATE } from '@/lib/nodemailer/templates'
 
 // Remetente usado no "from": precisa ser a mesma conta autenticada no Gmail
 export const mailSender = (process.env.NODEMAILER_EMAIL || '').trim()
@@ -39,10 +39,7 @@ export const transporter = nodemailer.createTransport({
 })
 
 // Traduz os erros do nodemailer para algo que o usuário consiga resolver
-export function describeMailError(
-  error: unknown,
-  t: Translate<'MailErrors'>,
-) {
+export function describeMailError(error: unknown, t: Translate<'MailErrors'>) {
   const err = error as { code?: string; responseCode?: number }
   if (err?.code === 'EAUTH' || err?.responseCode === 535) {
     return t('login')
@@ -65,16 +62,27 @@ export function describeMailError(
   return t('unknown')
 }
 
-export const sendWelcomeEmail = async ({
-  email,
-  name,
-  intro,
-}: WelcomeEmailData) => {
-  const safeName = (name.trim() || 'amigo').replace(/[&<>"']/g, (character) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  })[character]!)
-  const appUrl = process.env.NEXT_PUBLIC_APP_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000')
-  const htmlTemplate = WELCOME_EMAIL_TEMPLATE.replace('{{name}}', safeName).replace('{{appUrl}}', appUrl)
+export const sendWelcomeEmail = async ({ email, name }: WelcomeEmailData) => {
+  const safeName = (name.trim() || 'amigo').replace(
+    /[&<>"']/g,
+    (character) =>
+      ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;',
+      })[character]!,
+  )
+  const appUrl =
+    process.env.NEXT_PUBLIC_APP_URL ||
+    (process.env.VERCEL_URL
+      ? `https://${process.env.VERCEL_URL}`
+      : 'http://localhost:3000')
+  const htmlTemplate = WELCOME_EMAIL_TEMPLATE.replace(
+    '{{name}}',
+    safeName,
+  ).replace('{{appUrl}}', appUrl)
 
   const mailOptions = {
     from: `"Budget Tracker" <${mailSender}>`,
@@ -82,32 +90,48 @@ export const sendWelcomeEmail = async ({
     subject: 'Boas-vindas ao Budget Tracker',
     text: `Boas-vindas, ${name || 'amigo'}! Sua conta está pronta. Acesse ${appUrl}`,
     html: htmlTemplate,
-    attachments: [{ filename: 'budget-tracker-logo.png', path: path.join(process.cwd(), 'public', 'logo.png'), cid: 'budget-tracker-logo' }],
+    attachments: [
+      {
+        filename: 'budget-tracker-logo.png',
+        path: path.join(process.cwd(), 'public', 'logo.png'),
+        cid: 'budget-tracker-logo',
+      },
+    ],
   }
 
   await transporter.sendMail(mailOptions)
 }
 
 export const sendNewsSummaryEmail = async ({
+  userId,
+  enabledAt,
   email,
   date,
   newsContent,
 }: {
+  userId: string
+  enabledAt: string
   email: string
   date: string
   newsContent: string
 }): Promise<void> => {
-  const htmlTemplate = NEWS_SUMMARY_EMAIL_TEMPLATE.replace(
-    '{{date}}',
-    date,
-  ).replace('{{newsContent}}', newsContent)
+  const preferences = await prisma.budgetNotificationPreference.findUnique({
+    where: { userId },
+    select: { newsEnabledAt: true },
+  })
+  if (preferences?.newsEnabledAt?.toISOString() !== enabledAt) return
+  const stop = emailUnsubscribeUrl(userId, 'news', new Date(enabledAt))
+  const content = newsEmail(date, newsContent, stop)
 
   const mailOptions = {
-    from: `"Budget Tracker News" <budgetTracker@example.com>`,
+    from: `"Budget Tracker" <${mailSender}>`,
     to: email,
-    subject: `📈 Finance News Summary Today - ${date}`,
-    text: `Today's finance news summary from budgetTracker`,
-    html: htmlTemplate,
+    subject: `Novidades financeiras · ${date}`,
+    ...content,
+    headers: {
+      'List-Unsubscribe': `<${stop}>`,
+      'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+    },
   }
 
   await transporter.sendMail(mailOptions)

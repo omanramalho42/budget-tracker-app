@@ -989,6 +989,11 @@
     "couldntSendTest": "Couldn't send the test."
   },
   "NotificationChannels": {
+    "newsEmails": "News emails",
+    "newsEmailsHint": "Receive finance news. You can unsubscribe directly from each email.",
+    "newsEmailsOn": "News emails enabled",
+    "newsEmailsOff": "News emails disabled",
+    "newsEmailsFailed": "Could not update news email subscription",
     "pushEmailSmsAndWhatsapp": "Push, email, SMS and WhatsApp",
     "chooseHowToGetNewBudget": "Choose how to get budget alerts and bill reminders.",
     "notificationPreferencesSaved": "Notification preferences saved.",
@@ -1642,6 +1647,18 @@
     "textDownloadPdf": "Text + download PDF",
     "openWhatsapp": "Open WhatsApp",
     "pdfDownloaded": "PDF downloaded"
+  },
+  "MonnyPreviousDay": {
+    "title": "Monny brought yesterday's summary",
+    "intro": "Let's see how {date} went?",
+    "empty": "You recorded no transactions on {date}. How about starting today?",
+    "seeSummary": "See summary",
+    "later": "Later",
+    "dialogTitle": "Your day on {date}",
+    "count": "You recorded {count} transactions.",
+    "income": "Income",
+    "expenses": "Expenses",
+    "close": "Got it"
   },
   "Navbar": {
     "search": "Search",

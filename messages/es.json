@@ -989,6 +989,11 @@
     "couldntSendTest": "No se pudo enviar la prueba."
   },
   "NotificationChannels": {
+    "newsEmails": "Novedades por correo",
+    "newsEmailsHint": "Recibe novedades financieras. Puedes cancelar la suscripción desde cada correo.",
+    "newsEmailsOn": "Novedades por correo activadas",
+    "newsEmailsOff": "Novedades por correo desactivadas",
+    "newsEmailsFailed": "No se pudo actualizar la suscripción a novedades",
     "pushEmailSmsAndWhatsapp": "Push, correo, SMS y WhatsApp",
     "chooseHowToGetNewBudget": "Elige cómo recibir alertas de presupuesto y recordatorios de cuentas.",
     "notificationPreferencesSaved": "Preferencias de notificación guardadas.",
@@ -1642,6 +1647,18 @@
     "textDownloadPdf": "Texto + descargar PDF",
     "openWhatsapp": "Abrir WhatsApp",
     "pdfDownloaded": "PDF descargado"
+  },
+  "MonnyPreviousDay": {
+    "title": "Monny trajo el resumen de ayer",
+    "intro": "¿Vemos cómo fue el {date}?",
+    "empty": "No registraste movimientos el {date}. ¿Empezamos hoy?",
+    "seeSummary": "Ver resumen",
+    "later": "Después",
+    "dialogTitle": "Tu día del {date}",
+    "count": "Registraste {count} movimientos.",
+    "income": "Ingresos",
+    "expenses": "Gastos",
+    "close": "Entendido"
   },
   "Navbar": {
     "search": "Buscar",

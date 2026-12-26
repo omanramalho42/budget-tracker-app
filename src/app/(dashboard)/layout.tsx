@@ -8,6 +8,8 @@ import { MonnyButton } from '@/components/monny-button'
 import { Navbar } from '@/components/navbar'
 import { PlansDialogProvider } from '@/components/plans/plans-dialog'
 import { WhatsNewBanner } from '@/components/whats-new-banner'
+import { MonnyPreviousDay } from '@/components/monny-previous-day'
+import { previousDaySummary } from '@/lib/previous-day-summary'
 import { WhatsAppLiveSync } from '@/components/whatsapp-live-sync'
 import { RegisterServiceWorker } from '@/components/register-service-worker'
 import { RouteReveal } from '@/components/screen-transition'
@@ -15,6 +17,7 @@ import { RouteReveal } from '@/components/screen-transition'
 export default async function DashLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const summary = await previousDaySummary()
   return (
     // a conversa com o Monny ocupa só o que sobra da tela, com ou sem o aviso
     <PlansDialogProvider>
@@ -24,6 +27,7 @@ export default async function DashLayout({
           <RouteReveal />
           <WhatsAppLiveSync />
           <WhatsNewBanner />
+          <MonnyPreviousDay summary={summary} />
           <Navbar isAdmin={await isAdmin()} />
           <CallIsland />
           {/* o espaço embaixo deixa o fim da página livre do botão do Monny */}
