@@ -306,6 +306,7 @@ model Category {
   name                String
   type                String               @default("income")
   icon                String
+  color               String               @default("#f97316")
   userId              String
   id                  String               @id @default(uuid())
   updatedAt           DateTime             @updatedAt

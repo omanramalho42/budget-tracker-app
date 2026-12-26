@@ -21,7 +21,7 @@ const LIMIT_MS = 8_000
 /** Falha se demorar: a transação não pode ficar presa à consulta. */
 function withLimit<T>(promise: Promise<T>, message: string) {
   let timer: ReturnType<typeof setTimeout>
-  const limit = new Promise<never>((_, reject) => {
+  const limit = new Promise<never>((_resolve, reject) => {
     timer = setTimeout(() => reject(new Error(message)), LIMIT_MS)
   })
   return Promise.race([promise, limit]).finally(() => clearTimeout(timer))
@@ -99,7 +99,7 @@ export default function CompanyLookup({
 
   const create = useMutation({
     mutationFn: (suggestion: { name: string; icon: string }) =>
-      CreateCategory({ ...suggestion, type }),
+      CreateCategory({ ...suggestion, type, color: '#f97316' }),
     onSuccess: async (_, suggestion) => {
       await queryClient.invalidateQueries({ queryKey: ['categories'] })
       onCategory(suggestion.name)
@@ -158,7 +158,10 @@ export default function CompanyLookup({
             variant="outline"
             onClick={() => onCategory(known.suggestion!.name)}
           >
-            {t('useSuggestion', { icon: known.suggestion.icon, name: known.suggestion.name })}
+            {t('useSuggestion', {
+              icon: known.suggestion.icon,
+              name: known.suggestion.name,
+            })}
           </Button>
         )}
       </div>
@@ -221,7 +224,8 @@ export default function CompanyLookup({
                 : onCategory(suggestion.name)
             }
           >
-            {suggestion.icon} {suggestion.isNew ? t('createCategory') : t('use')}{' '}
+            {suggestion.icon}{' '}
+            {suggestion.isNew ? t('createCategory') : t('use')}{' '}
             {suggestion.name}
           </Button>
         )}

@@ -56,6 +56,30 @@ import { Category } from '@prisma/client'
 import { useTheme } from 'next-themes'
 
 const EMOJI_TEXTS = { pt: emojiPt, en: emojiEn, es: emojiEs }
+const QUICK_ICONS = [
+  { icon: '🍔', name: 'Alimentação' },
+  { icon: '🚗', name: 'Transporte' },
+  { icon: '🛒', name: 'Mercado' },
+  { icon: '🍿', name: 'Lazer' },
+  { icon: '🏥', name: 'Saúde' },
+  { icon: '🏠', name: 'Moradia' },
+  { icon: '👔', name: 'Vestuário' },
+  { icon: '✈️', name: 'Viagem' },
+  { icon: '🎓', name: 'Educação' },
+  { icon: '🎮', name: 'Jogos' },
+  { icon: '💡', name: 'Serviços' },
+  { icon: '🎁', name: 'Presentes' },
+]
+const COLORS = [
+  '#f43f5e',
+  '#f59e0b',
+  '#f97316',
+  '#8b5cf6',
+  '#3b82f6',
+  '#14b8a6',
+  '#10b981',
+  '#64748b',
+]
 
 interface CreateCategoryDialogProps {
   type: TransactionType
@@ -72,25 +96,29 @@ function CreateCategoryDialog({
   const tType = useTranslations('TransactionType')
   const locale = useLocale()
   const [open, setOpen] = useState<boolean>(false)
+  const [iconSearch, setIconSearch] = useState('')
   const form = useForm<CreateCategoriesSchemaType>({
     resolver: zodResolver(CreateCategoriesSchema),
     defaultValues: {
       type,
+      color: COLORS[0],
     },
   })
 
   const queryClient = useQueryClient()
 
   const { mutate, isPending } = useMutation({
-    // @ts-ignore
     mutationFn: async (values: CreateCategoriesSchemaType) => {
-      return await CreateCategory(values)
+      const category = await CreateCategory(values)
+      if (!category) throw new Error('Category unavailable')
+      return category
     },
     onSuccess: async (data: Category) => {
       form.reset({
         name: '',
         icon: '',
         type,
+        color: COLORS[0],
       })
 
       toast.success(t('categoryCreated', { name: data.name }), {
@@ -105,7 +133,7 @@ function CreateCategoryDialog({
 
       setOpen(false)
     },
-    onError: (error) => {
+    onError: () => {
       toast.error(t('somethingWentWrong'), {
         id: 'create-category',
       })
@@ -119,7 +147,7 @@ function CreateCategoryDialog({
       })
       mutate(values)
     },
-    [mutate],
+    [mutate, t],
   )
 
   const theme = useTheme()
@@ -140,8 +168,8 @@ function CreateCategoryDialog({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="max-h-[90vh] w-[95vw] max-w-lg overflow-y-auto sm:max-w-2xl">
-        <DialogHeader>
+      <DialogContent className="flex max-h-[min(92dvh,900px)] w-[calc(100vw-1rem)] max-w-2xl flex-col gap-0 overflow-hidden rounded-2xl border-border/80 bg-card p-0 shadow-2xl">
+        <DialogHeader className="shrink-0 border-b px-6 py-5 text-left">
           <DialogTitle>
             {t('createCategoryFor')}{' '}
             <span
@@ -157,91 +185,174 @@ function CreateCategoryDialog({
             {t('categoriesGroupYourTransactions')}
           </DialogDescription>
         </DialogHeader>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-            <FormField
-              control={form.control}
-              name={'name'}
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('name')}</FormLabel>
-                  <FormControl>
-                    <Input placeholder={t('category')} type="text" {...field} />
-                  </FormControl>
-                  <FormDescription>
-                    {t('thisIsHowYourCategoryWill')}
-                  </FormDescription>
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="icon"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('icon')}</FormLabel>
-                  <FormControl>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <Button
-                          variant="outline"
-                          className="min-h-[72px] w-full sm:min-h-[100px]"
-                        >
-                          {field.value ? (
-                            <div className="flex flex-col items-center justify-center gap-1">
-                              <span className="text-3xl" role="img">
-                                {field.value}
-                              </span>
-                              <p className="text-xs text-muted-foreground">
-                                {t('tapToChange')}
-                              </p>
-                            </div>
-                          ) : (
-                            <div className="flex flex-col items-center justify-center gap-1">
-                              <CircleOff className="h-8 w-8 text-muted-foreground" />
-                              <p className="text-xs text-muted-foreground">
-                                {t('tapToSelect')}
-                              </p>
-                            </div>
-                          )}
-                        </Button>
-                      </PopoverTrigger>
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+          <Form {...form}>
+            <form
+              id="create-category-form"
+              onSubmit={form.handleSubmit(onSubmit)}
+              className="space-y-6"
+            >
+              <FormField
+                control={form.control}
+                name={'name'}
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('name')}</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder={t('category')}
+                        type="text"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      {t('thisIsHowYourCategoryWill')}
+                    </FormDescription>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="icon"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('icon')}</FormLabel>
+                    <FormControl>
+                      <div className="space-y-3 rounded-xl border p-3">
+                        <div className="grid gap-3 sm:grid-cols-[120px_1fr]">
+                          <Popover>
+                            <PopoverTrigger asChild>
+                              <Button
+                                variant="outline"
+                                className="min-h-28 w-full"
+                              >
+                                {field.value ? (
+                                  <div className="flex flex-col items-center justify-center gap-1">
+                                    <span className="text-3xl" role="img">
+                                      {field.value}
+                                    </span>
+                                    <p className="text-xs text-muted-foreground">
+                                      {t('tapToChange')}
+                                    </p>
+                                  </div>
+                                ) : (
+                                  <div className="flex flex-col items-center justify-center gap-1">
+                                    <CircleOff className="h-8 w-8 text-muted-foreground" />
+                                    <p className="text-xs text-muted-foreground">
+                                      {t('tapToSelect')}
+                                    </p>
+                                  </div>
+                                )}
+                              </Button>
+                            </PopoverTrigger>
 
-                      <PopoverContent
-                        side="bottom"
-                        align="center"
-                        className="max-h-[80vh] w-[95vw] max-w-sm overflow-hidden p-0 sm:w-[420px]"
-                      >
-                        <div className="max-h-[70vh] overflow-y-auto">
-                          <Picker
-                            data={data}
-                            // o seletor só lê o idioma ao ser montado
-                            key={language}
-                            locale={language}
-                            i18n={EMOJI_TEXTS[language]}
-                            theme={theme.resolvedTheme}
-                            navPosition="bottom"
-                            previewPosition="top"
-                            searchPosition="sticky"
-                            skinTonePosition="preview"
-                            onEmojiSelect={(emoji: { native: string }) => {
-                              field.onChange(emoji.native)
-                            }}
-                          />
+                            <PopoverContent
+                              side="bottom"
+                              align="center"
+                              className="max-h-[80vh] w-[95vw] max-w-sm overflow-hidden p-0 sm:w-[420px]"
+                            >
+                              <div className="max-h-[70vh] overflow-y-auto">
+                                <Picker
+                                  data={data}
+                                  // o seletor só lê o idioma ao ser montado
+                                  key={language}
+                                  locale={language}
+                                  i18n={EMOJI_TEXTS[language]}
+                                  theme={theme.resolvedTheme}
+                                  navPosition="bottom"
+                                  previewPosition="top"
+                                  searchPosition="sticky"
+                                  skinTonePosition="preview"
+                                  onEmojiSelect={(emoji: {
+                                    native: string
+                                  }) => {
+                                    field.onChange(emoji.native)
+                                  }}
+                                />
+                              </div>
+                            </PopoverContent>
+                          </Popover>
+                          <div className="space-y-3">
+                            <Input
+                              value={iconSearch}
+                              onChange={(event) =>
+                                setIconSearch(event.target.value)
+                              }
+                              placeholder={t('iconSearch')}
+                              aria-label={t('iconSearch')}
+                            />
+                            <div className="grid grid-cols-3 gap-1 sm:grid-cols-4">
+                              {QUICK_ICONS.filter((option) =>
+                                option.name
+                                  .toLocaleLowerCase()
+                                  .includes(iconSearch.toLocaleLowerCase()),
+                              ).map((option) => (
+                                <button
+                                  key={option.name}
+                                  type="button"
+                                  aria-label={option.name}
+                                  aria-pressed={field.value === option.icon}
+                                  onClick={() => field.onChange(option.icon)}
+                                  className={cn(
+                                    'flex min-h-14 flex-col items-center justify-center rounded-lg border px-1 text-xs hover:bg-accent',
+                                    field.value === option.icon &&
+                                      'border-orange-500 bg-orange-500/10',
+                                  )}
+                                >
+                                  <span className="text-xl">{option.icon}</span>
+                                  {option.name}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
                         </div>
-                      </PopoverContent>
-                    </Popover>
-                  </FormControl>
+                      </div>
+                    </FormControl>
 
-                  <FormDescription>
-                    {t('thisIconRepresentsYourCategory')}
-                  </FormDescription>
-                </FormItem>
-              )}
-            />
-          </form>
-        </Form>
-        <DialogFooter className="gap-2 sm:gap-0">
+                    <FormDescription>
+                      {t('thisIconRepresentsYourCategory')}
+                    </FormDescription>
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="color"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('identificationColor')}</FormLabel>
+                    <div className="flex flex-wrap gap-2">
+                      {COLORS.map((color) => (
+                        <button
+                          key={color}
+                          type="button"
+                          aria-label={color}
+                          aria-pressed={field.value === color}
+                          onClick={() => field.onChange(color)}
+                          className="flex size-9 items-center justify-center rounded-lg border-2 border-transparent text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+                          style={{ backgroundColor: color }}
+                        >
+                          {field.value === color ? '✓' : ''}
+                        </button>
+                      ))}
+                    </div>
+                  </FormItem>
+                )}
+              />
+              <p className="inline-flex rounded-lg border border-dashed px-3 py-2 text-sm">
+                {t('preview')}:{' '}
+                <span
+                  className="ml-2 font-semibold"
+                  style={{ color: form.watch('color') }}
+                >
+                  {form.watch('icon') || '🏷️'}{' '}
+                  {form.watch('name') || t('category')}
+                </span>
+              </p>
+            </form>
+          </Form>
+        </div>
+        <DialogFooter className="shrink-0 gap-2 border-t bg-card px-6 py-4">
           <DialogClose asChild>
             <Button
               type="button"
@@ -256,7 +367,9 @@ function CreateCategoryDialog({
           <Button
             type="button"
             disabled={isPending}
+            form="create-category-form"
             onClick={form.handleSubmit(onSubmit)}
+            className="bg-orange-500 text-white hover:bg-orange-600"
           >
             {!isPending ? t('create') : <Loader2 className="animate-spin" />}
           </Button>

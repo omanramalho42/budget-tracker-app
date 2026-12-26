@@ -70,6 +70,9 @@
     "thereAndHere": "{before} there, {now} here · {change}"
   },
   "CreateCategoryDialog": {
+    "iconSearch": "Search icons",
+    "identificationColor": "Identification color",
+    "preview": "Preview",
     "categoryCreated": "Category {name} created 🎉",
     "somethingWentWrong": "Something went wrong...",
     "creatingCategory": "Creating category...",
@@ -517,6 +520,7 @@
     "next": "Next"
   },
   "CustomAssistants": {
+    "creationType": "Creation type",
     "pleaseSignInAgain": "Please sign in again.",
     "couldntLoadTheAssistants": "Couldn't load the assistants.",
     "checkYourConnectionAndTryAgain": "Check your connection and try again.",
@@ -791,6 +795,7 @@
     "withdraw": "Withdraw"
   },
   "SavingsPage": {
+    "projection": "Goal savings projection",
     "savingsGoals": "Savings goals",
     "saveForEachGoalAndTrack": "Save for each goal and track how much is left",
     "newGoal": "New goal",
@@ -1140,6 +1145,8 @@
     "differentOptions": "{count, plural, one {# different option} other {# different options}} for “{query}”"
   },
   "StoreMapCard": {
+    "storeRanking": "Where your list costs less",
+    "rankingDescription": "Stores with more items found appear first",
     "calculatingTheTime": "Calculating the time…",
     "productSeenOn": "{product}: {priceCents}, seen on",
     "noPricesFromYourList": "No prices from your list",
@@ -1219,6 +1226,9 @@
     "iveSentIt": "I've sent it"
   },
   "ManagePage": {
+    "companies": "Companies and tax IDs",
+    "generalIntegrations": "General and integrations",
+    "categoriesBudgets": "Categories and budgets",
     "manage": "Manage",
     "manageYourSettingsCardsAndCategories": "Manage your settings, cards and categories",
     "currency": "Currency",
@@ -1634,6 +1644,10 @@
     "pdfDownloaded": "PDF downloaded"
   },
   "Navbar": {
+    "search": "Search",
+    "searchShortcuts": "Search pages and shortcuts",
+    "searchPlaceholder": "Page or product to compare...",
+    "searchEconomizar": "Search {query} in Save Money",
     "dashboard": "Dashboard",
     "transactions": "Transactions",
     "assistant": "Assistant",

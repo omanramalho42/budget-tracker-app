@@ -83,7 +83,10 @@ function StoreRow({
         </span>
         {store.match && (
           <span className="block text-xs text-muted-foreground">
-            {t('productSeenOn', { product: store.match.product, priceCents: priceOf(store.match.priceCents, store.match) })}{' '}
+            {t('productSeenOn', {
+              product: store.match.product,
+              priceCents: priceOf(store.match.priceCents, store.match),
+            })}{' '}
             {day(store.match.observedOn)}
           </span>
         )}
@@ -106,7 +109,10 @@ function StoreRow({
               </span>
               <span className="block text-xs text-muted-foreground">
                 {store.missingItems.length
-                  ? t('foundOfItems', { foundItems: store.foundItems, itemCount })
+                  ? t('foundOfItems', {
+                      foundItems: store.foundItems,
+                      itemCount,
+                    })
                   : t('fullList')}
               </span>
             </>
@@ -300,6 +306,12 @@ export default function StoreMapCard({
               map.isPlaceholderData && 'opacity-60',
             )}
           >
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="font-semibold">{t('storeRanking')}</h3>
+              <p className="text-xs text-muted-foreground">
+                {t('rankingDescription')}
+              </p>
+            </div>
             {rows.map((store) => (
               <StoreRow
                 key={store.cnpj}
@@ -318,7 +330,9 @@ export default function StoreMapCard({
                 size="sm"
                 onClick={() => setShowAll((value) => !value)}
               >
-                {showAll ? t('showLess') : t('seeAllStores', { count: stores.length })}
+                {showAll
+                  ? t('showLess')
+                  : t('seeAllStores', { count: stores.length })}
               </Button>
             )}
           </div>

@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bell, Bot, Plus } from 'lucide-react'
@@ -48,6 +48,12 @@ import {
 } from '../_actions/assistant'
 import { useCategoryName } from '@/hooks/use-category-name'
 import type { getCustomAssistants } from '@/lib/financial-assistants'
+import {
+  CreationTabs,
+  creationEvent,
+  requestCreation,
+  type CreationView,
+} from './creation-tabs'
 
 const queryKey = ['assistant', 'custom'] as const
 type Portfolio = Awaited<ReturnType<typeof getCustomAssistants>>
@@ -55,7 +61,6 @@ type Assistant = Portfolio['assistants'][number]
 
 function useCustomAssistants() {
   const t = useTranslations('CustomAssistants')
-  const tPresets = useTranslations('AssistantPresets')
   return useQuery({
     queryKey,
     queryFn: async ({ signal }): Promise<Portfolio> => {
@@ -89,7 +94,6 @@ function useCustomAssistants() {
 
 export function AssistantAlerts() {
   const t = useTranslations('CustomAssistants')
-  const tPresets = useTranslations('AssistantPresets')
   const { data } = useCustomAssistants()
   const alerts =
     data?.assistants.filter(({ status }) => status.level !== 'normal') ?? []
@@ -124,6 +128,18 @@ export default function CustomAssistants() {
     useCustomAssistants()
   const client = useQueryClient()
   const [editor, setEditor] = useState<Assistant | 'new' | null>(null)
+  useEffect(() => {
+    const handleCreation = (event: Event) => {
+      const request = (
+        event as CustomEvent<{ view: CreationView; handled: boolean }>
+      ).detail
+      if (request.view !== 'assistant' || !data) return
+      request.handled = true
+      setEditor('new')
+    }
+    window.addEventListener(creationEvent, handleCreation)
+    return () => window.removeEventListener(creationEvent, handleCreation)
+  }, [data])
   const [removal, setRemoval] = useState<Assistant | null>(null)
   const toggle = useMutation({
     mutationFn: (assistant: Assistant) =>
@@ -372,8 +388,17 @@ function AssistantEditor({
         if (!open && !save.isPending) onClose()
       }}
     >
-      <DialogContent>
-        <DialogHeader>
+      <DialogContent className="flex max-h-[min(94dvh,900px)] w-[calc(100vw-1rem)] max-w-2xl flex-col gap-0 overflow-hidden rounded-2xl border-border/80 bg-card p-0 shadow-2xl">
+        {!assistant && (
+          <CreationTabs
+            active="assistant"
+            disabled={save.isPending}
+            onSelect={(view) => {
+              if (view !== 'assistant' && requestCreation(view)) onClose()
+            }}
+          />
+        )}
+        <DialogHeader className="shrink-0 border-b px-5 py-5 pr-12 text-left sm:px-7">
           <DialogTitle>
             {assistant ? t('editAssistant') : t('createAssistant')}
           </DialogTitle>
@@ -381,94 +406,125 @@ function AssistantEditor({
             {t('alertsAppearOnTheDashboardAnd')}
           </DialogDescription>
         </DialogHeader>
-        <form className="space-y-3" onSubmit={submit}>
-          <label className="block space-y-1 text-sm">
-            <span>{t('whatToTrack')}</span>
-            <select
-              className="h-10 w-full rounded-md border bg-background px-3 text-base md:text-sm"
-              value={kind}
-              onChange={(event) => {
-                const next = event.target.value as AssistantInput['kind']
-                if (name === tPresets(preset.name))
-                  setName(tPresets(ASSISTANT_PRESETS[next].name))
-                setKind(next)
-                setThreshold(String(ASSISTANT_PRESETS[next].threshold))
-              }}
-            >
-              {ASSISTANT_KINDS.map((value) => (
-                <option key={value} value={value}>
-                  {tPresets(ASSISTANT_PRESETS[value].label)}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="block space-y-1 text-sm">
-            <span>{t('name')}</span>
-            <Input
-              required
-              maxLength={80}
-              value={name}
-              onChange={(event) => setName(event.target.value)}
-            />
-          </label>
-          {requiresCategory && (
+        <form className="flex min-h-0 flex-1 flex-col" onSubmit={submit}>
+          <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-7">
             <label className="block space-y-1 text-sm">
-              <span>{t('expenseCategory')}</span>
+              <span>{t('whatToTrack')}</span>
               <select
-                required
                 className="h-10 w-full rounded-md border bg-background px-3 text-base md:text-sm"
-                value={categoryId}
-                onChange={(event) => setCategoryId(event.target.value)}
+                value={kind}
+                onChange={(event) => {
+                  const next = event.target.value as AssistantInput['kind']
+                  if (name === tPresets(preset.name))
+                    setName(tPresets(ASSISTANT_PRESETS[next].name))
+                  setKind(next)
+                  setThreshold(String(ASSISTANT_PRESETS[next].threshold))
+                }}
               >
-                <option value="">{t('selectACategory')}</option>
-                {data.categories.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.icon} {categoryName(category.name)}
+                {ASSISTANT_KINDS.map((value) => (
+                  <option key={value} value={value}>
+                    {tPresets(ASSISTANT_PRESETS[value].label)}
                   </option>
                 ))}
               </select>
-              {data.categories.length === 0 && (
-                <Link
-                  href="/manage"
-                  className="block text-sm text-primary underline"
-                >
-                  {t('createACategoryInManage')}
-                </Link>
-              )}
+              <span className="block text-xs font-normal text-muted-foreground">
+                {tPresets(preset.question)}
+              </span>
             </label>
-          )}
-          {kind === 'CATEGORY_BUDGET' && (
             <label className="block space-y-1 text-sm">
-              <span>{t('monthlyLimit', { currency: data.currency })}</span>
+              <span>{t('name')}</span>
               <Input
                 required
-                type="number"
-                min="0.01"
-                max={10_000_000}
-                step="0.01"
-                value={limit}
-                onChange={(event) => setLimit(event.target.value)}
+                maxLength={80}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
               />
             </label>
-          )}
-          <label className="block space-y-1 text-sm">
-            <span>{tPresets(preset.thresholdLabel)}</span>
-            <Input
-              required
-              type="number"
-              min={1}
-              max={preset.max}
-              step={1}
-              value={threshold}
-              onChange={(event) => setThreshold(event.target.value)}
-            />
-          </label>
-          {error && (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
-            </p>
-          )}
-          <DialogFooter>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {requiresCategory && (
+                <label className="block space-y-1 text-sm">
+                  <span>{t('expenseCategory')}</span>
+                  <select
+                    required
+                    className="h-10 w-full rounded-md border bg-background px-3 text-base md:text-sm"
+                    value={categoryId}
+                    onChange={(event) => setCategoryId(event.target.value)}
+                  >
+                    <option value="">{t('selectACategory')}</option>
+                    {data.categories.map((category) => (
+                      <option key={category.id} value={category.id}>
+                        {category.icon} {categoryName(category.name)}
+                      </option>
+                    ))}
+                  </select>
+                  {data.categories.length === 0 && (
+                    <Link
+                      href="/manage"
+                      className="block text-sm text-primary underline"
+                    >
+                      {t('createACategoryInManage')}
+                    </Link>
+                  )}
+                </label>
+              )}
+              {kind === 'CATEGORY_BUDGET' && (
+                <label className="block space-y-1 text-sm">
+                  <span>{t('monthlyLimit', { currency: data.currency })}</span>
+                  <span className="relative block">
+                    <span
+                      aria-hidden
+                      className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+                    >
+                      {data.currency === 'BRL' ? 'R$' : data.currency}
+                    </span>
+                    <Input
+                      required
+                      type="number"
+                      min="0.01"
+                      max={10_000_000}
+                      step="0.01"
+                      value={limit}
+                      className="pl-12 tabular-nums"
+                      onChange={(event) => setLimit(event.target.value)}
+                    />
+                  </span>
+                </label>
+              )}
+              <label className="block space-y-1 text-sm">
+                <span>{tPresets(preset.thresholdLabel)}</span>
+                <span className="flex items-center gap-3">
+                  {kind === 'CATEGORY_BUDGET' && (
+                    <input
+                      type="range"
+                      min={1}
+                      max={preset.max}
+                      step={1}
+                      value={threshold}
+                      onChange={(event) => setThreshold(event.target.value)}
+                      className="w-full accent-orange-500"
+                      aria-label={tPresets(preset.thresholdLabel)}
+                    />
+                  )}
+                  <Input
+                    required
+                    type="number"
+                    min={1}
+                    max={preset.max}
+                    step={1}
+                    value={threshold}
+                    className="w-24 shrink-0 tabular-nums"
+                    onChange={(event) => setThreshold(event.target.value)}
+                  />
+                </span>
+              </label>
+            </div>
+            {error && (
+              <p role="alert" className="text-sm text-destructive">
+                {error}
+              </p>
+            )}
+          </div>
+          <DialogFooter className="shrink-0 gap-2 border-t bg-card px-5 py-4 sm:px-7">
             <Button
               variant="outline"
               type="button"
@@ -477,7 +533,11 @@ function AssistantEditor({
             >
               {t('cancel')}
             </Button>
-            <Button type="submit" disabled={save.isPending}>
+            <Button
+              type="submit"
+              disabled={save.isPending}
+              className="bg-orange-600 text-white hover:bg-orange-700"
+            >
               {save.isPending ? t('saving') : t('save')}
             </Button>
           </DialogFooter>

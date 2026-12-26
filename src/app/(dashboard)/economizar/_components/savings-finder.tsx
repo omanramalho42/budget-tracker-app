@@ -36,6 +36,13 @@ export default function SavingsFinder() {
   const [radiusKm, setRadiusKm] = useState(15)
   const [items, setItems] = useState<BasketItem[]>([])
   const [filter, setFilter] = useState<SearchFilter>({ query: '', kind: null })
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search)
+      .get('busca')
+      ?.trim()
+      .slice(0, 120)
+    if (query && query.length >= 2) setFilter({ query, kind: null })
+  }, [])
 
   useEffect(() => {
     try {
@@ -109,7 +116,10 @@ export default function SavingsFinder() {
 
   const enabled = status.data === 'on'
   return (
-    <main data-tour="page" className="mx-auto flex w-full max-w-screen-2xl flex-col gap-4 px-4 py-6 sm:px-6 lg:px-8">
+    <main
+      data-tour="page"
+      className="mx-auto flex w-full max-w-screen-2xl flex-col gap-5 px-4 py-7 sm:px-6 lg:px-8"
+    >
       <div>
         <h1 className="text-3xl font-bold">{t('saveMoney')}</h1>
         <p className="text-muted-foreground">
@@ -117,52 +127,53 @@ export default function SavingsFinder() {
         </p>
       </div>
 
-      <div data-tour="compare-sharing"><SkeletonWrapper isLoading={status.isLoading} fullWidth={false}>
-        {status.isError ? (
-          <Card>
-            <CardContent className="flex flex-wrap items-center gap-3 pt-6">
-              <p role="alert">{t('pricesAreUnavailableRightNow')}</p>
-              <Button variant="outline" onClick={() => status.refetch()}>
-                {t('tryAgain')}
-              </Button>
-            </CardContent>
-          </Card>
-        ) : status.data === 'unavailable' ? (
-          <Card>
-            <CardContent className="pt-6">
-              {t('priceComparisonHasntBeenTurnedOn')}
-            </CardContent>
-          </Card>
-        ) : (
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center justify-between gap-4 text-lg">
-                <Label htmlFor="share-prices" className="text-lg">
-                  {t('shareMyPrices')}
-                </Label>
-                <Switch
-                  id="share-prices"
-                  checked={enabled}
-                  disabled={consent.isPending || !status.data}
-                  onCheckedChange={(checked) => consent.mutate(checked)}
-                />
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2 text-sm text-muted-foreground">
-              <p>
-                {t('peopleWhoShareCanSeeEveryones')}
-              </p>
-              <p>
-                {t('youCanTurnThisOffWhenever')}
-              </p>
-            </CardContent>
-          </Card>
-        )}
-      </SkeletonWrapper></div>
+      <div data-tour="compare-sharing">
+        <SkeletonWrapper isLoading={status.isLoading} fullWidth={false}>
+          {status.isError ? (
+            <Card className="rounded-2xl border-border/70 bg-card/80">
+              <CardContent className="flex flex-wrap items-center gap-3 pt-6">
+                <p role="alert">{t('pricesAreUnavailableRightNow')}</p>
+                <Button variant="outline" onClick={() => status.refetch()}>
+                  {t('tryAgain')}
+                </Button>
+              </CardContent>
+            </Card>
+          ) : status.data === 'unavailable' ? (
+            <Card>
+              <CardContent className="pt-6">
+                {t('priceComparisonHasntBeenTurnedOn')}
+              </CardContent>
+            </Card>
+          ) : (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center justify-between gap-4 text-lg">
+                  <Label htmlFor="share-prices" className="text-lg">
+                    {t('shareMyPrices')}
+                  </Label>
+                  <Switch
+                    id="share-prices"
+                    checked={enabled}
+                    disabled={consent.isPending || !status.data}
+                    onCheckedChange={(checked) => consent.mutate(checked)}
+                  />
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-2 text-sm text-muted-foreground">
+                <p>{t('peopleWhoShareCanSeeEveryones')}</p>
+                <p>{t('youCanTurnThisOffWhenever')}</p>
+              </CardContent>
+            </Card>
+          )}
+        </SkeletonWrapper>
+      </div>
 
       {enabled && (
         <>
-          <div data-tour="compare-location" className="flex flex-wrap items-center gap-3 text-sm">
+          <div
+            data-tour="compare-location"
+            className="flex flex-wrap items-center gap-3 text-sm"
+          >
             <Button variant="outline" onClick={locate} disabled={locating}>
               <LocateFixed className="mr-2 h-4 w-4" />
               {locating
@@ -177,7 +188,10 @@ export default function SavingsFinder() {
                   value={String(radiusKm)}
                   onValueChange={(value) => setRadiusKm(Number(value))}
                 >
-                  <SelectTrigger className="w-36" aria-label={t('maximumDistance')}>
+                  <SelectTrigger
+                    className="w-36"
+                    aria-label={t('maximumDistance')}
+                  >
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -199,17 +213,11 @@ export default function SavingsFinder() {
               </p>
             )}
           </div>
-          <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)]">
-            <div data-tour="compare-map" className="min-w-0 xl:row-span-2">
-              <StoreMapCard
-                origin={origin}
-                radiusKm={radiusKm}
-                items={items}
-                filter={filter}
-                onClearFilter={() => setFilter({ query: '', kind: null })}
-              />
-            </div>
-            <div data-tour="compare-search" className="min-w-0">
+          <div className="grid min-w-0 gap-5 xl:grid-cols-[minmax(340px,0.8fr)_minmax(0,1.2fr)]">
+            <div
+              data-tour="compare-search"
+              className="min-w-0 xl:col-start-1 xl:row-start-1"
+            >
               <SearchCard
                 origin={origin}
                 radiusKm={radiusKm}
@@ -229,7 +237,19 @@ export default function SavingsFinder() {
                 }}
               />
             </div>
-            <div className="min-w-0">
+            <div
+              data-tour="compare-map"
+              className="min-w-0 xl:col-start-2 xl:row-span-2 xl:row-start-1"
+            >
+              <StoreMapCard
+                origin={origin}
+                radiusKm={radiusKm}
+                items={items}
+                filter={filter}
+                onClearFilter={() => setFilter({ query: '', kind: null })}
+              />
+            </div>
+            <div className="min-w-0 xl:col-start-1 xl:row-start-2">
               <BasketCard
                 items={items}
                 onChange={changeItems}

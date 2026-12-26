@@ -70,6 +70,9 @@
     "thereAndHere": "{before} allá, {now} aquí · {change}"
   },
   "CreateCategoryDialog": {
+    "iconSearch": "Buscar iconos",
+    "identificationColor": "Color de identificación",
+    "preview": "Vista previa",
     "categoryCreated": "Categoría {name} creada con éxito 🎉",
     "somethingWentWrong": "Algo salió mal...",
     "creatingCategory": "Creando categoría...",
@@ -517,6 +520,7 @@
     "next": "Siguiente"
   },
   "CustomAssistants": {
+    "creationType": "Tipo de creación",
     "pleaseSignInAgain": "Vuelve a iniciar sesión.",
     "couldntLoadTheAssistants": "No se pudieron cargar los asistentes.",
     "checkYourConnectionAndTryAgain": "Revisa la conexión e inténtalo de nuevo.",
@@ -791,6 +795,7 @@
     "withdraw": "Retirar"
   },
   "SavingsPage": {
+    "projection": "Proyección de ahorro de metas",
     "savingsGoals": "Alcancía",
     "saveForEachGoalAndTrack": "Ahorra para cada objetivo y sigue cuánto falta",
     "newGoal": "Nuevo objetivo",
@@ -1140,6 +1145,8 @@
     "differentOptions": "{count, plural, one {# opción diferente} other {# opciones diferentes}} para “{query}”"
   },
   "StoreMapCard": {
+    "storeRanking": "Dónde cuesta menos tu lista",
+    "rankingDescription": "Las tiendas con más artículos encontrados aparecen primero",
     "calculatingTheTime": "Calculando el tiempo…",
     "productSeenOn": "{product}: {priceCents}, visto el",
     "noPricesFromYourList": "Sin precios de tu lista",
@@ -1219,6 +1226,9 @@
     "iveSentIt": "Ya lo envié"
   },
   "ManagePage": {
+    "companies": "Empresas e identificadores fiscais",
+    "generalIntegrations": "General e integraciones",
+    "categoriesBudgets": "Categorías y presupuestos",
     "manage": "Administrar",
     "manageYourSettingsCardsAndCategories": "Administra la configuración, las tarjetas y las categorías",
     "currency": "Moneda",
@@ -1634,6 +1644,10 @@
     "pdfDownloaded": "PDF descargado"
   },
   "Navbar": {
+    "search": "Buscar",
+    "searchShortcuts": "Buscar páginas y accesos directos",
+    "searchPlaceholder": "Página o producto para comparar...",
+    "searchEconomizar": "Buscar {query} en Ahorrar",
     "dashboard": "Panel",
     "transactions": "Transacciones",
     "assistant": "Asistente",

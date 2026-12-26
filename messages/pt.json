@@ -70,6 +70,9 @@
     "thereAndHere": "{before} lá, {now} aqui · {change}"
   },
   "CreateCategoryDialog": {
+    "iconSearch": "Buscar ícone",
+    "identificationColor": "Cor de identificação",
+    "preview": "Pré-visualização",
     "categoryCreated": "Categoria {name} criada com sucesso 🎉",
     "somethingWentWrong": "Algo aconteceu de errado...",
     "creatingCategory": "Criando categoria...",
@@ -517,6 +520,7 @@
     "next": "Próxima"
   },
   "CustomAssistants": {
+    "creationType": "Tipo de criação",
     "pleaseSignInAgain": "Faça login novamente.",
     "couldntLoadTheAssistants": "Não foi possível carregar os assistentes.",
     "checkYourConnectionAndTryAgain": "Verifique a conexão e tente novamente.",
@@ -791,6 +795,7 @@
     "withdraw": "Retirar"
   },
   "SavingsPage": {
+    "projection": "Projeção de acumulação das metas",
     "savingsGoals": "Cofrinho",
     "saveForEachGoalAndTrack": "Junte dinheiro para cada objetivo e acompanhe quanto falta",
     "newGoal": "Novo objetivo",
@@ -1140,6 +1145,8 @@
     "differentOptions": "{count, plural, one {# opção diferente} other {# opções diferentes}} para “{query}”"
   },
   "StoreMapCard": {
+    "storeRanking": "Onde sua lista custa menos",
+    "rankingDescription": "Lojas com mais itens encontrados aparecem primeiro",
     "calculatingTheTime": "Calculando o tempo…",
     "productSeenOn": "{product}: {priceCents}, visto em",
     "noPricesFromYourList": "Sem preços da sua lista",
@@ -1219,6 +1226,9 @@
     "iveSentIt": "Já enviei"
   },
   "ManagePage": {
+    "companies": "Empresas e CNPJ",
+    "generalIntegrations": "Geral e integrações",
+    "categoriesBudgets": "Categorias e orçamentos",
     "manage": "Gerenciar",
     "manageYourSettingsCardsAndCategories": "Gerencie as configurações, cartões e categorias",
     "currency": "Moeda",
@@ -1634,6 +1644,10 @@
     "pdfDownloaded": "PDF baixado"
   },
   "Navbar": {
+    "search": "Buscar",
+    "searchShortcuts": "Buscar páginas e atalhos",
+    "searchPlaceholder": "Página ou produto para economizar...",
+    "searchEconomizar": "Buscar {query} no Economizar",
     "dashboard": "Painel",
     "transactions": "Transações",
     "assistant": "Assistente",

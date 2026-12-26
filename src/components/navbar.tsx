@@ -1,99 +1,117 @@
-"use client";
+'use client'
 
-import { useUser } from "@clerk/nextjs";
-import { Flag, HelpCircle, LogOut, Menu, Settings, ShieldCheck, UserRound } from "lucide-react";
-import { useTranslations } from "next-intl";
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useRef, useState } from "react";
+import { useUser } from '@clerk/nextjs'
+import {
+  Flag,
+  HelpCircle,
+  LogOut,
+  Menu,
+  Settings,
+  ShieldCheck,
+  UserRound,
+  Search,
+} from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import Link from 'next/link'
+import { usePathname, useRouter } from 'next/navigation'
+import { useEffect, useRef, useState } from 'react'
+import { Input } from './ui/input'
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog'
 
-import { useSignOut } from "@/hooks/use-sign-out";
-import { cn } from "@/lib/utils";
-import { coverScreen, plainClick } from "@/components/cover-screen";
-import { StreakPill } from "./achievements/streak-pill";
-import { usePlanGate } from "./plans/plans-dialog";
-import { Logo } from "./logo";
-import { NotificationDialog } from "./notification-dialog";
-import { ThemeSwitch } from "./theme-switch";
-import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
-import { Button } from "./ui/button";
+import { useSignOut } from '@/hooks/use-sign-out'
+import { cn } from '@/lib/utils'
+import { coverScreen, plainClick } from '@/components/cover-screen'
+import { StreakPill } from './achievements/streak-pill'
+import { usePlanGate } from './plans/plans-dialog'
+import { Logo } from './logo'
+import { NotificationDialog } from './notification-dialog'
+import { ThemeSwitch } from './theme-switch'
+import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar'
+import { Button } from './ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "./ui/dropdown-menu";
-import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "./ui/sheet";
+} from './ui/dropdown-menu'
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from './ui/sheet'
 
 const items = [
-  { label: "dashboard", link: "/" },
-  { label: "transactions", link: "/transactions" },
-  { label: "assistant", link: "/assistente" },
-  { label: "savings", link: "/cofrinho" },
-  { label: "saveMoney", link: "/economizar" },
-  { label: "manage", link: "/manage" },
-] as const;
+  { label: 'dashboard', link: '/' },
+  { label: 'transactions', link: '/transactions' },
+  { label: 'assistant', link: '/assistente' },
+  { label: 'savings', link: '/cofrinho' },
+  { label: 'saveMoney', link: '/economizar' },
+  { label: 'manage', link: '/manage' },
+] as const
 
 function NavigationLinks({ onSelect }: { onSelect?: () => void }) {
-  const t = useTranslations("Navbar");
-  const pathname = usePathname();
-  const router = useRouter();
-  const allowed = usePlanGate();
-  const selected = useRef<string>();
+  const t = useTranslations('Navbar')
+  const pathname = usePathname()
+  const router = useRouter()
+  const allowed = usePlanGate()
+  const selected = useRef<string>()
   return items.map(({ label, link }) => {
     const active =
-      pathname === link || (link !== "/" && pathname.startsWith(link + "/"));
+      pathname === link || (link !== '/' && pathname.startsWith(link + '/'))
     return (
       <Link
         key={link}
         href={link}
-        aria-current={active ? "page" : undefined}
+        aria-current={active ? 'page' : undefined}
         onClick={async (event) => {
-          const ordinaryClick = plainClick(event);
-          const box = event.currentTarget.getBoundingClientRect();
-          const x = event.clientX || box.left + box.width / 2;
-          const y = event.clientY || box.top + box.height / 2;
-          onSelect?.();
-          selected.current = link;
-          if (!ordinaryClick || active) return;
-          event.preventDefault();
+          const ordinaryClick = plainClick(event)
+          const box = event.currentTarget.getBoundingClientRect()
+          const x = event.clientX || box.left + box.width / 2
+          const y = event.clientY || box.top + box.height / 2
+          onSelect?.()
+          selected.current = link
+          if (!ordinaryClick || active) return
+          event.preventDefault()
           // O Economizar continua respeitando a checagem de acesso.
-          if (link === "/economizar" && !(await allowed())) return;
-          if (selected.current !== link) return;
+          if (link === '/economizar' && !(await allowed())) return
+          if (selected.current !== link) return
           await coverScreen({
             x,
             y,
             label: t(label),
-          });
-          router.push(link);
+          })
+          router.push(link)
         }}
         className={cn(
-          "flex min-h-11 items-center whitespace-nowrap rounded-xl px-3 text-sm font-semibold text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring",
-          active && "bg-primary/10 text-primary",
+          'flex min-h-11 items-center whitespace-nowrap rounded-xl px-3 text-sm font-semibold text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring',
+          active &&
+            'bg-orange-500/15 text-orange-400 ring-1 ring-orange-500/25',
         )}
       >
+        {active && (
+          <span
+            aria-hidden="true"
+            className="mr-2 size-2 rounded-full bg-orange-500"
+          />
+        )}
         {t(label)}
       </Link>
-    );
-  });
+    )
+  })
 }
 
 function AccountMenu({ isAdmin }: { isAdmin: boolean }) {
-  const t = useTranslations("Navbar");
-  const { user } = useUser();
-  const { leaving, leaveAccount } = useSignOut();
+  const t = useTranslations('Navbar')
+  const { user } = useUser()
+  const { leaving, leaveAccount } = useSignOut()
   const initials = [user?.firstName, user?.lastName]
     .flatMap((name) => (name ? [name[0]] : []))
-    .join("")
-    .toUpperCase();
+    .join('')
+    .toUpperCase()
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
           variant="outline"
           size="icon"
-          aria-label={t("accountMenu")}
+          aria-label={t('accountMenu')}
           className="size-11 rounded-full border-border bg-card font-bold text-foreground"
         >
           <Avatar className="size-10">
@@ -111,40 +129,58 @@ function AccountMenu({ isAdmin }: { isAdmin: boolean }) {
         <DropdownMenuItem asChild>
           <Link href="/configuracoes">
             <Settings aria-hidden="true" className="mr-2 size-4" />
-            {t("accountSettings")}
+            {t('accountSettings')}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/primeiros-passos">
             <Flag aria-hidden="true" className="mr-2 size-4" />
-            {t("firstSteps")}
+            {t('firstSteps')}
           </Link>
         </DropdownMenuItem>
         {isAdmin && (
           <DropdownMenuItem asChild>
             <Link href="/admin">
               <ShieldCheck aria-hidden="true" className="mr-2 size-4" />
-              {t("administration")}
+              {t('administration')}
             </Link>
           </DropdownMenuItem>
         )}
         <DropdownMenuSeparator />
         <DropdownMenuItem disabled={leaving} onSelect={leaveAccount}>
           <LogOut aria-hidden="true" className="mr-2 size-4" />
-          {t("signOut")}
+          {t('signOut')}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
-  );
+  )
 }
 
 export function Navbar({ isAdmin }: { isAdmin: boolean }) {
-  const t = useTranslations("Navbar");
-  const [menuOpen, setMenuOpen] = useState(false);
+  const t = useTranslations('Navbar')
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const router = useRouter()
+  useEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault()
+        setSearchOpen(true)
+      }
+    }
+    window.addEventListener('keydown', shortcut)
+    return () => window.removeEventListener('keydown', shortcut)
+  }, [])
+  const matches = items.filter((item) =>
+    t(item.label)
+      .toLocaleLowerCase()
+      .includes(query.trim().toLocaleLowerCase()),
+  )
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur-xl">
       <nav
-        aria-label={t("mainNavigation")}
+        aria-label={t('mainNavigation')}
         className="mx-auto flex min-h-16 w-full max-w-screen-2xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6"
       >
         <div className="flex items-center gap-2">
@@ -154,7 +190,7 @@ export function Navbar({ isAdmin }: { isAdmin: boolean }) {
                 variant="ghost"
                 size="icon"
                 className="size-11 shrink-0 rounded-xl xl:hidden"
-                aria-label={t("openMenu")}
+                aria-label={t('openMenu')}
               >
                 <Menu aria-hidden="true" className="size-5" />
               </Button>
@@ -163,7 +199,7 @@ export function Navbar({ isAdmin }: { isAdmin: boolean }) {
               side="left"
               className="w-[min(85vw,380px)] border-border"
             >
-              <SheetTitle className="mb-5">{t("navigation")}</SheetTitle>
+              <SheetTitle className="mb-5">{t('navigation')}</SheetTitle>
               <div className="grid gap-1">
                 <NavigationLinks onSelect={() => setMenuOpen(false)} />
               </div>
@@ -173,12 +209,46 @@ export function Navbar({ isAdmin }: { isAdmin: boolean }) {
             </SheetContent>
           </Sheet>
           <Logo compact />
+          {isAdmin && (
+            <span className="hidden rounded-full border border-orange-500/40 bg-orange-500/10 px-2 py-0.5 text-xs font-bold text-orange-400 sm:inline">
+              ADMIN
+            </span>
+          )}
         </div>
         <div className="hidden items-center gap-1 rounded-2xl border bg-card/60 p-1 xl:flex">
           <NavigationLinks />
         </div>
         <div className="flex shrink-0 items-center gap-1 sm:gap-2">
-          <Button variant="ghost" size="icon" aria-label="Ver guia desta página" title="Ver guia desta página" onClick={() => window.dispatchEvent(new Event('budget:replay-tour'))}>
+          <Button
+            variant="outline"
+            className="hidden h-10 gap-2 text-muted-foreground md:flex"
+            onClick={() => setSearchOpen(true)}
+            aria-label={t('searchShortcuts')}
+          >
+            <Search className="size-4" />
+            <span className="hidden lg:inline">{t('search')}</span>
+            <kbd className="ml-2 hidden rounded bg-muted px-1.5 py-0.5 text-xs lg:inline">
+              Ctrl K
+            </kbd>
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="md:hidden"
+            onClick={() => setSearchOpen(true)}
+            aria-label={t('searchShortcuts')}
+          >
+            <Search className="size-5" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Ver guia desta página"
+            title="Ver guia desta página"
+            onClick={() =>
+              window.dispatchEvent(new Event('budget:replay-tour'))
+            }
+          >
             <HelpCircle aria-hidden="true" className="size-5" />
           </Button>
           <div className="hidden md:block">
@@ -189,6 +259,55 @@ export function Navbar({ isAdmin }: { isAdmin: boolean }) {
           <AccountMenu isAdmin={isAdmin} />
         </div>
       </nav>
+      <Dialog open={searchOpen} onOpenChange={setSearchOpen}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{t('searchShortcuts')}</DialogTitle>
+          </DialogHeader>
+          <Input
+            autoFocus
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder={t('searchPlaceholder')}
+            aria-label={t('search')}
+          />
+          <div
+            className="max-h-72 space-y-1 overflow-y-auto"
+            role="listbox"
+            aria-label={t('searchShortcuts')}
+          >
+            {matches.map((item) => (
+              <Button
+                key={item.link}
+                variant="ghost"
+                className="w-full justify-start"
+                onClick={() => {
+                  setSearchOpen(false)
+                  setQuery('')
+                  router.push(item.link)
+                }}
+              >
+                {t(item.label)}
+              </Button>
+            ))}
+            {query.trim().length >= 2 && (
+              <Button
+                variant="ghost"
+                className="w-full justify-start text-orange-400"
+                onClick={() => {
+                  setSearchOpen(false)
+                  router.push(
+                    `/economizar?busca=${encodeURIComponent(query.trim())}`,
+                  )
+                  setQuery('')
+                }}
+              >
+                {t('searchEconomizar', { query: query.trim() })}
+              </Button>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </header>
-  );
+  )
 }

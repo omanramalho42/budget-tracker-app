@@ -51,64 +51,117 @@ import { Badge } from '@/components/ui/badge'
 import WhatsAppLinkCard from './_components/whatsapp-link-card'
 import CompaniesCard from './_components/companies-card'
 
-function page() {
+function ManagePage() {
   const t = useTranslations('ManagePage')
   return (
     <main data-tour="page" className="min-w-0">
-      <div className="border-b bg-card">
-        <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-2 px-4 py-6 sm:px-6 sm:flex-row sm:items-center sm:justify-between lg:px-8">
+      <div className="border-b border-border/60 bg-card/30">
+        <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-4 px-4 py-6 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
           <div>
             <p className="text-2xl font-bold sm:text-3xl">{t('manage')}</p>
             <p className="text-sm text-muted-foreground sm:text-base">
               {t('manageYourSettingsCardsAndCategories')}
             </p>
           </div>
+          <nav
+            aria-label={t('manage')}
+            className="flex flex-wrap gap-1 rounded-xl border bg-card/80 p-1 text-sm"
+          >
+            <a
+              className="rounded-lg px-3 py-2 text-orange-400 hover:bg-accent"
+              href="#manage-general"
+            >
+              {t('generalIntegrations')}
+            </a>
+            <a
+              className="rounded-lg px-3 py-2 hover:bg-accent"
+              href="#manage-cards"
+            >
+              {t('cards')}
+            </a>
+            <a
+              className="rounded-lg px-3 py-2 hover:bg-accent"
+              href="#manage-categories"
+            >
+              {t('categoriesBudgets')}
+            </a>
+            <a
+              className="rounded-lg px-3 py-2 hover:bg-accent"
+              href="#manage-companies"
+            >
+              {t('companies')}
+            </a>
+          </nav>
         </div>
       </div>
 
-      <div className="mx-auto grid w-full max-w-screen-2xl grid-cols-1 gap-4 px-4 py-6 sm:px-6 lg:grid-cols-2 lg:px-8">
-        <Card data-tour="manage-region">
+      <div className="mx-auto grid w-full max-w-screen-2xl grid-cols-1 gap-5 px-4 py-7 sm:px-6 lg:grid-cols-2 lg:px-8">
+        <div id="manage-general" className="grid scroll-mt-28 gap-5">
+          <Card
+            data-tour="manage-region"
+            className="rounded-2xl border-border/70 bg-card/80"
+          >
+            <CardHeader>
+              <CardTitle>{t('countryTitle')}</CardTitle>
+              <CardDescription>{t('countryDescription')}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <RegionPicker />
+            </CardContent>
+          </Card>
+          <Card
+            data-tour="manage-currency"
+            className="rounded-2xl border-border/70 bg-card/80"
+          >
+            <CardHeader>
+              <CardTitle>{t('currency')}</CardTitle>
+              <CardDescription>
+                {t('chooseYourDefaultCurrencyForTransactions')}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <CurrencyComboBox />
+            </CardContent>
+          </Card>
+          <WhatsAppLinkCard />
+        </div>
+        <div id="manage-companies" className="scroll-mt-28">
+          <CompaniesCard />
+        </div>
+        <div
+          id="manage-cards"
+          data-tour="manage-cards"
+          className="scroll-mt-28"
+        >
+          <CardList />
+        </div>
+        <div id="manage-categories" className="grid scroll-mt-28 gap-5">
+          <div data-tour="manage-categories">
+            <CategoryList type="income" />
+          </div>
+          <CategoryList type="expanse" />
+        </div>
+        <Card className="rounded-2xl border-border/70 bg-card/80">
           <CardHeader>
-            <CardTitle>{t('countryTitle')}</CardTitle>
-            <CardDescription>{t('countryDescription')}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <RegionPicker />
-          </CardContent>
-        </Card>
-        <Card data-tour="manage-currency">
-          <CardHeader>
-            <CardTitle>{t('currency')}</CardTitle>
+            <CardTitle>{t('budgetsByCategory')}</CardTitle>
             <CardDescription>
-              {t('chooseYourDefaultCurrencyForTransactions')}
+              {t('setMonthlyLimitsAndThePercentage')}
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <CurrencyComboBox />
-          </CardContent>
-        </Card>
-        <WhatsAppLinkCard />
-        <CompaniesCard />
-        <Card>
-          <CardHeader>
-            <CardTitle>{t('budgetsByCategory')}</CardTitle>
-            <CardDescription>{t('setMonthlyLimitsAndThePercentage')}</CardDescription>
-          </CardHeader>
-          <CardContent>
             <Button asChild variant="outline">
-              <Link href="/assistente#meus-assistentes">{t('manageBudgets')}</Link>
+              <Link href="/assistente#meus-assistentes">
+                {t('manageBudgets')}
+              </Link>
             </Button>
           </CardContent>
         </Card>
-        <div data-tour="manage-cards" className="lg:col-span-2"><CardList /></div>
-        <div data-tour="manage-categories"><CategoryList type="income" /></div>
-        <CategoryList type="expanse" />
       </div>
     </main>
   )
 }
 
-export default page
+export default ManagePage
 
 function CategoryList({ type }: { type: TransactionType }) {
   const t = useTranslations('ManagePage')
@@ -123,7 +176,7 @@ function CategoryList({ type }: { type: TransactionType }) {
 
   return (
     <SkeletonWrapper isLoading={categoriesQuery.isFetching} fullWidth={false}>
-      <Card>
+      <Card className="rounded-2xl border-border/70 bg-card/80">
         <CardHeader>
           <CardTitle className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-2">
@@ -144,7 +197,7 @@ function CategoryList({ type }: { type: TransactionType }) {
               type={type}
               onSuccessCallback={() => categoriesQuery.refetch()}
               trigger={
-                <Button className="w-full gap-2 text-sm sm:w-auto">
+                <Button className="w-full gap-2 bg-orange-500 text-sm text-white hover:bg-orange-600 sm:w-auto">
                   <PlusSquare className="h-4 w-4" />
                   {t('createCategory')}
                 </Button>
@@ -319,9 +372,17 @@ function CategoryCard({ category }: { category: Category }) {
   const t = useTranslations('ManagePage')
   const categoryName = useCategoryName()
   return (
-    <div className="flex border-separate flex-col justify-between rounded-md border shadow-md shadow-black/[0.1] dark:shadow-white/[0.1]">
-      <div className="flex flex-col items-center gap-2 p-4">
-        <span className="text-4xl">{category.icon}</span>
+    <div className="flex border-separate flex-col justify-between rounded-xl border border-border/70 bg-card/70 shadow-sm">
+      <div className="flex items-center gap-3 p-3">
+        <span
+          className="flex size-10 shrink-0 items-center justify-center rounded-lg text-xl"
+          style={{
+            backgroundColor: `${category.color}22`,
+            color: category.color,
+          }}
+        >
+          {category.icon}
+        </span>
         <span className="text-sm font-medium">
           {categoryName(category.name)}
         </span>
