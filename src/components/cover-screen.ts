@@ -36,8 +36,8 @@ export function coverScreen({
   element.innerHTML = `
     <div class="grid justify-items-center gap-7">
       <div class="relative size-36">
-        <span class="absolute inset-0 rounded-full bg-[radial-gradient(circle_at_32%_26%,#ffb869,#ff8a2b_52%,#f56a0a)]"></span>
-        <img src="/monny/rosto.webp" alt="" class="absolute inset-3 size-[7.5rem] rounded-full motion-safe:animate-bounce" />
+        <span class="absolute inset-3 rounded-full bg-[radial-gradient(circle_at_32%_26%,#ffb869,#ff8a2b_52%,#f56a0a)]"></span>
+        <img src="/monny/rosto.webp" alt="" class="absolute inset-0 size-36 object-contain motion-safe:animate-bounce" />
       </div>
       <p class="text-lg font-bold"></p>
       <span class="h-1.5 w-40 overflow-hidden rounded-full bg-white/15"><i class="block h-full w-1/2 rounded-full bg-[#ff8a2b]"></i></span>
