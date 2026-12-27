@@ -51,6 +51,8 @@ export const SavingsMovementSchema = z.object({
     .transform((v) => Math.round(v * 100) / 100)
     .refine((v) => v >= 0.01, 'amountPositive' as const),
   note: z.string().trim().max(120).optional(),
+  // no rendimento, a simulação que a pessoa viu ao confirmar
+  revision: z.string().max(100_000).optional(),
 })
 export type SavingsMovementSchemaType = z.infer<typeof SavingsMovementSchema>
 

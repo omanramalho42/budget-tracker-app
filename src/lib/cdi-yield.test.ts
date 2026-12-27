@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { dailyFactor, isBusinessDay, simulateYield } from './cdi-yield'
+import {
+  changePercent,
+  dailyFactor,
+  isBusinessDay,
+  simulateYield,
+} from './cdi-yield'
 
 const day = (value: string) => new Date(`${value}T00:00:00Z`)
 const rates = [{ since: day('2027-01-01'), annualRate: 13.65 }]
@@ -14,8 +19,7 @@ const yieldOf = (
   simulateYield({
     movements: movements.map(([amount, date]) => ({ amount, day: day(date) })),
     rates,
-    cdiPercent: 100,
-    since: day(since),
+    periods: [{ since: day(since), percent: 100 }],
     base: 0,
     today: day(today),
     ...rest,
@@ -78,6 +82,28 @@ test('uma taxa nova não muda os dias que já passaram', () => {
   )
   const expected = 1000 * dailyFactor(13.65, 100) * dailyFactor(5, 100) - 1000
   assert.ok(Math.abs(earned - expected) < 1e-9)
+})
+
+test('trocar o percentual ou parar não muda os dias que já passaram', () => {
+  const start = [{ since: day('2027-01-04'), percent: 100 }]
+  const faster = changePercent(start, 120, day('2027-01-05'))
+  const stopped = changePercent(faster, null, day('2027-01-06'))
+  const result = yieldOf([[1000, '2027-01-04']], '2027-01-04', '2027-02-04', {
+    periods: stopped,
+  })
+  const expected =
+    1000 * dailyFactor(13.65, 100) * dailyFactor(13.65, 120) - 1000
+  assert.ok(Math.abs(result.earned - expected) < 1e-9)
+  assert.equal(result.perDay, 0)
+  // duas trocas no mesmo dia: vale a última
+  assert.deepEqual(changePercent(start, 110, day('2027-01-04')), [
+    { since: day('2027-01-04'), percent: 110 },
+  ])
+  // desfazer o aporte tira também o que ele rendeu antes da troca
+  assert.equal(
+    yieldOf([], '2027-01-04', '2027-02-04', { periods: faster }).earned,
+    0,
+  )
 })
 
 test('sem taxa conhecida, fica o que já tinha rendido', () => {

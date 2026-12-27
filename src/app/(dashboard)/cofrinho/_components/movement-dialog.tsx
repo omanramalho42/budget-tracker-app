@@ -77,7 +77,12 @@ export default function MovementDialog({
   const mutation = useMutation({
     mutationFn: (values: SavingsMovementSchemaType) =>
       AddSavingsMovement(values),
-    onSuccess: async (_, values) => {
+    onSuccess: async ({ stale }, values) => {
+      if (stale) {
+        toast.error(t('yieldStale'), { id: 'movement-dialog' })
+        setOpen(false)
+        return queryClient.invalidateQueries({ queryKey: ['savings-goals'] })
+      }
       const reached =
         !isWithdraw &&
         goal.saved + values.amount >= goal.targetAmount &&
@@ -116,9 +121,10 @@ export default function MovementDialog({
             goalId: goal.id,
             kind,
             note: '',
+            revision: isYield ? goal.yield.revision : undefined,
             // sugere o valor mensal necessário para cumprir o prazo
             amount: isYield
-              ? goal.yield.pending
+              ? goal.yield.pending || (undefined as unknown as number)
               : !isWithdraw && goal.monthlyNeeded
                 ? goal.monthlyNeeded
                 : (undefined as unknown as number),

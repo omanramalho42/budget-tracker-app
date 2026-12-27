@@ -680,9 +680,9 @@ model SavingsGoal {
   archived     Boolean          @default(false)
   // rendimento simulado, em % do CDI (100 = 100% do CDI); null = não rende
   cdiPercent   Float?
-  // dia em que a simulação atual começou, em meia-noite UTC
-  yieldSince   DateTime?
-  // rendimento simulado antes de yieldSince e ainda não registrado
+  // taxas simuladas desde o último registro: [{ since: 'AAAA-MM-DD', percent }]
+  yieldPeriods Json             @default("[]")
+  // rendimento registrado e depois desfeito, que voltou para a simulação
   yieldBase    Float            @default(0)
   userId       String
   user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -789,7 +789,6 @@ model PurchaseBundleItem {
   estimatedDeliveryAt DateTime?
   status              PurchaseItemStatus @default(CANDIDATE)
   // a sugestão do Monny para o slot
-  isPrimaryPick       Boolean            @default(false)
   // user, pricewise ou mock
   source              String
   paymentMethod       PurchasePayment?

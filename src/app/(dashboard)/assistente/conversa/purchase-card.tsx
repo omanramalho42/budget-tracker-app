@@ -156,17 +156,18 @@ export function PurchaseCard({
   const { currency, totals, status } = purchase
   const money = (value: number) => formatMoney(value, currency)
   const pending = status === 'PENDING'
+  const searchStep = purchase.steps.find(({ label }) => label === 'search')
+  // em andamento, mas liberada para recomeçar: a busca caiu no meio
+  const stuck = searchStep?.status === 'RUNNING' && purchase.needsSearch
   const searching =
     pending &&
-    (search.isPending ||
-      purchase.steps.some(
-        (step) => step.label === 'search' && step.status === 'RUNNING',
-      ))
+    (search.isPending || (searchStep?.status === 'RUNNING' && !stuck))
   const searchFailed =
     !searching &&
-    purchase.steps.some(
-      (step) => step.label === 'search' && step.status === 'FAILED',
-    )
+    (stuck ||
+      searchStep?.status === 'FAILED' ||
+      // o pedido nem chegou ao servidor
+      (search.isError && purchase.needsSearch))
   const busy = choose.isPending || approve.isPending || reject.isPending
   const unchosen = purchase.slots.filter(
     ({ offers }) => !offers.some(({ selected }) => selected),
@@ -293,7 +294,11 @@ export function PurchaseCard({
           {totals.count > 0 && (
             <div className="space-y-1.5">
               <p className="text-xs text-muted-foreground">{t('account')}</p>
-              <AccountPicker value={accountId} onChange={setAccountId} />
+              <AccountPicker
+                value={accountId}
+                onChange={setAccountId}
+                currency={currency}
+              />
             </div>
           )}
           {totals.count > 0 && unchosen > 0 && (

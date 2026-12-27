@@ -22,7 +22,11 @@ const offer = (
   price: number,
   shippingCost: number | null = 0,
   arrival: string | null = null,
-) => ({ price, shippingCost, estimatedDeliveryAt: arrival ? day(arrival) : null })
+) => ({
+  price,
+  shippingCost,
+  estimatedDeliveryAt: arrival ? day(arrival) : null,
+})
 
 test('o teto é o menor entre caixa livre, limite da categoria e teto dito', () => {
   const full = {
@@ -86,12 +90,10 @@ test('ordena por prazo e depois pelo total com frete', () => {
   const unknown = offer(20)
   const cheap = offer(50, 30, '2027-01-05')
   const best = offer(70, 0, '2027-01-09')
-  assert.deepEqual(rankOffers([late, unknown, cheap, best], day('2027-01-10')), [
-    best,
-    cheap,
-    unknown,
-    late,
-  ])
+  assert.deepEqual(
+    rankOffers([late, unknown, cheap, best], day('2027-01-10')),
+    [best, cheap, unknown, late],
+  )
 })
 
 test('a sugestão não atrasa e cabe no que resta do teto', () => {
@@ -100,9 +102,45 @@ test('a sugestão não atrasa e cabe no que resta do teto', () => {
   const late = offer(5, 0, '2027-02-01')
   const fits = offer(10, 0, '2027-01-08')
   const picks = (limit: number | null) =>
-    primaryPicks([[first], [late, fits]], { deadline, limit })
+    primaryPicks(
+      [
+        { offers: [first], chosen: null },
+        { offers: [late, fits], chosen: null },
+      ],
+      { deadline, limit },
+    )
   assert.deepEqual(picks(100), [first, fits])
   assert.deepEqual(picks(99), [first, null])
   assert.deepEqual(picks(50), [null, fits])
   assert.deepEqual(picks(null), [first, fits])
+})
+
+test('a sugestão não promete prazo nem teto que não dá para conferir', () => {
+  const pick = (
+    value: ReturnType<typeof offer>,
+    deadline: Date | null,
+    limit: number | null,
+  ) => primaryPicks([{ offers: [value], chosen: null }], { deadline, limit })[0]
+  const noArrival = offer(10)
+  assert.equal(pick(noArrival, day('2027-01-10'), 100), null)
+  assert.equal(pick(noArrival, null, 100), noArrival)
+  const noShipping = offer(100, null)
+  assert.equal(pick(noShipping, null, 100), null)
+  assert.equal(pick(noShipping, null, null), noShipping)
+})
+
+test('a sugestão acompanha o que a pessoa escolheu', () => {
+  const [small, big, other] = [offer(40), offer(90), offer(50)]
+  const picks = (chosen: ReturnType<typeof offer> | null) =>
+    primaryPicks(
+      [
+        { offers: [small, big], chosen },
+        { offers: [other], chosen: null },
+      ],
+      { deadline: null, limit: 100 },
+    )
+  assert.deepEqual(picks(null), [small, other])
+  assert.deepEqual(picks(small), [small, other])
+  // com 90 no primeiro, sobram 10 para o segundo
+  assert.deepEqual(picks(big), [small, null])
 })

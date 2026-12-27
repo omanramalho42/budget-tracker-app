@@ -5,11 +5,17 @@ import { redirect } from 'next/navigation'
 
 import { currentUser } from '@clerk/nextjs/server'
 import type { SavingsGoal } from '@prisma/client'
+import { z } from 'zod'
 
 import { cdiRates } from '@/lib/cdi-rate'
-import { simulateYield, type CdiRate } from '@/lib/cdi-yield'
+import {
+  changePercent,
+  simulateYield,
+  type CdiRate,
+  type YieldPeriod,
+} from '@/lib/cdi-yield'
 import { prisma } from '@/lib/prisma'
-import { parseDay } from '@/lib/reminders'
+import { formatDay, parseDay } from '@/lib/reminders'
 import { summarizeGoal } from '@/lib/savings'
 import { todayInBrazil } from '@/lib/whatsapp-assistant/understand'
 
@@ -58,23 +64,41 @@ async function getOwnedGoal(userId: string, id: string) {
   return goal
 }
 
+const PeriodsSchema = z.array(
+  z.object({
+    since: z.string().transform(parseDay),
+    percent: z.number().nullable(),
+  }),
+)
+const readPeriods = (goal: Pick<SavingsGoal, 'yieldPeriods'>) =>
+  PeriodsSchema.parse(goal.yieldPeriods)
+const writePeriods = (periods: YieldPeriod[]) =>
+  periods.map(({ since, percent }) => ({ since: formatDay(since), percent }))
+
+/** Muda quando o rendimento é registrado ou desfeito, em qualquer aba. */
+const yieldRevision = (
+  goal: Pick<SavingsGoal, 'yieldBase'>,
+  deposits: { id: string; isYield: boolean }[],
+) =>
+  [
+    goal.yieldBase,
+    ...deposits.flatMap(({ id, isYield }) => (isYield ? [id] : [])).sort(),
+  ].join()
+
 /** Rendimento simulado e ainda não registrado, sem arredondar. */
 function pendingYield(
-  goal: Pick<SavingsGoal, 'cdiPercent' | 'yieldSince' | 'yieldBase'>,
+  goal: Pick<SavingsGoal, 'yieldPeriods' | 'yieldBase'>,
   deposits: { amount: number; date: Date }[],
   rates: CdiRate[],
 ) {
-  const { cdiPercent, yieldSince: since, yieldBase: base } = goal
-  if (!cdiPercent || !since) return { earned: base, perDay: 0 }
   return simulateYield({
     movements: deposits.map(({ amount, date }) => ({
       amount,
       day: parseDay(todayInBrazil(date)),
     })),
     rates,
-    cdiPercent,
-    since,
-    base,
+    periods: readPeriods(goal),
+    base: goal.yieldBase,
     today: parseDay(todayInBrazil()),
   })
 }
@@ -89,10 +113,11 @@ export async function GetSavingsGoals() {
       deposits: { orderBy: [{ date: 'desc' }, { createdAt: 'desc' }] },
     },
   })
-  const rates = goals.some((goal) => goal.cdiPercent) ? await cdiRates() : []
+  const rates = goals.some((goal) => readPeriods(goal).length)
+    ? await cdiRates() : []
 
   return goals.map((goal) => {
-    const { deposits, yieldBase: _base, ...rest } = goal
+    const { deposits, ...rest } = goal
     const { earned, perDay } = pendingYield(goal, deposits, rates)
     return {
       ...rest,
@@ -101,6 +126,7 @@ export async function GetSavingsGoals() {
         // para baixo: não mostra um centavo que ainda não rendeu
         pending: Math.floor(earned * 100 + 1e-6) / 100,
         perDay,
+        revision: yieldRevision(goal, deposits),
         registered:
           Math.round(
             deposits.reduce((sum, d) => sum + (d.isYield ? d.amount : 0), 0) *
@@ -143,7 +169,9 @@ export async function CreateSavingsGoal(form: SavingsGoalSchemaType) {
       ...(currency === 'BRL' &&
         data.cdiPercent && {
           cdiPercent: data.cdiPercent,
-          yieldSince: parseDay(todayInBrazil()),
+          yieldPeriods: writePeriods(
+            changePercent([], data.cdiPercent, parseDay(todayInBrazil())),
+          ),
         }),
     },
   })
@@ -154,14 +182,11 @@ export async function UpdateSavingsGoal(form: UpdateSavingsGoalSchemaType) {
   const userDb = await getUserDb()
   const goal = await getOwnedGoal(userDb.id, data.id)
   const cdiPercent = goal.currency === 'BRL' ? data.cdiPercent || null : null
-  const rates =
-    goal.cdiPercent && goal.cdiPercent !== cdiPercent ? await cdiRates() : []
 
   return prisma.$transaction(async (tx) => {
     await lockGoalBalance(tx, data.id)
     const current = await tx.savingsGoal.findUniqueOrThrow({
       where: { id: data.id },
-      include: { deposits: { select: { amount: true, date: true } } },
     })
     return tx.savingsGoal.update({
       where: { id: data.id },
@@ -171,11 +196,15 @@ export async function UpdateSavingsGoal(form: UpdateSavingsGoalSchemaType) {
         color: data.color,
         targetAmount: data.targetAmount,
         targetDate: data.targetDate ?? null,
-        // a nova taxa vale de hoje em diante: o que já rendeu fica como está
         ...(current.cdiPercent !== cdiPercent && {
           cdiPercent,
-          yieldBase: pendingYield(current, current.deposits, rates).earned,
-          yieldSince: cdiPercent ? parseDay(todayInBrazil()) : null,
+          yieldPeriods: writePeriods(
+            changePercent(
+              readPeriods(current),
+              cdiPercent,
+              parseDay(todayInBrazil()),
+            ),
+          ),
         }),
       },
     })
@@ -225,17 +254,24 @@ export async function AddSavingsMovement(form: SavingsMovementSchemaType) {
       // o valor do banco substitui a simulação, que recomeça de hoje
       const goal = await tx.savingsGoal.findUniqueOrThrow({
         where: { id: data.goalId },
-        select: { cdiPercent: true },
+        include: { deposits: { select: { id: true, isYield: true } } },
       })
+      // outra aba já registrou: confirmar de novo contaria duas vezes
+      if (yieldRevision(goal, goal.deposits) !== data.revision)
+        return { stale: true }
       await tx.savingsGoal.update({
         where: { id: data.goalId },
         data: {
           yieldBase: 0,
-          yieldSince: goal.cdiPercent ? parseDay(todayInBrazil()) : null,
+          yieldPeriods: goal.cdiPercent
+            ? writePeriods(
+                changePercent([], goal.cdiPercent, parseDay(todayInBrazil())),
+              )
+            : [],
         },
       })
     }
-    return tx.savingsDeposit.create({
+    await tx.savingsDeposit.create({
       data: {
         goalId: data.goalId,
         amount: data.kind === 'withdraw' ? -data.amount : data.amount,
@@ -243,6 +279,7 @@ export async function AddSavingsMovement(form: SavingsMovementSchemaType) {
         isYield,
       },
     })
+    return { stale: false }
   })
 }
 

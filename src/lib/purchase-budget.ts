@@ -117,24 +117,34 @@ export function rankOffers<
 }
 
 /**
- * A sugestão do Monny para cada item: a primeira do ranking que não atrasa e
- * ainda cabe no que resta do teto, com `price + shipping <= restante`. Null
- * quando nenhuma serve.
+ * A sugestão do Monny para cada item: a primeira do ranking que chega no prazo e
+ * cabe no que resta do teto, com `price + shipping <= restante`. Sem previsão de
+ * entrega não dá para prometer o prazo, e sem o frete não dá para prometer o
+ * teto. `chosen` é o que a pessoa já escolheu no item. Null quando nenhuma serve.
  */
 export function primaryPicks<
   T extends PricedItem & { estimatedDeliveryAt: Date | null },
 >(
-  slots: T[][],
+  slots: { offers: T[]; chosen: PricedItem | null }[],
   { deadline, limit }: { deadline: Date | null; limit: number | null },
 ): (T | null)[] {
-  let left = limit === null ? Infinity : toCents(limit)
-  return slots.map((offers) => {
+  const cost = (item: PricedItem | null) => (item ? itemCents(item) : 0)
+  let left =
+    limit === null
+      ? Infinity
+      : slots.reduce((rest, { chosen }) => rest - cost(chosen), toCents(limit))
+  return slots.map(({ offers, chosen }) => {
+    // trocar a escolha do item devolve o que ela custa
+    const available = left + cost(chosen)
     const pick = rankOffers(offers, deadline).find(
       (offer) =>
-        deliveryStatus(offer.estimatedDeliveryAt, deadline) !== 'late' &&
-        itemCents(offer) <= left,
+        ['onTime', 'none'].includes(
+          deliveryStatus(offer.estimatedDeliveryAt, deadline),
+        ) &&
+        (limit === null ||
+          (offer.shippingCost !== null && itemCents(offer) <= available)),
     )
-    if (pick) left -= itemCents(pick)
+    if (pick && !chosen) left -= itemCents(pick)
     return pick ?? null
   })
 }

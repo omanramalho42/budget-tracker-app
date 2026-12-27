@@ -346,6 +346,8 @@ function YieldBox({ goal }: { goal: SavingsGoalWithSummary }) {
   const locale = useLocale()
   const formatter = GetFormatterForCurrency(goal.currency)
   const { pending, perDay, registered, annualRate } = goal.yield
+  // sem a taxa não há estimativa, mas o valor do banco pode ser registrado
+  const canRegister = pending > 0 || (annualRate === null && goal.saved > 0)
 
   return (
     <div className="space-y-2 rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-3 text-sm">
@@ -382,7 +384,7 @@ function YieldBox({ goal }: { goal: SavingsGoalWithSummary }) {
         {registered > 0 &&
           ` ${t('yieldRegistered', { amount: formatter.format(registered) })}`}
       </p>
-      {pending > 0 && !goal.archived && (
+      {canRegister && !goal.archived && (
         <MovementDialog
           goal={goal}
           kind="yield"

@@ -28,16 +28,21 @@ interface AccountPickerProps {
   value?: string | null
   onChange: (value: string | null) => void
   placeholder?: string
+  /** Mostra só as contas nesta moeda. */
+  currency?: string
 }
 
 export default function AccountPicker({
   value,
   onChange,
   placeholder,
+  currency,
 }: AccountPickerProps) {
   const t = useTranslations('AccountPicker')
   const accountsQuery = useAccounts()
-  const accounts = Array.isArray(accountsQuery.data) ? accountsQuery.data : []
+  const accounts = (
+    Array.isArray(accountsQuery.data) ? accountsQuery.data : []
+  ).filter((account) => !currency || account.currency === currency)
 
   return (
     <Select

@@ -4,7 +4,7 @@ import Image from 'next/image'
 import { useUser } from '@clerk/nextjs'
 import { useLocale } from 'next-intl'
 import { usePathname } from 'next/navigation'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { EVENTS, Joyride, STATUS, type Step, type TooltipRenderProps } from 'react-joyride'
 import { tourDefinition, type TourLanguage } from '@/lib/tour-definitions'
 import { TOUR_VERSION, tourPageForPath } from '@/lib/tour-pages'
@@ -48,6 +48,7 @@ export function GuidedTour() {
   const page = tourPageForPath(pathname)
   const [run, setRun] = useState(false)
   const [session, setSession] = useState(0)
+  const timer = useRef<ReturnType<typeof setInterval>>()
   const definition = useMemo(() => page ? tourDefinition(page, language) : null, [page, language])
   const steps = useMemo<Step[]>(() => definition ? definition.steps.map((item, index) => ({
     ...item,
@@ -59,30 +60,30 @@ export function GuidedTour() {
     setRun(false)
     if (!page || !isLoaded || !user) return
     let active = true
-    let timer: ReturnType<typeof setInterval> | undefined
     fetch('/api/user-tour', { cache: 'no-store' })
       .then((response) => response.ok ? response.json() : null)
       .then((data) => {
         if (!active || !data || data.completed?.[page] >= TOUR_VERSION) return
-        timer = setInterval(() => {
+        timer.current = setInterval(() => {
           // o guia espera a pessoa fechar a janela aberta, como a comemoração do dia
           if (document.querySelector('[role=dialog][data-state=open]')) return
           // a trilha só tem o que mostrar depois de carregar
           if (page === 'trail' && !document.querySelector('[data-tour="trail-now"]')) return
           // o guia de Economizar é da comparação, e não da aba de metas
-          if (page === 'compare' && !document.querySelector('[data-tour="compare-sharing"]')) return
-          clearInterval(timer)
+          if (page === 'compare' && !document.querySelector('[data-tour="compare-sharing"]')?.getClientRects().length) return
+          clearInterval(timer.current)
           setSession((value) => value + 1)
           setRun(true)
         }, 850)
       })
       .catch(() => {})
-    return () => { active = false; clearInterval(timer) }
+    return () => { active = false; clearInterval(timer.current) }
   }, [page, isLoaded, user?.id])
 
   useEffect(() => {
     if (!page) return
-    const replay = () => { setSession((value) => value + 1); setRun(true) }
+    // o guia pedido agora dispensa o que esperava para abrir sozinho
+    const replay = () => { clearInterval(timer.current); setSession((value) => value + 1); setRun(true) }
     window.addEventListener('budget:replay-tour', replay)
     return () => window.removeEventListener('budget:replay-tour', replay)
   }, [page])

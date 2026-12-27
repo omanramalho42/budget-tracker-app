@@ -16,7 +16,7 @@ ALTER TABLE "SavingsDeposit" ADD COLUMN     "isYield" BOOLEAN NOT NULL DEFAULT f
 -- AlterTable
 ALTER TABLE "SavingsGoal" ADD COLUMN     "cdiPercent" DOUBLE PRECISION,
 ADD COLUMN     "yieldBase" DOUBLE PRECISION NOT NULL DEFAULT 0,
-ADD COLUMN     "yieldSince" TIMESTAMP(3);
+ADD COLUMN     "yieldPeriods" JSONB NOT NULL DEFAULT '[]';
 
 -- CreateTable
 CREATE TABLE "CdiRate" (
@@ -59,7 +59,6 @@ CREATE TABLE "PurchaseBundleItem" (
     "shippingCost" DOUBLE PRECISION,
     "estimatedDeliveryAt" TIMESTAMP(3),
     "status" "PurchaseItemStatus" NOT NULL DEFAULT 'CANDIDATE',
-    "isPrimaryPick" BOOLEAN NOT NULL DEFAULT false,
     "source" TEXT NOT NULL,
     "paymentMethod" "PurchasePayment",
     "paymentPayload" TEXT,

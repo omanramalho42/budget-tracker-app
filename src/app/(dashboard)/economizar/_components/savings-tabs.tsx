@@ -45,7 +45,12 @@ export default function SavingsTabs() {
           </TabsTrigger>
         </TabsList>
       </div>
-      <TabsContent value="precos" className="mt-0">
+      {/* continua montada, para a busca não se perder ao trocar de aba */}
+      <TabsContent
+        value="precos"
+        forceMount
+        className="mt-0 data-[state=inactive]:hidden"
+      >
         <SavingsFinder />
       </TabsContent>
       <TabsContent value="metas" className="mt-0">

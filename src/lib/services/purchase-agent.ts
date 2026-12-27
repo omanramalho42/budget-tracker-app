@@ -108,6 +108,8 @@ export async function loadBudget(
             isActive: true,
             type: 'expanse',
             date: { gte: monthStart, lt: nextMonth },
+            // sem conta, o gasto está na moeda da pessoa
+            OR: [{ accountId: null }, { account: { currency } }],
           },
           _sum: { amount: true },
         })
@@ -317,6 +319,22 @@ export async function getPurchase(userId: string, id: string) {
   const spend = safeSpend(inputs)
   const approved = bundle.status === 'APPROVED'
   const search = bundle.steps[SEARCH]
+  const slots = wishesOf(bundle).map((wish, slot) => {
+    const items = bundle.items.filter(
+      (item) => item.slot === slot && item.status !== 'DISCARDED',
+    )
+    return {
+      wish,
+      items,
+      // o Monny só sugere o que ele mesmo buscou
+      offers: items.filter(({ source }) => source !== 'user'),
+      chosen: items.find(({ status }) => status === 'SELECTED') ?? null,
+    }
+  })
+  const picks = primaryPicks(slots, {
+    deadline: bundle.deliveryDeadline,
+    limit: spend.limit,
+  })
   return {
     id: bundle.id,
     title: bundle.title,
@@ -338,14 +356,9 @@ export async function getPurchase(userId: string, id: string) {
       label: label as StepLabel,
       status,
     })),
-    slots: wishesOf(bundle).map((wish, slot) => ({
+    slots: slots.map(({ wish, items }, slot) => ({
       ...wish,
-      offers: rankOffers(
-        bundle.items.filter(
-          (item) => item.slot === slot && item.status !== 'DISCARDED',
-        ),
-        bundle.deliveryDeadline,
-      )
+      offers: rankOffers(items, bundle.deliveryDeadline)
         // o que a pessoa trouxe vem antes; a ordem não muda quando ela escolhe
         .sort(
           (a, b) => Number(b.source === 'user') - Number(a.source === 'user'),
@@ -365,7 +378,7 @@ export async function getPurchase(userId: string, id: string) {
             bundle.deliveryDeadline,
           ),
           selected: item.status === 'SELECTED',
-          isPrimaryPick: item.isPrimaryPick,
+          isPrimaryPick: item === picks[slot],
           example: item.source === 'mock',
           // link de pagamento e Pix só aparecem depois da aprovação
           payment:
@@ -379,7 +392,12 @@ export async function getPurchase(userId: string, id: string) {
 export type Purchase = NonNullable<Awaited<ReturnType<typeof getPurchase>>>
 export type PurchaseOffer = Purchase['slots'][number]['offers'][number]
 
-export type PurchaseProblem = 'closed' | 'expired' | 'changed' | 'over'
+export type PurchaseProblem =
+  | 'closed'
+  | 'expired'
+  | 'changed'
+  | 'over'
+  | 'currency'
 
 /**
  * Trava o pacote até o fim da transação, para dois toques não se cruzarem.
@@ -420,8 +438,8 @@ const setStep = (
   })
 
 /**
- * Procura ofertas para os itens que ainda não têm nenhuma e marca a sugestão de
- * cada um. Só uma busca roda por vez; as outras chamadas voltam na hora.
+ * Procura ofertas para os itens que ainda não têm nenhuma. Se um item falhar, os
+ * outros ficam gravados e a pessoa pode tentar de novo só o que faltou. Só uma busca roda por vez; as outras chamadas voltam na hora.
  */
 export async function searchPurchase(userId: string, id: string) {
   const provider = productSearch()
@@ -459,10 +477,8 @@ export async function searchPurchase(userId: string, id: string) {
   for (const result of results)
     if (result.status === 'rejected')
       console.error('Falha ao buscar ofertas de um item.', result.reason)
-  const failed =
-    results.length > 0 && results.every(({ status }) => status === 'rejected')
+  const failed = results.some(({ status }) => status === 'rejected')
 
-  const { limit } = safeSpend(await loadBudget(userId, bundle))
   await prisma.$transaction(async (tx) => {
     const locked = await lockOpen(tx, userId, id)
     if ('problem' in locked) {
@@ -470,11 +486,10 @@ export async function searchPurchase(userId: string, id: string) {
       return
     }
     await setStep(tx, id, SEARCH, failed ? 'FAILED' : 'DONE')
-    if (failed) return
     const { bundle: current } = locked
     const { deliveryDeadline: deadline } = current
     // a pessoa pode ter incluído uma opção durante a busca
-    const found = empty.map(({ slot, wish }, index) => {
+    const found = empty.flatMap(({ slot, wish }, index) => {
       const result = results[index]
       const taken = current.items.some((item) => item.slot === slot)
       const offers =
@@ -484,32 +499,24 @@ export async function searchPurchase(userId: string, id: string) {
               deadline,
             ).slice(0, OFFERS_PER_SLOT)
           : []
-      return { slot, wish, offers }
+      return offers.map((offer) => ({ slot, wish, offer }))
     })
-    const { left } = bundleTotals(current.items, limit)
-    const picks = primaryPicks(
-      found.map(({ offers }) => offers),
-      { deadline, limit: left === null ? null : Math.max(0, left) },
-    )
     await tx.purchaseBundleItem.createMany({
-      data: found.flatMap(({ slot, wish, offers }, index) =>
-        offers.map((offer) => ({
-          bundleId: id,
-          slot,
-          title: offer.title.slice(0, 200),
-          recipient: wish.recipient ?? null,
-          merchant: offer.merchant,
-          productUrl: offer.url,
-          price: offer.price,
-          shippingCost: offer.shippingCost,
-          estimatedDeliveryAt: offer.estimatedDeliveryAt,
-          isPrimaryPick: offer === picks[index],
-          source: provider.name,
-          paymentMethod: offer.url ? ('LINK' as const) : null,
-        })),
-      ),
+      data: found.map(({ slot, wish, offer }) => ({
+        bundleId: id,
+        slot,
+        title: offer.title.slice(0, 200),
+        recipient: wish.recipient ?? null,
+        merchant: offer.merchant,
+        productUrl: offer.url,
+        price: offer.price,
+        shippingCost: offer.shippingCost,
+        estimatedDeliveryAt: offer.estimatedDeliveryAt,
+        source: provider.name,
+        paymentMethod: offer.url ? ('LINK' as const) : null,
+      })),
     })
-    await setStep(tx, id, COMPARE, 'DONE')
+    if (!failed || found.length) await setStep(tx, id, COMPARE, 'DONE')
   })
 }
 
@@ -600,19 +607,21 @@ export async function approvePurchase(
   userId: string,
   { id, seenTotal, acceptOver, accountId }: ApprovePurchaseInput,
 ): Promise<Result> {
-  if (
-    accountId &&
-    !(await prisma.bankAccount.findFirst({
-      where: { id: accountId, userId },
-      select: { id: true },
-    }))
-  )
-    throw new Error('Account not found')
-
   const result = await prisma.$transaction(async (tx): Promise<Result> => {
+    // uma aprovação por vez: a segunda já enxerga o gasto da primeira no teto
+    await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR NO KEY UPDATE`
     const locked = await lockOpen(tx, userId, id)
     if ('problem' in locked) return locked
     const { bundle } = locked
+    if (accountId) {
+      const account = await tx.bankAccount.findFirst({
+        where: { id: accountId, userId },
+        select: { currency: true },
+      })
+      if (!account) throw new Error('Account not found')
+      // o valor entraria na conta sem conversão
+      if (account.currency !== bundle.currency) return { problem: 'currency' }
+    }
     const inputs = await loadBudget(userId, bundle, tx)
     const { limit } = safeSpend(inputs)
     const totals = bundleTotals(bundle.items, limit)
@@ -678,6 +687,7 @@ export async function openPurchases(userId: string) {
   })
   return bundles.map((bundle) => ({
     titulo: bundle.title,
+    moeda: bundle.currency,
     prazoDeEntrega:
       bundle.deliveryDeadline && formatDay(bundle.deliveryDeadline),
     itens: wishesOf(bundle).map((wish, slot) => {

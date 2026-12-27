@@ -75,27 +75,46 @@ function rateOn(rates: CdiRate[], day: Date) {
   return current.annualRate
 }
 
+/** Percentual do CDI a partir de um dia; null quando o objetivo parou de render. */
+export type YieldPeriod = { since: Date; percent: number | null }
+
+/** A nova taxa vale de hoje em diante; trocar no mesmo dia substitui. */
+export const changePercent = (
+  periods: YieldPeriod[],
+  percent: number | null,
+  today: Date,
+): YieldPeriod[] => [
+  ...periods.filter(({ since }) => since < today),
+  { since: today, percent },
+]
+
+function percentOn(periods: YieldPeriod[], day: Date) {
+  let current: number | null = null
+  for (const { since, percent } of periods) if (since <= day) current = percent
+  return current ?? 0
+}
+
 /**
- * Rendimento de `since` até ontem, somado a `base`. Cada dia útil rende sobre o
+ * Rendimento do primeiro período até ontem, somado a `base`. Cada dia útil rende sobre o
  * que havia guardado nele, e o rendimento também rende. `movements` traz aportes
- * (positivos) e retiradas (negativas); `rates`, da mais antiga para a mais nova.
+ * (positivos) e retiradas (negativas). `rates` e `periods` vêm do mais antigo para
+ * o mais novo.
  */
 export function simulateYield({
   movements,
   rates,
-  cdiPercent,
-  since,
+  periods,
   base,
   today,
 }: {
   movements: { amount: number; day: Date }[]
   rates: CdiRate[]
-  cdiPercent: number
-  since: Date
+  periods: YieldPeriod[]
   base: number
   today: Date
 }) {
-  if (!rates.length) return { earned: base, perDay: 0 }
+  if (!rates.length || !periods.length) return { earned: base, perDay: 0 }
+  const [{ since }] = periods
   const byDay = new Map<number, number>()
   let principal = 0
   for (const { amount, day } of movements) {
@@ -108,7 +127,7 @@ export function simulateYield({
     if (!isBusinessDay(day)) continue
     earned +=
       Math.max(0, principal + earned) *
-      (dailyFactor(rateOn(rates, day), cdiPercent) - 1)
+      (dailyFactor(rateOn(rates, day), percentOn(periods, day)) - 1)
   }
   if (today > since) principal += byDay.get(today.getTime()) ?? 0
   return {
@@ -116,6 +135,6 @@ export function simulateYield({
     /** O que o próximo dia útil deve render. */
     perDay:
       Math.max(0, principal + earned) *
-      (dailyFactor(rateOn(rates, today), cdiPercent) - 1),
+      (dailyFactor(rateOn(rates, today), percentOn(periods, today)) - 1),
   }
 }

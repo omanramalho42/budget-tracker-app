@@ -39,8 +39,9 @@ teto seguro = menor entre caixa livre, resta do limite da categoria e teto dito 
 - O Monny chama a ferramenta `prepare_purchase` no chat. Itens com preço já entram escolhidos, e os outros esperam a busca de ofertas.
 - **Quero esse** troca a opção do item e refaz o total, com frete. Só uma opção vale por item.
 - A opção pode ser descartada, e a pessoa pode incluir outra com preço, frete, link e previsão de entrega.
-- A escolha do Monny não atrasa e cabe no que resta do teto (`preço + frete <= restante`).
+- A escolha do Monny chega no prazo e cabe no que resta do teto (`preço + frete <= restante`), e muda junto com o que a pessoa escolhe. Sem previsão de entrega ou sem frete, a opção aparece, mas sem esse selo.
 - **Aprovar e registrar** cria um gasto por item escolhido, tudo junto ou nada. Se passar do teto, o botão vira "Aprovar mesmo assim".
+- A conta que paga precisa estar na moeda do pacote. As aprovações de uma pessoa são conferidas uma por vez, para duas juntas não furarem o teto.
 - Se o total mudou desde que a pessoa viu, a aprovação é recusada e ela confere de novo.
 - O link de pagamento e o Pix copia e cola só vão para a tela depois da aprovação.
 - O pacote expira em 48 horas.
@@ -69,6 +70,7 @@ Se a busca falhar, o cartão avisa, oferece tentar de novo e continua aceitando 
 - O CDI anual vem da BrasilAPI. Cada mudança fica em `CdiRate`, para uma taxa nova não mudar os dias que já passaram.
 - Cada dia útil rende `(1 + CDI)^(1/252) − 1` vezes o percentual, sobre o guardado e o já rendido. Fins de semana e feriados nacionais não rendem.
 - A simulação começa no dia em que a taxa é ligada. É bruta, sem IR e IOF.
+- Trocar a taxa não muda os dias que já passaram, e desfazer um aporte tira também o que ele rendeu na simulação.
 - **Registrar rendimento** grava o valor conferido no banco e recomeça a simulação. O guardado só muda aí.
 
 ## Fora da Fase 1
