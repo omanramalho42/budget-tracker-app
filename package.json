@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/copy-pdf-worker.mjs && node scripts/copy-flags.mjs && next dev",
+    "dev:voice-worker": "npx --yes --ignore-scripts=false inngest-cli@latest dev --host 127.0.0.1 --no-discovery -u http://127.0.0.1:3000/api/inngest/voice-dev",
     "build": "node scripts/migrate-on-deploy.mjs && node scripts/copy-pdf-worker.mjs && node scripts/copy-flags.mjs && next build",
     "start": "next start",
     "lint": "next lint",

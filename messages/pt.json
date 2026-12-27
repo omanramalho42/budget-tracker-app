@@ -1049,6 +1049,18 @@
     "loadError": "Não foi possível consultar os dados do banco."
   },
   "SettingsPage": {
+    "appearance": "Aparência",
+    "theme": "Tema",
+    "accent": "Cor de destaque",
+    "light": "Claro",
+    "dark": "Escuro",
+    "system": "Sistema",
+    "purple": "Roxo",
+    "red": "Vermelho",
+    "green": "Verde",
+    "blue": "Azul",
+    "orange": "Laranja",
+    "appearanceFailed": "Não foi possível salvar a aparência.",
     "settings": "Configurações",
     "manageYourProfileAndAlerts": "Gerencie seu perfil e os avisos deste dispositivo.",
     "emailSendingIsntSetUpIn": "O envio de e-mail ainda não foi configurado neste ambiente.",
@@ -1825,7 +1837,8 @@
     "outOfCredits": "Seus créditos de IA acabaram. Veja os planos em Configurações.",
     "voiceUnavailable": "A conversa por voz está indisponível agora. Você pode escrever para o Monny.",
     "voiceNotInPlan": "A conversa por voz faz parte dos planos Premium e Deluxe.",
-    "couldntStartVoice": "Não foi possível abrir a chamada. Tente de novo em instantes."
+    "couldntStartVoice": "Não foi possível abrir a chamada. Tente de novo em instantes.",
+    "voiceWorkerUnavailable": "O medidor local de voz está indisponível. Inicie o Inngest com npm run dev:voice-worker e tente novamente."
   },
   "CompanyErrors": {
     "pleaseSignIn": "Faça login",
@@ -2173,6 +2186,8 @@
     "home": "Budget Tracker, painel"
   },
   "SecuritySettings": {
+    "noPrimaryEmail": "Nenhum e-mail cadastrado",
+    "loadingPrimaryEmail": "Carregando o e-mail de acesso…",
     "passwordIncorrect": "A senha atual está incorreta.",
     "passwordPwned": "Escolha uma senha que você ainda não tenha usado.",
     "passwordTooShort": "A nova senha é muito curta.",
@@ -2980,6 +2995,10 @@
     "tryNow": "Quer conversar agora? Toque em <link>Monny, me liga</link>, em Assistente."
   },
   "ReminderCalls": {
+    "providerInviteFailed": "O serviço de telefonia não conseguiu iniciar a ligação.",
+    "testQueued": "Na fila…",
+    "testNoUpdate": "O teste não retornou um resultado a tempo.",
+    "phoneGuide": "Como receber a ligação",
     "title": "Ligação do Monny no vencimento",
     "maintenance": "Em manutenção",
     "hint": "Às 10h, no horário de Fortaleza, o Monny liga para você se uma conta ou cobrança vence no dia. A voz é gerada por IA.",
@@ -2994,7 +3013,7 @@
     "failed": "Não foi possível salvar. Tente de novo.",
     "test": "Ligar agora para testar",
     "testing": "Chamando…",
-    "testRequested": "O Monny vai ligar para você em instantes.",
+    "testRequested": "Pedido de ligação enviado.",
     "testFailed": "Não foi possível pedir a ligação.",
     "last": "Última ligação, {date}: {status}",
     "calling": "em andamento",

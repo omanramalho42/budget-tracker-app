@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { getTranslations } from 'next-intl/server'
 import { answer } from '@/lib/assistant/answer'
 import { chatInput, type ChatEvent } from '@/lib/assistant/api'
@@ -65,7 +66,12 @@ export async function POST(request: Request) {
         for await (const part of answer(
           userId,
           { id: conversationId, assistantId },
-          { voice: false, drafts, receipts },
+          {
+            voice: false,
+            drafts,
+            receipts,
+            transactionRequestId: randomUUID(),
+          },
         )) {
           content += part
           send({ type: 'text', text: part })

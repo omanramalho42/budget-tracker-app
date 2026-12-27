@@ -1049,6 +1049,18 @@
     "loadError": "No se pudieron consultar los datos del banco."
   },
   "SettingsPage": {
+    "appearance": "Apariencia",
+    "theme": "Tema",
+    "accent": "Color de acento",
+    "light": "Claro",
+    "dark": "Oscuro",
+    "system": "Sistema",
+    "purple": "Morado",
+    "red": "Rojo",
+    "green": "Verde",
+    "blue": "Azul",
+    "orange": "Naranja",
+    "appearanceFailed": "No se pudo guardar la apariencia.",
     "settings": "Configuración",
     "manageYourProfileAndAlerts": "Gestiona tu perfil y los avisos de este dispositivo.",
     "emailSendingIsntSetUpIn": "El envío de correo todavía no está configurado en este entorno.",
@@ -1825,7 +1837,8 @@
     "outOfCredits": "Se acabaron tus créditos de IA. Consulta los planes en Configuración.",
     "voiceUnavailable": "La conversación por voz no está disponible ahora. Puedes escribirle a Monny.",
     "voiceNotInPlan": "La conversación por voz es parte de los planes Premium y Deluxe.",
-    "couldntStartVoice": "No se pudo abrir la llamada. Inténtalo de nuevo en un momento."
+    "couldntStartVoice": "No se pudo abrir la llamada. Inténtalo de nuevo en un momento.",
+    "voiceWorkerUnavailable": "El medidor local de voz no está disponible. Inicia Inngest con npm run dev:voice-worker e inténtalo de nuevo."
   },
   "CompanyErrors": {
     "pleaseSignIn": "Inicia sesión",
@@ -2173,6 +2186,8 @@
     "home": "Budget Tracker, panel"
   },
   "SecuritySettings": {
+    "noPrimaryEmail": "No hay un correo registrado",
+    "loadingPrimaryEmail": "Cargando el correo de acceso…",
     "passwordIncorrect": "La contraseña actual es incorrecta.",
     "passwordPwned": "Elige una contraseña que no hayas usado antes.",
     "passwordTooShort": "La nueva contraseña es demasiado corta.",
@@ -2980,6 +2995,10 @@
     "tryNow": "¿Quieres hablar ahora? Toca <link>Monny, llámame</link> en Asistente."
   },
   "ReminderCalls": {
+    "providerInviteFailed": "El servicio telefónico no pudo iniciar la llamada.",
+    "testQueued": "En cola…",
+    "testNoUpdate": "La prueba no devolvió un resultado a tiempo.",
+    "phoneGuide": "Cómo recibir la llamada",
     "title": "Llamada de Monny en el vencimiento",
     "maintenance": "En mantenimiento",
     "hint": "A las 10 h, hora de Fortaleza, Monny te llama si algo vence ese día. La voz es generada por IA.",
@@ -2994,7 +3013,7 @@
     "failed": "No se pudo guardar. Inténtalo de nuevo.",
     "test": "Llamar ahora para probar",
     "testing": "Llamando…",
-    "testRequested": "Monny te llamará en unos instantes.",
+    "testRequested": "Solicitud de llamada enviada.",
     "testFailed": "No se pudo pedir la llamada.",
     "last": "Última llamada, {date}: {status}",
     "calling": "en curso",

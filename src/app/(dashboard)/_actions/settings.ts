@@ -213,20 +213,48 @@ export async function saveDayCalls(days: number[], hour: number) {
 /** Liga agora para o telefone do próprio admin, para ouvir a voz e ver o custo. */
 export async function testCall() {
   const t = await getTranslations('SettingsErrors')
-  const userId = await getNotificationUserId()
-  if (!userId || !callConfig() || !(await isAdmin()))
+  const [userId, { userId: clerkUserId }, admin] = await Promise.all([
+    getNotificationUserId(),
+    auth(),
+    isAdmin(),
+  ])
+  if (!userId || !clerkUserId || !callConfig() || !admin)
     throw new Error(t('pleaseSignInAgain'))
+  const { phone } = await verifiedNotificationContact(clerkUserId)
+  if (!canCall(phone)) throw new Error(t('pleaseSignInAgain'))
   // um toque repetido no mesmo minuto cai na mesma ligação
-  const minute = new Date().toISOString().slice(0, 16)
+  const now = new Date()
+  const minute = now.toISOString().slice(0, 16)
+  const dedupeKey = `test:${userId}:${minute}`
   await inngest.send({
     name: REMINDER_CALL_EVENT,
     data: {
       userId,
-      day: todayIn(REMINDER_TIME_ZONE),
-      dedupeKey: `test:${userId}:${minute}`,
+      day: todayIn(REMINDER_TIME_ZONE, now),
+      dedupeKey,
       test: true,
     },
   })
+  return { minute }
+}
+
+export async function GetTestCall(minute: string) {
+  const format = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/
+  if (!format.test(minute)) return null
+  const [userId, admin] = await Promise.all([getNotificationUserId(), isAdmin()])
+  if (!userId || !admin) return null
+  const call = await prisma.reminderCall.findFirst({
+    where: { userId, dedupeKey: `test:${userId}:${minute}` },
+    select: { createdAt: true, status: true, error: true },
+  })
+  return call && {
+    status: call.status,
+    error: call.error,
+    at: call.createdAt.toISOString(),
+    providerInviteFailed:
+      call.error === 'provider_invite_failed' ||
+      call.error === 'openai_provider_invite_failed',
+  }
 }
 
 export async function saveLeadAlerts(enabled: boolean) {

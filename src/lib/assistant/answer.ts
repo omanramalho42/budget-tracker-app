@@ -10,6 +10,7 @@ import { assistantRules } from './prompt'
 import type { FoundReceipt } from '@/lib/receipt-photo-store'
 import { receiptTool, runReceiptTool } from './receipt-tool'
 import { reminderTool, runReminderTool, type Draft } from './reminder-tool'
+import { runTransactionTool, transactionTool } from './transaction-tool'
 import { trimToQuestion } from './transcript'
 
 // memória, lembrete e um dado corrigido; mais que isso é laço
@@ -28,7 +29,13 @@ export async function* answer(
     voice,
     drafts,
     receipts,
-  }: { voice: boolean; drafts?: Draft[]; receipts?: FoundReceipt[] },
+    transactionRequestId,
+  }: {
+    voice: boolean
+    drafts?: Draft[]
+    receipts?: FoundReceipt[]
+    transactionRequestId?: string
+  },
 ): AsyncGenerator<string> {
   const [turns, summary, memories, { language }] = await Promise.all([
     recentTurns(conversation.id),
@@ -44,6 +51,7 @@ export async function* answer(
     ...memoryTools,
     ...(drafts ? [reminderTool] : []),
     ...(receipts ? [receiptTool] : []),
+    ...(transactionRequestId ? [transactionTool] : []),
   ]
   let wrote = false
   for (let round = 0; round < MAX_ROUNDS; round++) {
@@ -56,7 +64,10 @@ export async function* answer(
       output_config: { effort: 'low' },
       cache_control: { type: 'ephemeral' },
       system: [
-        { type: 'text', text: assistantRules(language, voice) },
+        {
+          type: 'text',
+          text: assistantRules(language, voice, Boolean(transactionRequestId)),
+        },
         {
           type: 'text',
           text: `Resumo financeiro: ${JSON.stringify(summary)}\n\nO que você lembra: ${JSON.stringify(memories)}`,
@@ -95,6 +106,11 @@ export async function* answer(
       } else if (receipts && call.name === receiptTool.name) {
         prepared = true
         results.push(await runReceiptTool(userId, call, receipts))
+      } else if (transactionRequestId && call.name === transactionTool.name) {
+        prepared = true
+        results.push(
+          await runTransactionTool(userId, transactionRequestId, call),
+        )
       } else results.push(await runMemoryTool(userId, call))
     }
     // a pessoa já tem a resposta: o resultado da memória não muda nada. O do

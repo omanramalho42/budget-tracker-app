@@ -47,22 +47,26 @@ export async function POST(request: Request) {
   const charge = await spendCredit(userId)
   if (!charge) return fail(t('outOfCredits'), 402)
   let sessionId: string | undefined
+  let stage: 'conversation' | 'provider' | 'save' | 'meter' = 'conversation'
   try {
     const conversation = await openConversation(userId, input.data)
     if (!conversation) {
       await refundCredits(charge)
       return fail(t('conversationNotFound'), 404)
     }
+    stage = 'provider'
     const { session, transport } = await startVoiceSession(
       userId,
       conversation.id,
       input.data.sdp,
     )
     sessionId = session.id
+    stage = 'save'
     const call = await prisma.voiceCall.create({
       data: { userId, sessionId, conversationId: conversation.id },
     })
     // sem o medidor, ninguém cobraria nem encerraria a chamada
+    stage = 'meter'
     await inngest.send({
       name: 'app/assistant.voice.started',
       data: { callId: call.id },
@@ -73,7 +77,7 @@ export async function POST(request: Request) {
       sdp: transport.sdp,
     } satisfies VoiceStart)
   } catch (error) {
-    console.error('Falha ao abrir a chamada de voz.', error)
+    console.error('Falha ao abrir a chamada de voz.', { stage, error })
     await refundCredits(charge)
     if (sessionId) {
       await closeVoiceSession(sessionId)
@@ -82,6 +86,8 @@ export async function POST(request: Request) {
         data: { endedAt: new Date() },
       })
     }
+    if (stage === 'meter' && process.env.NODE_ENV === 'development')
+      return fail(t('voiceWorkerUnavailable'), 503)
     return fail(t('couldntStartVoice'), 502)
   }
 }

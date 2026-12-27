@@ -188,6 +188,7 @@ export function useVoiceCall({
       const request = call.queue.then(() =>
         post<{ text: string }>(`/api/assistant/voice/${call.id}/answer`, {
           turns,
+          delegationId,
         }),
       )
       call.queue = request.catch(() => {})

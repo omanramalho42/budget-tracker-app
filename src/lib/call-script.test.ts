@@ -75,10 +75,17 @@ test('a abertura diz que é IA e não revela a conta', () => {
     assert.match(greeting, /inteligência artificial|AI voice|inteligencia/)
     assert.match(greeting, /Ana/)
   }
-  assert.match(
-    callInstructions('pt', 'Ana', 'Pagar "Luz"'),
-    /Lembrete de hoje: "Pagar \\"Luz\\""$/,
-  )
+  const day = {
+    hoje: '2026-12-25',
+    lancamentos_de_hoje: null,
+    ...dayAhead([], '2026-12-25'),
+  }
+  const text = callInstructions('pt', 'Ana', day)
+  assert.match(text, /Depois de confirmar a identidade/)
+  assert.match(text, /total_gasto/)
+  assert.match(text, /atrasados.*amanha/)
+  assert.match(text, /Nunca conclua que uma conta foi paga/)
+  assert.ok(text.endsWith(`Dados de hoje: ${JSON.stringify(day)}`))
 })
 
 test('a conversa só abre os dados depois de confirmar quem é', () => {
@@ -88,7 +95,8 @@ test('a conversa só abre os dados depois de confirmar quem é', () => {
     ...dayAhead([], '2026-12-25'),
   }
   const text = dayTalkInstructions('pt', 'Ana', day)
-  assert.match(text, /confirme que fala com Ana\. Antes disso, não diga nomes/)
+  assert.match(text, /confirme que fala com Ana uma única vez/)
+  assert.match(text, /Antes disso, não diga nomes de contas/)
   assert.ok(text.endsWith(`Dados de hoje: ${JSON.stringify(day)}`))
 })
 
