@@ -58,7 +58,7 @@ function ManagePage() {
       <div className="border-b border-border/60 bg-card/30">
         <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-4 px-4 py-6 sm:px-6 lg:flex-row lg:items-center lg:justify-between lg:px-8">
           <div>
-            <p className="text-2xl font-bold sm:text-3xl">{t('manage')}</p>
+            <h1 className="text-2xl font-bold sm:text-3xl">{t('manage')}</h1>
             <p className="text-sm text-muted-foreground sm:text-base">
               {t('manageYourSettingsCardsAndCategories')}
             </p>
@@ -95,52 +95,67 @@ function ManagePage() {
         </div>
       </div>
 
-      <div className="mx-auto grid w-full max-w-screen-2xl grid-cols-1 gap-5 px-4 py-7 sm:px-6 lg:grid-cols-2 lg:px-8">
-        <div id="manage-general" className="grid scroll-mt-28 gap-5">
-          <Card
-            data-tour="manage-region"
-            className="rounded-2xl border-border/70 bg-card/80"
-          >
-            <CardHeader>
-              <CardTitle>{t('countryTitle')}</CardTitle>
-              <CardDescription>{t('countryDescription')}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <RegionPicker />
-            </CardContent>
-          </Card>
-          <Card
-            data-tour="manage-currency"
-            className="rounded-2xl border-border/70 bg-card/80"
-          >
-            <CardHeader>
-              <CardTitle>{t('currency')}</CardTitle>
-              <CardDescription>
-                {t('chooseYourDefaultCurrencyForTransactions')}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <CurrencyComboBox />
-            </CardContent>
-          </Card>
+      <div className="mx-auto grid w-full max-w-screen-2xl grid-cols-1 items-start gap-5 px-4 py-7 sm:px-6 lg:px-8 xl:grid-cols-2">
+        <section
+          id="manage-general"
+          aria-label={t('generalIntegrations')}
+          className="grid min-w-0 scroll-mt-28 gap-5"
+        >
+          <div className="grid gap-5 md:grid-cols-2">
+            <Card
+              data-tour="manage-region"
+              className="rounded-2xl border-border/70 bg-card/80"
+            >
+              <CardHeader>
+                <CardTitle>{t('countryTitle')}</CardTitle>
+                <CardDescription>{t('countryDescription')}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <RegionPicker />
+              </CardContent>
+            </Card>
+            <Card
+              data-tour="manage-currency"
+              className="rounded-2xl border-border/70 bg-card/80"
+            >
+              <CardHeader>
+                <CardTitle>{t('currency')}</CardTitle>
+                <CardDescription>
+                  {t('chooseYourDefaultCurrencyForTransactions')}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <CurrencyComboBox />
+              </CardContent>
+            </Card>
+          </div>
           <WhatsAppLinkCard />
-        </div>
-        <div id="manage-companies" className="scroll-mt-28">
+        </section>
+        <section
+          id="manage-companies"
+          aria-label={t('companies')}
+          className="min-w-0 scroll-mt-28"
+        >
           <CompaniesCard />
-        </div>
-        <div
+        </section>
+        <section
           id="manage-cards"
           data-tour="manage-cards"
-          className="scroll-mt-28"
+          aria-label={t('cards')}
+          className="min-w-0 scroll-mt-28"
         >
           <CardList />
-        </div>
-        <div id="manage-categories" className="grid scroll-mt-28 gap-5">
+        </section>
+        <section
+          id="manage-categories"
+          aria-label={t('categoriesBudgets')}
+          className="grid min-w-0 scroll-mt-28 gap-5"
+        >
           <div data-tour="manage-categories">
             <CategoryList type="income" />
           </div>
           <CategoryList type="expanse" />
-        </div>
+        </section>
         <Card className="rounded-2xl border-border/70 bg-card/80">
           <CardHeader>
             <CardTitle>{t('budgetsByCategory')}</CardTitle>
@@ -177,8 +192,8 @@ function CategoryList({ type }: { type: TransactionType }) {
   return (
     <SkeletonWrapper isLoading={categoriesQuery.isFetching} fullWidth={false}>
       <Card className="rounded-2xl border-border/70 bg-card/80">
-        <CardHeader>
-          <CardTitle className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <CardTitle>
             <div className="flex items-center gap-2">
               {type === 'expanse' ? (
                 <TrendingDown className="h-12 w-12 items-center rounded-lg bg-rose-400/10 p-2 text-rose-500" />
@@ -192,18 +207,17 @@ function CategoryList({ type }: { type: TransactionType }) {
                 </div>
               </div>
             </div>
-
-            <CreateCategoryDialog
-              type={type}
-              onSuccessCallback={() => categoriesQuery.refetch()}
-              trigger={
-                <Button className="w-full gap-2 bg-orange-500 text-sm text-white hover:bg-orange-600 sm:w-auto">
-                  <PlusSquare className="h-4 w-4" />
-                  {t('createCategory')}
-                </Button>
-              }
-            />
           </CardTitle>
+          <CreateCategoryDialog
+            type={type}
+            onSuccessCallback={() => categoriesQuery.refetch()}
+            trigger={
+              <Button className="w-full gap-2 bg-orange-500 text-sm text-white hover:bg-orange-600 sm:w-auto">
+                <PlusSquare className="h-4 w-4" />
+                {t('createCategory')}
+              </Button>
+            }
+          />
         </CardHeader>
         <Separator />
         {!dataAvaliable && (

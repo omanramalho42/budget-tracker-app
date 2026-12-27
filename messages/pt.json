@@ -18,6 +18,7 @@
     "newCard": "Novo cartão"
   },
   "CategoriesStats": {
+    "distribution": "Distribuição por categoria",
     "deposits": "Depósitos",
     "withdrawals": "Retiradas",
     "noDataForTheSelectedPeriod": "Nenhuma informação para o período selecionado.",
@@ -98,7 +99,7 @@
     "createNewTransaction": "Criar uma nova transação de",
     "createTransactionTitle": "Criar transação",
     "transactionKind": "Tipo de transação",
-    "scanReceiptWithAi": "📄 Escanear Recibo com IA",
+    "scanReceiptWithAi": "Escanear recibo com IA",
     "description": "Descrição",
     "transactionDescriptionOptional": "Descrição da transação (opcional)",
     "totalAmount": "Valor total",
@@ -257,7 +258,7 @@
     "amount": "Valor"
   },
   "ImportInvoiceButton": {
-    "importStatement": "Importar fatura 💳",
+    "importStatement": "Importar fatura",
     "howStatementImportWorks": "Como funciona a importação de fatura",
     "howItWorks": "Como funciona",
     "chooseTheCardAccountAndUpload": "Escolha o cartão (conta) e envie a fatura mensal: fotos de cada página ou o PDF do banco, de qualquer tamanho.",
@@ -346,6 +347,7 @@
     "invalidSize": "Use um número e a medida, como 1,5 L ou 500 g."
   },
   "Overview": {
+    "categoriesAndHistory": "Categorias e histórico",
     "couldntRestoreTheFilters": "Não foi possível recuperar os filtros.",
     "couldntSaveTheFiltersInThis": "Não foi possível salvar os filtros neste navegador.",
     "couldntRemoveTheSavedFilters": "Não foi possível remover os filtros salvos.",
@@ -1275,6 +1277,8 @@
   },
   "DashboardPage": {
     "greeting": "Olá, {firstName}! 👋",
+    "dashboardSubtitle": "Acompanhe suas finanças em um só lugar.",
+    "newTransaction": "Nova transação",
     "newDeposit": "Novo depósito 🤑",
     "newWithdrawal": "Nova Retirada 😡",
     "newCard": "Novo cartão"
@@ -1661,6 +1665,11 @@
     "close": "Entendi"
   },
   "Navbar": {
+    "quickDeposit": "Criar transação de entrada",
+    "quickWithdrawal": "Criar transação de retirada",
+    "quickIncomeCategory": "Criar categoria de entrada",
+    "quickExpenseCategory": "Criar categoria de retirada",
+    "quickBudget": "Criar teto de gastos por categoria",
     "search": "Buscar",
     "searchShortcuts": "Buscar páginas e atalhos",
     "searchPlaceholder": "Página ou produto para economizar...",

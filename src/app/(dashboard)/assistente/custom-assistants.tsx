@@ -140,6 +140,18 @@ export default function CustomAssistants() {
     window.addEventListener(creationEvent, handleCreation)
     return () => window.removeEventListener(creationEvent, handleCreation)
   }, [data])
+  useEffect(() => {
+    if (!data) return
+    const url = new URL(window.location.href)
+    if (url.searchParams.get('criar') !== 'teto') return
+    setEditor('new')
+    url.searchParams.delete('criar')
+    window.history.replaceState(
+      window.history.state,
+      '',
+      url.pathname + url.search + url.hash,
+    )
+  }, [data])
   const [removal, setRemoval] = useState<Assistant | null>(null)
   const toggle = useMutation({
     mutationFn: (assistant: Assistant) =>

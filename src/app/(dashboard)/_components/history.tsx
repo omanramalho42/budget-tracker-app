@@ -78,10 +78,10 @@ function History({ userSettings }: { userSettings: UserSettings }) {
   })
 
   return (
-    <section data-tour="home-history" className="min-w-0">
-      <h2 className="text-2xl font-bold sm:text-3xl">{t('history')}</h2>
-      <Card className="col-span-12 mt-2 w-full overflow-hidden border-border/80 shadow-sm dark:bg-[#16191d]">
+    <section data-tour="home-history" className="h-full min-w-0">
+      <Card className="flex h-full w-full flex-col overflow-hidden border-border/80 shadow-sm dark:bg-[#16191d]">
         <CardHeader className="gap-2 p-4 sm:p-6">
+          <h4 className="text-base font-semibold">{t('history')}</h4>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <HistoryPeriodSelector
               period={period}
@@ -121,179 +121,198 @@ function History({ userSettings }: { userSettings: UserSettings }) {
           <SkeletonWrapper isLoading={historyDataQuery.isFetching}>
             {dataAvaliable && (
               <div
-                role="img"
+                role="region"
                 aria-label={t('chartDescription')}
-                className="rounded-xl bg-muted/20 px-1 py-4 dark:bg-[#111315] sm:px-3"
+                tabIndex={
+                  timeframe === 'month' && chartType === 'bar' ? 0 : undefined
+                }
+                className="overflow-x-auto rounded-xl bg-muted/20 px-1 py-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring dark:bg-[#111315] sm:px-3"
               >
-                <ResponsiveContainer width={'100%'} height={320}>
-                  {chartType === 'bar' ? (
-                    <BarChart
-                      data={chartData}
-                      barCategoryGap="35%"
-                      onMouseMove={(state: any) =>
-                        setHoveredIndex(
-                          typeof state?.activeTooltipIndex === 'number'
-                            ? state.activeTooltipIndex
-                            : null,
-                        )
-                      }
-                      onMouseLeave={() => setHoveredIndex(null)}
-                      accessibilityLayer
-                    >
-                      <CartesianGrid
-                        strokeDasharray="3 5"
-                        stroke="currentColor"
-                        strokeOpacity={0.15}
-                        vertical={false}
-                      />
-                      <XAxis
-                        stroke="currentColor"
-                        opacity={0.55}
-                        fontSize={12}
-                        tickLine={false}
-                        axisLine={false}
-                        padding={{ left: 5, right: 5 }}
-                        dataKey={axisLabel}
-                      />
-                      <YAxis
-                        stroke="currentColor"
-                        opacity={0.55}
-                        fontSize={12}
-                        tickLine={false}
-                        axisLine={false}
-                        tickFormatter={(value: number) =>
-                          compactNumber.format(value)
+                <div
+                  className={
+                    timeframe === 'month' && chartType === 'bar'
+                      ? 'min-w-[800px]'
+                      : 'min-w-0'
+                  }
+                >
+                  <ResponsiveContainer width={'100%'} height={320}>
+                    {chartType === 'bar' ? (
+                      <BarChart
+                        data={chartData}
+                        barCategoryGap="12%"
+                        barGap={2}
+                        onMouseMove={(state: any) =>
+                          setHoveredIndex(
+                            typeof state?.activeTooltipIndex === 'number'
+                              ? state.activeTooltipIndex
+                              : null,
+                          )
                         }
-                        width={44}
-                      />
-                      <Bar
-                        dataKey={'income'}
-                        name={t('deposit')}
-                        fill="#10b981"
-                        radius={[5, 5, 0, 0]}
-                        maxBarSize={22}
+                        onMouseLeave={() => setHoveredIndex(null)}
+                        accessibilityLayer
                       >
-                        {chartData.map((_: unknown, index: number) => (
-                          <Cell
-                            key={`income-${index}`}
-                            fillOpacity={index === highlightedIndex ? 1 : 0.45}
-                          />
-                        ))}
-                      </Bar>
-                      <Bar
-                        dataKey={'expense'}
-                        name={t('withdrawal')}
-                        fill="#f43f5e"
-                        radius={[5, 5, 0, 0]}
-                        maxBarSize={22}
-                      >
-                        {chartData.map((_: unknown, index: number) => (
-                          <Cell
-                            key={`expense-${index}`}
-                            fillOpacity={index === highlightedIndex ? 1 : 0.45}
-                          />
-                        ))}
-                      </Bar>
-                      <Tooltip
-                        cursor={{ fill: 'currentColor', fillOpacity: 0.08 }}
-                        content={(props) => (
-                          <CustomTooltip formatter={formatter} {...props} />
-                        )}
-                      />
-                    </BarChart>
-                  ) : (
-                    <AreaChart data={chartData} accessibilityLayer>
-                      <defs>
-                        <linearGradient
-                          id="historyIncomeArea"
-                          x1="0"
-                          y1="0"
-                          x2="0"
-                          y2="1"
+                        <CartesianGrid
+                          strokeDasharray="3 5"
+                          stroke="currentColor"
+                          strokeOpacity={0.15}
+                          vertical={false}
+                        />
+                        <XAxis
+                          stroke="currentColor"
+                          opacity={0.55}
+                          fontSize={12}
+                          tickLine={false}
+                          axisLine={false}
+                          padding={{ left: 5, right: 5 }}
+                          dataKey={axisLabel}
+                        />
+                        <YAxis
+                          stroke="currentColor"
+                          opacity={0.55}
+                          fontSize={12}
+                          tickLine={false}
+                          axisLine={false}
+                          tickFormatter={(value: number) =>
+                            compactNumber.format(value)
+                          }
+                          width={44}
+                        />
+                        <Bar
+                          dataKey={'income'}
+                          name={t('deposit')}
+                          fill="#10b981"
+                          radius={[5, 5, 0, 0]}
+                          maxBarSize={30}
                         >
-                          <stop
-                            offset="0"
-                            stopColor="#10b981"
-                            stopOpacity={0.38}
-                          />
-                          <stop
-                            offset="1"
-                            stopColor="#10b981"
-                            stopOpacity={0}
-                          />
-                        </linearGradient>
-                        <linearGradient
-                          id="historyExpenseArea"
-                          x1="0"
-                          y1="0"
-                          x2="0"
-                          y2="1"
+                          {chartData.map((_: unknown, index: number) => (
+                            <Cell
+                              key={`income-${index}`}
+                              fillOpacity={
+                                index === highlightedIndex ? 1 : 0.78
+                              }
+                            />
+                          ))}
+                        </Bar>
+                        <Bar
+                          dataKey={'expense'}
+                          name={t('withdrawal')}
+                          fill="#f43f5e"
+                          radius={[5, 5, 0, 0]}
+                          maxBarSize={30}
                         >
-                          <stop
-                            offset="0"
-                            stopColor="#f43f5e"
-                            stopOpacity={0.28}
-                          />
-                          <stop
-                            offset="1"
-                            stopColor="#f43f5e"
-                            stopOpacity={0}
-                          />
-                        </linearGradient>
-                      </defs>
-                      <CartesianGrid
-                        strokeDasharray="3 5"
-                        stroke="currentColor"
-                        strokeOpacity={0.15}
-                        vertical={false}
-                      />
-                      <XAxis
-                        dataKey={axisLabel}
-                        stroke="currentColor"
-                        opacity={0.55}
-                        fontSize={12}
-                        tickLine={false}
-                        axisLine={false}
-                        minTickGap={16}
-                      />
-                      <YAxis
-                        stroke="currentColor"
-                        opacity={0.55}
-                        fontSize={12}
-                        tickLine={false}
-                        axisLine={false}
-                        tickFormatter={(value: number) =>
-                          compactNumber.format(value)
-                        }
-                        width={44}
-                      />
-                      <Area
-                        type="monotone"
-                        dataKey="income"
-                        name={t('deposit')}
-                        stroke="#10b981"
-                        strokeWidth={2.5}
-                        fill="url(#historyIncomeArea)"
-                        activeDot={{ r: 5 }}
-                      />
-                      <Area
-                        type="monotone"
-                        dataKey="expense"
-                        name={t('withdrawal')}
-                        stroke="#f43f5e"
-                        strokeWidth={2.5}
-                        fill="url(#historyExpenseArea)"
-                        activeDot={{ r: 5 }}
-                      />
-                      <Tooltip
-                        cursor={{ stroke: 'currentColor', strokeOpacity: 0.4 }}
-                        content={(props) => (
-                          <CustomTooltip formatter={formatter} {...props} />
-                        )}
-                      />
-                    </AreaChart>
-                  )}
-                </ResponsiveContainer>
+                          {chartData.map((_: unknown, index: number) => (
+                            <Cell
+                              key={`expense-${index}`}
+                              fillOpacity={
+                                index === highlightedIndex ? 1 : 0.78
+                              }
+                            />
+                          ))}
+                        </Bar>
+                        <Tooltip
+                          cursor={{ fill: 'currentColor', fillOpacity: 0.08 }}
+                          content={(props) => (
+                            <CustomTooltip formatter={formatter} {...props} />
+                          )}
+                        />
+                      </BarChart>
+                    ) : (
+                      <AreaChart data={chartData} accessibilityLayer>
+                        <defs>
+                          <linearGradient
+                            id="historyIncomeArea"
+                            x1="0"
+                            y1="0"
+                            x2="0"
+                            y2="1"
+                          >
+                            <stop
+                              offset="0"
+                              stopColor="#10b981"
+                              stopOpacity={0.38}
+                            />
+                            <stop
+                              offset="1"
+                              stopColor="#10b981"
+                              stopOpacity={0}
+                            />
+                          </linearGradient>
+                          <linearGradient
+                            id="historyExpenseArea"
+                            x1="0"
+                            y1="0"
+                            x2="0"
+                            y2="1"
+                          >
+                            <stop
+                              offset="0"
+                              stopColor="#f43f5e"
+                              stopOpacity={0.28}
+                            />
+                            <stop
+                              offset="1"
+                              stopColor="#f43f5e"
+                              stopOpacity={0}
+                            />
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid
+                          strokeDasharray="3 5"
+                          stroke="currentColor"
+                          strokeOpacity={0.15}
+                          vertical={false}
+                        />
+                        <XAxis
+                          dataKey={axisLabel}
+                          stroke="currentColor"
+                          opacity={0.55}
+                          fontSize={12}
+                          tickLine={false}
+                          axisLine={false}
+                          minTickGap={16}
+                        />
+                        <YAxis
+                          stroke="currentColor"
+                          opacity={0.55}
+                          fontSize={12}
+                          tickLine={false}
+                          axisLine={false}
+                          tickFormatter={(value: number) =>
+                            compactNumber.format(value)
+                          }
+                          width={44}
+                        />
+                        <Area
+                          type="monotone"
+                          dataKey="income"
+                          name={t('deposit')}
+                          stroke="#10b981"
+                          strokeWidth={2.5}
+                          fill="url(#historyIncomeArea)"
+                          activeDot={{ r: 5 }}
+                        />
+                        <Area
+                          type="monotone"
+                          dataKey="expense"
+                          name={t('withdrawal')}
+                          stroke="#f43f5e"
+                          strokeWidth={2.5}
+                          fill="url(#historyExpenseArea)"
+                          activeDot={{ r: 5 }}
+                        />
+                        <Tooltip
+                          cursor={{
+                            stroke: 'currentColor',
+                            strokeOpacity: 0.4,
+                          }}
+                          content={(props) => (
+                            <CustomTooltip formatter={formatter} {...props} />
+                          )}
+                        />
+                      </AreaChart>
+                    )}
+                  </ResponsiveContainer>
+                </div>
               </div>
             )}
 

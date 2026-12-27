@@ -19,8 +19,10 @@ export function Logo({ compact = false }: { compact?: boolean }) {
       />
       <span
         className={
-          (compact ? 'hidden min-[460px]:inline ' : '') +
-          'whitespace-nowrap bg-gradient-to-r from-violet-700 to-blue-700 bg-clip-text text-lg font-extrabold tracking-tight text-transparent dark:from-violet-300 dark:to-sky-300'
+          (compact
+            ? 'hidden min-[460px]:inline text-sm sm:text-base xl:text-lg '
+            : 'text-lg ') +
+          'whitespace-nowrap bg-gradient-to-r from-violet-700 to-blue-700 bg-clip-text font-extrabold tracking-tight text-transparent dark:from-violet-300 dark:to-sky-300'
         }
       >
         Budget Tracker

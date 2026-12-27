@@ -120,52 +120,54 @@ export default function SavingsFinder() {
       data-tour="page"
       className="mx-auto flex w-full max-w-screen-2xl flex-col gap-5 px-4 py-7 sm:px-6 lg:px-8"
     >
-      <div>
-        <h1 className="text-3xl font-bold">{t('saveMoney')}</h1>
-        <p className="text-muted-foreground">
-          {t('compareRealPricesOfPurchasesAnd')}
-        </p>
-      </div>
+      <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
+        <div className="space-y-1">
+          <h1 className="text-3xl font-bold">{t('saveMoney')}</h1>
+          <p className="text-muted-foreground">
+            {t('compareRealPricesOfPurchasesAnd')}
+          </p>
+        </div>
 
-      <div data-tour="compare-sharing">
-        <SkeletonWrapper isLoading={status.isLoading} fullWidth={false}>
-          {status.isError ? (
-            <Card className="rounded-2xl border-border/70 bg-card/80">
-              <CardContent className="flex flex-wrap items-center gap-3 pt-6">
-                <p role="alert">{t('pricesAreUnavailableRightNow')}</p>
-                <Button variant="outline" onClick={() => status.refetch()}>
-                  {t('tryAgain')}
-                </Button>
-              </CardContent>
-            </Card>
-          ) : status.data === 'unavailable' ? (
-            <Card>
-              <CardContent className="pt-6">
-                {t('priceComparisonHasntBeenTurnedOn')}
-              </CardContent>
-            </Card>
-          ) : (
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center justify-between gap-4 text-lg">
-                  <Label htmlFor="share-prices" className="text-lg">
-                    {t('shareMyPrices')}
-                  </Label>
-                  <Switch
-                    id="share-prices"
-                    checked={enabled}
-                    disabled={consent.isPending || !status.data}
-                    onCheckedChange={(checked) => consent.mutate(checked)}
-                  />
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2 text-sm text-muted-foreground">
-                <p>{t('peopleWhoShareCanSeeEveryones')}</p>
-                <p>{t('youCanTurnThisOffWhenever')}</p>
-              </CardContent>
-            </Card>
-          )}
-        </SkeletonWrapper>
+        <div data-tour="compare-sharing" className="w-full xl:max-w-lg">
+          <SkeletonWrapper isLoading={status.isLoading} fullWidth={false}>
+            {status.isError ? (
+              <Card className="rounded-2xl border-border/70 bg-card/80">
+                <CardContent className="flex flex-wrap items-center gap-3 pt-6">
+                  <p role="alert">{t('pricesAreUnavailableRightNow')}</p>
+                  <Button variant="outline" onClick={() => status.refetch()}>
+                    {t('tryAgain')}
+                  </Button>
+                </CardContent>
+              </Card>
+            ) : status.data === 'unavailable' ? (
+              <Card>
+                <CardContent className="pt-6">
+                  {t('priceComparisonHasntBeenTurnedOn')}
+                </CardContent>
+              </Card>
+            ) : (
+              <Card className="rounded-2xl border-border/70 bg-card/90">
+                <CardHeader className="pb-2">
+                  <CardTitle className="flex items-center justify-between gap-4 text-base">
+                    <Label htmlFor="share-prices" className="text-base">
+                      {t('shareMyPrices')}
+                    </Label>
+                    <Switch
+                      id="share-prices"
+                      checked={enabled}
+                      disabled={consent.isPending || !status.data}
+                      onCheckedChange={(checked) => consent.mutate(checked)}
+                    />
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-1 text-xs text-muted-foreground">
+                  <p>{t('peopleWhoShareCanSeeEveryones')}</p>
+                  <p>{t('youCanTurnThisOffWhenever')}</p>
+                </CardContent>
+              </Card>
+            )}
+          </SkeletonWrapper>
+        </div>
       </div>
 
       {enabled && (

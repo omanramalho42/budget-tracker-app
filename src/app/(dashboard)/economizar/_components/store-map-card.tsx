@@ -192,164 +192,172 @@ export default function StoreMapCard({
     setChoice((current) => (current === cnpj ? null : cnpj))
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-lg">{t('storesOnTheMap')}</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4 text-sm">
-        {filter.query && (
-          <div className="flex flex-wrap items-center gap-2">
-            <p>
-              {t('onlyStoresWith')} <strong>{filter.query}</strong>
-            </p>
-            <Button variant="outline" size="sm" onClick={onClearFilter}>
-              <X className="mr-1 h-4 w-4" />
-              {t('seeAll')}
-            </Button>
-          </div>
-        )}
-        <StoreMap
-          stores={stores}
-          origin={origin}
-          route={(origin && selected && route.data) || null}
-          selected={selected?.cnpj ?? null}
-          best={best}
-          onSelect={select}
-        />
-        {selected && (
-          <motion.div
-            key={selected.cnpj}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="space-y-2 rounded-lg border border-blue-500 p-4"
-            aria-live="polite"
-          >
-            <p className="text-base font-medium">{selected.name}</p>
-            {!origin ? (
-              <p className="text-muted-foreground">
-                {t('useYourLocationAboveToSee')}
-              </p>
-            ) : route.data ? (
+    <div className="grid min-w-0 gap-5">
+      <Card className="min-w-0 rounded-2xl border-border/70 bg-card/90">
+        <CardHeader>
+          <CardTitle className="text-lg">{t('storesOnTheMap')}</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4 text-sm">
+          {filter.query && (
+            <div className="flex flex-wrap items-center gap-2">
               <p>
-                <strong>{duration(route.data.minutes)}</strong> {t('byCar')}{' '}
-                {t('routeLength', { km: distance(route.data.km) })}
+                {t('onlyStoresWith')} <strong>{filter.query}</strong>
               </p>
-            ) : (
-              <p className="text-muted-foreground">
-                {route.isError
-                  ? t('couldntDrawTheRouteToThis')
-                  : t('drawingTheRoute')}
-              </p>
-            )}
-            {items.length > 0 && map.data && (
-              <ul className="text-xs text-muted-foreground">
-                {map.data.items.map((name, index) => {
-                  const item = items.find((other) => other.name === name)
-                  const offer = selected.offers[index]
-                  return (
-                    item && (
-                      <li key={name} className="flex justify-between gap-3">
-                        <span>
-                          {decimal(item.quantity)} ×{' '}
-                          {offer
-                            ? `${offer.product} (${day(offer.observedOn)})`
-                            : name}
-                        </span>
-                        <span>
-                          {!offer
-                            ? t('noPrice')
-                            : validQuantity(item.quantity)
-                              ? money(
-                                  Math.round(offer.priceCents * item.quantity),
-                                )
-                              : t('checkTheQuantity')}
-                        </span>
-                      </li>
-                    )
-                  )
-                })}
-              </ul>
-            )}
-          </motion.div>
-        )}
-        {map.isLoading && <p>{t('lookingForStores')}</p>}
-        {map.isError && (
-          <div className="flex flex-wrap items-center gap-3">
-            <p role="alert">{t('couldntSearchForStoresRightNow')}</p>
-            <Button variant="outline" size="sm" onClick={() => map.refetch()}>
-              {t('tryAgain')}
-            </Button>
-          </div>
-        )}
-        {map.data && !stores.length && (
-          <p className="text-muted-foreground">
-            {filter.query
-              ? t('noStoreWith', { query: filter.query })
-              : t('thereAreNoStoresWithShared')}
-            {origin ? t('withinKm', { radiusKm }) : ''}.
-          </p>
-        )}
-        {stores.length > 0 && !items.length && (
-          <p className="text-muted-foreground">
-            {t('buildYourShoppingListBelowTo')}
-          </p>
-        )}
-        {travel.isError && (
-          <p className="text-muted-foreground">
-            {t('travelTimeToStoresIsUnavailable')}
-          </p>
-        )}
-        {rows.length > 0 && (
-          <div
-            className={cn(
-              'flex flex-col gap-2 transition-opacity',
-              map.isPlaceholderData && 'opacity-60',
-            )}
-          >
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 className="font-semibold">{t('storeRanking')}</h3>
-              <p className="text-xs text-muted-foreground">
-                {t('rankingDescription')}
-              </p>
-            </div>
-            {rows.map((store) => (
-              <StoreRow
-                key={store.cnpj}
-                store={store}
-                travel={origin ? travel.data?.stores[store.cnpj] : undefined}
-                travelPending={travel.isLoading}
-                itemCount={items.length}
-                best={store.cnpj === best}
-                active={store.cnpj === selected?.cnpj}
-                onSelect={() => select(store.cnpj)}
-              />
-            ))}
-            {stores.length > FIRST_STORES && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setShowAll((value) => !value)}
-              >
-                {showAll
-                  ? t('showLess')
-                  : t('seeAllStores', { count: stores.length })}
+              <Button variant="outline" size="sm" onClick={onClearFilter}>
+                <X className="mr-1 h-4 w-4" />
+                {t('seeAll')}
               </Button>
-            )}
-          </div>
-        )}
-        {map.data && map.data.unlocated > 0 && (
-          <p className="text-xs text-muted-foreground">
-            {map.data.unlocated === 1
-              ? t('n1StoreHasNoKnownPosition')
-              : t('storesOffMap', { unlocated: map.data.unlocated })}
+            </div>
+          )}
+          <StoreMap
+            stores={stores}
+            origin={origin}
+            route={(origin && selected && route.data) || null}
+            selected={selected?.cnpj ?? null}
+            best={best}
+            onSelect={select}
+          />
+          {selected && (
+            <motion.div
+              key={selected.cnpj}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="space-y-2 rounded-lg border border-blue-500 p-4"
+              aria-live="polite"
+            >
+              <p className="text-base font-medium">{selected.name}</p>
+              {!origin ? (
+                <p className="text-muted-foreground">
+                  {t('useYourLocationAboveToSee')}
+                </p>
+              ) : route.data ? (
+                <p>
+                  <strong>{duration(route.data.minutes)}</strong> {t('byCar')}{' '}
+                  {t('routeLength', { km: distance(route.data.km) })}
+                </p>
+              ) : (
+                <p className="text-muted-foreground">
+                  {route.isError
+                    ? t('couldntDrawTheRouteToThis')
+                    : t('drawingTheRoute')}
+                </p>
+              )}
+              {items.length > 0 && map.data && (
+                <ul className="text-xs text-muted-foreground">
+                  {map.data.items.map((name, index) => {
+                    const item = items.find((other) => other.name === name)
+                    const offer = selected.offers[index]
+                    return (
+                      item && (
+                        <li key={name} className="flex justify-between gap-3">
+                          <span>
+                            {decimal(item.quantity)} ×{' '}
+                            {offer
+                              ? `${offer.product} (${day(offer.observedOn)})`
+                              : name}
+                          </span>
+                          <span>
+                            {!offer
+                              ? t('noPrice')
+                              : validQuantity(item.quantity)
+                                ? money(
+                                    Math.round(
+                                      offer.priceCents * item.quantity,
+                                    ),
+                                  )
+                                : t('checkTheQuantity')}
+                          </span>
+                        </li>
+                      )
+                    )
+                  })}
+                </ul>
+              )}
+            </motion.div>
+          )}
+          {map.isLoading && <p>{t('lookingForStores')}</p>}
+          {map.isError && (
+            <div className="flex flex-wrap items-center gap-3">
+              <p role="alert">{t('couldntSearchForStoresRightNow')}</p>
+              <Button variant="outline" size="sm" onClick={() => map.refetch()}>
+                {t('tryAgain')}
+              </Button>
+            </div>
+          )}
+          {map.data && !stores.length && (
+            <p className="text-muted-foreground">
+              {filter.query
+                ? t('noStoreWith', { query: filter.query })
+                : t('thereAreNoStoresWithShared')}
+              {origin ? t('withinKm', { radiusKm }) : ''}.
+            </p>
+          )}
+          {stores.length > 0 && !items.length && (
+            <p className="text-muted-foreground">
+              {t('buildYourShoppingListBelowTo')}
+            </p>
+          )}
+          {travel.isError && (
+            <p className="text-muted-foreground">
+              {t('travelTimeToStoresIsUnavailable')}
+            </p>
+          )}
+        </CardContent>
+      </Card>
+      <Card className="min-w-0 rounded-2xl border-border/70 bg-card/90">
+        <CardHeader>
+          <CardTitle className="text-lg">{t('storeRanking')}</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            {t('rankingDescription')}
           </p>
-        )}
-        {map.data && map.data.hidden > 0 && (
-          <p className="text-xs text-muted-foreground">
-            {t('nearestStores', { count: stores.length })}
-          </p>
-        )}
-      </CardContent>
-    </Card>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-3 text-sm">
+          {rows.length > 0 && (
+            <div
+              className={cn(
+                'flex flex-col gap-2 transition-opacity',
+                map.isPlaceholderData && 'opacity-60',
+              )}
+            >
+              {rows.map((store) => (
+                <StoreRow
+                  key={store.cnpj}
+                  store={store}
+                  travel={origin ? travel.data?.stores[store.cnpj] : undefined}
+                  travelPending={travel.isLoading}
+                  itemCount={items.length}
+                  best={store.cnpj === best}
+                  active={store.cnpj === selected?.cnpj}
+                  onSelect={() => select(store.cnpj)}
+                />
+              ))}
+              {stores.length > FIRST_STORES && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowAll((value) => !value)}
+                >
+                  {showAll
+                    ? t('showLess')
+                    : t('seeAllStores', { count: stores.length })}
+                </Button>
+              )}
+            </div>
+          )}
+          {map.data && map.data.unlocated > 0 && (
+            <p className="text-xs text-muted-foreground">
+              {map.data.unlocated === 1
+                ? t('n1StoreHasNoKnownPosition')
+                : t('storesOffMap', { unlocated: map.data.unlocated })}
+            </p>
+          )}
+          {map.data && map.data.hidden > 0 && (
+            <p className="text-xs text-muted-foreground">
+              {t('nearestStores', { count: stores.length })}
+            </p>
+          )}
+        </CardContent>
+      </Card>
+    </div>
   )
 }

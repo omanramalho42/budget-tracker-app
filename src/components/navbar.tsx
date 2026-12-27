@@ -10,11 +10,17 @@ import {
   ShieldCheck,
   UserRound,
   Search,
+  ArrowDownLeft,
+  ArrowUpRight,
+  Tags,
+  Bot,
+  MessageCircle,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
+import dynamic from 'next/dynamic'
 import { Input } from './ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog'
 
@@ -23,6 +29,9 @@ import { cn } from '@/lib/utils'
 import { coverScreen, plainClick } from '@/components/cover-screen'
 import { StreakPill } from './achievements/streak-pill'
 import { usePlanGate } from './plans/plans-dialog'
+import { CHAT_PATH } from './monny-call/voice-call-provider'
+import { requestCreation } from '@/app/(dashboard)/assistente/creation-tabs'
+import type { QuickAction } from './quick-action-dialogs'
 import { Logo } from './logo'
 import { NotificationDialog } from './notification-dialog'
 import { ThemeSwitch } from './theme-switch'
@@ -45,6 +54,23 @@ const items = [
   { label: 'saveMoney', link: '/economizar' },
   { label: 'manage', link: '/manage' },
 ] as const
+
+const QuickActionDialogs = dynamic(() => import('./quick-action-dialogs'), {
+  ssr: false,
+})
+const actions = [
+  { key: 'income', label: 'quickDeposit', icon: ArrowDownLeft },
+  { key: 'expanse', label: 'quickWithdrawal', icon: ArrowUpRight },
+  { key: 'income-category', label: 'quickIncomeCategory', icon: Tags },
+  { key: 'expanse-category', label: 'quickExpenseCategory', icon: Tags },
+  { key: 'budget', label: 'quickBudget', icon: Bot },
+  { key: 'monny', label: 'talkToMonny', icon: MessageCircle },
+] as const
+const normalized = (value: string) =>
+  value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLocaleLowerCase()
 
 function NavigationLinks({ onSelect }: { onSelect?: () => void }) {
   const t = useTranslations('Navbar')
@@ -161,7 +187,10 @@ export function Navbar({ isAdmin }: { isAdmin: boolean }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [query, setQuery] = useState('')
+  const [quickAction, setQuickAction] = useState<QuickAction | null>(null)
   const router = useRouter()
+  const pathname = usePathname()
+  const allowed = usePlanGate()
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
@@ -172,18 +201,34 @@ export function Navbar({ isAdmin }: { isAdmin: boolean }) {
     window.addEventListener('keydown', shortcut)
     return () => window.removeEventListener('keydown', shortcut)
   }, [])
+  const searchTerm = normalized(query.trim())
   const matches = items.filter((item) =>
-    t(item.label)
-      .toLocaleLowerCase()
-      .includes(query.trim().toLocaleLowerCase()),
+    normalized(t(item.label)).includes(searchTerm),
   )
+  const matchingActions = actions.filter((item) =>
+    normalized(t(item.label)).includes(searchTerm),
+  )
+  const selectAction = (key: (typeof actions)[number]['key']) => {
+    setSearchOpen(false)
+    setQuery('')
+    if (key === 'monny') {
+      router.push(CHAT_PATH)
+      return
+    }
+    if (key === 'budget') {
+      if (pathname === '/assistente' && requestCreation('assistant')) return
+      router.push('/assistente?criar=teto#meus-assistentes')
+      return
+    }
+    requestAnimationFrame(() => setQuickAction(key))
+  }
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur-xl">
       <nav
         aria-label={t('mainNavigation')}
         className="mx-auto flex min-h-16 w-full max-w-screen-2xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6"
       >
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 items-center gap-2">
           <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
             <SheetTrigger asChild>
               <Button
@@ -243,6 +288,7 @@ export function Navbar({ isAdmin }: { isAdmin: boolean }) {
           <Button
             variant="ghost"
             size="icon"
+            className="hidden sm:inline-flex"
             aria-label="Ver guia desta página"
             title="Ver guia desta página"
             onClick={() =>
@@ -254,7 +300,9 @@ export function Navbar({ isAdmin }: { isAdmin: boolean }) {
           <div className="hidden md:block">
             <ThemeSwitch />
           </div>
-          <StreakPill />
+          <div className="hidden min-[400px]:block">
+            <StreakPill />
+          </div>
           <NotificationDialog />
           <AccountMenu isAdmin={isAdmin} />
         </div>
@@ -268,20 +316,44 @@ export function Navbar({ isAdmin }: { isAdmin: boolean }) {
             autoFocus
             value={query}
             onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={async (event) => {
+              if (event.key !== 'Enter') return
+              event.preventDefault()
+              if (matchingActions[0]) selectAction(matchingActions[0].key)
+              else if (matches[0]) {
+                if (matches[0].link === '/economizar' && !(await allowed()))
+                  return
+                setSearchOpen(false)
+                setQuery('')
+                router.push(matches[0].link)
+              }
+            }}
             placeholder={t('searchPlaceholder')}
             aria-label={t('search')}
           />
           <div
             className="max-h-72 space-y-1 overflow-y-auto"
-            role="listbox"
+            role="group"
             aria-label={t('searchShortcuts')}
           >
+            {matchingActions.map(({ key, label, icon: Icon }) => (
+              <Button
+                key={key}
+                variant="ghost"
+                className="min-h-11 w-full justify-start gap-3 text-left"
+                onClick={() => selectAction(key)}
+              >
+                <Icon aria-hidden className="size-4 shrink-0 text-orange-400" />
+                {t(label)}
+              </Button>
+            ))}
             {matches.map((item) => (
               <Button
                 key={item.link}
                 variant="ghost"
                 className="w-full justify-start"
-                onClick={() => {
+                onClick={async () => {
+                  if (item.link === '/economizar' && !(await allowed())) return
                   setSearchOpen(false)
                   setQuery('')
                   router.push(item.link)
@@ -294,7 +366,8 @@ export function Navbar({ isAdmin }: { isAdmin: boolean }) {
               <Button
                 variant="ghost"
                 className="w-full justify-start text-orange-400"
-                onClick={() => {
+                onClick={async () => {
+                  if (!(await allowed())) return
                   setSearchOpen(false)
                   router.push(
                     `/economizar?busca=${encodeURIComponent(query.trim())}`,
@@ -308,6 +381,12 @@ export function Navbar({ isAdmin }: { isAdmin: boolean }) {
           </div>
         </DialogContent>
       </Dialog>
+      {quickAction && (
+        <QuickActionDialogs
+          action={quickAction}
+          onClose={() => setQuickAction(null)}
+        />
+      )}
     </header>
   )
 }

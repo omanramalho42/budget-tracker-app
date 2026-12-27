@@ -57,7 +57,7 @@ import {
 import { Switch } from '@/components/ui/switch'
 import CategoryPicker from './category-picker'
 
-import { CalendarIcon, Loader2 } from 'lucide-react'
+import { CalendarIcon, Loader2, ScanLine } from 'lucide-react'
 import MoneyInput from '@/components/money-input'
 import ComparePrices from './compare-prices'
 import CompanyLookup, { useCompanyLookup } from './company-lookup'
@@ -71,8 +71,10 @@ import ReceiptScannerDialog, {
 import TransactionItemsField from './transaction-items-field'
 
 interface CreateTransactionsDialogProps {
-  trigger: React.ReactNode
+  trigger?: React.ReactNode
   type: TransactionType
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }
 
 function LoadingField({
@@ -95,12 +97,19 @@ function LoadingField({
 function CreateTransactionDialog({
   trigger,
   type,
+  open: controlledOpen,
+  onOpenChange,
 }: CreateTransactionsDialogProps) {
   const t = useTranslations('CreateTransactionDialog')
   const tType = useTranslations('TransactionType')
   const tValidation = useTranslations('Validation')
   const locale = useLocale()
-  const [open, setOpen] = useState<boolean>(false)
+  const [internalOpen, setInternalOpen] = useState<boolean>(false)
+  const open = controlledOpen ?? internalOpen
+  const setOpen = (next: boolean) => {
+    setInternalOpen(next)
+    onOpenChange?.(next)
+  }
   const [transactionType, setTransactionType] = useState<TransactionType>(type)
 
   const form = useForm<CreateTransactionSchemaType>({
@@ -229,7 +238,7 @@ function CreateTransactionDialog({
         queryClient.removeQueries({ queryKey: ['company-lookup'] })
       }
 
-      setOpen((prev) => !prev)
+      setOpen(false)
 
       // quem compartilha preços não precisa salvar a empresa à parte. Se
       // falhar, a transação já está salva e a próxima compra tenta de novo
@@ -295,7 +304,7 @@ function CreateTransactionDialog({
         }
       }}
     >
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       <DialogContent className="flex max-h-[min(94dvh,920px)] w-[calc(100vw-1rem)] max-w-2xl flex-col gap-0 overflow-hidden rounded-2xl border-border/80 bg-card p-0 shadow-2xl">
         <DialogHeader className="shrink-0 gap-3 border-b px-5 py-5 pr-12 text-left sm:px-7">
           <DialogTitle>{t('createTransactionTitle')}</DialogTitle>
@@ -335,7 +344,12 @@ function CreateTransactionDialog({
             <form className="space-y-4" onSubmit={form.handleSubmit(onSubmit)}>
               <ReceiptScannerDialog
                 trigger={
-                  <Button type="button" variant="outline">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="gap-2 border-violet-500/50 text-violet-700 dark:text-violet-300"
+                  >
+                    <ScanLine aria-hidden="true" className="size-4" />
                     {t('scanReceiptWithAi')}
                   </Button>
                 }

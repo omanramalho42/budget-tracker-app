@@ -158,9 +158,14 @@ function Overview({ userSettings, history }: OverviewProps) {
           accountId={accountId}
         />
 
+        {history && (
+          <h3 className="pt-2 text-lg font-semibold">
+            {t('categoriesAndHistory')}
+          </h3>
+        )}
         <div
           className={
-            history ? 'grid min-w-0 gap-4 lg:grid-cols-2 lg:items-start' : ''
+            history ? 'grid min-w-0 gap-4 lg:grid-cols-2 lg:items-stretch' : ''
           }
         >
           <CategoriesStats

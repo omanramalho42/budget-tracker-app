@@ -18,6 +18,7 @@
     "newCard": "Nueva tarjeta"
   },
   "CategoriesStats": {
+    "distribution": "Distribución por categoría",
     "deposits": "Depósitos",
     "withdrawals": "Retiros",
     "noDataForTheSelectedPeriod": "No hay datos para el período seleccionado.",
@@ -98,7 +99,7 @@
     "createNewTransaction": "Crear una nueva transacción de",
     "createTransactionTitle": "Crear transacción",
     "transactionKind": "Tipo de transacción",
-    "scanReceiptWithAi": "📄 Escanear recibo con IA",
+    "scanReceiptWithAi": "Escanear recibo con IA",
     "description": "Descripción",
     "transactionDescriptionOptional": "Descripción de la transacción (opcional)",
     "totalAmount": "Importe total",
@@ -257,7 +258,7 @@
     "amount": "Importe"
   },
   "ImportInvoiceButton": {
-    "importStatement": "Importar factura 💳",
+    "importStatement": "Importar factura",
     "howStatementImportWorks": "Cómo funciona la importación de facturas",
     "howItWorks": "Cómo funciona",
     "chooseTheCardAccountAndUpload": "Elige la tarjeta (cuenta) y envía la factura mensual: fotos de cada página o el PDF del banco, de cualquier tamaño.",
@@ -346,6 +347,7 @@
     "invalidSize": "Usa un número y la medida, como 1,5 L o 500 g."
   },
   "Overview": {
+    "categoriesAndHistory": "Categorías e historial",
     "couldntRestoreTheFilters": "No se pudieron recuperar los filtros.",
     "couldntSaveTheFiltersInThis": "No se pudieron guardar los filtros en este navegador.",
     "couldntRemoveTheSavedFilters": "No se pudieron quitar los filtros guardados.",
@@ -1275,6 +1277,8 @@
   },
   "DashboardPage": {
     "greeting": "¡Hola, {firstName}! 👋",
+    "dashboardSubtitle": "Sigue tus finanzas en un solo lugar.",
+    "newTransaction": "Nueva transacción",
     "newDeposit": "Nuevo depósito 🤑",
     "newWithdrawal": "Nuevo retiro 😡",
     "newCard": "Nueva tarjeta"
@@ -1661,6 +1665,11 @@
     "close": "Entendido"
   },
   "Navbar": {
+    "quickDeposit": "Crear transacción de ingreso",
+    "quickWithdrawal": "Crear transacción de gasto",
+    "quickIncomeCategory": "Crear categoría de ingreso",
+    "quickExpenseCategory": "Crear categoría de gasto",
+    "quickBudget": "Crear límite de gastos por categoría",
     "search": "Buscar",
     "searchShortcuts": "Buscar páginas y accesos directos",
     "searchPlaceholder": "Página o producto para comparar...",

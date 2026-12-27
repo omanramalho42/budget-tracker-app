@@ -18,6 +18,7 @@
     "newCard": "New card"
   },
   "CategoriesStats": {
+    "distribution": "Category breakdown",
     "deposits": "Deposits",
     "withdrawals": "Withdrawals",
     "noDataForTheSelectedPeriod": "No data for the selected period.",
@@ -98,7 +99,7 @@
     "createNewTransaction": "Create a new",
     "createTransactionTitle": "Create transaction",
     "transactionKind": "Transaction type",
-    "scanReceiptWithAi": "📄 Scan receipt with AI",
+    "scanReceiptWithAi": "Scan receipt with AI",
     "description": "Description",
     "transactionDescriptionOptional": "Transaction description (optional)",
     "totalAmount": "Total amount",
@@ -257,7 +258,7 @@
     "amount": "Amount"
   },
   "ImportInvoiceButton": {
-    "importStatement": "Import statement 💳",
+    "importStatement": "Import statement",
     "howStatementImportWorks": "How statement import works",
     "howItWorks": "How it works",
     "chooseTheCardAccountAndUpload": "Choose the card (account) and upload the monthly statement: photos of each page or the bank's PDF, any size.",
@@ -346,6 +347,7 @@
     "invalidSize": "Use a number and a measure, like 1.5 L or 500 g."
   },
   "Overview": {
+    "categoriesAndHistory": "Categories and history",
     "couldntRestoreTheFilters": "Couldn't restore the filters.",
     "couldntSaveTheFiltersInThis": "Couldn't save the filters in this browser.",
     "couldntRemoveTheSavedFilters": "Couldn't remove the saved filters.",
@@ -1275,6 +1277,8 @@
   },
   "DashboardPage": {
     "greeting": "Hi, {firstName}! 👋",
+    "dashboardSubtitle": "Keep track of your finances in one place.",
+    "newTransaction": "New transaction",
     "newDeposit": "New deposit 🤑",
     "newWithdrawal": "New withdrawal 😡",
     "newCard": "New card"
@@ -1661,6 +1665,11 @@
     "close": "Got it"
   },
   "Navbar": {
+    "quickDeposit": "Create income transaction",
+    "quickWithdrawal": "Create expense transaction",
+    "quickIncomeCategory": "Create income category",
+    "quickExpenseCategory": "Create expense category",
+    "quickBudget": "Create category spending limit",
     "search": "Search",
     "searchShortcuts": "Search pages and shortcuts",
     "searchPlaceholder": "Page or product to compare...",

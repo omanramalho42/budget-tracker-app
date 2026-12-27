@@ -85,17 +85,26 @@ interface CreateCategoryDialogProps {
   type: TransactionType
   onSuccessCallback: (category: Category) => void
   trigger?: React.ReactNode
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
 }
 
 function CreateCategoryDialog({
   type,
   onSuccessCallback,
   trigger,
+  open: controlledOpen,
+  onOpenChange,
 }: CreateCategoryDialogProps) {
   const t = useTranslations('CreateCategoryDialog')
   const tType = useTranslations('TransactionType')
   const locale = useLocale()
-  const [open, setOpen] = useState<boolean>(false)
+  const [internalOpen, setInternalOpen] = useState<boolean>(false)
+  const open = controlledOpen ?? internalOpen
+  const setOpen = (next: boolean) => {
+    setInternalOpen(next)
+    onOpenChange?.(next)
+  }
   const [iconSearch, setIconSearch] = useState('')
   const form = useForm<CreateCategoriesSchemaType>({
     resolver: zodResolver(CreateCategoriesSchema),
@@ -155,19 +164,21 @@ function CreateCategoryDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        {trigger || (
-          <Button
-            variant={'ghost'}
-            role="combobox"
-            aria-expanded={open}
-            className="flex border-separate items-center justify-start rounded-none border-b px-3 py-3 text-muted-foreground"
-          >
-            <PlusSquare className="mr-2 h-4 w-4" />
-            {t('createNew')}
-          </Button>
-        )}
-      </DialogTrigger>
+      {controlledOpen === undefined && (
+        <DialogTrigger asChild>
+          {trigger || (
+            <Button
+              variant={'ghost'}
+              role="combobox"
+              aria-expanded={open}
+              className="flex border-separate items-center justify-start rounded-none border-b px-3 py-3 text-muted-foreground"
+            >
+              <PlusSquare className="mr-2 h-4 w-4" />
+              {t('createNew')}
+            </Button>
+          )}
+        </DialogTrigger>
+      )}
       <DialogContent className="flex max-h-[min(92dvh,900px)] w-[calc(100vw-1rem)] max-w-2xl flex-col gap-0 overflow-hidden rounded-2xl border-border/80 bg-card p-0 shadow-2xl">
         <DialogHeader className="shrink-0 border-b px-6 py-5 text-left">
           <DialogTitle>
