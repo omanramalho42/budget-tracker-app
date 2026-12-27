@@ -50,6 +50,7 @@ model User {
   oauthAccessTokens            OAuthAccessToken[]
   accountLinkConfirmations     AccountLinkConfirmation[]
   bankAccounts                 BankAccount[]
+  malvoConnections             MalvoConnection[]
   invoiceImports               InvoiceImport[]
   savingsGoals                 SavingsGoal[]
   activityDays                 ActivityDay[]
@@ -611,6 +612,16 @@ model TransactionItem {
   transaction   Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
 
   @@index([transactionId])
+}
+
+model MalvoConnection {
+  itemId      String   @id
+  userId      String
+  institution String?
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model BankAccount {

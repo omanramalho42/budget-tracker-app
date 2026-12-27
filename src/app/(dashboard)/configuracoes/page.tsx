@@ -1,5 +1,6 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import Link from "next/link";
+import { malvoConfig } from "@/lib/malvo";
 import { redirect } from "next/navigation";
 import { PageContainer, PageHeader } from "@/components/page-layout";
 import { getNotificationUserId } from "@/lib/notifications";
@@ -86,6 +87,11 @@ export default async function SettingsPage() {
             >
               {t("subscription")}
             </a>
+          )}
+          {malvoConfig() && (
+            <Link className="rounded-xl bg-background px-4 py-2" href="/open-finance">
+              Open Finance
+            </Link>
           )}
           <Link className="rounded-xl bg-background px-4 py-2" href="/planos">
             {t("plansAndCredits")}
