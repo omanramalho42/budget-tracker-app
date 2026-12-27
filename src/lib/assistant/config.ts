@@ -16,6 +16,9 @@ export const VOICES: Record<Language, string> = {
 }
 
 export const MAX_QUESTION_LENGTH = 1000
+/** Duração de um áudio no chat e tamanho da transcrição dele. */
+export const MAX_AUDIO_SECONDS = 120
+export const MAX_AUDIO_TEXT_LENGTH = 3000
 /** Mensagens anteriores enviadas com cada pergunta. */
 export const HISTORY_LIMIT = 60
 

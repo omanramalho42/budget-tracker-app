@@ -22,7 +22,7 @@ import {
 import { monnyArt } from '@/lib/monny-art'
 import { featureCredits } from '@/lib/plan-catalog'
 import { cn } from '@/lib/utils'
-import { playUiSound } from '@/lib/ui-sounds'
+import { playUiSound, primeUiSound } from '@/lib/ui-sounds'
 
 import { GetConversation } from '../../_actions/assistant-chat'
 import { CreditsPill } from '../credits-pill'
@@ -91,21 +91,33 @@ export function MonnyChat({
     enabled: Boolean(conversationId) && !pending && !callIn,
   })
 
-  const send = async (value: string) => {
-    const question = value.trim()
+  /** Envia o texto ou o áudio gravado. */
+  const send = async (value: string | Blob) => {
+    const audio = value instanceof Blob ? value : null
+    let question = value instanceof Blob ? t('hearingAudio') : value.trim()
     if (!question || pending || calling) return
-    if (!(await allowed(featureCredits.chat))) return
+    // antes de qualquer espera: o som da resposta depende deste toque
+    primeUiSound('ai-reply')
+    if (!(await allowed(featureCredits[audio ? 'chatAudio' : 'chat']))) return
     // o que foi digitado durante a conferência continua no campo
     setText((typed) => (typed.trim() === question ? '' : typed))
     let id = conversationId
     let answer = ''
+    let reaction: string | undefined
     let failure: string | undefined
     let blocked = false
+    let silent = false
     const show = () =>
       setPending({
         conversationId: id,
         messages: [
-          { id: 'question', role: 'user', content: question, voice: false },
+          {
+            id: 'question',
+            role: 'user',
+            content: question,
+            voice: Boolean(audio),
+            reaction,
+          },
           ...(answer
             ? [
                 {
@@ -120,17 +132,29 @@ export function MonnyChat({
       })
     show()
     try {
+      const target = {
+        ...(id && { conversationId: id }),
+        ...(!id && focus && { assistantId: focus.id }),
+      }
+      let request: RequestInit
+      if (audio) {
+        const form = new FormData()
+        for (const [name, field] of Object.entries(target))
+          form.append(name, field)
+        form.append('audio', audio)
+        request = { body: form }
+      } else
+        request = {
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...target, text: question }),
+        }
       const response = await fetch('/api/assistant/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          conversationId: id,
-          assistantId: id ? undefined : focus?.id,
-          text: question,
-        }),
+        ...request,
       })
       if (response.status === 402) blocked = true
       else if (!response.ok) {
+        silent = response.status === 422
         const body = await response.json().catch(() => null)
         failure = body?.error ?? t('connectionFailed')
       } else {
@@ -139,7 +163,11 @@ export function MonnyChat({
             if (!id && !new URLSearchParams(location.search).has('c'))
               open(event.conversationId, true)
             id = event.conversationId
-          } else if (event.type === 'text') answer += event.text
+            question = event.heard ?? question
+          } else if (event.type === 'text') {
+            if (!answer) playUiSound('ai-reply')
+            answer += event.text
+          } else if (event.type === 'reaction') reaction = event.emoji
           else if (event.type === 'error') failure = t('answerFailed')
           show()
         }
@@ -148,9 +176,21 @@ export function MonnyChat({
       failure = t('connectionFailed')
     }
     if (blocked) showPlans('credits')
-    if (answer && !failure && !blocked) playUiSound('ai-reply')
-    if (failure) toast.error(failure)
-    if (failure || blocked) {
+    if (failure)
+      toast.error(failure, {
+        // embaixo, o aviso cobriria o campo e o microfone no celular
+        position: 'top-center',
+        // o áudio não volta para o campo, então o aviso o envia de novo
+        ...(audio &&
+          !silent && {
+            duration: 15_000,
+            action: {
+              label: t('tryAgain'),
+              onClick: () => void actions.current.send(audio),
+            },
+          }),
+      })
+    if (!audio && (failure || blocked)) {
       setText((typed) => typed || question)
     }
     await refreshConversation(client, id)
@@ -354,6 +394,7 @@ export function MonnyChat({
             value={text}
             onChange={setText}
             onSend={() => send(text)}
+            onAudio={send}
             onCall={startCall}
             busy={Boolean(pending) || Boolean(callIn)}
           />

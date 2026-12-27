@@ -1818,6 +1818,9 @@
     "cardNotFound": "Tarjeta no encontrada"
   },
   "AssistantErrors": {
+    "audioUnavailable": "El envío de audio no está disponible ahora. Puedes escribirle a Monny.",
+    "audioFailed": "No pude escuchar tu audio ahora. Tus créditos fueron devueltos.",
+    "audioSilent": "No escuché ninguna voz en el audio. Tus créditos fueron devueltos.",
     "userNotFound": "Usuario no encontrado",
     "categoryUnavailable": "Categoría no disponible",
     "assistantUnavailable": "Asistente no disponible",
@@ -1926,6 +1929,7 @@
     "couldntUpdateTheSavedFilter": "No se pudo actualizar el filtro guardado."
   },
   "AiFeatures": {
+    "chatAudio": "Audio en el chat",
     "callEntries": "Movimientos por llamada",
     "receiptReading": "Lectura de recibo",
     "statementReading": "Lectura de factura",
@@ -2288,6 +2292,14 @@
     "list": "El correo y el teléfono que dejas en la lista del ebook se usan para enviarte el ebook, el tráiler y ofertas de Budget Tracker, con tu consentimiento. Puedes salir cuando quieras con el enlace del correo o respondiendo SALIR en WhatsApp."
   },
   "Monny": {
+    "recordAudio": "Grabar audio",
+    "sendAudio": "Enviar audio",
+    "discardAudio": "Descartar audio",
+    "recording": "Grabando…",
+    "recordingLimit": "Límite de 2 minutos. Envíalo o descártalo.",
+    "recordingFailed": "No se pudo grabar el audio. Inténtalo de nuevo.",
+    "hearingAudio": "Escuchando tu audio…",
+    "reacted": "Monny reaccionó con {emoji}",
     "talkToMonny": "Habla con Monny",
     "launcherDescription": "Pregunta sobre gastos, metas e inversiones. Recuerda lo que ya hablaron.",
     "openChat": "Abrir conversación",
@@ -2301,7 +2313,7 @@
     "credits": "{count, plural, one {# crédito} other {# créditos}}",
     "creditsTitle": "Tus créditos de IA",
     "creditsLeft": "Quedan {remaining} de {limit}.",
-    "creditsRule": "Cada respuesta usa 1 crédito. En la voz, cada minuto de llamada usa 1 más. Las lecturas y WhatsApp usan los mismos créditos.",
+    "creditsRule": "Cada respuesta usa 1 crédito, o 2 si envías un audio. En la voz, cada minuto de llamada usa 1 más. Las lecturas y WhatsApp usan los mismos créditos.",
     "creditsRenew": "Se renuevan el {date}.",
     "outOfCredits": "Se acabaron tus créditos. Se renuevan el {date}.",
     "suggestionSave": "¿Dónde puedo ahorrar este mes?",

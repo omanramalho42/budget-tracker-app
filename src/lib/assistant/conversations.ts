@@ -42,7 +42,7 @@ export async function openConversation(
 
 export async function saveTurns(
   conversationId: string,
-  turns: Turn[],
+  turns: (Turn & { id?: string })[],
   voice: boolean,
 ) {
   if (!turns.length) return
@@ -65,6 +65,14 @@ export async function saveTurns(
       : []),
   ])
 }
+
+/** Guarda a reação do Monny a uma mensagem da pessoa. */
+export const saveReaction = (messageId: string, reaction: string) =>
+  prisma.assistantMessage.update({
+    where: { id: messageId },
+    data: { reaction },
+    select: { id: true },
+  })
 
 /** A resposta escrita, com o que espera o toque da pessoa e as fotos. */
 export const saveAnswer = (

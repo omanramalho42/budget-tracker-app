@@ -1818,6 +1818,9 @@
     "cardNotFound": "Cartão não encontrado"
   },
   "AssistantErrors": {
+    "audioUnavailable": "O envio de áudio está indisponível agora. Você pode escrever para o Monny.",
+    "audioFailed": "Não consegui ouvir seu áudio agora. Seus créditos foram devolvidos.",
+    "audioSilent": "Não ouvi nenhuma fala no áudio. Seus créditos foram devolvidos.",
     "userNotFound": "Usuário não encontrado",
     "categoryUnavailable": "Categoria indisponível",
     "assistantUnavailable": "Assistente indisponível",
@@ -1926,6 +1929,7 @@
     "couldntUpdateTheSavedFilter": "Não foi possível atualizar o filtro salvo."
   },
   "AiFeatures": {
+    "chatAudio": "Áudio no chat",
     "callEntries": "Lançamentos por ligação",
     "receiptReading": "Leitura de recibo",
     "statementReading": "Leitura de fatura",
@@ -2288,6 +2292,14 @@
     "list": "O email e o telefone deixados na lista do ebook são usados para enviar o ebook, o trailer e ofertas do Budget Tracker, com o seu consentimento. Você pode sair quando quiser pelo link no email ou respondendo SAIR no WhatsApp."
   },
   "Monny": {
+    "recordAudio": "Gravar áudio",
+    "sendAudio": "Enviar áudio",
+    "discardAudio": "Descartar áudio",
+    "recording": "Gravando…",
+    "recordingLimit": "Limite de 2 minutos. Envie ou descarte.",
+    "recordingFailed": "Não foi possível gravar o áudio. Tente de novo.",
+    "hearingAudio": "Ouvindo seu áudio…",
+    "reacted": "Monny reagiu com {emoji}",
     "talkToMonny": "Converse com o Monny",
     "launcherDescription": "Tire dúvidas sobre gastos, metas e investimentos. Ele lembra do que vocês já conversaram.",
     "openChat": "Abrir conversa",
@@ -2301,7 +2313,7 @@
     "credits": "{count, plural, =0 {0 créditos} one {# crédito} other {# créditos}}",
     "creditsTitle": "Seus créditos de IA",
     "creditsLeft": "Restam {remaining} de {limit}.",
-    "creditsRule": "Cada resposta usa 1 crédito. Na voz, cada minuto de chamada usa mais 1. Os créditos são os mesmos das leituras e do WhatsApp.",
+    "creditsRule": "Cada resposta usa 1 crédito, ou 2 se você mandar um áudio. Na voz, cada minuto de chamada usa mais 1. Os créditos são os mesmos das leituras e do WhatsApp.",
     "creditsRenew": "Renovam em {date}.",
     "outOfCredits": "Seus créditos acabaram. Eles renovam em {date}.",
     "suggestionSave": "Onde posso economizar este mês?",

@@ -60,6 +60,7 @@ export async function GetConversation(id: string) {
           role: true,
           content: true,
           voice: true,
+          reaction: true,
           createdAt: true,
           reminderDrafts: {
             orderBy: { createdAt: 'asc' },
