@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { withoutRepeats } from './distinct'
 import type { ProductSearchProvider } from './types'
 
 // Google Shopping pela SerpApi (https://serpapi.com/google-shopping-api). Uma
@@ -41,7 +42,6 @@ function median(values: number[]) {
 export const googleShoppingProvider = (
   apiKey: string,
 ): ProductSearchProvider => ({
-  name: 'google-shopping',
   async search({ text, currency, signal }) {
     // as lojas daqui só vendem em reais: não gasta uma busca à toa
     if (currency !== 'BRL') return []
@@ -69,25 +69,27 @@ export const googleShoppingProvider = (
     if (error && !/any results/i.test(error))
       throw new Error(`SerpApi sem ofertas: ${error}`)
 
-    const offers = results.slice(0, MOST_RELEVANT).flatMap((result) => {
+    const fresh = results.flatMap((result) => {
       const price = result.extracted_price
       return price &&
         price > 0 &&
         result.price.trim().startsWith('R$') &&
         !result.installment &&
         !result.second_hand_condition
-        ? [{ ...result, amount: price }]
+        ? [{ ...result, merchant: result.source, price }]
         : []
     })
+    const offers = withoutRepeats(fresh).slice(0, MOST_RELEVANT)
     if (!offers.length) return []
-    const lowest = median(offers.map(({ amount }) => amount)) * LOWEST_SHARE
+    const lowest = median(offers.map(({ price }) => price)) * LOWEST_SHARE
     return offers
-      .filter(({ amount }) => amount >= lowest)
-      .map(({ title, source, product_link: link, amount, delivery }) => ({
+      .filter(({ price }) => price >= lowest)
+      .map(({ title, merchant, product_link: link, price, delivery }) => ({
+        source: 'google-shopping' as const,
         title,
-        merchant: source,
+        merchant,
         url: link && /^https?:\/\//i.test(link) ? link : null,
-        price: amount,
+        price,
         // "grátis acima de R$ 99" não garante o frete deste item
         shippingCost: /^(frete|entrega) gr[áa]tis$/i.test(
           delivery?.trim() ?? '',

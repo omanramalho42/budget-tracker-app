@@ -1,9 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { combinedProvider } from './combined'
+import { pickVaried, withoutRepeats } from './distinct'
 import { googleShoppingProvider } from './google-shopping'
 import { mockProvider } from './mock'
 import { pricewiseProvider } from './pricewise'
+import type { ProductOffer, ProductSearchProvider } from './types'
 
 const candidate = (rest: object = {}) => ({
   source: 'amazon',
@@ -35,6 +38,7 @@ test('o PriceWise recebe o nome e devolve ofertas no formato do app', async (t) 
   const calls = answerWith({ candidates: [candidate()], source_errors: [] })
   assert.deepEqual(await search(), [
     {
+      source: 'pricewise',
       title: 'Fone QCY T13',
       merchant: 'Amazon',
       url: 'https://www.amazon.com.br/dp/B000000000',
@@ -97,11 +101,12 @@ test('o Google Shopping busca no Brasil e devolve ofertas no formato do app', as
   const calls = answerWith({
     shopping_results: [
       result({ delivery: 'Frete grátis' }),
-      result({ delivery: 'Frete grátis acima de R$ 199' }),
+      result({ source: 'KaBuM!', delivery: 'Frete grátis acima de R$ 199' }),
     ],
   })
   const [free, conditional] = await shopping()
   assert.deepEqual(free, {
+    source: 'google-shopping',
     title: 'Fone QCY T13',
     merchant: 'Magalu',
     url: 'https://www.google.com/shopping/product/1',
@@ -125,7 +130,7 @@ test('o Google Shopping descarta usado, preço por mês, outra moeda e acessóri
   answerWith({
     shopping_results: [
       result(),
-      result({ price: 'R$ 120,00', extracted_price: 120 }),
+      result({ source: 'KaBuM!', price: 'R$ 120,00', extracted_price: 120 }),
       result({ title: 'Capa', price: 'R$ 15,00', extracted_price: 15 }),
       result({ second_hand_condition: 'usado' }),
       result({ installment: { period: 12 } }),
@@ -150,6 +155,68 @@ test('o Google Shopping separa nada encontrado de falha', async (t) => {
   await assert.rejects(shopping(), /Search failed/)
   answerWith({}, 429)
   await assert.rejects(shopping(), /429/)
+})
+
+const offer = (title: string, merchant: string, price = 29.99) =>
+  ({ title, merchant, price }) as ProductOffer
+
+test('anúncio repetido na mesma loja vira um só, o mais barato', () => {
+  const repeated = [
+    offer('Apple case Bordô para iPhone', 'tkcases.com.br'),
+    offer('Apple Case Bordo para iPhone', 'tkcases.com.br', 25),
+    offer('Apple case Bordô para iPhone', 'Magalu'),
+  ]
+  assert.deepEqual(withoutRepeats(repeated), [repeated[1], repeated[2]])
+})
+
+test('a lista dá a vez a produtos e lojas diferentes', () => {
+  const offers = [
+    offer('Case Bordô', 'TK', 20),
+    offer('Case Bordô', 'Magalu', 21),
+    offer('Case Preta', 'TK', 22),
+    offer('Capa Transparente', 'Amazon', 40),
+  ]
+  assert.deepEqual(pickVaried(offers, 3), [offers[0], offers[2], offers[3]])
+  assert.deepEqual(pickVaried(offers, 6), offers)
+})
+
+const provider = (
+  search: ProductSearchProvider['search'],
+): ProductSearchProvider => ({ search })
+const query = { text: 'capa', currency: 'BRL' }
+
+test('as duas fontes se somam, e a falha de uma não derruba a outra', async (t) => {
+  t.mock.method(console, 'warn', () => {})
+  const a = offer('A', 'Magalu')
+  const b = offer('B', 'Amazon')
+  const finds = (found: ProductOffer) => provider(async () => [found])
+  const fails = provider(async () => {
+    throw new Error('blocked')
+  })
+  assert.deepEqual(await combinedProvider(finds(a), finds(b)).search(query), [
+    a,
+    b,
+  ])
+  assert.deepEqual(await combinedProvider(finds(a), fails).search(query), [a])
+  assert.deepEqual(await combinedProvider(fails, finds(b)).search(query), [b])
+  await assert.rejects(combinedProvider(fails, fails).search(query))
+})
+
+test('a fonte lenta não segura as ofertas que já chegaram', async (t) => {
+  t.mock.method(console, 'warn', () => {})
+  const a = offer('A', 'Magalu')
+  const hangs = provider(
+    ({ signal }) =>
+      new Promise((_, reject) =>
+        signal!.addEventListener('abort', () => reject(signal!.reason)),
+      ),
+  )
+  const both = combinedProvider(
+    provider(async () => [a]),
+    hangs,
+    10,
+  )
+  assert.deepEqual(await both.search(query), [a])
 })
 
 test('os exemplos são sempre os mesmos para o mesmo nome', async () => {

@@ -1,5 +1,7 @@
 /** Uma oferta encontrada, já na moeda pedida. */
 export type ProductOffer = {
+  /** De onde veio; guardado em `PurchaseBundleItem.source`. */
+  source: 'google-shopping' | 'pricewise' | 'mock'
   title: string
   merchant: string
   url: string | null
@@ -20,7 +22,5 @@ export type ProductQuery = {
 
 /** Quem encontra produtos e preços. Não compra nada. */
 export interface ProductSearchProvider {
-  /** Guardado em cada opção, em `PurchaseBundleItem.source`. */
-  readonly name: 'google-shopping' | 'pricewise' | 'mock'
   search(query: ProductQuery): Promise<ProductOffer[]>
 }

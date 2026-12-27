@@ -28,6 +28,7 @@ import {
 } from '@/schema/purchase'
 import { manualPayment } from '@/services/payment'
 import { productSearch } from '@/services/product-search'
+import { pickVaried } from '@/services/product-search/distinct'
 
 /** Depois disso, preços e saldo mudaram demais para aprovar. */
 const EXPIRES_IN_MS = 48 * 60 * 60 * 1000
@@ -537,10 +538,13 @@ export async function searchPurchase(userId: string, id: string) {
       const taken = current.items.some((item) => item.slot === slot)
       const offers =
         !taken && result.status === 'fulfilled'
-          ? rankOffers(
-              result.value.filter(({ available }) => available),
-              deadline,
-            ).slice(0, OFFERS_PER_SLOT)
+          ? pickVaried(
+              rankOffers(
+                result.value.filter(({ available }) => available),
+                deadline,
+              ),
+              OFFERS_PER_SLOT,
+            )
           : []
       return offers.map((offer) => ({ slot, wish, offer }))
     })
@@ -555,7 +559,7 @@ export async function searchPurchase(userId: string, id: string) {
         price: offer.price,
         shippingCost: offer.shippingCost,
         estimatedDeliveryAt: offer.estimatedDeliveryAt,
-        source: provider.name,
+        source: offer.source,
         paymentMethod: offer.url ? ('LINK' as const) : null,
       })),
     })

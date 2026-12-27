@@ -34,7 +34,6 @@ export const pricewiseProvider = (
   baseUrl: string,
   apiKey: string,
 ): ProductSearchProvider => ({
-  name: 'pricewise',
   async search({ text, currency, signal }) {
     const response = await fetch(
       `${baseUrl.replace(/\/+$/, '')}/v1/comparisons/evaluate`,
@@ -68,6 +67,7 @@ export const pricewiseProvider = (
           verdict !== 'unverified' && !outlier && price.currency === currency,
       )
       .map(({ source, url, title, price }) => ({
+        source: 'pricewise' as const,
         title,
         merchant: MERCHANTS[source] ?? source,
         url: isWebUrl(url) ? url : null,

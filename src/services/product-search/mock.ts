@@ -22,11 +22,11 @@ function basePrice(text: string) {
 export const mockProvider = (
   now = () => new Date(),
 ): ProductSearchProvider => ({
-  name: 'mock',
   async search({ text }) {
     const price = basePrice(text)
     const today = Math.floor(now().getTime() / DAY_MS) * DAY_MS
     return STORES.map(({ merchant, factor, shipping, days }) => ({
+      source: 'mock' as const,
       title: text,
       merchant,
       url: null,
