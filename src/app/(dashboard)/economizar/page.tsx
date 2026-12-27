@@ -4,7 +4,7 @@ import { currentAccess, loadBillingAccount } from '@/lib/billing-access'
 import type { Metadata } from 'next'
 import { getTranslations } from 'next-intl/server'
 
-import SavingsFinder from './_components/savings-finder'
+import SavingsTabs from './_components/savings-tabs'
 
 // a primeira sincronização pode enviar até dois anos de cupons
 export const maxDuration = 60
@@ -18,5 +18,5 @@ export default async function EconomizarPage() {
   const userId = await getNotificationUserId()
   if (!userId) redirect('/sign-in')
   if (!(await currentAccess(await loadBillingAccount(userId)))) redirect('/planos')
-  return <SavingsFinder />
+  return <SavingsTabs />
 }

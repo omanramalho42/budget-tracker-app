@@ -36,6 +36,7 @@ export async function resetAccount(
     db.transaction.deleteMany(mine),
     db.reminder.deleteMany(mine),
     db.diagnosis.deleteMany(mine),
+    db.purchaseBundle.deleteMany(mine),
     db.assistantConversation.deleteMany(mine),
     db.assistantMemory.deleteMany(mine),
     db.voiceCall.deleteMany(mine),

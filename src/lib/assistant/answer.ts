@@ -8,8 +8,11 @@ import { recentTurns } from './conversations'
 import { listMemories, memoryTools, runMemoryTool } from './memory'
 import { assistantRules } from './prompt'
 import type { FoundReceipt } from '@/lib/receipt-photo-store'
+import { chosenReaction, reactionTool } from './reaction-tool'
 import { receiptTool, runReceiptTool } from './receipt-tool'
 import { reminderTool, runReminderTool, type Draft } from './reminder-tool'
+import type { PurchaseDraft } from '@/lib/services/purchase-agent'
+import { purchaseTool, runPurchaseTool } from './purchase-tool'
 import { runTransactionTool, transactionTool } from './transaction-tool'
 import { trimToQuestion } from './transcript'
 
@@ -19,8 +22,9 @@ const MAX_ROUNDS = 4
 /**
  * Responde à última mensagem gravada na conversa, em pedaços de texto. Lança
  * erro se não houver resposta. As contas e cobranças que ele preparar entram em
- * `drafts`, e as fotos de comprovantes, em `receipts`; sem essas listas, como na
- * voz, ele não faz nenhuma das duas coisas.
+ * `drafts`, as fotos de comprovantes, em `receipts`, e as compras, em
+ * `purchases`; sem essas listas, como na voz, ele não faz nenhuma dessas coisas.
+ * `react` recebe o emoji, se ele reagir à mensagem.
  */
 export async function* answer(
   userId: string,
@@ -29,12 +33,16 @@ export async function* answer(
     voice,
     drafts,
     receipts,
+    purchases,
     transactionRequestId,
+    react,
   }: {
     voice: boolean
     drafts?: Draft[]
     receipts?: FoundReceipt[]
+    purchases?: PurchaseDraft[]
     transactionRequestId?: string
+    react?: (emoji: string) => Promise<void>
   },
 ): AsyncGenerator<string> {
   const [turns, summary, memories, { language }] = await Promise.all([
@@ -51,7 +59,9 @@ export async function* answer(
     ...memoryTools,
     ...(drafts ? [reminderTool] : []),
     ...(receipts ? [receiptTool] : []),
+    ...(purchases ? [purchaseTool] : []),
     ...(transactionRequestId ? [transactionTool] : []),
+    ...(react ? [reactionTool] : []),
   ]
   let wrote = false
   for (let round = 0; round < MAX_ROUNDS; round++) {
@@ -106,15 +116,28 @@ export async function* answer(
       } else if (receipts && call.name === receiptTool.name) {
         prepared = true
         results.push(await runReceiptTool(userId, call, receipts))
+      } else if (purchases && call.name === purchaseTool.name) {
+        prepared = true
+        results.push(await runPurchaseTool(userId, call, purchases))
       } else if (transactionRequestId && call.name === transactionTool.name) {
         prepared = true
         results.push(
           await runTransactionTool(userId, transactionRequestId, call),
         )
+      } else if (react && call.name === reactionTool.name) {
+        const emoji = chosenReaction(call.input)
+        if (emoji) await react(emoji)
+        results.push({
+          type: 'tool_result' as const,
+          tool_use_id: call.id,
+          content: emoji ? 'Reação enviada.' : 'Emoji inválido.',
+          is_error: !emoji,
+        })
       } else results.push(await runMemoryTool(userId, call))
     }
-    // a pessoa já tem a resposta: o resultado da memória não muda nada. O do
-    // lembrete e o da foto mudam, porque podem não ter dado certo
+    // a pessoa já tem a resposta: o resultado da memória
+    // ou da reação não muda nada. O do
+    // lembrete, o da compra e o da foto mudam, porque podem não ter dado certo
     if (wrote && !prepared) break
     messages.push(
       { role: 'assistant', content: message.content },

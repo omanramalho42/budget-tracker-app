@@ -11,6 +11,8 @@ export const chatInput = z.object({
   ...target,
   text: z.string().trim().min(1).max(MAX_QUESTION_LENGTH),
 })
+/** Os outros campos do formulário que leva um áudio. */
+export const chatAudioInput = z.object(target)
 export const voiceInput = z.object({
   ...target,
   sdp: z.string().min(1).max(100_000),
@@ -32,7 +34,9 @@ export const voiceAnswerInput = turnsInput.extend({
 
 /** Uma linha de JSON por evento na resposta do chat. */
 export type ChatEvent =
-  | { type: 'start'; conversationId: string }
+  /** `heard` é o que foi entendido, quando a mensagem é um áudio. */
+  | { type: 'start'; conversationId: string; heard?: string }
+  | { type: 'reaction'; emoji: string }
   | { type: 'text'; text: string }
   | { type: 'done' }
   | { type: 'error'; error: string }

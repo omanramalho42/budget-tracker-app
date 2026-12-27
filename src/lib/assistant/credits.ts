@@ -28,10 +28,13 @@ export async function getCredits(userId: string): Promise<Credits> {
   }
 }
 
-/** Gasta um crédito. Devolve null, sem gastar, se eles acabaram. */
-export async function spendCredit(userId: string) {
+/** Gasta os créditos de uma resposta. Devolve null, sem gastar, se acabaram. */
+export async function spendCredit(
+  userId: string,
+  cost: number = featureCredits.chat,
+) {
   try {
-    return (await spendCredits(userId, featureCredits.chat)) ?? null
+    return (await spendCredits(userId, cost)) ?? null
   } catch (error) {
     if (error instanceof PlanAccessError) return null
     throw error

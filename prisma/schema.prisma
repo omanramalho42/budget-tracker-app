@@ -70,6 +70,7 @@ model User {
   assistantMemories            AssistantMemory[]
   voiceCalls                   VoiceCall[]
   diagnosis                    Diagnosis?
+  purchaseBundles              PurchaseBundle[]
 }
 
 // Quiz da página pública, trazido para o app por quem assina
@@ -112,9 +113,12 @@ model AssistantMessage {
   role           String
   content        String
   voice          Boolean               @default(false)
+  // emoji com que o Monny reagiu a uma mensagem da pessoa
+  reaction       String?
   conversationId String
   conversation   AssistantConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   reminderDrafts ReminderDraft[]
+  purchases      PurchaseBundle[]
   receipts       MessageReceipt[]
 
   @@index([conversationId, position])
@@ -315,6 +319,7 @@ model Category {
   financialAssistants FinancialAssistant[]
   reminders           Reminder[]
   callEntries         CallEntry[]
+  purchaseBundles     PurchaseBundle[]
 
   @@unique([name, userId, type])
 }
@@ -585,6 +590,7 @@ model Transaction {
   invoiceImport      InvoiceImport?      @relation(fields: [invoiceImportId], references: [id], onDelete: SetNull)
   items              TransactionItem[]
   shownInMessages    MessageReceipt[]
+  purchaseItem       PurchaseBundleItem?
 
   @@unique([userId, fingerprint])
   @@index([sourceApp, sourceRefId])
@@ -674,6 +680,12 @@ model SavingsGoal {
   currency     String           @default("BRL")
   // objetivo concluído ou deixado de lado; sai da lista principal
   archived     Boolean          @default(false)
+  // rendimento simulado, em % do CDI (100 = 100% do CDI); null = não rende
+  cdiPercent   Float?
+  // taxas simuladas desde o último registro: [{ since: 'AAAA-MM-DD', percent }]
+  yieldPeriods Json             @default("[]")
+  // rendimento registrado e depois desfeito, que voltou para a simulação
+  yieldBase    Float            @default(0)
   userId       String
   user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   deposits     SavingsDeposit[]
@@ -688,11 +700,125 @@ model SavingsDeposit {
   createdAt DateTime    @default(now())
   amount    Float
   note      String?
+  // rendimento conferido pela pessoa, e não um aporte
+  isYield   Boolean     @default(false)
   date      DateTime    @default(now())
   goalId    String
   goal      SavingsGoal @relation(fields: [goalId], references: [id], onDelete: Cascade)
 
   @@index([goalId, date])
+}
+
+// Taxa anual do CDI a partir do dia em que o app a viu mudar. Vale para todos
+model CdiRate {
+  // meia-noite UTC
+  since      DateTime @id
+  annualRate Float
+}
+
+enum PurchaseStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  EXPIRED
+}
+
+enum PurchaseItemStatus {
+  CANDIDATE
+  SELECTED
+  DISCARDED
+}
+
+enum PurchasePayment {
+  PIX
+  CREDIT_CARD
+  LINK
+}
+
+enum AgentStepStatus {
+  PENDING
+  RUNNING
+  DONE
+  SKIPPED
+  FAILED
+}
+
+// Compra que o Monny preparou no chat, com um ou mais itens. Só vira gasto
+// quando a pessoa aprova
+model PurchaseBundle {
+  id                   String               @id @default(uuid())
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+  title                String
+  status               PurchaseStatus       @default(PENDING)
+  currency             String
+  // teto dito pela pessoa, além do que o app calcula
+  budget               Float?
+  // último dia aceito para a entrega, em meia-noite UTC
+  deliveryDeadline     DateTime?
+  // o que ela quer, na ordem; o índice é o `slot` dos itens
+  wishes               Json
+  // a conta feita na aprovação
+  budgetImpactSnapshot Json?
+  expiresAt            DateTime
+  userId               String
+  categoryId           String?
+  messageId            String
+  user                 User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category             Category?            @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  message              AssistantMessage     @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  items                PurchaseBundleItem[]
+  steps                AgentRunLog[]
+
+  @@index([userId, status, createdAt])
+  @@index([messageId])
+  @@index([categoryId])
+}
+
+// Opção para um dos itens do pacote. Só uma fica escolhida por `slot`
+model PurchaseBundleItem {
+  id                  String             @id @default(uuid())
+  createdAt           DateTime           @default(now())
+  slot                Int
+  title               String
+  recipient           String?
+  merchant            String?
+  productUrl          String?
+  // foto do anúncio; null: a fonte não informou
+  imageUrl            String?
+  price               Float
+  // null: a loja não informou
+  shippingCost        Float?
+  // meia-noite UTC; null: a loja não informou
+  estimatedDeliveryAt DateTime?
+  status              PurchaseItemStatus @default(CANDIDATE)
+  // a sugestão do Monny para o slot
+  // user, google-shopping, pricewise ou mock
+  source              String
+  paymentMethod       PurchasePayment?
+  // link de pagamento ou Pix copia e cola; só vai para a tela depois de aprovar
+  paymentPayload      String?
+  bundleId            String
+  transactionId       String?            @unique
+  bundle              PurchaseBundle     @relation(fields: [bundleId], references: [id], onDelete: Cascade)
+  transaction         Transaction?       @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+
+  @@index([bundleId, slot])
+}
+
+// Etapas da execução do Monny em um pacote
+model AgentRunLog {
+  id        String          @id @default(uuid())
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  stepIndex Int
+  // chave do texto em messages, grupo Purchases
+  label     String
+  status    AgentStepStatus @default(PENDING)
+  bundleId  String
+  bundle    PurchaseBundle  @relation(fields: [bundleId], references: [id], onDelete: Cascade)
+
+  @@unique([bundleId, stepIndex])
 }
 
 // Um dia em que a pessoa usou o app, no fuso do país dela. Fica guardado mesmo

@@ -2,6 +2,7 @@ import 'server-only'
 import { prisma } from '@/lib/prisma'
 import { HISTORY_LIMIT } from './config'
 import type { FoundReceipt } from '@/lib/receipt-photo-store'
+import type { PurchaseDraft } from '@/lib/services/purchase-agent'
 import type { Draft } from './reminder-tool'
 import type { Turn } from './transcript'
 
@@ -41,7 +42,7 @@ export async function openConversation(
 
 export async function saveTurns(
   conversationId: string,
-  turns: Turn[],
+  turns: (Turn & { id?: string })[],
   voice: boolean,
 ) {
   if (!turns.length) return
@@ -65,12 +66,21 @@ export async function saveTurns(
   ])
 }
 
-/** A resposta escrita, com as contas e cobranças que esperam o toque e as fotos. */
+/** Guarda a reação do Monny a uma mensagem da pessoa. */
+export const saveReaction = (messageId: string, reaction: string) =>
+  prisma.assistantMessage.update({
+    where: { id: messageId },
+    data: { reaction },
+    select: { id: true },
+  })
+
+/** A resposta escrita, com o que espera o toque da pessoa e as fotos. */
 export const saveAnswer = (
   conversationId: string,
   content: string,
   drafts: Draft[],
   receipts: FoundReceipt[],
+  purchases: PurchaseDraft[],
 ) =>
   prisma.assistantConversation.update({
     where: { id: conversationId },
@@ -81,6 +91,7 @@ export const saveAnswer = (
           role: 'assistant',
           content,
           reminderDrafts: { create: drafts },
+          purchases: { create: purchases },
           receipts: {
             create: receipts.map(({ transactionId }, position) => ({
               transactionId,

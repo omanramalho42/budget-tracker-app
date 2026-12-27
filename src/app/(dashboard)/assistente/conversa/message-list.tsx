@@ -8,7 +8,11 @@ import { Monny, MonnyFace } from '@/components/monny'
 import { ASSISTANT_NAME } from '@/lib/assistant/config'
 import { cn } from '@/lib/utils'
 
-import type { SavedReminderDraft, ShownReceipt } from '../../_actions/assistant-chat'
+import type {
+  SavedReminderDraft,
+  ShownReceipt,
+} from '../../_actions/assistant-chat'
+import { PurchaseCard } from './purchase-card'
 import { ReceiptPhoto } from './receipt-photo'
 import { ReminderDraftCard } from './reminder-draft-card'
 
@@ -17,9 +21,12 @@ export type ChatMessage = {
   role: string
   content: string
   voice: boolean
+  /** Emoji com que o Monny reagiu, nas mensagens da pessoa. */
+  reaction?: string | null
   createdAt?: Date
   reminderDrafts?: SavedReminderDraft[]
   receipts?: ShownReceipt[]
+  purchases?: { id: string }[]
 }
 
 /** Só **negrito** e listas com "- ", que é o que o Monny usa. */
@@ -63,10 +70,13 @@ function FormattedText({ text }: { text: string }) {
 export function MessageList({
   messages,
   thinking,
+  onAsk,
   className,
 }: {
   messages: ChatMessage[]
   thinking: boolean
+  /** Envia uma sugestão dos cartões como pergunta. */
+  onAsk?: (text: string) => void
   className?: string
 }) {
   const t = useTranslations('Monny')
@@ -86,6 +96,8 @@ export function MessageList({
     last?.role,
     last?.receipts?.length,
     last?.reminderDrafts?.length,
+    last?.purchases?.length,
+    messages.at(-2)?.reaction,
     messages.length,
     thinking,
   ])
@@ -110,7 +122,11 @@ export function MessageList({
           message.role === 'user' ? (
             <div
               key={message.id}
-              className="ml-auto max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-primary px-4 py-3 text-[15px] leading-relaxed text-primary-foreground"
+              className={cn(
+                'relative ml-auto max-w-[85%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-primary px-4 py-3 text-[15px] leading-relaxed text-primary-foreground',
+                // a reação fica metade para fora do balão
+                message.reaction && 'mb-3 min-w-16',
+              )}
             >
               {message.voice && (
                 <span className="mb-1 flex items-center gap-1 text-xs text-violet-100">
@@ -119,9 +135,30 @@ export function MessageList({
                 </span>
               )}
               {message.content}
+              {message.reaction && (
+                <span
+                  role="img"
+                  aria-label={t('reacted', { emoji: message.reaction })}
+                  className={cn(
+                    'absolute -bottom-4 left-3 flex h-7 items-center rounded-full border bg-card px-2 text-base leading-none shadow-sm',
+                    // só quando chega, e não ao abrir uma conversa antiga
+                    message.id === 'question' &&
+                      'duration-300 animate-in zoom-in-0 motion-reduce:animate-none',
+                  )}
+                >
+                  {message.reaction}
+                </span>
+              )}
             </div>
           ) : (
-            <div key={message.id} className="w-fit max-w-[92%] space-y-1.5">
+            <div
+              key={message.id}
+              className={cn(
+                'space-y-1.5',
+                // o cartão de compra tem um carrossel e usa a largura toda
+                message.purchases?.length ? 'w-full' : 'w-fit max-w-[92%]',
+              )}
+            >
               <AssistantName
                 voice={message.voice}
                 time={
@@ -137,6 +174,9 @@ export function MessageList({
               </div>
               {message.reminderDrafts?.map((draft) => (
                 <ReminderDraftCard key={draft.id} draft={draft} />
+              ))}
+              {message.purchases?.map(({ id }) => (
+                <PurchaseCard key={id} id={id} onAsk={onAsk} />
               ))}
               {message.receipts?.map((receipt) => (
                 <ReceiptPhoto key={receipt.id} receipt={receipt} />

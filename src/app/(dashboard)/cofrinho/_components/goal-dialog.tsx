@@ -63,6 +63,8 @@ const GOAL_ICONS = [
   '🩺',
 ]
 
+const CDI_PRESETS = [null, 100, 110, 120] as const
+
 export default function GoalDialog({
   goal,
   currency,
@@ -93,6 +95,7 @@ export default function GoalDialog({
     color: goal?.color ?? GOAL_COLORS[0],
     targetAmount: goal?.targetAmount ?? (undefined as unknown as number),
     targetDate: goal?.targetDate ? new Date(goal.targetDate) : null,
+    cdiPercent: goal?.cdiPercent ?? null,
   })
 
   const form = useForm<SavingsGoalSchemaType>({
@@ -287,6 +290,57 @@ export default function GoalDialog({
                   )}
                 />
               </div>
+
+              {currency === 'BRL' && (
+                <FormField
+                  control={form.control}
+                  name="cdiPercent"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('cdiPercent')}</FormLabel>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {CDI_PRESETS.map((preset) => (
+                          <Button
+                            key={preset ?? 'none'}
+                            type="button"
+                            size="sm"
+                            variant={
+                              (field.value ?? null) === preset
+                                ? 'default'
+                                : 'outline'
+                            }
+                            aria-pressed={(field.value ?? null) === preset}
+                            onClick={() => field.onChange(preset)}
+                          >
+                            {preset === null ? t('cdiNone') : `${preset}%`}
+                          </Button>
+                        ))}
+                        <FormControl>
+                          <Input
+                            type="number"
+                            inputMode="decimal"
+                            min={1}
+                            max={300}
+                            step="any"
+                            className="h-9 w-28"
+                            placeholder={t('cdiOther')}
+                            value={field.value ?? ''}
+                            onChange={(e) =>
+                              field.onChange(
+                                e.target.value === ''
+                                  ? null
+                                  : Number(e.target.value),
+                              )
+                            }
+                          />
+                        </FormControl>
+                      </div>
+                      <FormDescription>{t('cdiHint')}</FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              )}
             </form>
           </Form>
         </div>
