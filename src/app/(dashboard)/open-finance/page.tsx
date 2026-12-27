@@ -14,12 +14,19 @@ import {
   malvoItemReady,
 } from '@/lib/malvo'
 import { prisma } from '@/lib/prisma'
+import {
+  openFinanceBilling,
+  openFinanceBillingConfigured,
+} from '@/lib/open-finance-billing'
 
 import {
   disconnectMalvo,
   importMalvoTransactions,
+  manageOpenFinance,
   startMalvoConnection,
+  subscribeOpenFinance,
 } from './actions'
+import { OpenFinanceGuide } from './open-finance-guide'
 import { Submit } from './submit'
 
 const statusKeys = {
@@ -28,6 +35,9 @@ const statusKeys = {
   disconnected: 'disconnected',
   importError: 'importError',
   imported: 'imported',
+  bankLimit: 'bankLimit',
+  subscriptionRequired: 'subscriptionRequired',
+  billingError: 'billingError',
 } as const
 
 type Search = {
@@ -55,6 +65,10 @@ export default async function OpenFinancePage({
     getLocale(),
   ])
   const enabled = Boolean(malvoConfig())
+  const billing = await openFinanceBilling(userId).catch((error) => {
+    logMalvoError(error)
+    return { active: false, customer: null, unavailable: true }
+  })
   const connections = enabled
     ? await prisma.malvoConnection.findMany({
         where: { userId },
@@ -76,20 +90,46 @@ export default async function OpenFinancePage({
         title={t('title')}
         description={t('description')}
         actions={
-          enabled && (
+          enabled &&
+          billing.active &&
+          connections.length === 0 && (
             <form action={startMalvoConnection}>
               <Submit>{t('connect')}</Submit>
             </form>
           )
         }
       />
+      {enabled && openFinanceBillingConfigured() && (
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card p-4">
+          <div>
+            <h2 className="font-semibold">{t('addonTitle')}</h2>
+            <p className="text-sm text-muted-foreground">
+              {t(billing.active ? 'addonActive' : 'addonTerms')}
+            </p>
+          </div>
+          {'unavailable' in billing ? (
+            <p role="status">{t('billingError')}</p>
+          ) : (
+            <form
+              action={billing.active ? manageOpenFinance : subscribeOpenFinance}
+            >
+              <Submit secondary={billing.active}>
+                {t(billing.active ? 'manageAddon' : 'subscribeAddon')}
+              </Submit>
+            </form>
+          )}
+        </section>
+      )}
+      <OpenFinanceGuide />
       {status && (
         <p role="status">
           {status === 'imported' ? t('imported', { count }) : t(status)}
         </p>
       )}
       {!enabled && <p>{t('unavailable')}</p>}
-      {enabled && connections.length === 0 && <p>{t('emptyConnections')}</p>}
+      {enabled && billing.active && connections.length === 0 && (
+        <p>{t('emptyConnections')}</p>
+      )}
       {connections.length > 0 && (
         <div className="grid items-start gap-5 lg:grid-cols-[18rem_minmax(0,1fr)]">
           <section
@@ -97,6 +137,7 @@ export default async function OpenFinancePage({
             aria-label={t('connections')}
           >
             <h2 className="font-semibold">{t('connections')}</h2>
+            <p className="text-sm text-muted-foreground">{t('linkedHint')}</p>
             <ul className="space-y-2">
               {connections.map(({ itemId, institution, createdAt }) => (
                 <li key={itemId} className="rounded-xl border p-3">
@@ -123,7 +164,9 @@ export default async function OpenFinancePage({
               ))}
             </ul>
           </section>
-          {selected ? (
+          {!billing.active ? (
+            <p>{t('subscriptionRequired')}</p>
+          ) : selected ? (
             <BankData
               itemId={selected.itemId}
               userId={userId}
@@ -170,7 +213,9 @@ async function BankData({
       )
     }
     const accounts = await api.accounts(itemId)
-    const account = accounts.find(({ id }) => id === accountId)
+    const account = accountId
+      ? accounts.find(({ id }) => id === accountId)
+      : accounts[0]
     const [rows, destinations] = account
       ? await Promise.all([
           api.recentTransactions(account.id, account.currencyCode),
@@ -217,39 +262,31 @@ async function BankData({
             <h3 className="font-semibold">{t('recentTransactions')}</h3>
             {rows.length ? (
               <>
-                {destinations.length ? (
-                  <label className="grid gap-1 text-sm font-medium">
-                    {t('destination')}
-                    <select
-                      name="destination"
-                      required
-                      defaultValue=""
-                      className="min-h-11 rounded-lg border bg-background px-3"
-                    >
-                      <option value="" disabled>
-                        {t('selectDestination')}
+                <label className="grid gap-1 text-sm font-medium">
+                  {t('destination')}
+                  <select
+                    name="destination"
+                    required
+                    defaultValue="linked"
+                    className="min-h-11 rounded-lg border bg-background px-3"
+                  >
+                    <option value="linked">{t('linkedDestination')}</option>
+                    {destinations.map(({ id, name }) => (
+                      <option value={id} key={id}>
+                        {name}
                       </option>
-                      {destinations.map(({ id, name }) => (
-                        <option value={id} key={id}>
-                          {name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                ) : (
-                  <p>{t('noDestination')}</p>
-                )}
+                    ))}
+                  </select>
+                </label>
                 <ul className="divide-y">
                   {rows.map((row) => (
                     <li key={row.id}>
                       <label className="flex min-h-12 items-center gap-3 py-2">
-                        {destinations.length > 0 && (
-                          <input
-                            type="checkbox"
-                            name="transaction"
-                            value={row.id}
-                          />
-                        )}
+                        <input
+                          type="checkbox"
+                          name="transaction"
+                          value={row.id}
+                        />
                         <span className="min-w-0 flex-1 break-words text-sm">
                           {row.description}
                           <span className="block text-xs text-muted-foreground">
@@ -273,9 +310,7 @@ async function BankData({
                     </li>
                   ))}
                 </ul>
-                {destinations.length > 0 && (
-                  <Submit>{t('importSelected')}</Submit>
-                )}
+                <Submit>{t('importSelected')}</Submit>
               </>
             ) : (
               <p>{t('noTransactions')}</p>

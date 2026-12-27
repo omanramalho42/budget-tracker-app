@@ -12,6 +12,7 @@ import TransactionTable from './_components/transaction-table'
 import CreateTransactionDialog from '../_components/create-transaction-dialog'
 import { Button } from '@/components/ui/button'
 import { Plus } from 'lucide-react'
+import { useAccounts } from '../_components/account-picker'
 
 function TransactionsPage() {
   const { user } = useUser()
@@ -26,6 +27,10 @@ function TransactionsPage() {
 
 function TransactionHistory({ storageKey }: { storageKey: string }) {
   const t = useTranslations('TransactionsPage')
+  const openFinance = useTranslations('OpenFinance')
+  const [accountId, setAccountId] = React.useState('')
+  const accountsQuery = useAccounts()
+  const accounts = Array.isArray(accountsQuery.data) ? accountsQuery.data : []
   const { dateRange, setDateRange, isSaved, toggleSaved, isLoaded } =
     useSavedDateFilter(storageKey)
 
@@ -45,6 +50,19 @@ function TransactionHistory({ storageKey }: { storageKey: string }) {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
+            <select
+              aria-label={openFinance('filterAccount')}
+              className="h-10 max-w-full rounded-md border bg-background px-3 text-sm"
+              value={accountId}
+              onChange={(event) => setAccountId(event.target.value)}
+            >
+              <option value="">{openFinance('allAccounts')}</option>
+              {accounts.map((account) => (
+                <option key={account.id} value={account.id}>
+                  {account.name}
+                </option>
+              ))}
+            </select>
             <SaveFilterButton
               isSaved={isSaved}
               onToggle={toggleSaved}
@@ -84,7 +102,12 @@ function TransactionHistory({ storageKey }: { storageKey: string }) {
         className="mx-auto w-full max-w-screen-xl px-4 py-6 sm:px-6 lg:px-8"
       >
         {isLoaded && (
-          <TransactionTable from={dateRange.from} to={dateRange.to} />
+          <TransactionTable
+            key={accountId}
+            from={dateRange.from}
+            to={dateRange.to}
+            accountId={accountId || undefined}
+          />
         )}
       </div>
     </main>

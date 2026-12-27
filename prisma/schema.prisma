@@ -834,6 +834,7 @@ model BillingAccount {
   plan                 PaidPlan?
   subscriptionStatus   String?
   stripeCustomerId     String?            @unique
+  openFinanceCustomerId String?           @unique
   stripeSubscriptionId String?            @unique
   paidStartedAt        DateTime?
   paidThrough          DateTime?

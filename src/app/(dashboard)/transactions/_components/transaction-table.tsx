@@ -90,6 +90,7 @@ import { ListChecks, MoreHorizontal, Search, TrashIcon } from 'lucide-react'
 interface TransactionTableProps {
   from: Date
   to: Date
+  accountId?: string
 }
 
 const emptyData: [] = []
@@ -184,6 +185,11 @@ const buildColumns = (
             style={{ backgroundColor: account.color }}
           />
           {account.name}
+          {row.original.sourceApp === 'malvo' && (
+            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-xs text-primary">
+              Open Finance
+            </span>
+          )}
         </div>
       )
     },
@@ -249,7 +255,7 @@ const buildColumns = (
   },
 ]
 
-function TransactionTable({ from, to }: TransactionTableProps) {
+function TransactionTable({ from, to, accountId }: TransactionTableProps) {
   const t = useTranslations('TransactionTable')
   const tType = useTranslations('TransactionType')
   const tColumns = useTranslations('ExportColumns')
@@ -285,7 +291,9 @@ function TransactionTable({ from, to }: TransactionTableProps) {
   })
 
   const table = useReactTable({
-    data: history.data || emptyData,
+    data: accountId
+      ? (history.data || emptyData).filter((row) => row.accountId === accountId)
+      : history.data || emptyData,
     columns,
     initialState: {
       pagination: {

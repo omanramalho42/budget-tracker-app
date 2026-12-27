@@ -1,5 +1,6 @@
 'use server'
 
+import { createHash } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
@@ -9,9 +10,15 @@ import {
   logMalvoError,
   MALVO_PAGE,
   malvoClient,
+  malvoConfig,
   malvoItemReady,
 } from '@/lib/malvo'
 import { prisma } from '@/lib/prisma'
+import {
+  openFinanceBilling,
+  openFinanceCheckout,
+  openFinancePortal,
+} from '@/lib/open-finance-billing'
 import { uncategorized } from '@/lib/uncategorized'
 import { updateTransactionHistory } from '@/lib/update-transaction-history'
 
@@ -21,8 +28,45 @@ async function currentAccount() {
   return userId
 }
 
+export async function subscribeOpenFinance() {
+  const userId = await currentAccount()
+  let destination = MALVO_PAGE + '?result=billingError'
+  try {
+    if (malvoConfig()) destination = await openFinanceCheckout(userId)
+  } catch (error) {
+    logMalvoError(error)
+  }
+  redirect(destination)
+}
+
+export async function manageOpenFinance() {
+  const userId = await currentAccount()
+  let destination = MALVO_PAGE + '?result=billingError'
+  try {
+    const account = await prisma.billingAccount.findUnique({
+      where: { userId },
+    })
+    if (account?.openFinanceCustomerId)
+      destination = await openFinancePortal(account.openFinanceCustomerId)
+  } catch (error) {
+    logMalvoError(error)
+  }
+  redirect(destination)
+}
+
 export async function startMalvoConnection() {
   const userId = await currentAccount()
+  const { active } = await openFinanceBilling(userId).catch(() => ({
+    active: false,
+  }))
+  if (!active) redirect(MALVO_PAGE + '?result=subscriptionRequired')
+  if (
+    await prisma.malvoConnection.findFirst({
+      where: { userId },
+      select: { itemId: true },
+    })
+  )
+    redirect(MALVO_PAGE + '?result=bankLimit')
   let destination = MALVO_PAGE + '?result=connectError'
   try {
     const api = await malvoClient()
@@ -56,12 +100,16 @@ export async function disconnectMalvo(form: FormData) {
 const importInput = z.object({
   itemId: z.string().uuid(),
   accountId: z.string().uuid(),
-  destinationId: z.string().uuid(),
+  destinationId: z.union([z.string().uuid(), z.literal('linked')]),
   ids: z.array(z.string().uuid()).min(1).max(30),
 })
 
 export async function importMalvoTransactions(form: FormData) {
   const userId = await currentAccount()
+  const { active } = await openFinanceBilling(userId).catch(() => ({
+    active: false,
+  }))
+  if (!active) redirect(MALVO_PAGE + '?result=subscriptionRequired')
   const input = importInput.safeParse({
     itemId: form.get('item'),
     accountId: form.get('bankAccount'),
@@ -106,15 +154,59 @@ export async function importMalvoTransactions(form: FormData) {
       `
       if (!active.length) throw new Error('Conexão indisponível')
 
-      const destination = await tx.bankAccount.findFirst({
+      const alreadyImported = await tx.transaction.count({
         where: {
-          id: destinationId,
           userId,
-          currency: source.currencyCode,
-          type: source.subtype === 'SAVINGS_ACCOUNT' ? 'SAVINGS' : 'CHECKING',
+          fingerprint: { in: selected.map(({ id }) => 'malvo:' + id) },
         },
       })
-      if (!destination) throw new Error('Conta de destino indisponível')
+      if (alreadyImported === selected.length) return 0
+
+      const type = source.subtype === 'SAVINGS_ACCOUNT' ? 'SAVINGS' : 'CHECKING'
+      const hash = createHash('sha256')
+        .update(JSON.stringify(['malvo', userId, accountId]))
+        .digest('hex')
+      const linkedId = [
+        hash.slice(0, 8),
+        hash.slice(8, 12),
+        '8' + hash.slice(13, 16),
+        '8' + hash.slice(17, 20),
+        hash.slice(20, 32),
+      ].join('-')
+      const destination =
+        destinationId === 'linked'
+          ? await tx.bankAccount.upsert({
+              where: { id: linkedId },
+              update: {},
+              create: {
+                id: linkedId,
+                userId,
+                type,
+                name: `${source.name.slice(0, 55)} · Open Finance (${linkedId.slice(0, 10)})`,
+                institution: connection.institution,
+                currency: source.currencyCode,
+                provider: 'malvo',
+                externalId: accountId,
+              },
+            })
+          : await tx.bankAccount.findFirst({
+              where: {
+                id: destinationId,
+                userId,
+                currency: source.currencyCode,
+                type,
+              },
+            })
+      if (
+        !destination ||
+        destination.userId !== userId ||
+        destination.currency !== source.currencyCode ||
+        destination.type !== type ||
+        (destinationId === 'linked' &&
+          (destination.provider !== 'malvo' ||
+            destination.externalId !== accountId))
+      )
+        throw new Error('Conta de destino indisponível')
 
       const entries = []
       const categories = new Map<string, { id: string; icon: string }>()

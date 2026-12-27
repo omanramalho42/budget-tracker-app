@@ -9,6 +9,7 @@ import {
   malvoConfig,
 } from '@/lib/malvo'
 import { prisma } from '@/lib/prisma'
+import { openFinanceBilling } from '@/lib/open-finance-billing'
 
 export const dynamic = 'force-dynamic'
 
@@ -31,12 +32,30 @@ export async function GET(request: Request) {
     const item = await api.item(itemId.data)
     if (item.id !== itemId.data || item.clientUserId !== userId)
       return NextResponse.redirect(target)
-    const connection = await prisma.malvoConnection.upsert({
-      where: { itemId: item.id },
-      update: {},
-      create: { itemId: item.id, userId, institution: item.connector?.name },
+    const { active } = await openFinanceBilling(userId)
+    const result = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT "id" FROM "User" WHERE "id" = ${userId} FOR UPDATE`
+      const existing = await tx.malvoConnection.findFirst({
+        where: { userId, itemId: item.id },
+      })
+      if (existing) return active ? 'connected' : 'subscriptionRequired'
+      if (!active) return 'revokeUnpaid'
+      if (await tx.malvoConnection.findFirst({ where: { userId } }))
+        return 'revokeExtra'
+      await tx.malvoConnection.create({
+        data: { itemId: item.id, userId, institution: item.connector?.name },
+      })
+      return 'connected'
     })
-    if (connection.userId === userId) {
+    if (result === 'revokeExtra' || result === 'revokeUnpaid') {
+      await api.disconnect(item.id)
+      target.searchParams.set(
+        'result',
+        result === 'revokeExtra' ? 'bankLimit' : 'subscriptionRequired',
+      )
+    } else if (result === 'subscriptionRequired') {
+      target.searchParams.set('result', result)
+    } else {
       target.searchParams.delete('result')
       target.searchParams.set('item', item.id)
     }
