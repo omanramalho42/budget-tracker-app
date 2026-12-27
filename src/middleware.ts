@@ -26,12 +26,18 @@ const isServerToServerRoute = createRouteMatcher([
   '/account-link/decline', // idem
 ])
 
+const isLocalVoiceWorker = createRouteMatcher(['/api/inngest/voice-dev'])
+
 export default clerkMiddleware(async (auth, request) => {
   // sem sessão, o endereço principal mostra a página pública
   if (request.nextUrl.pathname === '/' && !(await auth()).userId) {
     return NextResponse.rewrite(new URL('/inicio' + request.nextUrl.search, request.url))
   }
-  if (isPublicRoute(request) || isServerToServerRoute(request)) {
+  if (
+    isPublicRoute(request) ||
+    isServerToServerRoute(request) ||
+    (process.env.NODE_ENV === 'development' && isLocalVoiceWorker(request))
+  ) {
     return
   }
   // sem sessão, as páginas do app levam primeiro à página pública

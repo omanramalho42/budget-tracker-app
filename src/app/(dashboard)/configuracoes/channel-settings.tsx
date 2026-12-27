@@ -99,6 +99,9 @@ export async function ChannelSettings({
             status: lastCall.status,
             // o motivo técnico só interessa a quem configura
             error: access === 'admin' ? lastCall.error : null,
+            providerInviteFailed:
+              lastCall.error === 'provider_invite_failed' ||
+              lastCall.error === 'openai_provider_invite_failed',
             at: lastCall.createdAt.toISOString(),
           }
         }

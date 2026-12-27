@@ -1,49 +1,59 @@
-import { getLocale, getTranslations } from "next-intl/server";
-import Link from "next/link";
-import { redirect } from "next/navigation";
-import { PageContainer, PageHeader } from "@/components/page-layout";
-import { getNotificationUserId } from "@/lib/notifications";
-import { prisma } from "@/lib/prisma";
-import AccountSettings from "./account-settings";
-import { AppearanceSettings } from "@/components/appearance-settings";
-import { RiskArea } from "./risk-area";
-import { SubscriptionSettings } from "./subscription-settings";
-import { plans, refundDeadline } from "@/lib/plan-catalog";
-import { usedRefund } from "@/lib/stripe-billing";
-import { ChannelSettings } from "./channel-settings";
+import { getLocale, getTranslations } from 'next-intl/server'
+import {
+  Bell,
+  CircleHelp,
+  CreditCard,
+  Palette,
+  ShieldAlert,
+  UserRound,
+  Wallet,
+} from 'lucide-react'
+import Link from 'next/link'
+import { redirect } from 'next/navigation'
+import { PageContainer, PageHeader } from '@/components/page-layout'
+import { getNotificationUserId } from '@/lib/notifications'
+import { prisma } from '@/lib/prisma'
+import AccountSettings from './account-settings'
+import { AppearanceSettings } from '@/components/appearance-settings'
+import { RiskArea } from './risk-area'
+import { SubscriptionSettings } from './subscription-settings'
+import { plans, refundDeadline } from '@/lib/plan-catalog'
+import { usedRefund } from '@/lib/stripe-billing'
+import { ChannelSettings } from './channel-settings'
 
 export default async function SettingsPage() {
-  const t = await getTranslations("SettingsPage");
-  const id = await getNotificationUserId();
-  if (!id) redirect("/sign-in");
-  const profile = await prisma.user.findUniqueOrThrow({
-    where: { id },
-    select: { firstName: true, lastName: true, clerkUserId: true },
-  });
-  const appearance = await prisma.userSettings.findUnique({
-    where: { userId: id },
-    select: { themeMode: true, accentColor: true },
-  });
-  const billing = await prisma.billingAccount.findUnique({
-    where: { userId: id },
-  });
-  const date = new Intl.DateTimeFormat(await getLocale(), {
-    dateStyle: "medium",
-    timeZone: "America/Fortaleza",
-  });
+  const t = await getTranslations('SettingsPage')
+  const id = await getNotificationUserId()
+  if (!id) redirect('/sign-in')
+  const [profile, appearance, billing, locale] = await Promise.all([
+    prisma.user.findUniqueOrThrow({
+      where: { id },
+      select: { firstName: true, lastName: true, clerkUserId: true },
+    }),
+    prisma.userSettings.findUnique({
+      where: { userId: id },
+      select: { themeMode: true, accentColor: true },
+    }),
+    prisma.billingAccount.findUnique({ where: { userId: id } }),
+    getLocale(),
+  ])
+  const date = new Intl.DateTimeFormat(locale, {
+    dateStyle: 'medium',
+    timeZone: 'America/Fortaleza',
+  })
   // Um reembolso que parou no meio pode ser concluído mesmo depois do prazo.
   const refunding =
     billing?.stripeSubscriptionId &&
     (await prisma.planSubscription.findFirst({
       where: { id: billing.stripeSubscriptionId, refundedAt: { not: null } },
       select: { id: true },
-    }));
+    }))
   const refundLimit = refunding
     ? billing.paidThrough
     : billing?.paidStartedAt &&
       !(await usedRefund(id, billing.stripeSubscriptionId)) &&
-      refundDeadline(billing.paidStartedAt);
-  const subscription = billing?.subscriptionStatus === "active" &&
+      refundDeadline(billing.paidStartedAt)
+  const subscription = billing?.subscriptionStatus === 'active' &&
     billing.plan &&
     billing.paidThrough &&
     billing.paidThrough > new Date() && {
@@ -54,67 +64,67 @@ export default async function SettingsPage() {
           ? date.format(refundLimit)
           : null,
       canceled: billing.cancelAtPeriodEnd,
-    };
+    }
+  const shortcuts = [
+    { href: '#aparencia', label: t('appearance'), Icon: Palette },
+    { href: '#conta', label: t('account'), Icon: UserRound },
+    { href: '#notificacoes', label: t('notifications'), Icon: Bell },
+    ...(subscription
+      ? [{ href: '#assinatura', label: t('subscription'), Icon: CreditCard }]
+      : []),
+    { href: '/planos', label: t('plansAndCredits'), Icon: Wallet },
+    { href: '/primeiros-passos', label: t('firstSteps'), Icon: CircleHelp },
+    { href: '#risco', label: t('riskArea'), Icon: ShieldAlert },
+  ]
   return (
     <PageContainer data-tour="page">
-      <div className="rounded-2xl border bg-card/40 p-4 sm:p-6">
-        <PageHeader
-          title={t("settings")}
-          description={t("manageYourProfileAndAlerts")}
-        />
-        <div data-tour="settings-appearance"><AppearanceSettings themeMode={appearance?.themeMode ?? 'dark'} accentColor={appearance?.accentColor ?? 'purple'} /></div>
+      <PageHeader
+        title={t('settings')}
+        description={t('manageYourProfileAndAlerts')}
+      />
+      <div className="grid items-start gap-6 lg:grid-cols-[13rem_minmax(0,1fr)]">
         <nav
-          aria-label={t("settingsShortcuts")}
-          className="mb-6 flex flex-wrap gap-2 text-sm font-semibold"
+          aria-label={t('settingsShortcuts')}
+          className="flex flex-wrap gap-1 rounded-2xl border bg-card p-2 lg:sticky lg:top-24 lg:flex-col"
         >
-          <a
-            className="rounded-xl bg-primary/15 px-4 py-2 text-primary"
-            href="#conta"
-          >
-            {t("account")}
-          </a>
-          <a
-            className="rounded-xl bg-primary/10 px-4 py-2 text-primary"
-            href="#notificacoes"
-          >
-            {t("notifications")}
-          </a>
-          {subscription && (
-            <a
-              className="rounded-xl bg-background px-4 py-2"
-              href="#assinatura"
+          {shortcuts.map(({ href, label, Icon }) => (
+            <Link
+              key={href}
+              className="flex min-h-11 items-center gap-2 rounded-xl px-3 text-sm font-medium hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+              href={href}
             >
-              {t("subscription")}
-            </a>
-          )}
-          <Link className="rounded-xl bg-background px-4 py-2" href="/planos">
-            {t("plansAndCredits")}
-          </Link>
-          <Link
-            className="rounded-xl bg-background px-4 py-2"
-            href="/primeiros-passos"
-          >
-            {t("firstSteps")}
-          </Link>
-          <a
-            className="rounded-xl bg-red-500/10 px-4 py-2 text-red-700 dark:text-red-400"
-            href="#risco"
-          >
-            {t("riskArea")}
-          </a>
+              <Icon
+                aria-hidden="true"
+                className="size-4 shrink-0 text-muted-foreground"
+              />
+              {label}
+            </Link>
+          ))}
         </nav>
-        <AccountSettings
-          profile={{
-            firstName: profile.firstName,
-            lastName: profile.lastName,
-          }}
-          channels={
-            <ChannelSettings userId={id} clerkUserId={profile.clerkUserId} />
-          }
-        />
-        {subscription && <SubscriptionSettings {...subscription} />}
-        <RiskArea />
+        <div className="grid min-w-0 gap-8">
+          <div
+            id="aparencia"
+            data-tour="settings-appearance"
+            className="scroll-mt-24"
+          >
+            <AppearanceSettings
+              themeMode={appearance?.themeMode ?? 'dark'}
+              accentColor={appearance?.accentColor ?? 'purple'}
+            />
+          </div>
+          <AccountSettings
+            profile={{
+              firstName: profile.firstName,
+              lastName: profile.lastName,
+            }}
+            channels={
+              <ChannelSettings userId={id} clerkUserId={profile.clerkUserId} />
+            }
+          />
+          {subscription && <SubscriptionSettings {...subscription} />}
+          <RiskArea />
+        </div>
       </div>
     </PageContainer>
-  );
+  )
 }

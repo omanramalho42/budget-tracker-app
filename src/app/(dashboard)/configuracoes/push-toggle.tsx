@@ -123,9 +123,18 @@ export function PushToggle({ publicKey }: { publicKey?: string }) {
     // a conferência em andamento poderia registrar o aparelho de novo
     await checking.current;
     await subscriptionRequest("DELETE", { endpoint: device.endpoint }, failure);
+    try {
+      if (!(await device.unsubscribe())) {
+        const worker = await readyWorker();
+        if ((await worker.pushManager.getSubscription())?.endpoint === device.endpoint)
+          throw new Error(failure);
+      }
+    } catch (error) {
+      await subscriptionRequest("POST", device.toJSON(), failure);
+      throw error;
+    }
     setSubscription(null);
     setStatus(t("pushIsOffForThisDevice"));
-    await device.unsubscribe();
   }
 
   async function turnOn(key: string) {
@@ -135,6 +144,7 @@ export function PushToggle({ publicKey }: { publicKey?: string }) {
       setGuide(true);
       throw new Error(obstacle() ?? t("whenYouTurnItOnThe"));
     }
+    await checking.current;
     const worker = await readyWorker().catch(() => {
       throw new Error(t("couldntGetPushReadyReloadThe"));
     });
@@ -163,6 +173,7 @@ export function PushToggle({ publicKey }: { publicKey?: string }) {
   }
 
   async function toggle() {
+    if (changing.current) return;
     const reason = obstacle();
     if ((reason && !subscription) || !publicKey) {
       setStatus(reason ?? "");

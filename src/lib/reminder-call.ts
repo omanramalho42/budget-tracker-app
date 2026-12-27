@@ -1,7 +1,7 @@
 import 'server-only'
 import { Prisma } from '@prisma/client'
 
-import { toLocale, type Language } from '@/i18n/config'
+import type { Language } from '@/i18n/config'
 import { savedRegion } from '@/i18n/region'
 import {
   currentAccess,
@@ -16,19 +16,16 @@ import {
   callGreeting,
   callInstructions,
   dayTalkInstructions,
-  exampleReminder,
   GOODBYE_MS,
   TALK_MS,
   TALK_WRAP_UP,
 } from '@/lib/call-script'
 import { dayAhead, dayRecap, HISTORY_DAYS } from '@/lib/day-recap'
-import { reminderDetail } from '@/lib/notices'
 import { callConfig, canCall, endCall, placeCall } from '@/lib/phone-call'
 import { featureCredits } from '@/lib/plan-catalog'
 import { prisma } from '@/lib/prisma'
-import { formatDay, parseDay, remainingAmount } from '@/lib/reminders'
+import { parseDay } from '@/lib/reminders'
 
-const MAX_ITEMS = 3
 /** De quanto em quanto tempo guarda a conversa durante a chamada. */
 const SAVE_EVERY_MS = 5_000
 
@@ -92,7 +89,7 @@ export async function dialCall(request: Request) {
       },
       reminders: {
         where: { settledAt: null, pausedAt: null, dueDate: parseDay(day) },
-        orderBy: { createdAt: 'asc' },
+        select: { id: true },
       },
     },
   })
@@ -118,23 +115,6 @@ export async function dialCall(request: Request) {
   const region = savedRegion(user.settings ?? { language: null, country: null })
   const { language } = region
   const name = user.firstName?.trim() ?? ''
-  const reminders = () =>
-    user.reminders.length
-      ? reminderDetail(
-          user.reminders.map((reminder) => ({
-            kind: reminder.kind === 'receivable' ? 'receivable' : 'payable',
-            stage: 'due',
-            title: reminder.title,
-            amount: remainingAmount(reminder),
-            currency: reminder.currency,
-            dueDate: formatDay(reminder.dueDate),
-          })),
-          language,
-          toLocale(region),
-          MAX_ITEMS,
-        ).message
-      : exampleReminder(language)
-
   return runCall({
     userId,
     kind,
@@ -142,17 +122,16 @@ export async function dialCall(request: Request) {
     access,
     phone,
     language,
-    prepare: async () => ({
-      instructions:
-        kind === 'reminder'
-          ? callInstructions(language, name, reminders())
-          : dayTalkInstructions(
-              language,
-              name,
-              await dayOf(userId, day, user.settings?.currency || 'BRL'),
-            ),
-      greeting: callGreeting(language, name),
-    }),
+    prepare: async () => {
+      const data = await dayOf(userId, day, user.settings?.currency || 'BRL')
+      return {
+        instructions:
+          kind === 'reminder'
+            ? callInstructions(language, name, data)
+            : dayTalkInstructions(language, name, data),
+        greeting: callGreeting(language, name),
+      }
+    },
   })
 }
 
@@ -180,7 +159,9 @@ export async function runCall({
 }) {
   let call
   try {
-    call = await prisma.reminderCall.create({ data: { userId, kind, dedupeKey } })
+    call = await prisma.reminderCall.create({
+      data: { userId, kind, dedupeKey },
+    })
   } catch (error) {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&

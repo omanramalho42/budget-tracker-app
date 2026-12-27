@@ -1,6 +1,6 @@
 import { getTranslations } from 'next-intl/server'
 import { answer } from '@/lib/assistant/answer'
-import { turnsInput } from '@/lib/assistant/api'
+import { voiceAnswerInput } from '@/lib/assistant/api'
 import { saveTurns } from '@/lib/assistant/conversations'
 import { spendCredit } from '@/lib/assistant/credits'
 import { refundCredits } from '@/lib/billing-access'
@@ -21,7 +21,9 @@ export async function POST(
 
   const userId = await sessionUserId()
   if (!userId) return fail(t('userNotFound'), 401)
-  const input = turnsInput.safeParse(await request.json().catch(() => null))
+  const input = voiceAnswerInput.safeParse(
+    await request.json().catch(() => null),
+  )
   if (!input.success) return fail(t('invalidMessage'), 400)
   const call = await prisma.voiceCall.findFirst({
     where: { id: params.callId, userId, endedAt: null },
@@ -32,13 +34,21 @@ export async function POST(
   })
   if (!call) return fail(t('conversationNotFound'), 404)
 
-  await saveTurns(call.conversation.id, input.data.turns, true)
+  const { turns, delegationId } = input.data
+  const transactionRequestId =
+    delegationId && turns.some(({ role }) => role === 'user')
+      ? `${call.id}:${delegationId}`
+      : undefined
+  await saveTurns(call.conversation.id, turns, true)
   const charge = await spendCredit(userId)
   if (!charge) return fail(t('outOfCredits'), 402)
   try {
     let text = ''
     // a fala do Monny é gravada como foi dita, pela transcrição
-    for await (const part of answer(userId, call.conversation, { voice: true }))
+    for await (const part of answer(userId, call.conversation, {
+      voice: true,
+      transactionRequestId,
+    }))
       text += part
     return Response.json({ text })
   } catch (error) {

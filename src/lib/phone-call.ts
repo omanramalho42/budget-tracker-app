@@ -20,10 +20,20 @@ const SOCKET_TIMEOUT_MS = 8_000
 /** Tronco SIP da Twilio por onde a OpenAI liga. */
 export function callConfig() {
   const domain = process.env.TWILIO_SIP_TRUNK_DOMAIN?.trim()
+    .replace(/^sips?:/i, '')
+    .replace(/:5061$/, '')
   const username = process.env.TWILIO_SIP_USERNAME?.trim()
   const password = process.env.TWILIO_SIP_PASSWORD?.trim()
   const from = process.env.TWILIO_VOICE_FROM?.trim()
-  if (!process.env.OPENAI_API_KEY || !domain || !username || !password || !from)
+  if (
+    !process.env.OPENAI_API_KEY ||
+    !domain ||
+    !/^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$/i.test(domain) ||
+    !username ||
+    !password ||
+    !from ||
+    !/^\+[1-9]\d{6,14}$/.test(from)
+  )
     return null
   return { domain, username, password, from }
 }
@@ -61,7 +71,8 @@ export async function placeCall({
   listening?: Listening
 }): Promise<CallResult> {
   const config = callConfig()
-  if (!config || !canCall(phone)) return { status: 'failed', error: 'not_ready' }
+  if (!config || !canCall(phone))
+    return { status: 'failed', error: 'not_ready' }
   // repetir a criação poderia fazer uma segunda ligação
   const client = new OpenAI({ timeout: 15_000, maxRetries: 0 })
   let sessionId: string | undefined
@@ -96,15 +107,22 @@ export async function placeCall({
     )
     sessionId = session.id
     // conecta antes de gravar: os eventos antigos só ficam por 3 segundos
-    const following = followCall(
-      new SidebandWS(client, { session_id: sessionId }),
-      greeting,
-      {
-        ringMs: RING_MS,
-        watchMs: listening ? TALK_MS : WATCH_MS,
-        listening,
-      },
-    )
+    const socket = new SidebandWS(client, { session_id: sessionId })
+    socket.on('transport.failed', ({ session_id: failedSessionId, error }) => {
+      const sipStatus = error.message.match(
+        /\bSIP(?:\/2\.0)?(?: status| response| code)?[ :]+([3456]\d{2})\b/i,
+      )?.[1]
+      console.error('Falha no transporte SIP do Monny.', {
+        sessionId: failedSessionId,
+        code: error.code,
+        sipStatus,
+      })
+    })
+    const following = followCall(socket, greeting, {
+      ringMs: RING_MS,
+      watchMs: listening ? TALK_MS : WATCH_MS,
+      listening,
+    })
     await onSession(sessionId)
     const progress = await following
     if (progress.status === 'answered') {
@@ -119,7 +137,17 @@ export async function placeCall({
       error: progress.rang ? undefined : 'no_ringing',
     }
   } catch (error) {
-    console.error('Falha na ligação do Monny.', error)
+    console.error(
+      'Falha na ligação do Monny.',
+      error instanceof OpenAI.APIError
+        ? {
+            sessionId,
+            code: error.code,
+            status: error.status,
+            requestId: error.requestID,
+          }
+        : { sessionId, name: error instanceof Error ? error.name : 'unknown' },
+    )
     if (sessionId) await hangUp(client, sessionId)
     return {
       status: 'failed',
