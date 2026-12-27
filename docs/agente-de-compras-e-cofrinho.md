@@ -13,7 +13,7 @@ O Budget Tracker é um app de finanças pessoais em Next.js 14 (App Router), Typ
 | `PurchaseApproval` para uma compra e `PurchaseBundle` para pacotes | Só `PurchaseBundle`. Uma compra isolada é um pacote de um item | Seriam dois fluxos de aprovação iguais. O status, a validade, o Pix ou link e a foto do orçamento foram para o pacote |
 | Limite de gasto da categoria | `FinancialAssistant` do tipo `CATEGORY_BUDGET` | O limite já existe no app, em Assistente |
 | Teto com caixa, fatura e reserva | Entram também as contas a pagar que vencem no mês | Sem elas o teto contaria um dinheiro que já tem dono |
-| Metas novas na aba Economizar | `SavingsGoal` e `SavingsDeposit`, que já existiam, com o % do CDI | O Cofrinho já tinha metas, aportes e resgates. Economizar ganhou a aba "Metas que rendem" com os mesmos cartões |
+| Metas novas na aba Economizar | `SavingsGoal` e `SavingsDeposit`, que já existiam, com o % do CDI | O Cofrinho já tinha metas, aportes e resgates. As metas ficam só lá, para não aparecerem em dois lugares |
 | Rendimento diário | Simulado na leitura, por dia útil | Não precisa de tarefa diária nem de uma linha por dia no banco |
 | Mock de produtos | Só em desenvolvimento, com o selo "Exemplo" | Preço inventado não pode orientar uma compra de verdade |
 
@@ -37,6 +37,7 @@ teto seguro = menor entre caixa livre, resta do limite da categoria e teto dito 
 ## 2. Pacote de compras
 
 - O Monny chama a ferramenta `prepare_purchase` no chat. Itens com preço já entram escolhidos, e os outros esperam a busca de ofertas.
+- Em Economizar, a aba "Procurar produtos" monta o mesmo cartão a partir de um formulário, sem IA e sem gastar créditos. O pacote também entra no histórico do Monny.
 - **Quero esse** troca a opção do item e refaz o total, com frete. Só uma opção vale por item.
 - A opção pode ser descartada, e a pessoa pode incluir outra com preço, frete, link e previsão de entrega.
 - A escolha do Monny chega no prazo e cabe no que resta do teto (`preço + frete <= restante`), e muda junto com o que a pessoa escolhe. Sem previsão de entrega ou sem frete, a opção aparece, mas sem esse selo.

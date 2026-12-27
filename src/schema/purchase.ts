@@ -60,6 +60,15 @@ export const PreparePurchaseSchema = z.object({
 })
 export type PreparePurchaseInput = z.infer<typeof PreparePurchaseSchema>
 
+/** Pedido feito na aba de compras, sem conversar: só produtos sem preço. */
+export const StartPurchaseSchema = z.object({
+  items: z.array(offerFields.title).min(1).max(MAX_WISHES),
+  category: PreparePurchaseSchema.shape.category,
+  budget: PreparePurchaseSchema.shape.budget,
+  deliveryDeadline: PreparePurchaseSchema.shape.deliveryDeadline,
+})
+export type StartPurchaseInput = z.infer<typeof StartPurchaseSchema>
+
 const id = z.string().uuid()
 export const PurchaseIdSchema = id
 

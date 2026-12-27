@@ -1136,9 +1136,7 @@
     "openstreetmap": "OpenStreetMap",
     "fixTheMap": "Fix the map",
     "pricesTab": "Compare prices",
-    "goalsTab": "Goals that earn",
-    "goalsDescription": "Save for each goal and see how much it would earn per day",
-    "openSavings": "Open savings goals"
+    "buyTab": "Find products"
   },
   "SearchCard": {
     "onYourPurchase": "on your purchase",
@@ -3154,6 +3152,20 @@
     "go_calls": "Open Owed to me"
   },
   "Purchases": {
+    "findTitle": "Find products",
+    "findDescription": "Monny compares offers and tells you if the purchase fits your budget.",
+    "findItems": "What do you want to buy?",
+    "findPlaceholder": "Bluetooth earbuds\nCoffee maker",
+    "findHint": "One product per line, up to {max}.",
+    "findBudget": "Most you want to spend (optional)",
+    "findCategory": "Category",
+    "findNoCategory": "No category",
+    "findDeadline": "Must arrive by (optional)",
+    "findButton": "Find offers",
+    "findEmpty": "Offers will show up here.",
+    "continueWithMonny": "Talk to Monny about this purchase",
+    "startQuestion": "I want to buy: {items}",
+    "startAnswer": "I checked your money. Your limit and the options are on the card below.",
     "status_PENDING": "Waiting for your approval",
     "status_APPROVED": "Purchase approved",
     "status_REJECTED": "Purchase canceled",

@@ -49,6 +49,7 @@ export function GuidedTour() {
   const [run, setRun] = useState(false)
   const [session, setSession] = useState(0)
   const timer = useRef<ReturnType<typeof setInterval>>()
+  const replayed = useRef(false)
   const definition = useMemo(() => page ? tourDefinition(page, language) : null, [page, language])
   const steps = useMemo<Step[]>(() => definition ? definition.steps.map((item, index) => ({
     ...item,
@@ -60,10 +61,11 @@ export function GuidedTour() {
     setRun(false)
     if (!page || !isLoaded || !user) return
     let active = true
+    replayed.current = false
     fetch('/api/user-tour', { cache: 'no-store' })
       .then((response) => response.ok ? response.json() : null)
       .then((data) => {
-        if (!active || !data || data.completed?.[page] >= TOUR_VERSION) return
+        if (!active || replayed.current || !data || data.completed?.[page] >= TOUR_VERSION) return
         timer.current = setInterval(() => {
           // o guia espera a pessoa fechar a janela aberta, como a comemoração do dia
           if (document.querySelector('[role=dialog][data-state=open]')) return
@@ -83,7 +85,7 @@ export function GuidedTour() {
   useEffect(() => {
     if (!page) return
     // o guia pedido agora dispensa o que esperava para abrir sozinho
-    const replay = () => { clearInterval(timer.current); setSession((value) => value + 1); setRun(true) }
+    const replay = () => { replayed.current = true; clearInterval(timer.current); setSession((value) => value + 1); setRun(true) }
     window.addEventListener('budget:replay-tour', replay)
     return () => window.removeEventListener('budget:replay-tour', replay)
   }, [page])

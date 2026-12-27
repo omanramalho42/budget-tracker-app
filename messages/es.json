@@ -1136,9 +1136,7 @@
     "openstreetmap": "OpenStreetMap",
     "fixTheMap": "Corregir el mapa",
     "pricesTab": "Comparar precios",
-    "goalsTab": "Metas que rinden",
-    "goalsDescription": "Ahorra para cada meta y mira cuánto rendiría por día",
-    "openSavings": "Abrir el Cofrinito"
+    "buyTab": "Buscar productos"
   },
   "SearchCard": {
     "onYourPurchase": "en tu compra",
@@ -3154,6 +3152,20 @@
     "go_calls": "Abrir Me deben"
   },
   "Purchases": {
+    "findTitle": "Buscar productos",
+    "findDescription": "Monny compara ofertas y te dice si la compra cabe en tu bolsillo.",
+    "findItems": "¿Qué quieres comprar?",
+    "findPlaceholder": "Audífonos bluetooth\nCafetera eléctrica",
+    "findHint": "Un producto por línea, hasta {max}.",
+    "findBudget": "Máximo que quieres gastar (opcional)",
+    "findCategory": "Categoría",
+    "findNoCategory": "Sin categoría",
+    "findDeadline": "Debe llegar antes del (opcional)",
+    "findButton": "Buscar ofertas",
+    "findEmpty": "Las ofertas aparecen aquí.",
+    "continueWithMonny": "Hablar con Monny sobre esta compra",
+    "startQuestion": "Quiero comprar: {items}",
+    "startAnswer": "Revisé tu dinero. El tope y las opciones están en la tarjeta de abajo.",
     "status_PENDING": "Esperando tu aprobación",
     "status_APPROVED": "Compra aprobada",
     "status_REJECTED": "Compra cancelada",

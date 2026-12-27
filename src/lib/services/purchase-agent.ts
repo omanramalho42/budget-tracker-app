@@ -282,6 +282,49 @@ export async function preparePurchase(
   }
 }
 
+/**
+ * Prepara um pacote fora do chat, sem IA e sem créditos. Ele nasce em uma
+ * conversa, para a pessoa poder continuar com o Monny.
+ */
+export async function startPurchase(
+  userId: string,
+  input: PreparePurchaseInput,
+  { question, answer }: { question: string; answer: string },
+) {
+  const { draft } = await preparePurchase(userId, input)
+  await prisma.assistantConversation.create({
+    data: {
+      userId,
+      title: input.title,
+      messages: {
+        create: [
+          { role: 'user', content: question },
+          {
+            role: 'assistant',
+            content: answer,
+            purchases: { create: draft },
+          },
+        ],
+      },
+    },
+  })
+}
+
+/** Pacotes recentes, abertos ou aprovados, do mais novo para o mais antigo. */
+export const recentPurchases = async (userId: string) =>
+  (
+    await prisma.purchaseBundle.findMany({
+      where: {
+        userId,
+        status: { in: ['PENDING', 'APPROVED'] },
+        expiresAt: { gt: new Date() },
+      },
+      select: { id: true, message: { select: { conversationId: true } } },
+      orderBy: { createdAt: 'desc' },
+      take: 5,
+    })
+  ).map(({ id, message }) => ({ id, conversationId: message.conversationId }))
+
 const include = {
   items: { orderBy: [{ slot: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }] },
   steps: { orderBy: { stepIndex: 'asc' } },
