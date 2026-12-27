@@ -9,6 +9,7 @@ import {
   Wallet,
 } from 'lucide-react'
 import Link from 'next/link'
+import { malvoConfig } from '@/lib/malvo'
 import { redirect } from 'next/navigation'
 import { PageContainer, PageHeader } from '@/components/page-layout'
 import { getNotificationUserId } from '@/lib/notifications'
@@ -71,6 +72,9 @@ export default async function SettingsPage() {
     { href: '#notificacoes', label: t('notifications'), Icon: Bell },
     ...(subscription
       ? [{ href: '#assinatura', label: t('subscription'), Icon: CreditCard }]
+      : []),
+    ...(malvoConfig()
+      ? [{ href: '/open-finance', label: 'Open Finance', Icon: Wallet }]
       : []),
     { href: '/planos', label: t('plansAndCredits'), Icon: Wallet },
     { href: '/primeiros-passos', label: t('firstSteps'), Icon: CircleHelp },

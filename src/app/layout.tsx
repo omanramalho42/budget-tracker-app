@@ -18,6 +18,7 @@ import QueryClientProvider from '@/components/providers/query-client-provider'
 
 import { Toaster } from 'sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
+import { Analytics } from "@vercel/analytics/next"
 
 const geistSans = localFont({
   src: './fonts/GeistVF.woff',

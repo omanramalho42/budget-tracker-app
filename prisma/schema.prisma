@@ -50,6 +50,7 @@ model User {
   oauthAccessTokens            OAuthAccessToken[]
   accountLinkConfirmations     AccountLinkConfirmation[]
   bankAccounts                 BankAccount[]
+  malvoConnections             MalvoConnection[]
   invoiceImports               InvoiceImport[]
   savingsGoals                 SavingsGoal[]
   activityDays                 ActivityDay[]
@@ -613,6 +614,16 @@ model TransactionItem {
   @@index([transactionId])
 }
 
+model MalvoConnection {
+  itemId      String   @id
+  userId      String
+  institution String?
+  createdAt   DateTime @default(now())
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
 model BankAccount {
   id             String          @id @default(uuid())
   createdAt      DateTime        @default(now())
@@ -823,6 +834,7 @@ model BillingAccount {
   plan                 PaidPlan?
   subscriptionStatus   String?
   stripeCustomerId     String?            @unique
+  openFinanceCustomerId String?           @unique
   stripeSubscriptionId String?            @unique
   paidStartedAt        DateTime?
   paidThrough          DateTime?

@@ -19,6 +19,7 @@ export const KEPT_MODELS = [
   'WebPushSubscription',
   'OAuthAuthorizationCode',
   'OAuthAccessToken',
+  'MalvoConnection',
   'AccountLinkConfirmation',
 ]
 
