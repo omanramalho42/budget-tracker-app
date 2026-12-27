@@ -113,6 +113,8 @@ model AssistantMessage {
   role           String
   content        String
   voice          Boolean               @default(false)
+  // emoji com que o Monny reagiu a uma mensagem da pessoa
+  reaction       String?
   conversationId String
   conversation   AssistantConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   reminderDrafts ReminderDraft[]

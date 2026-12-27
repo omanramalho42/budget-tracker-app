@@ -1,8 +1,10 @@
 'use client'
 
 import Image from 'next/image'
+import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
+import { CHAT_PATH } from '@/components/monny-call/voice-call-provider'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -23,6 +25,8 @@ type Summary = {
 
 export function MonnyPreviousDay({ summary }: { summary: Summary | null }) {
   const t = useTranslations('MonnyPreviousDay')
+  // na conversa ele cobriria o campo de mensagem; aparece ao sair dela
+  const inChat = usePathname() === CHAT_PATH
   const [visible, setVisible] = useState(false)
   const [open, setOpen] = useState(false)
   const key = summary && `@monny-previous-day:${summary.userId}:${summary.day}`
@@ -72,7 +76,7 @@ export function MonnyPreviousDay({ summary }: { summary: Summary | null }) {
   const hasActivity = summary.count > 0
   return (
     <>
-      {visible && (
+      {visible && !inChat && (
         <aside
           className="fixed bottom-4 left-4 z-40 flex max-w-[min(420px,calc(100vw-2rem))] items-center gap-3 rounded-2xl border border-violet-500/40 bg-card p-3 shadow-2xl sm:bottom-6 sm:left-6"
           aria-label={t('title')}

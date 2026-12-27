@@ -1818,6 +1818,9 @@
     "cardNotFound": "Card not found"
   },
   "AssistantErrors": {
+    "audioUnavailable": "Audio messages are unavailable right now. You can write to Monny instead.",
+    "audioFailed": "I couldn't listen to your audio right now. Your credits were refunded.",
+    "audioSilent": "I didn't hear any speech in the audio. Your credits were refunded.",
     "userNotFound": "User not found",
     "categoryUnavailable": "Category unavailable",
     "assistantUnavailable": "Assistant unavailable",
@@ -1926,6 +1929,7 @@
     "couldntUpdateTheSavedFilter": "Couldn't update the saved filter."
   },
   "AiFeatures": {
+    "chatAudio": "Chat audio",
     "callEntries": "Transactions by phone call",
     "receiptReading": "Receipt reading",
     "statementReading": "Statement reading",
@@ -2288,6 +2292,14 @@
     "list": "The email and phone number left on the ebook list are used to send the ebook, the trailer and Budget Tracker offers, with your consent. You can leave at any time through the link in the email or by replying STOP on WhatsApp."
   },
   "Monny": {
+    "recordAudio": "Record audio",
+    "sendAudio": "Send audio",
+    "discardAudio": "Discard audio",
+    "recording": "Recording…",
+    "recordingLimit": "2-minute limit. Send it or discard it.",
+    "recordingFailed": "Couldn't record the audio. Try again.",
+    "hearingAudio": "Listening to your audio…",
+    "reacted": "Monny reacted with {emoji}",
     "talkToMonny": "Chat with Monny",
     "launcherDescription": "Ask about spending, goals and investments. He remembers your past chats.",
     "openChat": "Open chat",
@@ -2301,7 +2313,7 @@
     "credits": "{count, plural, one {# credit} other {# credits}}",
     "creditsTitle": "Your AI credits",
     "creditsLeft": "{remaining} of {limit} left.",
-    "creditsRule": "Each answer uses 1 credit. On a call, each minute uses 1 more. Scans and WhatsApp use the same credits.",
+    "creditsRule": "Each answer uses 1 credit, or 2 if you send audio. On a call, each minute uses 1 more. Scans and WhatsApp use the same credits.",
     "creditsRenew": "They renew on {date}.",
     "outOfCredits": "You are out of credits. They renew on {date}.",
     "suggestionSave": "Where can I save this month?",

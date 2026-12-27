@@ -49,6 +49,8 @@ export const featureCredits = {
   invoicePage: 5,
   savings: 3,
   chat: 1,
+  /** Mensagem de áudio no chat: a resposta e a transcrição. */
+  chatAudio: 2,
   whatsappText: 12,
   whatsappAudio: 17,
   whatsappReceipt: 20,
