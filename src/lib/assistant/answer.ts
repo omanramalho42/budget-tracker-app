@@ -10,6 +10,8 @@ import { assistantRules } from './prompt'
 import type { FoundReceipt } from '@/lib/receipt-photo-store'
 import { receiptTool, runReceiptTool } from './receipt-tool'
 import { reminderTool, runReminderTool, type Draft } from './reminder-tool'
+import type { PurchaseDraft } from '@/lib/services/purchase-agent'
+import { purchaseTool, runPurchaseTool } from './purchase-tool'
 import { runTransactionTool, transactionTool } from './transaction-tool'
 import { trimToQuestion } from './transcript'
 
@@ -19,8 +21,8 @@ const MAX_ROUNDS = 4
 /**
  * Responde à última mensagem gravada na conversa, em pedaços de texto. Lança
  * erro se não houver resposta. As contas e cobranças que ele preparar entram em
- * `drafts`, e as fotos de comprovantes, em `receipts`; sem essas listas, como na
- * voz, ele não faz nenhuma das duas coisas.
+ * `drafts`, as fotos de comprovantes, em `receipts`, e as compras, em
+ * `purchases`; sem essas listas, como na voz, ele não faz nenhuma dessas coisas.
  */
 export async function* answer(
   userId: string,
@@ -29,11 +31,13 @@ export async function* answer(
     voice,
     drafts,
     receipts,
+    purchases,
     transactionRequestId,
   }: {
     voice: boolean
     drafts?: Draft[]
     receipts?: FoundReceipt[]
+    purchases?: PurchaseDraft[]
     transactionRequestId?: string
   },
 ): AsyncGenerator<string> {
@@ -51,6 +55,7 @@ export async function* answer(
     ...memoryTools,
     ...(drafts ? [reminderTool] : []),
     ...(receipts ? [receiptTool] : []),
+    ...(purchases ? [purchaseTool] : []),
     ...(transactionRequestId ? [transactionTool] : []),
   ]
   let wrote = false
@@ -106,6 +111,9 @@ export async function* answer(
       } else if (receipts && call.name === receiptTool.name) {
         prepared = true
         results.push(await runReceiptTool(userId, call, receipts))
+      } else if (purchases && call.name === purchaseTool.name) {
+        prepared = true
+        results.push(await runPurchaseTool(userId, call, purchases))
       } else if (transactionRequestId && call.name === transactionTool.name) {
         prepared = true
         results.push(
@@ -114,7 +122,7 @@ export async function* answer(
       } else results.push(await runMemoryTool(userId, call))
     }
     // a pessoa já tem a resposta: o resultado da memória não muda nada. O do
-    // lembrete e o da foto mudam, porque podem não ter dado certo
+    // lembrete, o da compra e o da foto mudam, porque podem não ter dado certo
     if (wrote && !prepared) break
     messages.push(
       { role: 'assistant', content: message.content },

@@ -65,6 +65,7 @@ export async function GetConversation(id: string) {
             orderBy: { createdAt: 'asc' },
             select: { id: true, data: true, currency: true, reminderId: true },
           },
+          purchases: { orderBy: { createdAt: 'asc' }, select: { id: true } },
           receipts: {
             orderBy: { position: 'asc' },
             select: {

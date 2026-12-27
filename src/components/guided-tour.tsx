@@ -69,6 +69,8 @@ export function GuidedTour() {
           if (document.querySelector('[role=dialog][data-state=open]')) return
           // a trilha só tem o que mostrar depois de carregar
           if (page === 'trail' && !document.querySelector('[data-tour="trail-now"]')) return
+          // o guia de Economizar é da comparação, e não da aba de metas
+          if (page === 'compare' && !document.querySelector('[data-tour="compare-sharing"]')) return
           clearInterval(timer)
           setSession((value) => value + 1)
           setRun(true)

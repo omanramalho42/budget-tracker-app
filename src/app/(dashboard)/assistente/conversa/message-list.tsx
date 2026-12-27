@@ -8,7 +8,11 @@ import { Monny, MonnyFace } from '@/components/monny'
 import { ASSISTANT_NAME } from '@/lib/assistant/config'
 import { cn } from '@/lib/utils'
 
-import type { SavedReminderDraft, ShownReceipt } from '../../_actions/assistant-chat'
+import type {
+  SavedReminderDraft,
+  ShownReceipt,
+} from '../../_actions/assistant-chat'
+import { PurchaseCard } from './purchase-card'
 import { ReceiptPhoto } from './receipt-photo'
 import { ReminderDraftCard } from './reminder-draft-card'
 
@@ -20,6 +24,7 @@ export type ChatMessage = {
   createdAt?: Date
   reminderDrafts?: SavedReminderDraft[]
   receipts?: ShownReceipt[]
+  purchases?: { id: string }[]
 }
 
 /** Só **negrito** e listas com "- ", que é o que o Monny usa. */
@@ -63,10 +68,13 @@ function FormattedText({ text }: { text: string }) {
 export function MessageList({
   messages,
   thinking,
+  onAsk,
   className,
 }: {
   messages: ChatMessage[]
   thinking: boolean
+  /** Envia uma sugestão dos cartões como pergunta. */
+  onAsk?: (text: string) => void
   className?: string
 }) {
   const t = useTranslations('Monny')
@@ -86,6 +94,7 @@ export function MessageList({
     last?.role,
     last?.receipts?.length,
     last?.reminderDrafts?.length,
+    last?.purchases?.length,
     messages.length,
     thinking,
   ])
@@ -121,7 +130,14 @@ export function MessageList({
               {message.content}
             </div>
           ) : (
-            <div key={message.id} className="w-fit max-w-[92%] space-y-1.5">
+            <div
+              key={message.id}
+              className={cn(
+                'space-y-1.5',
+                // o cartão de compra tem um carrossel e usa a largura toda
+                message.purchases?.length ? 'w-full' : 'w-fit max-w-[92%]',
+              )}
+            >
               <AssistantName
                 voice={message.voice}
                 time={
@@ -137,6 +153,9 @@ export function MessageList({
               </div>
               {message.reminderDrafts?.map((draft) => (
                 <ReminderDraftCard key={draft.id} draft={draft} />
+              ))}
+              {message.purchases?.map(({ id }) => (
+                <PurchaseCard key={id} id={id} onAsk={onAsk} />
               ))}
               {message.receipts?.map((receipt) => (
                 <ReceiptPhoto key={receipt.id} receipt={receipt} />

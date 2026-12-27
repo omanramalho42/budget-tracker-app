@@ -11,6 +11,7 @@ import { spendCredit } from '@/lib/assistant/credits'
 import { refundCredits } from '@/lib/billing-access'
 import type { FoundReceipt } from '@/lib/receipt-photo-store'
 import type { Draft } from '@/lib/assistant/reminder-tool'
+import type { PurchaseDraft } from '@/lib/services/purchase-agent'
 import { sessionUserId } from '@/lib/assistant/session'
 
 export const dynamic = 'force-dynamic'
@@ -62,6 +63,7 @@ export async function POST(request: Request) {
       let content = ''
       const drafts: Draft[] = []
       const receipts: FoundReceipt[] = []
+      const purchases: PurchaseDraft[] = []
       try {
         for await (const part of answer(
           userId,
@@ -70,13 +72,20 @@ export async function POST(request: Request) {
             voice: false,
             drafts,
             receipts,
+            purchases,
             transactionRequestId: randomUUID(),
           },
         )) {
           content += part
           send({ type: 'text', text: part })
         }
-        await saveAnswer(conversationId, content, drafts, receipts)
+        await saveAnswer(
+          conversationId,
+          content,
+          drafts,
+          receipts,
+          purchases,
+        )
         send({ type: 'done' })
       } catch (error) {
         console.error('Falha ao responder no chat do assistente.', error)

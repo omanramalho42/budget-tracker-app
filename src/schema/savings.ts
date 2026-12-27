@@ -23,6 +23,13 @@ export const SavingsGoalSchema = z.object({
     .positive('targetPositive')
     .max(1_000_000_000),
   targetDate: z.coerce.date().optional().nullable(),
+  // rendimento simulado, em % do CDI; vazio, o objetivo não rende
+  cdiPercent: z.coerce
+    .number()
+    .min(1, 'cdiRange')
+    .max(300, 'cdiRange')
+    .optional()
+    .nullable(),
 })
 export type SavingsGoalSchemaType = z.infer<typeof SavingsGoalSchema>
 
@@ -35,8 +42,8 @@ export type UpdateSavingsGoalSchemaType = z.infer<
 
 export const SavingsMovementSchema = z.object({
   goalId: z.string().uuid(),
-  // guardar ou retirar; o valor é sempre informado positivo
-  kind: z.enum(['deposit', 'withdraw']),
+  // guardar, retirar ou registrar o rendimento; o valor é sempre positivo
+  kind: z.enum(['deposit', 'withdraw', 'yield']),
   // centavos inteiros: evita saldos fracionados como 0,0005
   amount: z.coerce
     .number()

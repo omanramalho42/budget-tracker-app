@@ -49,20 +49,21 @@ export default function MovementDialog({
   trigger,
 }: {
   goal: SavingsGoalWithSummary
-  kind: 'deposit' | 'withdraw'
+  kind: SavingsMovementSchemaType['kind']
   trigger: React.ReactNode
 }) {
   const t = useTranslations('MovementDialog')
   const [open, setOpen] = useState(false)
   const queryClient = useQueryClient()
   const formatter = GetFormatterForCurrency(goal.currency)
-  const isDeposit = kind === 'deposit'
+  const isWithdraw = kind === 'withdraw'
+  const isYield = kind === 'yield'
 
   const form = useForm<SavingsMovementSchemaType>({
     resolver: zodResolver(
       SavingsMovementSchema.refine(
         (v) =>
-          v.kind === 'deposit' ||
+          v.kind !== 'withdraw' ||
           Math.round(v.amount * 100) <= Math.round(goal.saved * 100),
         {
           path: ['amount'],
@@ -78,15 +79,21 @@ export default function MovementDialog({
       AddSavingsMovement(values),
     onSuccess: async (_, values) => {
       const reached =
-        isDeposit &&
+        !isWithdraw &&
         goal.saved + values.amount >= goal.targetAmount &&
         !goal.isCompleted
       toast.success(
         reached
           ? t('goalReached', { name: goal.name })
-          : isDeposit
-            ? t('amountSaved', { amount: formatter.format(values.amount), name: goal.name })
-            : t('amountWithdrawn', { amount: formatter.format(values.amount), name: goal.name }),
+          : !isWithdraw
+            ? t(isYield ? 'yieldSaved' : 'amountSaved', {
+                amount: formatter.format(values.amount),
+                name: goal.name,
+              })
+            : t('amountWithdrawn', {
+                amount: formatter.format(values.amount),
+                name: goal.name,
+              }),
         { id: 'movement-dialog' },
       )
       await queryClient.invalidateQueries({ queryKey: ['savings-goals'] })
@@ -110,8 +117,9 @@ export default function MovementDialog({
             kind,
             note: '',
             // sugere o valor mensal necessário para cumprir o prazo
-            amount:
-              isDeposit && goal.monthlyNeeded
+            amount: isYield
+              ? goal.yield.pending
+              : !isWithdraw && goal.monthlyNeeded
                 ? goal.monthlyNeeded
                 : (undefined as unknown as number),
           })
@@ -122,12 +130,17 @@ export default function MovementDialog({
       <DialogContent className="w-[95vw] max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {isDeposit ? t('saveTo') : t('withdrawFrom')} {goal.icon} {goal.name}
+            {t(isYield ? 'yieldOf' : isWithdraw ? 'withdrawFrom' : 'saveTo')}{' '}
+            {goal.icon} {goal.name}
           </DialogTitle>
           <DialogDescription>
-            {isDeposit
-              ? t('remainingToTarget', { remaining: formatter.format(goal.remaining) })
-              : t('availableSaved', { saved: formatter.format(goal.saved) })}
+            {isYield
+              ? t('yieldDescription')
+              : !isWithdraw
+                ? t('remainingToTarget', {
+                    remaining: formatter.format(goal.remaining),
+                  })
+                : t('availableSaved', { saved: formatter.format(goal.saved) })}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -151,7 +164,9 @@ export default function MovementDialog({
                   <FormControl>
                     <Input
                       placeholder={
-                        isDeposit ? t('eGDecemberLeftovers') : t('eGTickets')
+                        isYield
+                          ? undefined
+                          : t(isWithdraw ? 'eGTickets' : 'eGDecemberLeftovers')
                       }
                       maxLength={120}
                       {...field}
@@ -171,15 +186,17 @@ export default function MovementDialog({
                 type="submit"
                 disabled={mutation.isPending}
                 className={
-                  isDeposit
-                    ? 'bg-emerald-600 text-white hover:bg-emerald-700'
-                    : 'bg-rose-600 text-white hover:bg-rose-700'
+                  isWithdraw
+                    ? 'bg-rose-600 text-white hover:bg-rose-700'
+                    : 'bg-emerald-600 text-white hover:bg-emerald-700'
                 }
               >
                 {mutation.isPending && (
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                 )}
-                {isDeposit ? t('save') : t('withdraw')}
+                {t(
+                  isYield ? 'yieldRegister' : isWithdraw ? 'withdraw' : 'save',
+                )}
               </Button>
             </DialogFooter>
           </form>

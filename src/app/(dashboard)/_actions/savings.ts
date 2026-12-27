@@ -4,9 +4,14 @@ import { getTranslations } from 'next-intl/server'
 import { redirect } from 'next/navigation'
 
 import { currentUser } from '@clerk/nextjs/server'
+import type { SavingsGoal } from '@prisma/client'
 
+import { cdiRates } from '@/lib/cdi-rate'
+import { simulateYield, type CdiRate } from '@/lib/cdi-yield'
 import { prisma } from '@/lib/prisma'
+import { parseDay } from '@/lib/reminders'
 import { summarizeGoal } from '@/lib/savings'
+import { todayInBrazil } from '@/lib/whatsapp-assistant/understand'
 
 import {
   GoalIdSchema,
@@ -53,6 +58,27 @@ async function getOwnedGoal(userId: string, id: string) {
   return goal
 }
 
+/** Rendimento simulado e ainda não registrado, sem arredondar. */
+function pendingYield(
+  goal: Pick<SavingsGoal, 'cdiPercent' | 'yieldSince' | 'yieldBase'>,
+  deposits: { amount: number; date: Date }[],
+  rates: CdiRate[],
+) {
+  const { cdiPercent, yieldSince: since, yieldBase: base } = goal
+  if (!cdiPercent || !since) return { earned: base, perDay: 0 }
+  return simulateYield({
+    movements: deposits.map(({ amount, date }) => ({
+      amount,
+      day: parseDay(todayInBrazil(date)),
+    })),
+    rates,
+    cdiPercent,
+    since,
+    base,
+    today: parseDay(todayInBrazil()),
+  })
+}
+
 export async function GetSavingsGoals() {
   const userDb = await getUserDb()
 
@@ -63,14 +89,28 @@ export async function GetSavingsGoals() {
       deposits: { orderBy: [{ date: 'desc' }, { createdAt: 'desc' }] },
     },
   })
+  const rates = goals.some((goal) => goal.cdiPercent) ? await cdiRates() : []
 
   return goals.map((goal) => {
-    const { deposits, ...rest } = goal
+    const { deposits, yieldBase: _base, ...rest } = goal
+    const { earned, perDay } = pendingYield(goal, deposits, rates)
     return {
       ...rest,
       ...summarizeGoal(goal, deposits),
+      yield: {
+        // para baixo: não mostra um centavo que ainda não rendeu
+        pending: Math.floor(earned * 100 + 1e-6) / 100,
+        perDay,
+        registered:
+          Math.round(
+            deposits.reduce((sum, d) => sum + (d.isYield ? d.amount : 0), 0) *
+              100,
+          ) / 100,
+        /** CDI anual em vigor; null se nunca foi possível consultar. */
+        annualRate: rates.at(-1)?.annualRate ?? null,
+      },
       // as últimas movimentações bastam para o histórico do cartão
-      deposits: deposits.slice(0, 10),
+      deposits: deposits.slice(0, 50),
     }
   })
 }
@@ -88,6 +128,8 @@ export async function CreateSavingsGoal(form: SavingsGoalSchemaType) {
     select: { currency: true },
   })
 
+  const currency = settings?.currency || 'BRL'
+
   return prisma.savingsGoal.create({
     data: {
       userId: userDb.id,
@@ -96,7 +138,13 @@ export async function CreateSavingsGoal(form: SavingsGoalSchemaType) {
       color: data.color,
       targetAmount: data.targetAmount,
       targetDate: data.targetDate ?? null,
-      currency: settings?.currency || 'BRL',
+      currency,
+      // o CDI só faz sentido em reais
+      ...(currency === 'BRL' &&
+        data.cdiPercent && {
+          cdiPercent: data.cdiPercent,
+          yieldSince: parseDay(todayInBrazil()),
+        }),
     },
   })
 }
@@ -104,17 +152,33 @@ export async function CreateSavingsGoal(form: SavingsGoalSchemaType) {
 export async function UpdateSavingsGoal(form: UpdateSavingsGoalSchemaType) {
   const data = UpdateSavingsGoalSchema.parse(form)
   const userDb = await getUserDb()
-  await getOwnedGoal(userDb.id, data.id)
+  const goal = await getOwnedGoal(userDb.id, data.id)
+  const cdiPercent = goal.currency === 'BRL' ? data.cdiPercent || null : null
+  const rates =
+    goal.cdiPercent && goal.cdiPercent !== cdiPercent ? await cdiRates() : []
 
-  return prisma.savingsGoal.update({
-    where: { id: data.id },
-    data: {
-      name: data.name,
-      icon: data.icon || '🐷',
-      color: data.color,
-      targetAmount: data.targetAmount,
-      targetDate: data.targetDate ?? null,
-    },
+  return prisma.$transaction(async (tx) => {
+    await lockGoalBalance(tx, data.id)
+    const current = await tx.savingsGoal.findUniqueOrThrow({
+      where: { id: data.id },
+      include: { deposits: { select: { amount: true, date: true } } },
+    })
+    return tx.savingsGoal.update({
+      where: { id: data.id },
+      data: {
+        name: data.name,
+        icon: data.icon || '🐷',
+        color: data.color,
+        targetAmount: data.targetAmount,
+        targetDate: data.targetDate ?? null,
+        // a nova taxa vale de hoje em diante: o que já rendeu fica como está
+        ...(current.cdiPercent !== cdiPercent && {
+          cdiPercent,
+          yieldBase: pendingYield(current, current.deposits, rates).earned,
+          yieldSince: cdiPercent ? parseDay(todayInBrazil()) : null,
+        }),
+      },
+    })
   })
 }
 
@@ -156,11 +220,27 @@ export async function AddSavingsMovement(form: SavingsMovementSchemaType) {
       }
     }
 
+    const isYield = data.kind === 'yield'
+    if (isYield) {
+      // o valor do banco substitui a simulação, que recomeça de hoje
+      const goal = await tx.savingsGoal.findUniqueOrThrow({
+        where: { id: data.goalId },
+        select: { cdiPercent: true },
+      })
+      await tx.savingsGoal.update({
+        where: { id: data.goalId },
+        data: {
+          yieldBase: 0,
+          yieldSince: goal.cdiPercent ? parseDay(todayInBrazil()) : null,
+        },
+      })
+    }
     return tx.savingsDeposit.create({
       data: {
         goalId: data.goalId,
         amount: data.kind === 'withdraw' ? -data.amount : data.amount,
         note: data.note || null,
+        isYield,
       },
     })
   })
@@ -184,6 +264,12 @@ export async function DeleteSavingsMovement(form: { id: string }) {
         t('cantUndoTheAmountHasAlready'),
       )
     }
+    // o rendimento volta a ser só simulado
+    if (movement.isYield)
+      await tx.savingsGoal.update({
+        where: { id: movement.goalId },
+        data: { yieldBase: { increment: movement.amount } },
+      })
     return tx.savingsDeposit.delete({ where: { id } })
   })
 }

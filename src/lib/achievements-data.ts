@@ -83,7 +83,7 @@ async function countFacts(userId: string, today: string) {
       select: {
         targetAmount: true,
         targetDate: true,
-        deposits: { select: { amount: true, date: true } },
+        deposits: { select: { amount: true, date: true, isYield: true } },
       },
     }),
     prisma.invoiceImport.count({ where: { userId } }),
@@ -160,7 +160,7 @@ async function countFacts(userId: string, today: string) {
     invoices,
     deposits: goals
       .flatMap(({ deposits }) => deposits)
-      .filter(({ amount }) => amount > 0).length,
+      .filter(({ amount, isYield }) => amount > 0 && !isYield).length,
     goals: goals.filter(
       (goal) => summarizeGoal(goal, goal.deposits).isCompleted,
     ).length,

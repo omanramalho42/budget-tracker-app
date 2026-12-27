@@ -345,6 +345,7 @@ export function MonnyChat({
           <MessageList
             messages={messages}
             thinking={Boolean(mine) && mine?.messages.length === 1}
+            onAsk={pending ? undefined : send}
           />
         )}
 
@@ -379,7 +380,7 @@ function Suggestions({
         : t(text),
   }))
   return (
-    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
       {cards.map(({ text, icon: Icon, color }) => (
         <li key={text}>
           <button
