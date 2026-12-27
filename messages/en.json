@@ -3208,7 +3208,7 @@
     "back": "Back",
     "noOffers": "No offers found. Add an option with the price you found.",
     "noSearch": "Add an option with its price to include it.",
-    "searchFailed": "Couldn’t search for offers right now.",
+    "searchFailed": "The stores didn’t respond to the search. Try again later, or add an option with the price you found.",
     "tryAgain": "Try again",
     "monnyPick": "Monny’s pick",
     "example": "Example",

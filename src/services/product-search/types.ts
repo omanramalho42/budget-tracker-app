@@ -21,6 +21,6 @@ export type ProductQuery = {
 /** Quem encontra produtos e preços. Não compra nada. */
 export interface ProductSearchProvider {
   /** Guardado em cada opção, em `PurchaseBundleItem.source`. */
-  readonly name: 'pricewise' | 'mock'
+  readonly name: 'google-shopping' | 'pricewise' | 'mock'
   search(query: ProductQuery): Promise<ProductOffer[]>
 }

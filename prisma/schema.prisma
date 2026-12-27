@@ -789,7 +789,7 @@ model PurchaseBundleItem {
   estimatedDeliveryAt DateTime?
   status              PurchaseItemStatus @default(CANDIDATE)
   // a sugestão do Monny para o slot
-  // user, pricewise ou mock
+  // user, google-shopping, pricewise ou mock
   source              String
   paymentMethod       PurchasePayment?
   // link de pagamento ou Pix copia e cola; só vai para a tela depois de aprovar

@@ -49,12 +49,16 @@ teto seguro = menor entre caixa livre, resta do limite da categoria e teto dito 
 
 ## 3. Preços e pagamento
 
-- `ProductSearchProvider` (`src/services/product-search`) tem o PriceWise e o mock.
+- `ProductSearchProvider` (`src/services/product-search`) tem o Google Shopping (SerpApi), o PriceWise e o mock, nessa ordem.
 - `PaymentExecutionAdapter` (`src/services/payment`) só devolve o link ou o Pix. Um BaaS entra ali na Fase 2.
+
+### Google Shopping
+
+Com `SERPAPI_API_KEY`, a busca usa o Google Shopping do Brasil, que cobre várias lojas. Cada item gasta uma busca do plano da SerpApi. O link abre a página do produto no Google, e o prazo não é informado. Ficam de fora usados, preços por mês e preços muito abaixo dos outros.
 
 ### Vale usar a API do PriceWise?
 
-Vale, como fonte opcional. Ela já busca por nome, separa variantes, descarta preço suspeito e devolve preço, frete quando a loja informa e link. O adaptador está pronto e só depende de `PRICEWISE_API_URL` e `PRICEWISE_API_KEY` na Vercel.
+Só como reserva. No uso real, a Amazon e o AliExpress bloquearam as consultas (`blocked`), e nenhuma oferta voltou. Ela já busca por nome, separa variantes, descarta preço suspeito e devolve preço, frete quando a loja informa e link. O adaptador está pronto e só depende de `PRICEWISE_API_URL` e `PRICEWISE_API_KEY` na Vercel.
 
 Limites que vêm do código dela:
 

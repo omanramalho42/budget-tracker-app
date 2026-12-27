@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { googleShoppingProvider } from './google-shopping'
 import { mockProvider } from './mock'
 import { pricewiseProvider } from './pricewise'
 
@@ -77,6 +78,78 @@ test('loja bloqueada é falha, e nada encontrado é lista vazia', async (t) => {
   assert.deepEqual(await search(), [])
   answerWith({}, 503)
   await assert.rejects(search(), /503/)
+})
+
+const shopping = (currency = 'BRL') =>
+  googleShoppingProvider('chave').search({ text: 'fone bluetooth', currency })
+const result = (rest: object = {}) => ({
+  title: 'Fone QCY T13',
+  source: 'Magalu',
+  product_link: 'https://www.google.com/shopping/product/1',
+  price: 'R$ 109,90',
+  extracted_price: 109.9,
+  ...rest,
+})
+
+test('o Google Shopping busca no Brasil e devolve ofertas no formato do app', async (t) => {
+  const original = globalThis.fetch
+  t.after(() => void (globalThis.fetch = original))
+  const calls = answerWith({
+    shopping_results: [
+      result({ delivery: 'Frete grátis' }),
+      result({ delivery: 'Frete grátis acima de R$ 199' }),
+    ],
+  })
+  const [free, conditional] = await shopping()
+  assert.deepEqual(free, {
+    title: 'Fone QCY T13',
+    merchant: 'Magalu',
+    url: 'https://www.google.com/shopping/product/1',
+    price: 109.9,
+    shippingCost: 0,
+    available: true,
+    estimatedDeliveryAt: null,
+  })
+  assert.equal(conditional.shippingCost, null)
+  const { searchParams } = new URL(calls[0].url)
+  assert.equal(searchParams.get('q'), 'fone bluetooth')
+  assert.equal(searchParams.get('gl'), 'br')
+  assert.equal(searchParams.get('api_key'), 'chave')
+  assert.deepEqual(await shopping('USD'), [])
+  assert.equal(calls.length, 1)
+})
+
+test('o Google Shopping descarta usado, preço por mês, outra moeda e acessório', async (t) => {
+  const original = globalThis.fetch
+  t.after(() => void (globalThis.fetch = original))
+  answerWith({
+    shopping_results: [
+      result(),
+      result({ price: 'R$ 120,00', extracted_price: 120 }),
+      result({ title: 'Capa', price: 'R$ 15,00', extracted_price: 15 }),
+      result({ second_hand_condition: 'usado' }),
+      result({ installment: { period: 12 } }),
+      result({ price: 'US$ 90.00', extracted_price: 90 }),
+      result({ price: undefined, extracted_price: undefined }),
+    ],
+  })
+  assert.deepEqual(
+    (await shopping()).map(({ price }) => price),
+    [109.9, 120],
+  )
+})
+
+test('o Google Shopping separa nada encontrado de falha', async (t) => {
+  const original = globalThis.fetch
+  t.after(() => void (globalThis.fetch = original))
+  answerWith({
+    error: "Google hasn't returned any results for this query.",
+  })
+  assert.deepEqual(await shopping(), [])
+  answerWith({ error: 'Search failed' })
+  await assert.rejects(shopping(), /Search failed/)
+  answerWith({}, 429)
+  await assert.rejects(shopping(), /429/)
 })
 
 test('os exemplos são sempre os mesmos para o mesmo nome', async () => {
