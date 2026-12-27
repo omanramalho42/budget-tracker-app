@@ -1020,6 +1020,18 @@
     "couldntSaveHabitAlerts": "Couldn't save your streak and achievement preference."
   },
   "SettingsPage": {
+    "appearance": "Appearance",
+    "theme": "Theme",
+    "accent": "Accent color",
+    "light": "Light",
+    "dark": "Dark",
+    "system": "System",
+    "purple": "Purple",
+    "red": "Red",
+    "green": "Green",
+    "blue": "Blue",
+    "orange": "Orange",
+    "appearanceFailed": "Couldn't save your appearance settings.",
     "settings": "Settings",
     "manageYourProfileAndAlerts": "Manage your profile and this device’s alerts.",
     "emailSendingIsntSetUpIn": "Email sending isn't set up in this environment yet.",
@@ -1796,7 +1808,8 @@
     "outOfCredits": "You are out of AI credits. See the plans in Settings.",
     "voiceUnavailable": "Voice is unavailable right now. You can write to Monny instead.",
     "voiceNotInPlan": "Voice calls are part of the Premium and Deluxe plans.",
-    "couldntStartVoice": "The call could not be started. Try again in a moment."
+    "couldntStartVoice": "The call could not be started. Try again in a moment.",
+    "voiceWorkerUnavailable": "The local voice meter is unavailable. Start Inngest with npm run dev:voice-worker and try again."
   },
   "CompanyErrors": {
     "pleaseSignIn": "Please sign in",
@@ -2144,6 +2157,8 @@
     "home": "Budget Tracker, dashboard"
   },
   "SecuritySettings": {
+    "noPrimaryEmail": "No email address on file",
+    "loadingPrimaryEmail": "Loading your sign-in email…",
     "passwordIncorrect": "The current password is incorrect.",
     "passwordPwned": "Choose a password you haven’t used before.",
     "passwordTooShort": "The new password is too short.",
@@ -2951,6 +2966,10 @@
     "tryNow": "Want to talk now? Tap <link>Monny, call me</link> under Assistant."
   },
   "ReminderCalls": {
+    "providerInviteFailed": "The phone service couldn't start the call.",
+    "testQueued": "Queued…",
+    "testNoUpdate": "The test did not return a result in time.",
+    "phoneGuide": "How to receive the call",
     "title": "Monny's call on the due date",
     "maintenance": "Under maintenance",
     "hint": "At 10 AM, Fortaleza time, Monny calls you if something is due that day. The voice is AI-generated.",
@@ -2965,7 +2984,7 @@
     "failed": "Couldn't save. Try again.",
     "test": "Call now to test",
     "testing": "Calling…",
-    "testRequested": "Monny will call you in a moment.",
+    "testRequested": "Call request sent.",
     "testFailed": "Couldn't request the call.",
     "last": "Last call, {date}: {status}",
     "calling": "in progress",

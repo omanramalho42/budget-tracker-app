@@ -24,6 +24,7 @@ const requestSchema = z.object({
 
 /** Uma fila atrasada não liga fora deste horário. */
 const HOURS = { from: 9, until: 18 }
+const TEST_MAX_AGE_MS = 2 * 60_000
 
 type Recipients = NonNullable<
   Parameters<typeof prisma.user.findMany>[0]
@@ -116,6 +117,8 @@ export const placeReminderCall = inngest.createFunction(
   async ({ event, step }) => {
     const request = requestSchema.parse(event.data)
     const open = await step.run('dial', async () => {
+      if (request.test && event.ts && Date.now() - event.ts > TEST_MAX_AGE_MS)
+        return null
       if (!request.test && !withinCallHours(request.day, HOURS))
         return null
       return dialCall({ ...request, kind: 'reminder' })

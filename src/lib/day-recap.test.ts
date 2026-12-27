@@ -121,4 +121,7 @@ test('lembra do que venceu, de quem paga até amanhã e das contas da semana', (
       ['Internet', 'em 7 dias'],
     ],
   )
+  assert.equal(a_pagar.atrasados.quantidade, 2)
+  assert.equal(a_pagar.hoje.quantidade, 0)
+  assert.equal(a_receber.amanha.quantidade, 1)
 })

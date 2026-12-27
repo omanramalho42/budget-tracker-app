@@ -140,7 +140,7 @@ export function EmailSettings({ suggestedEmail }: { suggestedEmail?: string }) {
         <CardTitle>{t("primaryEmail")}</CardTitle>
         <CardDescription className="break-all">
           {user?.primaryEmailAddress?.emailAddress ??
-            (user ? "Nenhum e-mail cadastrado" : "Carregando o e-mail de acesso…")}
+            t(user ? "noPrimaryEmail" : "loadingPrimaryEmail")}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -151,7 +151,6 @@ export function EmailSettings({ suggestedEmail }: { suggestedEmail?: string }) {
         >
           {!candidate && (
             <label className="grid gap-1 text-sm">
-              Novo e-mail
               {t("newEmail")}
               <Input name="email" type="email" autoComplete="email" defaultValue={suggestedEmail} required />
             </label>

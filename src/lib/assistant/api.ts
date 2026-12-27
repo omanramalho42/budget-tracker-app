@@ -26,6 +26,9 @@ export const turnsInput = z.object({
     .max(60),
 })
 export const syncInput = turnsInput.extend({ end: z.boolean() })
+export const voiceAnswerInput = turnsInput.extend({
+  delegationId: z.string().min(1).max(200).optional(),
+})
 
 /** Uma linha de JSON por evento na resposta do chat. */
 export type ChatEvent =

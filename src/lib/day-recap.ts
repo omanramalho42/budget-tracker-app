@@ -143,25 +143,31 @@ const MAX_REMINDERS = 5
 /** O que está atrasado ou vence logo, do mais antigo ao mais distante. */
 export function dayAhead(reminders: Reminder[], today: string) {
   const list = (kind: keyof typeof AHEAD) => {
-    const near = reminders
+    const open = reminders
+      .filter((reminder) => reminder.kind === kind)
       .map((reminder) => ({
         ...reminder,
         days: daysUntil(reminder.dueDate, parseDay(today)),
       }))
-      .filter(
-        (reminder) =>
-          reminder.kind === kind &&
-          reminder.days >= -MAX_LATE &&
-          reminder.days <= AHEAD[kind],
-      )
       .sort((a, b) => a.days - b.days)
+    const near = open.filter(
+      ({ days }) => days >= -MAX_LATE && days <= AHEAD[kind],
+    )
+    const item = (reminder: (typeof open)[number]) => ({
+      nome: reminder.title.slice(0, 80),
+      valor: formatMoney(remainingAmount(reminder), reminder.currency),
+      vencimento: formatDay(reminder.dueDate),
+      quando: when(reminder.days),
+    })
+    const summary = (items: typeof open) => ({
+      quantidade: items.length,
+      destaques: items.slice(0, 2).map(item),
+    })
     return {
-      itens: near.slice(0, MAX_REMINDERS).map((reminder) => ({
-        nome: reminder.title.slice(0, 80),
-        valor: formatMoney(remainingAmount(reminder), reminder.currency),
-        vencimento: formatDay(reminder.dueDate),
-        quando: when(reminder.days),
-      })),
+      atrasados: summary(open.filter(({ days }) => days < 0)),
+      hoje: summary(open.filter(({ days }) => days === 0)),
+      amanha: summary(open.filter(({ days }) => days === 1)),
+      itens: near.slice(0, MAX_REMINDERS).map(item),
       outros_no_app: Math.max(0, near.length - MAX_REMINDERS),
     }
   }

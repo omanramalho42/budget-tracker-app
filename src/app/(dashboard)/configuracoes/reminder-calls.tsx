@@ -2,13 +2,13 @@
 
 import { useLocale, useTranslations } from 'next-intl'
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 
-import { saveReminderCalls, testCall } from '../_actions/settings'
+import { GetTestCall, saveReminderCalls, testCall } from '../_actions/settings'
 import { PhoneGuide } from './phone-guide'
 
 const STATUS = {
@@ -35,17 +35,67 @@ export function ReminderCalls({
   /** Número que aparece na tela de quem recebe. */
   caller: string | null
   credits: number
-  lastCall: { status: string; error: string | null; at: string } | null
+  lastCall: {
+    status: string
+    error: string | null
+    at: string
+    providerInviteFailed: boolean
+  } | null
 }) {
   const t = useTranslations('ReminderCalls')
   const locale = useLocale()
   const [enabled, setEnabled] = useState(saved)
   const [busy, setBusy] = useState(false)
-  // quem não recebeu a última ligação já encontra os passos abertos
-  const [guide, setGuide] = useState(
-    lastCall?.status === 'missed' || lastCall?.status === 'failed',
-  )
+  const [guide, setGuide] = useState(false)
+  const [testMinute, setTestMinute] = useState<string>()
+  const [testResult, setTestResult] =
+    useState<Awaited<ReturnType<typeof GetTestCall>>>(null)
+  const [testTimedOut, setTestTimedOut] = useState(false)
   const ready = available && Boolean(access && phone)
+  const testing = testMinute !== undefined
+  const displayedCall = testResult ?? lastCall
+
+  useEffect(() => {
+    if (!testMinute) return
+    let active = true
+    let timer: ReturnType<typeof setTimeout>
+    const deadline = Date.now() + 100_000
+    const poll = async () => {
+      const call = await GetTestCall(testMinute).catch(() => null)
+      if (!active) return
+      if (call) {
+        setTestResult(call)
+        if (call.status !== 'calling') {
+          setTestMinute(undefined)
+          return
+        }
+      }
+      if (Date.now() >= deadline) {
+        setTestTimedOut(true)
+        setTestMinute(undefined)
+        return
+      }
+      timer = setTimeout(poll, 3_000)
+    }
+    timer = setTimeout(poll, 0)
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+  }, [testMinute])
+
+  async function requestTest() {
+    setTestTimedOut(false)
+    await run(
+      async () => {
+        const { minute } = await testCall()
+        setTestResult(null)
+        setTestMinute(minute)
+      },
+      t('testRequested'),
+      t('testFailed'),
+    )
+  }
 
   async function run(
     action: () => Promise<unknown>,
@@ -122,39 +172,54 @@ export function ReminderCalls({
           type="button"
           size="sm"
           variant="outline"
-          disabled={busy}
-          onClick={() =>
-            run(
-              () => testCall(),
-              t('testRequested'),
-              t('testFailed'),
-            )
-          }
+          disabled={busy || testing}
+          onClick={requestTest}
         >
-          {busy ? t('testing') : t('test')}
+          {testing ? t(testResult ? 'testing' : 'testQueued') : t('test')}
         </Button>
       )}
-      {lastCall && (
-        <p className="text-xs text-muted-foreground">
-          {t('last', {
-            date: new Intl.DateTimeFormat(locale, {
-              dateStyle: 'short',
-              timeStyle: 'short',
-            }).format(new Date(lastCall.at)),
-            status: t(
-              STATUS[lastCall.status as keyof typeof STATUS] ?? 'callFailed',
-            ),
-          })}
-          {lastCall.error && ` (${lastCall.error})`}
+      {testTimedOut && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {t('testNoUpdate')}
         </p>
       )}
+      {displayedCall && (!testing || testResult) && (
+        <div role="status" className="space-y-1 text-xs text-muted-foreground">
+          <p>
+            {t('last', {
+              date: new Intl.DateTimeFormat(locale, {
+                dateStyle: 'short',
+                timeStyle: 'short',
+              }).format(new Date(displayedCall.at)),
+              status: t(
+                STATUS[displayedCall.status as keyof typeof STATUS] ??
+                  'callFailed',
+              ),
+            })}
+            {displayedCall.error && ` (${displayedCall.error})`}
+          </p>
+          {displayedCall.providerInviteFailed && (
+            <p>{t('providerInviteFailed')}</p>
+          )}
+        </div>
+      )}
       {ready && caller && (
-        <PhoneGuide
-          about="call"
-          caller={caller}
-          open={guide}
-          onOpenChange={setGuide}
-        />
+        <>
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            onClick={() => setGuide(true)}
+          >
+            {t('phoneGuide')}
+          </Button>
+          <PhoneGuide
+            about="call"
+            caller={caller}
+            open={guide}
+            onOpenChange={setGuide}
+          />
+        </>
       )}
     </div>
   )
