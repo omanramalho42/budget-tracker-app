@@ -5,15 +5,19 @@ import { useLocale, useTranslations } from 'next-intl'
 import React, { useCallback, useMemo, useState } from 'react'
 
 import { Badge } from '@/components/ui/badge'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import SkeletonWrapper from '@/components/skeleton-wrapper'
 
 import HistoryPeriodSelector from './history-period-selector'
 
 import {
+  Area,
+  AreaChart,
   Bar,
   BarChart,
   CartesianGrid,
+  Cell,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -34,6 +38,8 @@ function History({ userSettings }: { userSettings: UserSettings }) {
   const t = useTranslations('History')
   const locale = useLocale()
   const [timeframe, setTimeframe] = useState<Timeframe>('month')
+  const [chartType, setChartType] = useState<'bar' | 'area'>('bar')
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
   const [period, setPeriod] = useState<Period>({
     month: new Date().getMonth(),
     year: new Date().getFullYear(),
@@ -53,13 +59,30 @@ function History({ userSettings }: { userSettings: UserSettings }) {
 
   const dataAvaliable =
     historyDataQuery.data && historyDataQuery.data.length > 0
+  const chartData = historyDataQuery.data ?? []
+  const latestActivity = chartData.findLastIndex(
+    (row: { income: number; expense: number }) =>
+      row.income > 0 || row.expense > 0,
+  )
+  const highlightedIndex = hoveredIndex ?? latestActivity
+  const axisLabel = (data: { year: number; month: number; day?: number }) => {
+    const date = new Date(data.year, data.month, data.day || 1)
+    return date.toLocaleDateString(
+      locale,
+      timeframe === 'year' ? { month: 'short' } : { day: '2-digit' },
+    )
+  }
+  const compactNumber = new Intl.NumberFormat(locale, {
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  })
 
   return (
-    <section data-tour="home-history" className="min-w-0">
-      <h2 className="text-2xl font-bold sm:text-3xl">{t('history')}</h2>
-      <Card className="col-span-12 mt-2 w-full">
+    <section data-tour="home-history" className="h-full min-w-0">
+      <Card className="flex h-full w-full flex-col overflow-hidden border-border/80 shadow-sm dark:bg-[#16191d]">
         <CardHeader className="gap-2 p-4 sm:p-6">
-          <CardTitle className="flex flex-wrap items-center justify-between gap-3">
+          <h4 className="text-base font-semibold">{t('history')}</h4>
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <HistoryPeriodSelector
               period={period}
               setPeriod={setPeriod}
@@ -67,7 +90,16 @@ function History({ userSettings }: { userSettings: UserSettings }) {
               setTimeframe={setTimeframe}
             />
 
-            <div className="flex h-10 gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Tabs
+                value={chartType}
+                onValueChange={(value) => setChartType(value as 'bar' | 'area')}
+              >
+                <TabsList aria-label={t('chartType')}>
+                  <TabsTrigger value="bar">{t('bars')}</TabsTrigger>
+                  <TabsTrigger value="area">{t('area')}</TabsTrigger>
+                </TabsList>
+              </Tabs>
               <Badge
                 variant={'outline'}
                 className="flex items-center gap-2 text-sm"
@@ -83,79 +115,205 @@ function History({ userSettings }: { userSettings: UserSettings }) {
                 {t('withdrawals')}
               </Badge>
             </div>
-          </CardTitle>
+          </div>
         </CardHeader>
         <CardContent className="px-2 pb-4 sm:px-6">
           <SkeletonWrapper isLoading={historyDataQuery.isFetching}>
             {dataAvaliable && (
-              <ResponsiveContainer width={'100%'} height={300}>
-                <BarChart
-                  height={300}
-                  data={historyDataQuery.data}
-                  barCategoryGap={5}
+              <div
+                role="region"
+                aria-label={t('chartDescription')}
+                tabIndex={
+                  timeframe === 'month' && chartType === 'bar' ? 0 : undefined
+                }
+                className="overflow-x-auto rounded-xl bg-muted/20 px-1 py-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring dark:bg-[#111315] sm:px-3"
+              >
+                <div
+                  className={
+                    timeframe === 'month' && chartType === 'bar'
+                      ? 'min-w-[800px]'
+                      : 'min-w-0'
+                  }
                 >
-                  <defs>
-                    <linearGradient id="incomeBar" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0" stopColor="#10b981" stopOpacity="1" />
-                      <stop offset="1" stopColor="#10b981" stopOpacity="0" />
-                    </linearGradient>
-                    <linearGradient id="expenseBar" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0" stopColor="#ef4444" stopOpacity="1" />
-                      <stop offset="1" stopColor="#ef4444" stopOpacity="0" />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid
-                    strokeDasharray="5 5"
-                    strokeOpacity={'0.2'}
-                    vertical={false}
-                  />
-                  <XAxis
-                    stroke="#888888"
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={false}
-                    padding={{ left: 5, right: 5 }}
-                    dataKey={(data) => {
-                      const { year, month, day } = data
-                      const date = new Date(year, month, day || 1)
-                      if (timeframe === 'year') {
-                        return date.toLocaleDateString(locale, {
-                          month: 'long',
-                        })
-                      }
-                      return date.toLocaleDateString(locale, {
-                        day: '2-digit',
-                      })
-                    }}
-                  />
-                  <YAxis
-                    stroke="#888888"
-                    fontSize={12}
-                    tickLine={false}
-                    axisLine={false}
-                  />
-                  <Bar
-                    dataKey={'income'}
-                    label={t('deposit')}
-                    fill="url(#incomeBar)"
-                    radius={4}
-                    className="cursor-pointer"
-                  />
-                  <Bar
-                    dataKey={'expense'}
-                    label={t('withdrawal')}
-                    fill="url(#expenseBar)"
-                    radius={4}
-                    className="cursor-pointer"
-                  />
-                  <Tooltip
-                    cursor={{ opacity: 0.1 }}
-                    content={(props) => (
-                      <CustomTooltip formatter={formatter} {...props} />
+                  <ResponsiveContainer width={'100%'} height={320}>
+                    {chartType === 'bar' ? (
+                      <BarChart
+                        data={chartData}
+                        barCategoryGap="12%"
+                        barGap={2}
+                        onMouseMove={(state: any) =>
+                          setHoveredIndex(
+                            typeof state?.activeTooltipIndex === 'number'
+                              ? state.activeTooltipIndex
+                              : null,
+                          )
+                        }
+                        onMouseLeave={() => setHoveredIndex(null)}
+                        accessibilityLayer
+                      >
+                        <CartesianGrid
+                          strokeDasharray="3 5"
+                          stroke="currentColor"
+                          strokeOpacity={0.15}
+                          vertical={false}
+                        />
+                        <XAxis
+                          stroke="currentColor"
+                          opacity={0.55}
+                          fontSize={12}
+                          tickLine={false}
+                          axisLine={false}
+                          padding={{ left: 5, right: 5 }}
+                          dataKey={axisLabel}
+                        />
+                        <YAxis
+                          stroke="currentColor"
+                          opacity={0.55}
+                          fontSize={12}
+                          tickLine={false}
+                          axisLine={false}
+                          tickFormatter={(value: number) =>
+                            compactNumber.format(value)
+                          }
+                          width={44}
+                        />
+                        <Bar
+                          dataKey={'income'}
+                          name={t('deposit')}
+                          fill="#10b981"
+                          radius={[5, 5, 0, 0]}
+                          maxBarSize={30}
+                        >
+                          {chartData.map((_: unknown, index: number) => (
+                            <Cell
+                              key={`income-${index}`}
+                              fillOpacity={
+                                index === highlightedIndex ? 1 : 0.78
+                              }
+                            />
+                          ))}
+                        </Bar>
+                        <Bar
+                          dataKey={'expense'}
+                          name={t('withdrawal')}
+                          fill="#f43f5e"
+                          radius={[5, 5, 0, 0]}
+                          maxBarSize={30}
+                        >
+                          {chartData.map((_: unknown, index: number) => (
+                            <Cell
+                              key={`expense-${index}`}
+                              fillOpacity={
+                                index === highlightedIndex ? 1 : 0.78
+                              }
+                            />
+                          ))}
+                        </Bar>
+                        <Tooltip
+                          cursor={{ fill: 'currentColor', fillOpacity: 0.08 }}
+                          content={(props) => (
+                            <CustomTooltip formatter={formatter} {...props} />
+                          )}
+                        />
+                      </BarChart>
+                    ) : (
+                      <AreaChart data={chartData} accessibilityLayer>
+                        <defs>
+                          <linearGradient
+                            id="historyIncomeArea"
+                            x1="0"
+                            y1="0"
+                            x2="0"
+                            y2="1"
+                          >
+                            <stop
+                              offset="0"
+                              stopColor="#10b981"
+                              stopOpacity={0.38}
+                            />
+                            <stop
+                              offset="1"
+                              stopColor="#10b981"
+                              stopOpacity={0}
+                            />
+                          </linearGradient>
+                          <linearGradient
+                            id="historyExpenseArea"
+                            x1="0"
+                            y1="0"
+                            x2="0"
+                            y2="1"
+                          >
+                            <stop
+                              offset="0"
+                              stopColor="#f43f5e"
+                              stopOpacity={0.28}
+                            />
+                            <stop
+                              offset="1"
+                              stopColor="#f43f5e"
+                              stopOpacity={0}
+                            />
+                          </linearGradient>
+                        </defs>
+                        <CartesianGrid
+                          strokeDasharray="3 5"
+                          stroke="currentColor"
+                          strokeOpacity={0.15}
+                          vertical={false}
+                        />
+                        <XAxis
+                          dataKey={axisLabel}
+                          stroke="currentColor"
+                          opacity={0.55}
+                          fontSize={12}
+                          tickLine={false}
+                          axisLine={false}
+                          minTickGap={16}
+                        />
+                        <YAxis
+                          stroke="currentColor"
+                          opacity={0.55}
+                          fontSize={12}
+                          tickLine={false}
+                          axisLine={false}
+                          tickFormatter={(value: number) =>
+                            compactNumber.format(value)
+                          }
+                          width={44}
+                        />
+                        <Area
+                          type="monotone"
+                          dataKey="income"
+                          name={t('deposit')}
+                          stroke="#10b981"
+                          strokeWidth={2.5}
+                          fill="url(#historyIncomeArea)"
+                          activeDot={{ r: 5 }}
+                        />
+                        <Area
+                          type="monotone"
+                          dataKey="expense"
+                          name={t('withdrawal')}
+                          stroke="#f43f5e"
+                          strokeWidth={2.5}
+                          fill="url(#historyExpenseArea)"
+                          activeDot={{ r: 5 }}
+                        />
+                        <Tooltip
+                          cursor={{
+                            stroke: 'currentColor',
+                            strokeOpacity: 0.4,
+                          }}
+                          content={(props) => (
+                            <CustomTooltip formatter={formatter} {...props} />
+                          )}
+                        />
+                      </AreaChart>
                     )}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
+                  </ResponsiveContainer>
+                </div>
+              </div>
             )}
 
             {!dataAvaliable && (
@@ -186,14 +344,13 @@ export function CustomTooltip({
   formatter: Intl.NumberFormat | any
 }) {
   const t = useTranslations('History')
-  const locale = useLocale()
   if (!active || !payload || payload.length === 0) return null
 
   const data = payload[0].payload
   const { expense, income } = data
 
   return (
-    <div className="max-w-[75vw] rounded border bg-background p-4">
+    <div className="max-w-[75vw] space-y-1 rounded-xl border bg-popover p-3 text-popover-foreground shadow-xl">
       <TooltipRow
         formatter={formatter}
         label={t('withdrawal')}
@@ -241,7 +398,7 @@ function TooltipRow({
 
   return (
     <div className="flex items-center gap-2">
-      <div className={cn('2-4 h-4 rounded-full', bgColor)} />
+      <div className={cn('h-2.5 w-2.5 shrink-0 rounded-full', bgColor)} />
       <div className="flex w-full justify-between">
         <p className="text-sm text-muted-foreground">{label}</p>
         <div className={cn('text-sm font-bold', textColor)}>
@@ -249,7 +406,7 @@ function TooltipRow({
             preserveValue
             end={value}
             duration={0.5}
-            decimals={0}
+            decimals={2}
             formattingFn={formattingFn}
             className="text-sm"
           />

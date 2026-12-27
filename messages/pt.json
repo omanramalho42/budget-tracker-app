@@ -18,6 +18,7 @@
     "newCard": "Novo cartão"
   },
   "CategoriesStats": {
+    "distribution": "Distribuição por categoria",
     "deposits": "Depósitos",
     "withdrawals": "Retiradas",
     "noDataForTheSelectedPeriod": "Nenhuma informação para o período selecionado.",
@@ -70,6 +71,9 @@
     "thereAndHere": "{before} lá, {now} aqui · {change}"
   },
   "CreateCategoryDialog": {
+    "iconSearch": "Buscar ícone",
+    "identificationColor": "Cor de identificação",
+    "preview": "Pré-visualização",
     "categoryCreated": "Categoria {name} criada com sucesso 🎉",
     "somethingWentWrong": "Algo aconteceu de errado...",
     "creatingCategory": "Criando categoria...",
@@ -93,7 +97,9 @@
     "somethingWentWrong": "Aconteceu algo de errado",
     "creatingTransaction": "Criando transação...",
     "createNewTransaction": "Criar uma nova transação de",
-    "scanReceiptWithAi": "📄 Escanear Recibo com IA",
+    "createTransactionTitle": "Criar transação",
+    "transactionKind": "Tipo de transação",
+    "scanReceiptWithAi": "Escanear recibo com IA",
     "description": "Descrição",
     "transactionDescriptionOptional": "Descrição da transação (opcional)",
     "totalAmount": "Valor total",
@@ -239,6 +245,10 @@
   },
   "History": {
     "history": "Histórico",
+    "chartType": "Visualização do histórico",
+    "bars": "Barras",
+    "area": "Área",
+    "chartDescription": "Gráfico de depósitos e retiradas do período selecionado",
     "deposits": "Depósitos",
     "withdrawals": "Retiradas",
     "deposit": "Depósito",
@@ -248,7 +258,7 @@
     "amount": "Valor"
   },
   "ImportInvoiceButton": {
-    "importStatement": "Importar fatura 💳",
+    "importStatement": "Importar fatura",
     "howStatementImportWorks": "Como funciona a importação de fatura",
     "howItWorks": "Como funciona",
     "chooseTheCardAccountAndUpload": "Escolha o cartão (conta) e envie a fatura mensal: fotos de cada página ou o PDF do banco, de qualquer tamanho.",
@@ -337,6 +347,7 @@
     "invalidSize": "Use um número e a medida, como 1,5 L ou 500 g."
   },
   "Overview": {
+    "categoriesAndHistory": "Categorias e histórico",
     "couldntRestoreTheFilters": "Não foi possível recuperar os filtros.",
     "couldntSaveTheFiltersInThis": "Não foi possível salvar os filtros neste navegador.",
     "couldntRemoveTheSavedFilters": "Não foi possível remover os filtros salvos.",
@@ -422,6 +433,14 @@
     "sms": "SMS"
   },
   "AdminDashboard": {
+    "sections": "Seções do painel",
+    "overview": "Visão geral",
+    "subscriptions": "Assinaturas",
+    "leads": "Leads",
+    "instagram": "Instagram",
+    "reminders": "Lembretes",
+    "aiUsage": "Uso de IA",
+    "lookupQuality": "Qualidade das consultas",
     "users": "Usuários",
     "newInPeriod": "{new} novos no período",
     "activeUsers": "Usuários ativos",
@@ -503,6 +522,7 @@
     "next": "Próxima"
   },
   "CustomAssistants": {
+    "creationType": "Tipo de criação",
     "pleaseSignInAgain": "Faça login novamente.",
     "couldntLoadTheAssistants": "Não foi possível carregar os assistentes.",
     "checkYourConnectionAndTryAgain": "Verifique a conexão e tente novamente.",
@@ -777,6 +797,7 @@
     "withdraw": "Retirar"
   },
   "SavingsPage": {
+    "projection": "Projeção de acumulação das metas",
     "savingsGoals": "Cofrinho",
     "saveForEachGoalAndTrack": "Junte dinheiro para cada objetivo e acompanhe quanto falta",
     "newGoal": "Novo objetivo",
@@ -970,6 +991,11 @@
     "couldntSendTest": "Não foi possível enviar o teste."
   },
   "NotificationChannels": {
+    "newsEmails": "Novidades por e-mail",
+    "newsEmailsHint": "Receba novidades financeiras. Você pode cancelar a inscrição pelo próprio e-mail.",
+    "newsEmailsOn": "Novidades por e-mail ativadas",
+    "newsEmailsOff": "Novidades por e-mail desativadas",
+    "newsEmailsFailed": "Não foi possível alterar a inscrição em novidades",
     "pushEmailSmsAndWhatsapp": "Push, e-mail, SMS e WhatsApp",
     "chooseHowToGetNewBudget": "Escolha como receber alertas de orçamento e lembretes de contas.",
     "notificationPreferencesSaved": "Preferências de notificação salvas.",
@@ -1126,6 +1152,8 @@
     "differentOptions": "{count, plural, one {# opção diferente} other {# opções diferentes}} para “{query}”"
   },
   "StoreMapCard": {
+    "storeRanking": "Onde sua lista custa menos",
+    "rankingDescription": "Lojas com mais itens encontrados aparecem primeiro",
     "calculatingTheTime": "Calculando o tempo…",
     "productSeenOn": "{product}: {priceCents}, visto em",
     "noPricesFromYourList": "Sem preços da sua lista",
@@ -1205,6 +1233,9 @@
     "iveSentIt": "Já enviei"
   },
   "ManagePage": {
+    "companies": "Empresas e CNPJ",
+    "generalIntegrations": "Geral e integrações",
+    "categoriesBudgets": "Categorias e orçamentos",
     "manage": "Gerenciar",
     "manageYourSettingsCardsAndCategories": "Gerencie as configurações, cartões e categorias",
     "currency": "Moeda",
@@ -1246,8 +1277,11 @@
   },
   "DashboardPage": {
     "greeting": "Olá, {firstName}! 👋",
+    "dashboardSubtitle": "Acompanhe suas finanças em um só lugar.",
+    "newTransaction": "Nova transação",
     "newDeposit": "Novo depósito 🤑",
-    "newWithdrawal": "Nova Retirada 😡"
+    "newWithdrawal": "Nova Retirada 😡",
+    "newCard": "Novo cartão"
   },
   "Diagnosis": {
     "title": "Como está o seu mundo financeiro?",
@@ -1457,6 +1491,7 @@
     "delete": "Excluir"
   },
   "TransactionTable": {
+    "searchDescriptionOrStore": "Filtrar por descrição ou loja...",
     "selectAllTransactionsOnThisPage": "Selecionar todas as transações desta página",
     "selectTransaction": "Selecionar transação: {description}",
     "category": "Categoria",
@@ -1502,6 +1537,8 @@
   },
   "TransactionsPage": {
     "transactionHistory": "Histórico de transações",
+    "description": "Acompanhe, filtre e exporte todas as suas movimentações.",
+    "newTransaction": "Nova transação",
     "selectAPeriodOfUpTo": "Selecione um período de até 1 ano."
   },
   "ConsentForm": {
@@ -1615,7 +1652,28 @@
     "openWhatsapp": "Abrir WhatsApp",
     "pdfDownloaded": "PDF baixado"
   },
+  "MonnyPreviousDay": {
+    "title": "O Monny trouxe seu resumo de ontem",
+    "intro": "Vamos ver como foi {date}?",
+    "empty": "Em {date}, você não registrou movimentações. Que tal começar hoje?",
+    "seeSummary": "Ver resumo",
+    "later": "Depois",
+    "dialogTitle": "Seu dia em {date}",
+    "count": "Você registrou {count} movimentações.",
+    "income": "Entradas",
+    "expenses": "Retiradas",
+    "close": "Entendi"
+  },
   "Navbar": {
+    "quickDeposit": "Criar transação de entrada",
+    "quickWithdrawal": "Criar transação de retirada",
+    "quickIncomeCategory": "Criar categoria de entrada",
+    "quickExpenseCategory": "Criar categoria de retirada",
+    "quickBudget": "Criar teto de gastos por categoria",
+    "search": "Buscar",
+    "searchShortcuts": "Buscar páginas e atalhos",
+    "searchPlaceholder": "Página ou produto para economizar...",
+    "searchEconomizar": "Buscar {query} no Economizar",
     "dashboard": "Painel",
     "transactions": "Transações",
     "assistant": "Assistente",
@@ -1637,6 +1695,10 @@
     "firstSteps": "Primeiros passos"
   },
   "NotificationDialog": {
+    "filterNotifications": "Filtrar notificações",
+    "all": "Todas",
+    "unread": "Não lidas",
+    "noUnread": "Você não tem notificações não lidas.",
     "couldntCheckTheAlerts": "Não foi possível consultar os avisos.",
     "unreadNotifications": "Notificações ({unread} não lidas)",
     "notifications": "Notificações",

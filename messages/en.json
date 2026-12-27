@@ -18,6 +18,7 @@
     "newCard": "New card"
   },
   "CategoriesStats": {
+    "distribution": "Category breakdown",
     "deposits": "Deposits",
     "withdrawals": "Withdrawals",
     "noDataForTheSelectedPeriod": "No data for the selected period.",
@@ -70,6 +71,9 @@
     "thereAndHere": "{before} there, {now} here · {change}"
   },
   "CreateCategoryDialog": {
+    "iconSearch": "Search icons",
+    "identificationColor": "Identification color",
+    "preview": "Preview",
     "categoryCreated": "Category {name} created 🎉",
     "somethingWentWrong": "Something went wrong...",
     "creatingCategory": "Creating category...",
@@ -93,7 +97,9 @@
     "somethingWentWrong": "Something went wrong",
     "creatingTransaction": "Creating transaction...",
     "createNewTransaction": "Create a new",
-    "scanReceiptWithAi": "📄 Scan receipt with AI",
+    "createTransactionTitle": "Create transaction",
+    "transactionKind": "Transaction type",
+    "scanReceiptWithAi": "Scan receipt with AI",
     "description": "Description",
     "transactionDescriptionOptional": "Transaction description (optional)",
     "totalAmount": "Total amount",
@@ -239,6 +245,10 @@
   },
   "History": {
     "history": "History",
+    "chartType": "History chart view",
+    "bars": "Bars",
+    "area": "Area",
+    "chartDescription": "Chart of deposits and withdrawals for the selected period",
     "deposits": "Deposits",
     "withdrawals": "Withdrawals",
     "deposit": "Deposit",
@@ -248,7 +258,7 @@
     "amount": "Amount"
   },
   "ImportInvoiceButton": {
-    "importStatement": "Import statement 💳",
+    "importStatement": "Import statement",
     "howStatementImportWorks": "How statement import works",
     "howItWorks": "How it works",
     "chooseTheCardAccountAndUpload": "Choose the card (account) and upload the monthly statement: photos of each page or the bank's PDF, any size.",
@@ -337,6 +347,7 @@
     "invalidSize": "Use a number and a measure, like 1.5 L or 500 g."
   },
   "Overview": {
+    "categoriesAndHistory": "Categories and history",
     "couldntRestoreTheFilters": "Couldn't restore the filters.",
     "couldntSaveTheFiltersInThis": "Couldn't save the filters in this browser.",
     "couldntRemoveTheSavedFilters": "Couldn't remove the saved filters.",
@@ -422,6 +433,14 @@
     "sms": "SMS"
   },
   "AdminDashboard": {
+    "sections": "Dashboard sections",
+    "overview": "Overview",
+    "subscriptions": "Subscriptions",
+    "leads": "Leads",
+    "instagram": "Instagram",
+    "reminders": "Reminders",
+    "aiUsage": "AI usage",
+    "lookupQuality": "Lookup quality",
     "users": "Users",
     "newInPeriod": "{new} new in this period",
     "activeUsers": "Active users",
@@ -503,6 +522,7 @@
     "next": "Next"
   },
   "CustomAssistants": {
+    "creationType": "Creation type",
     "pleaseSignInAgain": "Please sign in again.",
     "couldntLoadTheAssistants": "Couldn't load the assistants.",
     "checkYourConnectionAndTryAgain": "Check your connection and try again.",
@@ -777,6 +797,7 @@
     "withdraw": "Withdraw"
   },
   "SavingsPage": {
+    "projection": "Goal savings projection",
     "savingsGoals": "Savings goals",
     "saveForEachGoalAndTrack": "Save for each goal and track how much is left",
     "newGoal": "New goal",
@@ -970,6 +991,11 @@
     "couldntSendTest": "Couldn't send the test."
   },
   "NotificationChannels": {
+    "newsEmails": "News emails",
+    "newsEmailsHint": "Receive finance news. You can unsubscribe directly from each email.",
+    "newsEmailsOn": "News emails enabled",
+    "newsEmailsOff": "News emails disabled",
+    "newsEmailsFailed": "Could not update news email subscription",
     "pushEmailSmsAndWhatsapp": "Push, email, SMS and WhatsApp",
     "chooseHowToGetNewBudget": "Choose how to get budget alerts and bill reminders.",
     "notificationPreferencesSaved": "Notification preferences saved.",
@@ -1126,6 +1152,8 @@
     "differentOptions": "{count, plural, one {# different option} other {# different options}} for “{query}”"
   },
   "StoreMapCard": {
+    "storeRanking": "Where your list costs less",
+    "rankingDescription": "Stores with more items found appear first",
     "calculatingTheTime": "Calculating the time…",
     "productSeenOn": "{product}: {priceCents}, seen on",
     "noPricesFromYourList": "No prices from your list",
@@ -1205,6 +1233,9 @@
     "iveSentIt": "I've sent it"
   },
   "ManagePage": {
+    "companies": "Companies and tax IDs",
+    "generalIntegrations": "General and integrations",
+    "categoriesBudgets": "Categories and budgets",
     "manage": "Manage",
     "manageYourSettingsCardsAndCategories": "Manage your settings, cards and categories",
     "currency": "Currency",
@@ -1246,8 +1277,11 @@
   },
   "DashboardPage": {
     "greeting": "Hi, {firstName}! 👋",
+    "dashboardSubtitle": "Keep track of your finances in one place.",
+    "newTransaction": "New transaction",
     "newDeposit": "New deposit 🤑",
-    "newWithdrawal": "New withdrawal 😡"
+    "newWithdrawal": "New withdrawal 😡",
+    "newCard": "New card"
   },
   "Diagnosis": {
     "title": "What does your money world look like?",
@@ -1457,6 +1491,7 @@
     "delete": "Delete"
   },
   "TransactionTable": {
+    "searchDescriptionOrStore": "Filter by description or store...",
     "selectAllTransactionsOnThisPage": "Select all transactions on this page",
     "selectTransaction": "Select transaction: {description}",
     "category": "Category",
@@ -1502,6 +1537,8 @@
   },
   "TransactionsPage": {
     "transactionHistory": "Transaction history",
+    "description": "Track, filter and export all your transactions.",
+    "newTransaction": "New transaction",
     "selectAPeriodOfUpTo": "Select a period of up to 1 year."
   },
   "ConsentForm": {
@@ -1615,7 +1652,28 @@
     "openWhatsapp": "Open WhatsApp",
     "pdfDownloaded": "PDF downloaded"
   },
+  "MonnyPreviousDay": {
+    "title": "Monny brought yesterday's summary",
+    "intro": "Let's see how {date} went?",
+    "empty": "You recorded no transactions on {date}. How about starting today?",
+    "seeSummary": "See summary",
+    "later": "Later",
+    "dialogTitle": "Your day on {date}",
+    "count": "You recorded {count} transactions.",
+    "income": "Income",
+    "expenses": "Expenses",
+    "close": "Got it"
+  },
   "Navbar": {
+    "quickDeposit": "Create income transaction",
+    "quickWithdrawal": "Create expense transaction",
+    "quickIncomeCategory": "Create income category",
+    "quickExpenseCategory": "Create expense category",
+    "quickBudget": "Create category spending limit",
+    "search": "Search",
+    "searchShortcuts": "Search pages and shortcuts",
+    "searchPlaceholder": "Page or product to compare...",
+    "searchEconomizar": "Search {query} in Save Money",
     "dashboard": "Dashboard",
     "transactions": "Transactions",
     "assistant": "Assistant",
@@ -1637,6 +1695,10 @@
     "firstSteps": "First steps"
   },
   "NotificationDialog": {
+    "filterNotifications": "Filter notifications",
+    "all": "All",
+    "unread": "Unread",
+    "noUnread": "You have no unread notifications.",
     "couldntCheckTheAlerts": "Couldn't check the alerts.",
     "unreadNotifications": "Notifications ({unread} unread)",
     "notifications": "Notifications",

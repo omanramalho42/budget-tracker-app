@@ -24,9 +24,10 @@ import AccountsOverview from './accounts-overview'
 
 interface OverviewProps {
   userSettings: UserSettings
+  history?: React.ReactNode
 }
 
-function Overview({ userSettings }: OverviewProps) {
+function Overview({ userSettings, history }: OverviewProps) {
   const t = useTranslations('Overview')
   const [record, setRecord] = useState(false)
 
@@ -55,7 +56,7 @@ function Overview({ userSettings }: OverviewProps) {
     } catch {
       toast.error(t('couldntRestoreTheFilters'))
     }
-  }, [storageKey])
+  }, [storageKey, t])
 
   useEffect(() => {
     if (!record) return
@@ -72,7 +73,7 @@ function Overview({ userSettings }: OverviewProps) {
       setRecord(false)
       toast.error(t('couldntSaveTheFiltersInThis'))
     }
-  }, [dateRange, accountId, record, storageKey])
+  }, [dateRange, accountId, record, storageKey, t])
 
   const handleSaveToggle = () => {
     if (record) {
@@ -100,7 +101,7 @@ function Overview({ userSettings }: OverviewProps) {
   return (
     <section data-tour="home-overview" className="min-w-0">
       <div className="flex flex-col gap-4 pb-4 sm:flex-row sm:items-end sm:justify-between">
-        <h2 className="text-2xl font-bold sm:text-3xl">{t('overview')}</h2>
+        <h2 className="text-xl font-bold sm:text-2xl">{t('overview')}</h2>
 
         <div className="flex w-full items-center gap-2 sm:w-auto">
           <TooltipProvider>
@@ -157,12 +158,25 @@ function Overview({ userSettings }: OverviewProps) {
           accountId={accountId}
         />
 
-        <CategoriesStats
-          userSettings={userSettings}
-          from={dateRange.from}
-          to={dateRange.to}
-          accountId={accountId}
-        />
+        {history && (
+          <h3 className="pt-2 text-lg font-semibold">
+            {t('categoriesAndHistory')}
+          </h3>
+        )}
+        <div
+          className={
+            history ? 'grid min-w-0 gap-4 lg:grid-cols-2 lg:items-stretch' : ''
+          }
+        >
+          <CategoriesStats
+            userSettings={userSettings}
+            from={dateRange.from}
+            to={dateRange.to}
+            accountId={accountId}
+            compact={Boolean(history)}
+          />
+          {history}
+        </div>
       </div>
     </section>
   )

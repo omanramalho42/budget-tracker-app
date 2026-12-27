@@ -79,7 +79,7 @@ export default function StoreMap({
   const [look, setLook] = useState<Look>(
     () =>
       lookNames.find((name) => name === localStorage.getItem(LOOK_KEY)) ??
-      'liberty',
+      'fiord',
   )
   const [tilted, setTilted] = useState(true)
   const map = useRef<MapRef>(null)

@@ -102,8 +102,6 @@ function CreditCardDialog({
     (Currencies.some((c) => c.value === userSettings.data?.currency)
       ? userSettings.data!.currency
       : 'BRL')
-  const currencySymbol =
-    Currencies.find((c) => c.value === currency)?.symbol || 'R$'
   const formatter = GetFormatterForCurrency(currency)
 
   const form = useForm<CreditCardSchemaType>({
@@ -166,119 +164,123 @@ function CreditCardDialog({
           </Button>
         )}
       </DialogTrigger>
-      <DialogContent className="max-h-[95vh] w-[95vw] max-w-lg overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>
-            {isEdit ? t('editCard') : t('addCard')}
-          </DialogTitle>
+      <DialogContent className="flex max-h-[min(94dvh,900px)] w-[calc(100vw-1rem)] max-w-2xl flex-col gap-0 overflow-hidden rounded-2xl border-border/80 bg-card p-0 shadow-2xl">
+        <DialogHeader className="shrink-0 border-b px-5 py-5 pr-12 sm:px-7">
+          <DialogTitle>{isEdit ? t('editCard') : t('addCard')}</DialogTitle>
           <DialogDescription>
             {t('enterTheLimitAndStatementDays')}
           </DialogDescription>
         </DialogHeader>
 
-        {/* palco escuro com a pré-visualização do cartão */}
-        <div className="overflow-hidden rounded-xl bg-zinc-950 px-8 pb-6 pt-4">
-          <div className="mx-auto w-full max-w-xs">
-            <CreditCardVisual
-              stacked
-              name={values.name}
-              color={values.color || CARD_COLORS[0]}
-              cardStyle={card?.cardStyle}
-              amountLabel={t('limit')}
-              amount={formatter.format(Number(values.creditLimit) || 0)}
-              closingDay={values.closingDay}
-              dueDay={values.dueDay}
-            />
-          </div>
-        </div>
-
-        <Form {...form}>
-          <form className="space-y-4" onSubmit={form.handleSubmit(onSubmit)}>
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('cardName')}</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder={t('eGNubankVisaPlatinum')}
-                      maxLength={40}
-                      autoComplete="off"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <MoneyInput
-              form={form}
-              currency={currency}
-              name="creditLimit"
-              label={currency === 'BRL' ? t('limitInBrazilianReais') : t('limit')}
-              placeholder={formatter.format(0)}
-            />
-
-            <div className="grid grid-cols-2 gap-3">
-              <DayField
-                control={form.control}
-                name="closingDay"
-                label={t('closingDay')}
-              />
-              <DayField
-                control={form.control}
-                name="dueDay"
-                label={t('dueDay')}
+        <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-7">
+          {/* palco escuro com a pré-visualização do cartão */}
+          <div className="overflow-hidden rounded-xl bg-zinc-950 px-8 pb-6 pt-4">
+            <div className="mx-auto w-full max-w-xs">
+              <CreditCardVisual
+                stacked
+                name={values.name}
+                color={values.color || CARD_COLORS[0]}
+                cardStyle={card?.cardStyle}
+                amountLabel={t('limit')}
+                amount={formatter.format(Number(values.creditLimit) || 0)}
+                closingDay={values.closingDay}
+                dueDay={values.dueDay}
               />
             </div>
-            <p className="-mt-2 text-xs text-muted-foreground">
-              {t('day2930Or31Becomes')}
-            </p>
+          </div>
 
-            {nextDates && (
-              <div className="flex items-center gap-2 rounded-lg border bg-muted/40 p-3 text-sm">
-                <CalendarClock className="h-4 w-4 shrink-0 text-muted-foreground" />
-                <span>
-                  {t('nextStatementClosesOn')}{' '}
-                  <strong>{formatDayMonth(nextDates.closing, locale)}</strong> {t('andIsDueOn')} <strong>{formatDayMonth(nextDates.due, locale)}</strong>
-                </span>
+          <Form {...form}>
+            <form className="space-y-4" onSubmit={form.handleSubmit(onSubmit)}>
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('cardName')}</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder={t('eGNubankVisaPlatinum')}
+                        maxLength={40}
+                        autoComplete="off"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              <MoneyInput
+                form={form}
+                currency={currency}
+                name="creditLimit"
+                label={
+                  currency === 'BRL' ? t('limitInBrazilianReais') : t('limit')
+                }
+                placeholder={formatter.format(0)}
+              />
+
+              <div className="grid grid-cols-2 gap-3">
+                <DayField
+                  control={form.control}
+                  name="closingDay"
+                  label={t('closingDay')}
+                />
+                <DayField
+                  control={form.control}
+                  name="dueDay"
+                  label={t('dueDay')}
+                />
               </div>
-            )}
+              <p className="-mt-2 text-xs text-muted-foreground">
+                {t('day2930Or31Becomes')}
+              </p>
 
-            {/* uma arte já tem as próprias cores */}
-            {!isCardArt(card?.cardStyle) && <FormField
-              control={form.control}
-              name="color"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('color')}</FormLabel>
-                  <div className="flex flex-wrap gap-2">
-                    {CARD_COLORS.map((color) => (
-                      <button
-                        key={color}
-                        type="button"
-                        aria-label={t('colorOption', { color })}
-                        aria-pressed={field.value === color}
-                        onClick={() => field.onChange(color)}
-                        className={cn(
-                          'flex h-8 w-8 items-center justify-center rounded-full ring-offset-2 ring-offset-background transition',
-                          field.value === color && 'ring-2 ring-foreground',
-                        )}
-                        style={{ backgroundColor: color }}
-                      >
-                        {field.value === color && (
-                          <Check className="h-4 w-4 text-white drop-shadow" />
-                        )}
-                      </button>
-                    ))}
-                  </div>
-                </FormItem>
+              {nextDates && (
+                <div className="flex items-center gap-2 rounded-lg border bg-muted/40 p-3 text-sm">
+                  <CalendarClock className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  <span>
+                    {t('nextStatementClosesOn')}{' '}
+                    <strong>{formatDayMonth(nextDates.closing, locale)}</strong>{' '}
+                    {t('andIsDueOn')}{' '}
+                    <strong>{formatDayMonth(nextDates.due, locale)}</strong>
+                  </span>
+                </div>
               )}
-            />}
 
-            {!card?.isDefault && (
+              {/* uma arte já tem as próprias cores */}
+              {!isCardArt(card?.cardStyle) && (
+                <FormField
+                  control={form.control}
+                  name="color"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('color')}</FormLabel>
+                      <div className="flex flex-wrap gap-2">
+                        {CARD_COLORS.map((color) => (
+                          <button
+                            key={color}
+                            type="button"
+                            aria-label={t('colorOption', { color })}
+                            aria-pressed={field.value === color}
+                            onClick={() => field.onChange(color)}
+                            className={cn(
+                              'flex h-8 w-8 items-center justify-center rounded-full ring-offset-2 ring-offset-background transition',
+                              field.value === color && 'ring-2 ring-foreground',
+                            )}
+                            style={{ backgroundColor: color }}
+                          >
+                            {field.value === color && (
+                              <Check className="h-4 w-4 text-white drop-shadow" />
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    </FormItem>
+                  )}
+                />
+              )}
+
               <FormField
                 control={form.control}
                 name="isDefault"
@@ -288,6 +290,7 @@ function CreditCardDialog({
                       <Switch
                         checked={field.value}
                         onCheckedChange={field.onChange}
+                        disabled={Boolean(card?.isDefault)}
                       />
                     </FormControl>
                     <div className="space-y-0.5">
@@ -299,11 +302,11 @@ function CreditCardDialog({
                   </FormItem>
                 )}
               />
-            )}
-          </form>
-        </Form>
+            </form>
+          </Form>
+        </div>
 
-        <DialogFooter className="gap-2 sm:gap-0">
+        <DialogFooter className="shrink-0 gap-2 border-t bg-card px-5 py-4 sm:px-7">
           <DialogClose asChild>
             <Button type="button" variant="secondary">
               {t('cancel')}

@@ -48,7 +48,6 @@ import MovementDialog from './_components/movement-dialog'
 import {
   Archive,
   ArchiveRestore,
-  Bot,
   ChevronDown,
   Minus,
   MoreVertical,
@@ -56,6 +55,8 @@ import {
   PiggyBank,
   Plus,
   PlusSquare,
+  Lightbulb,
+  ArrowRight,
   Target,
   Trash2,
   X,
@@ -63,6 +64,7 @@ import {
 
 export default function SavingsPage() {
   const t = useTranslations('SavingsPage')
+  const locale = useLocale()
   const goalsQuery = useQuery({
     queryKey: ['savings-goals'],
     queryFn: () => GetSavingsGoals(),
@@ -93,11 +95,29 @@ export default function SavingsPage() {
           active.reduce((s, g) => s + g.targetAmount, 0),
         )
       : null
+  const projection =
+    sameCurrency && active.some((goal) => (goal.monthlyNeeded ?? 0) > 0)
+      ? Array.from({ length: 4 }, (_, index) => {
+          const date = new Date()
+          date.setDate(1)
+          date.setMonth(date.getMonth() + index)
+          const amount = active.reduce(
+            (sum, goal) =>
+              sum +
+              Math.min(
+                goal.targetAmount,
+                goal.saved + (goal.monthlyNeeded ?? 0) * index,
+              ),
+            0,
+          )
+          return { date, amount }
+        })
+      : []
 
   return (
     <main data-tour="page" className="min-w-0">
-      <div className="border-b bg-card">
-        <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-4 px-4 py-6 sm:px-6 sm:flex-row sm:items-center sm:justify-between lg:px-8">
+      <div className="border-b border-border/60 bg-card/30">
+        <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-4 px-4 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-6 lg:px-8">
           <div>
             <p className="flex items-center gap-2 text-2xl font-bold sm:text-3xl">
               <PiggyBank className="h-7 w-7 text-primary" />
@@ -110,7 +130,10 @@ export default function SavingsPage() {
           <GoalDialog
             currency={currency}
             trigger={
-              <Button data-tour="savings-create" className="w-full gap-2 sm:w-auto">
+              <Button
+                data-tour="savings-create"
+                className="w-full gap-2 sm:w-auto"
+              >
                 <PlusSquare className="h-4 w-4" />
                 {t('newGoal')}
               </Button>
@@ -119,7 +142,7 @@ export default function SavingsPage() {
         </div>
       </div>
 
-      <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-5 px-4 py-6 sm:px-6 lg:px-8">
+      <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 px-4 py-7 sm:px-6 lg:px-8">
         <div data-tour="savings-summary" className="grid gap-3 sm:grid-cols-3">
           <SummaryCard
             title={t('totalSaved')}
@@ -128,7 +151,10 @@ export default function SavingsPage() {
               !active.length
                 ? t('createYourFirstGoal')
                 : savedRatio !== null
-                  ? t('savedShare', { savedRatio: Math.round(savedRatio * 100), totalTarget })
+                  ? t('savedShare', {
+                      savedRatio: Math.round(savedRatio * 100),
+                      totalTarget,
+                    })
                   : t('totalTarget', { totalTarget })
             }
             icon={
@@ -138,7 +164,9 @@ export default function SavingsPage() {
           <SummaryCard
             title={t('activeGoals')}
             value={String(active.length)}
-            hint={t('completedCount', { count: active.filter((g) => g.isCompleted).length })}
+            hint={t('completedCount', {
+              count: active.filter((g) => g.isCompleted).length,
+            })}
             icon={
               <Target className="h-10 w-10 rounded-lg bg-primary/10 p-2 text-primary" />
             }
@@ -155,34 +183,79 @@ export default function SavingsPage() {
 
         <Link
           href="/assistente"
-          className="flex min-h-14 items-center gap-3 rounded-2xl border bg-card p-4 text-sm transition-colors hover:bg-accent"
+          className="flex min-h-20 flex-wrap items-center gap-4 rounded-2xl border border-orange-500/25 bg-gradient-to-r from-orange-500/15 via-orange-500/5 to-violet-500/10 p-5 text-sm transition-colors hover:border-orange-500/50"
         >
-          <Bot className="h-5 w-5 shrink-0 text-primary" />
+          <Lightbulb className="h-6 w-6 shrink-0 text-orange-500" />
           <span>
             {t('notSureWhereTheMoneyCan')}{' '}
-            <strong>{t('savingsAssistant')}</strong> {t('showsWhereYouCanCutSpending')}
+            <strong>{t('savingsAssistant')}</strong>{' '}
+            {t('showsWhereYouCanCutSpending')}
+          </span>
+          <span className="inline-flex items-center gap-1 font-semibold text-orange-400">
+            {t('savingsAssistant')} <ArrowRight className="size-4" />
           </span>
         </Link>
 
-        <div data-tour="savings-goals"><SkeletonWrapper isLoading={goalsQuery.isLoading}>
-          {active.length === 0 ? (
-            <Card>
-              <CardContent className="flex h-48 flex-col items-center justify-center gap-2 text-center">
-                <span className="text-4xl">🐷</span>
-                <p>{t('youDontHaveAnySavingsGoals')}</p>
-                <p className="text-sm text-muted-foreground">
-                  {t('howAboutStartingWithAnEmergency')}
-                </p>
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {active.map((goal) => (
-                <GoalCard key={goal.id} goal={goal} />
+        <div data-tour="savings-goals">
+          <SkeletonWrapper isLoading={goalsQuery.isLoading}>
+            {active.length === 0 ? (
+              <Card>
+                <CardContent className="flex h-48 flex-col items-center justify-center gap-2 text-center">
+                  <span className="text-4xl">🐷</span>
+                  <p>{t('youDontHaveAnySavingsGoals')}</p>
+                  <p className="text-sm text-muted-foreground">
+                    {t('howAboutStartingWithAnEmergency')}
+                  </p>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                {active.map((goal) => (
+                  <GoalCard key={goal.id} goal={goal} />
+                ))}
+                <GoalDialog
+                  currency={currency}
+                  trigger={
+                    <button
+                      type="button"
+                      className="flex min-h-72 flex-col items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-border/80 text-muted-foreground transition hover:border-primary hover:text-foreground"
+                    >
+                      <Plus className="size-10 rounded-full border p-2" />
+                      <span className="font-semibold">{t('newGoal')}</span>
+                    </button>
+                  }
+                />
+              </div>
+            )}
+          </SkeletonWrapper>
+        </div>
+
+        {projection.length > 0 && (
+          <section
+            className="rounded-2xl border border-border/70 bg-card/80 p-5"
+            aria-label={t('projection')}
+          >
+            <h2 className="mb-5 text-lg font-semibold">{t('projection')}</h2>
+            <div className="grid gap-4 sm:grid-cols-4">
+              {projection.map(({ date, amount }) => (
+                <div
+                  key={date.toISOString()}
+                  className="rounded-xl border bg-background/60 p-4"
+                >
+                  <p className="text-sm text-muted-foreground">
+                    {date.toLocaleDateString(locale, {
+                      month: 'short',
+                      year: 'numeric',
+                    })}
+                  </p>
+                  <p className="mt-1 font-semibold tabular-nums">
+                    {GetFormatterForCurrency(currency).format(amount)}
+                  </p>
+                </div>
               ))}
             </div>
-          )}
-        </SkeletonWrapper></div>
+          </section>
+        )}
 
         {archived.length > 0 && (
           <div className="space-y-3">
@@ -240,8 +313,10 @@ function SummaryCard({
   icon: React.ReactNode
 }) {
   return (
-    <Card className="flex h-24 w-full items-center gap-3 p-4">
-      {icon}
+    <Card className="flex min-h-28 w-full items-center gap-4 rounded-2xl border-border/70 bg-card/80 p-5 shadow-sm">
+      <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary/10">
+        {icon}
+      </span>
       <div className="min-w-0">
         <p className="text-sm text-muted-foreground">{title}</p>
         <p className="truncate text-xl font-bold sm:text-2xl">{value}</p>
@@ -294,7 +369,7 @@ function GoalCard({ goal }: { goal: SavingsGoalWithSummary }) {
   })
 
   return (
-    <Card className="flex flex-col overflow-hidden">
+    <Card className="flex flex-col overflow-hidden rounded-2xl border-border/70 bg-card/80 shadow-sm">
       <div className="h-1.5" style={{ backgroundColor: goal.color }} />
       <CardHeader className="pb-3">
         <CardTitle className="flex items-start justify-between gap-2">
@@ -308,17 +383,15 @@ function GoalCard({ goal }: { goal: SavingsGoalWithSummary }) {
             <span className="min-w-0">
               <span className="block truncate">{goal.name}</span>
               <span className="block text-xs font-normal text-muted-foreground">
-                {t('targetOf', { targetAmount: formatter.format(goal.targetAmount) })}
+                {t('targetOf', {
+                  targetAmount: formatter.format(goal.targetAmount),
+                })}
               </span>
             </span>
           </span>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="icon"
-                aria-label={t('goalOptions')}
-              >
+              <Button variant="ghost" size="icon" aria-label={t('goalOptions')}>
                 <MoreVertical className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
@@ -329,7 +402,8 @@ function GoalCard({ goal }: { goal: SavingsGoalWithSummary }) {
               <DropdownMenuItem onSelect={() => archive.mutate()}>
                 {goal.archived ? (
                   <>
-                    <ArchiveRestore className="mr-2 h-4 w-4" /> {t('reactivate')}
+                    <ArchiveRestore className="mr-2 h-4 w-4" />{' '}
+                    {t('reactivate')}
                   </>
                 ) : (
                   <>
@@ -359,7 +433,14 @@ function GoalCard({ goal }: { goal: SavingsGoalWithSummary }) {
               {Math.floor(goal.progress)}%
             </span>
           </div>
-          <div className="h-3 w-full overflow-hidden rounded-full bg-muted">
+          <div
+            className="h-3 w-full overflow-hidden rounded-full bg-muted"
+            role="progressbar"
+            aria-valuenow={Math.round(goal.progress)}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={goal.name}
+          >
             <div
               className="h-full rounded-full transition-all"
               style={{
@@ -377,7 +458,11 @@ function GoalCard({ goal }: { goal: SavingsGoalWithSummary }) {
                 {t('targetReached')}
               </Badge>
             ) : (
-              <span>{t('remainingLeft', { remaining: formatter.format(goal.remaining) })}</span>
+              <span>
+                {t('remainingLeft', {
+                  remaining: formatter.format(goal.remaining),
+                })}
+              </span>
             )}
             {goal.targetDate && (
               <span>
@@ -401,7 +486,10 @@ function GoalCard({ goal }: { goal: SavingsGoalWithSummary }) {
           >
             {goal.isOverdue
               ? t('theDeadlineHasPassedEditThe')
-              : t('savePerMonthToReach', { monthlyNeeded: formatter.format(goal.monthlyNeeded ?? 0), monthsLeft: goal.monthsLeft ?? 0 })}
+              : t('savePerMonthToReach', {
+                  monthlyNeeded: formatter.format(goal.monthlyNeeded ?? 0),
+                  monthsLeft: goal.monthsLeft ?? 0,
+                })}
           </p>
         )}
 
@@ -498,7 +586,9 @@ function GoalCard({ goal }: { goal: SavingsGoalWithSummary }) {
       <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>{t('deleteTitle', { name: goal.name })}</AlertDialogTitle>
+            <AlertDialogTitle>
+              {t('deleteTitle', { name: goal.name })}
+            </AlertDialogTitle>
             <AlertDialogDescription>
               {t('theGoalAndAllItsMovements')}
             </AlertDialogDescription>

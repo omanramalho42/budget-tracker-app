@@ -43,6 +43,7 @@ import { DataTableColumnHeader } from '@/components/datatable/column-header'
 import { DataTableFacetedFilter } from '@/components/datatable/faceted-filters'
 import { DataTableViewOptions } from '@/components/datatable/column-toggle'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
   Select,
@@ -84,7 +85,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 
-import { ListChecks, MoreHorizontal, TrashIcon } from 'lucide-react'
+import { ListChecks, MoreHorizontal, Search, TrashIcon } from 'lucide-react'
 
 interface TransactionTableProps {
   from: Date
@@ -117,7 +118,9 @@ const buildColumns = (
     ),
     cell: ({ row }) => (
       <Checkbox
-        aria-label={t('selectTransaction', { description: row.original.description || row.original.formattedAmount })}
+        aria-label={t('selectTransaction', {
+          description: row.original.description || row.original.formattedAmount,
+        })}
         checked={row.getIsSelected()}
         onCheckedChange={(value) => row.toggleSelected(value === true)}
       />
@@ -257,6 +260,7 @@ function TransactionTable({ from, to }: TransactionTableProps) {
     [t, tType, locale, categoryName],
   )
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
+  const [search, setSearch] = useState('')
 
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({})
   const [pendingDeletion, setPendingDeletion] = useState<string[]>([])
@@ -291,6 +295,7 @@ function TransactionTable({ from, to }: TransactionTableProps) {
     state: {
       sorting,
       columnFilters,
+      globalFilter: search,
       rowSelection,
     },
     getCoreRowModel: getCoreRowModel(),
@@ -300,6 +305,15 @@ function TransactionTable({ from, to }: TransactionTableProps) {
     onColumnFiltersChange: (update) => {
       setColumnFilters(update)
       setRowSelection({})
+    },
+    onGlobalFilterChange: setSearch,
+    globalFilterFn: (row, _columnId, filterValue: string) => {
+      const term = filterValue.trim().toLocaleLowerCase(locale)
+      return [
+        row.original.description,
+        row.original.sourceRefLabel,
+        row.original.account?.name,
+      ].some((value) => value?.toLocaleLowerCase(locale).includes(term))
     },
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
@@ -326,7 +340,7 @@ function TransactionTable({ from, to }: TransactionTableProps) {
   }, [history.data])
 
   return (
-    <div className="w-full">
+    <div className="w-full min-w-0">
       <DeleteTransactionDialog
         open={pendingDeletion.length > 0}
         setOpen={(open) => {
@@ -336,8 +350,21 @@ function TransactionTable({ from, to }: TransactionTableProps) {
         onDeleted={() => table.resetRowSelection()}
       />
       <MerchantSummary rows={history.data || emptyData} />
-      <div className="flex flex-wrap items-center justify-between gap-2 py-4">
-        <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 py-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="relative min-w-[220px] flex-1 sm:flex-none">
+            <Search
+              aria-hidden="true"
+              className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder={t('searchDescriptionOrStore')}
+              aria-label={t('searchDescriptionOrStore')}
+              className="pl-9"
+            />
+          </label>
           {table.getColumn('category') && (
             <DataTableFacetedFilter
               title={t('category')}
@@ -379,16 +406,19 @@ function TransactionTable({ from, to }: TransactionTableProps) {
             currencyColumns={[tColumns('amount')]}
             rows={(): ExportRow[] =>
               table.getFilteredRowModel().rows.map(({ original }) => ({
-                [tColumns('date')]: new Date(
-                  original.date,
-                ).toLocaleDateString(locale, {
-                  timeZone: 'UTC',
-                }),
+                [tColumns('date')]: new Date(original.date).toLocaleDateString(
+                  locale,
+                  {
+                    timeZone: 'UTC',
+                  },
+                ),
                 [tColumns('description')]: original.description,
                 [tColumns('category')]: original.category
                   ? categoryName(original.category.name)
                   : '',
-                [tColumns('status')]: original.isActive ? t('active') : t('inactive'),
+                [tColumns('status')]: original.isActive
+                  ? t('active')
+                  : t('inactive'),
                 [tColumns('type')]: tType(original.type as TransactionType),
                 [tColumns('account')]: original.account?.name ?? '',
                 [tColumns('amount')]:
@@ -445,20 +475,56 @@ function TransactionTable({ from, to }: TransactionTableProps) {
       )}
       <SkeletonWrapper isLoading={history.isFetching}>
         <div className="space-y-2 md:hidden">
-          {table.getRowModel().rows.length ? table.getRowModel().rows.map((row) => (
-            <article key={row.id} className="rounded-2xl border bg-card p-4" data-state={row.getIsSelected() && 'selected'}>
-              <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2">
-                {row.getVisibleCells().map((cell) => (
-                  <div key={cell.id} className={cn('min-w-0 text-sm', cell.column.id === 'description' && 'col-span-2 font-semibold', cell.column.id === 'amount' && 'text-right font-semibold tabular-nums')}>
-                    <span className="sr-only">{({ select: 'Selecionar', category: 'Categoria', description: 'Descrição', account: 'Conta', date: 'Data', type: 'Tipo', amount: 'Total', status: 'Status' } as Record<string, string>)[cell.column.id] ?? cell.column.id}: </span>
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </div>
-                ))}
-              </div>
-            </article>
-          )) : <p className="rounded-2xl border bg-card p-6 text-center text-muted-foreground">Nenhum resultado.</p>}
+          {table.getRowModel().rows.length ? (
+            table.getRowModel().rows.map((row) => (
+              <article
+                key={row.id}
+                className="rounded-2xl border bg-card p-4"
+                data-state={row.getIsSelected() && 'selected'}
+              >
+                <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-2">
+                  {row.getVisibleCells().map((cell) => (
+                    <div
+                      key={cell.id}
+                      className={cn(
+                        'min-w-0 text-sm',
+                        cell.column.id === 'description' &&
+                          'col-span-2 font-semibold',
+                        cell.column.id === 'amount' &&
+                          'text-right font-semibold tabular-nums',
+                      )}
+                    >
+                      <span className="sr-only">
+                        {(
+                          {
+                            select: 'Selecionar',
+                            category: 'Categoria',
+                            description: 'Descrição',
+                            account: 'Conta',
+                            date: 'Data',
+                            type: 'Tipo',
+                            amount: 'Total',
+                            status: 'Status',
+                          } as Record<string, string>
+                        )[cell.column.id] ?? cell.column.id}
+                        :{' '}
+                      </span>
+                      {flexRender(
+                        cell.column.columnDef.cell,
+                        cell.getContext(),
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </article>
+            ))
+          ) : (
+            <p className="rounded-2xl border bg-card p-6 text-center text-muted-foreground">
+              Nenhum resultado.
+            </p>
+          )}
         </div>
-        <div className="hidden overflow-x-auto rounded-2xl border md:block">
+        <div className="hidden overflow-x-auto rounded-xl border border-border/80 bg-card shadow-sm md:block">
           <Table>
             <TableHeader>
               {table.getHeaderGroups().map((headerGroup) => (
@@ -535,7 +601,8 @@ function TransactionTable({ from, to }: TransactionTableProps) {
             </SelectContent>
           </Select>
           <span className="text-sm">
-            {t('page')} {pageCount ? pageIndex + 1 : 0} {t('ofPages', { pageCount })}
+            {t('page')} {pageCount ? pageIndex + 1 : 0}{' '}
+            {t('ofPages', { pageCount })}
           </span>
           <Button
             variant="outline"
@@ -573,16 +640,19 @@ function TransactionStatus({ transaction }: { transaction: Transaction }) {
           queryClient.invalidateQueries({ queryKey: [key] }),
         ),
       )
-      toast.success(active ? t('transactionActivated') : t('transactionDeactivated'))
+      toast.success(
+        active ? t('transactionActivated') : t('transactionDeactivated'),
+      )
     },
-    onError: () =>
-      toast.error(t('couldntChangeTheStatusTryAgain')),
+    onError: () => toast.error(t('couldntChangeTheStatusTryAgain')),
   })
 
   return (
     <label className="flex items-center gap-2 text-sm">
       <Switch
-        aria-label={t('transactionActive', { description: transaction.description || transaction.id })}
+        aria-label={t('transactionActive', {
+          description: transaction.description || transaction.id,
+        })}
         checked={transaction.isActive}
         disabled={mutation.isPending}
         onCheckedChange={(active) => mutation.mutate(active)}
@@ -741,9 +811,7 @@ function TransactionItemsHover({ row }: { row: TransactionHistoryRow }) {
                   value={itemKindSchema.parse(item.kind)}
                   itemName={item.name}
                   disabled={setKind.isPending}
-                  onChange={(kind) =>
-                    setKind.mutate({ itemId: item.id, kind })
-                  }
+                  onChange={(kind) => setKind.mutate({ itemId: item.id, kind })}
                 />
               )}
               {canSetKind && item.kind !== 'service' && (
@@ -808,28 +876,41 @@ function MerchantSummary({ rows }: { rows: TransactionHistoryRow[] }) {
       .slice(0, 5)
   }, [rows])
   if (!frequent.length) return null
+  const maxAmount = Math.max(...frequent.map((store) => store.amount))
   return (
-    <section className="my-4 rounded-lg border p-4">
-      <h2 className="font-semibold">
-        {t('mostFrequentStoresInThisPeriod')}
-      </h2>
-      <p className="mb-3 text-xs text-muted-foreground">
-        {t('receiptsByCnpjAndStatementsBy')}
-      </p>
-      {frequent.map((store, i) => (
-        <div
-          key={i}
-          className="flex flex-wrap justify-between gap-2 border-t py-2 text-sm"
-        >
-          <span>
-            {t('storeEntries', { name: store.name, count: store.count })}
-          </span>
-          <span>
-            {t('amountAverage', { amount: money.format(store.amount) })}{' '}
-            {money.format(store.amount / store.count)}
-          </span>
-        </div>
-      ))}
+    <section className="my-4 overflow-hidden rounded-xl border border-border/80 bg-card shadow-sm">
+      <div className="border-b px-5 py-4">
+        <h2 className="font-semibold">{t('mostFrequentStoresInThisPeriod')}</h2>
+        <p className="mt-1 text-xs text-muted-foreground">
+          {t('receiptsByCnpjAndStatementsBy')}
+        </p>
+      </div>
+      <div className="space-y-3 px-5 py-4">
+        {frequent.map((store, i) => (
+          <div key={i} className="space-y-1.5 text-sm">
+            <div className="flex flex-wrap justify-between gap-x-3 gap-y-1">
+              <span className="min-w-0 truncate">
+                {t('storeEntries', { name: store.name, count: store.count })}
+              </span>
+              <span className="shrink-0 tabular-nums">
+                {t('amountAverage', { amount: money.format(store.amount) })}{' '}
+                {money.format(store.amount / store.count)}
+              </span>
+            </div>
+            <div
+              className="h-1.5 overflow-hidden rounded-full bg-muted"
+              aria-hidden="true"
+            >
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-orange-500 via-rose-500 to-violet-500"
+                style={{
+                  width: `${Math.max(4, (store.amount / maxAmount) * 100)}%`,
+                }}
+              />
+            </div>
+          </div>
+        ))}
+      </div>
     </section>
   )
 }

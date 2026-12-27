@@ -18,6 +18,7 @@ import {
   saveBudgetChannels,
   saveDailyExpensePreference,
   saveHabitAlerts,
+  saveNewsEmailPreference,
 } from '../_actions/settings'
 import { AlertLanguageSelect } from './alert-language-select'
 import { PushToggle } from './push-toggle'
@@ -30,6 +31,7 @@ export function NotificationChannels({
   sms,
   whatsapp,
   dailyExpenses,
+  newsEmails,
   habitAlerts,
   language,
   appLanguage,
@@ -41,6 +43,7 @@ export function NotificationChannels({
   sms: Channel
   whatsapp: Channel
   dailyExpenses: boolean
+  newsEmails: boolean
   habitAlerts: boolean
   language: AlertLanguage | null
   appLanguage: AlertLanguage
@@ -60,9 +63,7 @@ export function NotificationChannels({
     <Card>
       <CardHeader>
         <CardTitle>{t('pushEmailSmsAndWhatsapp')}</CardTitle>
-        <CardDescription>
-          {t('chooseHowToGetNewBudget')}
-        </CardDescription>
+        <CardDescription>{t('chooseHowToGetNewBudget')}</CardDescription>
       </CardHeader>
       <CardContent>
         <form
@@ -72,12 +73,10 @@ export function NotificationChannels({
             setSaving(true)
             try {
               await saveBudgetChannels(values)
-              void client.invalidateQueries({ queryKey: achievementsKey })
+              client.invalidateQueries({ queryKey: achievementsKey })
               toast.success(t('notificationPreferencesSaved'))
             } catch {
-              toast.error(
-                t('couldntSaveCheckYourVerifiedContacts'),
-              )
+              toast.error(t('couldntSaveCheckYourVerifiedContacts'))
             } finally {
               setSaving(false)
             }
@@ -128,6 +127,15 @@ export function NotificationChannels({
           on={t('dailySummaryOn')}
           off={t('dailySummaryOff')}
           failed={t('couldntSaveDailySummary')}
+        />
+        <PreferenceToggle
+          initial={newsEmails}
+          save={saveNewsEmailPreference}
+          label={t('newsEmails')}
+          hint={t('newsEmailsHint')}
+          on={t('newsEmailsOn')}
+          off={t('newsEmailsOff')}
+          failed={t('newsEmailsFailed')}
         />
         <PreferenceToggle
           initial={habitAlerts}

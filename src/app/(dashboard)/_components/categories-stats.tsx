@@ -23,6 +23,7 @@ interface CategoriesCardsProps {
   from: Date
   to: Date
   accountId?: string | null
+  compact?: boolean
 }
 
 function CategoriesStats({
@@ -30,7 +31,9 @@ function CategoriesStats({
   to,
   userSettings,
   accountId,
+  compact = false,
 }: CategoriesCardsProps) {
+  const t = useTranslations('CategoriesStats')
   const statsQuery = useQuery<GetCategoriesStatsResponseType>({
     queryKey: ['overview', 'stats', 'categories', from, to, accountId],
     queryFn: () =>
@@ -43,24 +46,37 @@ function CategoriesStats({
     return GetFormatterForCurrency(userSettings.currency)
   }, [userSettings.currency])
 
-  return (
-    <div className="grid w-full gap-4 md:grid-cols-2">
+  const cards = (
+    <>
       <SkeletonWrapper isLoading={statsQuery.isFetching}>
         <CategoriesCard
           formatter={formatter}
-          type={'income'}
+          type="income"
           data={statsQuery.data || []}
+          compact={compact}
         />
       </SkeletonWrapper>
       <SkeletonWrapper isLoading={statsQuery.isFetching}>
         <CategoriesCard
           formatter={formatter}
-          type={'expanse'}
+          type="expanse"
           data={statsQuery.data || []}
+          compact={compact}
         />
       </SkeletonWrapper>
-    </div>
+    </>
   )
+
+  if (compact) {
+    return (
+      <Card className="h-full min-w-0 rounded-2xl border-border/70 bg-card/90 p-4 sm:p-6">
+        <h4 className="mb-2 font-semibold">{t('distribution')}</h4>
+        <div className="grid gap-2">{cards}</div>
+      </Card>
+    )
+  }
+
+  return <div className="grid w-full gap-4 md:grid-cols-2">{cards}</div>
 }
 
 export default CategoriesStats
@@ -69,10 +85,12 @@ function CategoriesCard({
   formatter,
   type,
   data,
+  compact = false,
 }: {
   formatter: Intl.NumberFormat
   data: GetCategoriesStatsResponseType
   type: TransactionType
+  compact?: boolean
 }) {
   const t = useTranslations('CategoriesStats')
   const categoryName = useCategoryName()
@@ -84,28 +102,53 @@ function CategoriesCard({
   )
 
   return (
-    <Card className="h-80 w-full min-w-0">
-      <CardHeader>
+    <Card
+      className={
+        compact
+          ? 'min-w-0 border-0 bg-transparent shadow-none'
+          : 'h-80 w-full min-w-0'
+      }
+    >
+      <CardHeader className={compact ? 'px-0 py-2' : undefined}>
         <CardTitle className="grid grid-flow-row justify-between gap-2 text-muted-foreground md:grid-flow-col">
           {type === 'income' ? t('deposits') : t('withdrawals')}
         </CardTitle>
       </CardHeader>
 
-      <div className="flex items-center justify-between gap-2 p-4">
+      <div
+        className={
+          compact
+            ? 'flex items-center justify-between gap-2'
+            : 'flex items-center justify-between gap-2 p-4'
+        }
+      >
         {filteredData.length === 0 && (
-          <div className="flex h-60 w-full flex-col items-center justify-center text-center">
+          <div
+            className={
+              compact
+                ? 'flex w-full flex-col py-3 text-sm text-muted-foreground'
+                : 'flex h-60 w-full flex-col items-center justify-center text-center'
+            }
+          >
             {t('noDataForTheSelectedPeriod')}
             <p className="text-sm text-muted-foreground">
-              {t('tryAnotherPeriod')}{' '}
-              {tType(`${type}Plural`)}
+              {t('tryAnotherPeriod')} {tType(`${type}Plural`)}
             </p>
           </div>
         )}
       </div>
 
       {filteredData.length > 0 && (
-        <ScrollArea className="h-52 w-full px-4">
-          <div className="flex w-full flex-col gap-4 p-4">
+        <ScrollArea
+          className={compact ? 'max-h-52 w-full' : 'h-52 w-full px-4'}
+        >
+          <div
+            className={
+              compact
+                ? 'flex w-full flex-col gap-3 py-2'
+                : 'flex w-full flex-col gap-4 p-4'
+            }
+          >
             {filteredData.map((item) => {
               const amount = item._sum.amount || 0
               const percentage = (amount * 100) / (total || amount)
@@ -114,7 +157,8 @@ function CategoriesCard({
                 <div key={item.category?.id} className="flex flex-col">
                   <div className="flex items-center justify-between">
                     <span className="flex items-center text-gray-400">
-                      {item.category?.icon} {categoryName(item.category?.name ?? '')}
+                      {item.category?.icon}{' '}
+                      {categoryName(item.category?.name ?? '')}
                       <span className="ml-2 text-xs text-muted-foreground">
                         ({percentage.toFixed(0)} %)
                       </span>

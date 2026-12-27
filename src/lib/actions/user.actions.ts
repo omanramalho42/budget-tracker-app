@@ -1,19 +1,26 @@
-import { prisma } from "@/lib/prisma"
+import { prisma } from '@/lib/prisma'
 import { isPendingEmail } from '@/lib/user-email'
 
-export const getAllUsersForNewsEmail = async () => {
-  try {
-    const users = 
-      await prisma.user.findMany()
-      
-    if (!users) throw new Error("users not found")
-
-    return users.filter((user) => user.email && !isPendingEmail(user.email) && user.firstName).map((user) => ({
-      id: user.id  || user.id?.toString() || "",
-      email: user.email,
-      firstName: user.firstName
-    }))
-  } catch (error) {
-    console.error("Error fetching users for news email:", error)
-  }
+/** Novidades só vão para quem ativou essa categoria de e-mail. */
+export async function getAllUsersForNewsEmail() {
+  const preferences = await prisma.budgetNotificationPreference.findMany({
+    where: { newsEnabledAt: { not: null } },
+    select: {
+      userId: true,
+      newsEnabledAt: true,
+      user: { select: { email: true, firstName: true } },
+    },
+  })
+  return preferences.flatMap(({ userId, newsEnabledAt, user }) =>
+    newsEnabledAt && user.email && !isPendingEmail(user.email)
+      ? [
+          {
+            id: userId,
+            email: user.email,
+            firstName: user.firstName ?? '',
+            newsEnabledAt: newsEnabledAt.toISOString(),
+          },
+        ]
+      : [],
+  )
 }

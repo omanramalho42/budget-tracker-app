@@ -306,6 +306,7 @@ model Category {
   name                String
   type                String               @default("income")
   icon                String
+  color               String               @default("#f97316")
   userId              String
   id                  String               @id @default(uuid())
   updatedAt           DateTime             @updatedAt
@@ -524,6 +525,7 @@ model BudgetNotification {
 
 model BudgetNotificationPreference {
   dailyExpensesEnabled Boolean   @default(false)
+  newsEnabledAt        DateTime?
   // só tem efeito para o admin: avisar quando chega um lead do diagnóstico
   leadAlertsEnabled    Boolean   @default(true)
   // push de sequência prestes a acabar e de conquista nova

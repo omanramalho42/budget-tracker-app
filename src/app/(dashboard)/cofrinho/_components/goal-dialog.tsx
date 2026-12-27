@@ -46,6 +46,7 @@ import {
 } from '../../_actions/savings'
 
 import { Loader2 } from 'lucide-react'
+import { GetFormatterForCurrency } from '@/lib/helpers'
 
 const GOAL_ICONS = [
   '🐷',
@@ -98,6 +99,9 @@ export default function GoalDialog({
     resolver: zodResolver(SavingsGoalSchema),
     defaultValues: defaults(),
   })
+  const [previewName, previewIcon, previewColor, previewAmount, previewDate] =
+    form.watch(['name', 'icon', 'color', 'targetAmount', 'targetDate'])
+  const formatter = GetFormatterForCurrency(currency)
 
   // ao abrir pelo modo controlado, recarrega os valores do objetivo
   useEffect(() => {
@@ -120,8 +124,7 @@ export default function GoalDialog({
       setOpen(false)
       if (!isEdit) form.reset(defaults())
     },
-    onError: () =>
-      toast.error(t('couldntSaveTheGoal'), { id: 'goal-dialog' }),
+    onError: () => toast.error(t('couldntSaveTheGoal'), { id: 'goal-dialog' }),
   })
 
   return (
@@ -133,147 +136,178 @@ export default function GoalDialog({
       }}
     >
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
-      <DialogContent className="max-h-[90vh] w-[95vw] max-w-lg overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>
-            {isEdit ? t('editGoal') : t('newGoal')}
-          </DialogTitle>
-          <DialogDescription>
-            {t('setWhatYoureSavingForAnd')}
-          </DialogDescription>
+      <DialogContent className="flex max-h-[min(92dvh,900px)] w-[calc(100vw-1rem)] max-w-2xl flex-col gap-0 overflow-hidden rounded-2xl border-border/80 bg-card p-0 shadow-2xl">
+        <DialogHeader className="shrink-0 border-b px-6 py-5 text-left">
+          <DialogTitle>{isEdit ? t('editGoal') : t('newGoal')}</DialogTitle>
+          <DialogDescription>{t('setWhatYoureSavingForAnd')}</DialogDescription>
         </DialogHeader>
-        <Form {...form}>
-          <form
-            className="space-y-5"
-            onSubmit={form.handleSubmit((values) => mutation.mutate(values))}
-          >
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('goal')}</FormLabel>
-                  <FormControl>
-                    <Input placeholder={t('eGVacationTrip')} {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="icon"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('icon')}</FormLabel>
-                  <div className="flex flex-wrap gap-2">
-                    {GOAL_ICONS.map((icon) => (
-                      <button
-                        key={icon}
-                        type="button"
-                        aria-label={t('iconOption', { icon })}
-                        aria-pressed={field.value === icon}
-                        onClick={() => field.onChange(icon)}
-                        className={cn(
-                          'flex h-10 w-10 items-center justify-center rounded-lg border text-xl transition',
-                          field.value === icon
-                            ? 'border-primary bg-primary/10'
-                            : 'hover:bg-muted',
-                        )}
-                      >
-                        {icon}
-                      </button>
-                    ))}
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+          <Form {...form}>
+            <form
+              id="goal-form"
+              className="space-y-5"
+              onSubmit={form.handleSubmit((values) => mutation.mutate(values))}
+            >
+              <div className="flex items-center justify-between gap-4 rounded-2xl border bg-muted/50 p-4">
+                <div className="flex min-w-0 items-center gap-3">
+                  <span
+                    className="flex size-12 shrink-0 items-center justify-center rounded-xl text-2xl"
+                    style={{ backgroundColor: `${previewColor}33` }}
+                  >
+                    {previewIcon}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold">
+                      {previewName || t('newGoal')}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {t('target')}:{' '}
+                      {formatter.format(Number(previewAmount) || 0)}
+                      {previewDate
+                        ? ` · ${format(previewDate, 'dd/MM/yyyy')}`
+                        : ''}
+                    </p>
                   </div>
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="color"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('color')}</FormLabel>
-                  <div className="flex flex-wrap gap-2">
-                    {GOAL_COLORS.map((color) => (
-                      <button
-                        key={color}
-                        type="button"
-                        aria-label={t('colorOption', { color })}
-                        aria-pressed={field.value === color}
-                        onClick={() => field.onChange(color)}
-                        className={cn(
-                          'h-8 w-8 rounded-full border-2 transition',
-                          field.value === color
-                            ? 'border-foreground'
-                            : 'border-transparent',
-                        )}
-                        style={{ backgroundColor: color }}
-                      />
-                    ))}
-                  </div>
-                </FormItem>
-              )}
-            />
-
-            <MoneyInput
-              form={form}
-              name="targetAmount"
-              label={t('target')}
-              placeholder={t('howMuchYouWantToSave')}
-              currency={currency}
-            />
-
-            <FormField
-              control={form.control}
-              name="targetDate"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>{t('deadlineOptional')}</FormLabel>
-                  <FormControl>
-                    <Input
-                      type="date"
-                      // na edição, um prazo já vencido continua válido
-                      min={
-                        isEdit ? undefined : format(new Date(), 'yyyy-MM-dd')
-                      }
-                      value={
-                        field.value ? format(field.value, 'yyyy-MM-dd') : ''
-                      }
-                      onChange={(e) => {
-                        const value = e.target.value
-                        // meio-dia evita que o fuso mude o dia escolhido
-                        field.onChange(
-                          value ? new Date(`${value}T12:00:00`) : null,
-                        )
-                      }}
-                    />
-                  </FormControl>
-                  <FormDescription>
-                    {t('withADeadlineWeWorkOut')}
-                  </FormDescription>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <DialogFooter className="gap-2">
-              <DialogClose asChild>
-                <Button type="button" variant="secondary">
-                  {t('cancel')}
-                </Button>
-              </DialogClose>
-              <Button type="submit" disabled={mutation.isPending}>
-                {mutation.isPending && (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                </div>
+              </div>
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('goal')}</FormLabel>
+                    <FormControl>
+                      <Input placeholder={t('eGVacationTrip')} {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
                 )}
-                {isEdit ? t('save') : t('createGoal')}
-              </Button>
-            </DialogFooter>
-          </form>
-        </Form>
+              />
+
+              <FormField
+                control={form.control}
+                name="icon"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('icon')}</FormLabel>
+                    <div className="flex flex-wrap gap-2">
+                      {GOAL_ICONS.map((icon) => (
+                        <button
+                          key={icon}
+                          type="button"
+                          aria-label={t('iconOption', { icon })}
+                          aria-pressed={field.value === icon}
+                          onClick={() => field.onChange(icon)}
+                          className={cn(
+                            'flex h-11 w-11 items-center justify-center rounded-xl border text-xl transition',
+                            field.value === icon
+                              ? 'border-primary bg-primary/10'
+                              : 'hover:bg-muted',
+                          )}
+                        >
+                          {icon}
+                        </button>
+                      ))}
+                    </div>
+                  </FormItem>
+                )}
+              />
+
+              <FormField
+                control={form.control}
+                name="color"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{t('color')}</FormLabel>
+                    <div className="flex flex-wrap gap-2">
+                      {GOAL_COLORS.map((color) => (
+                        <button
+                          key={color}
+                          type="button"
+                          aria-label={t('colorOption', { color })}
+                          aria-pressed={field.value === color}
+                          onClick={() => field.onChange(color)}
+                          className={cn(
+                            'flex h-9 w-9 items-center justify-center rounded-full border-2 text-white transition',
+                            field.value === color
+                              ? 'border-foreground'
+                              : 'border-transparent',
+                          )}
+                          style={{ backgroundColor: color }}
+                        >
+                          {field.value === color ? '✓' : ''}
+                        </button>
+                      ))}
+                    </div>
+                  </FormItem>
+                )}
+              />
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <MoneyInput
+                  form={form}
+                  name="targetAmount"
+                  label={t('target')}
+                  placeholder={t('howMuchYouWantToSave')}
+                  currency={currency}
+                />
+
+                <FormField
+                  control={form.control}
+                  name="targetDate"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>{t('deadlineOptional')}</FormLabel>
+                      <FormControl>
+                        <Input
+                          type="date"
+                          // na edição, um prazo já vencido continua válido
+                          min={
+                            isEdit
+                              ? undefined
+                              : format(new Date(), 'yyyy-MM-dd')
+                          }
+                          value={
+                            field.value ? format(field.value, 'yyyy-MM-dd') : ''
+                          }
+                          onChange={(e) => {
+                            const value = e.target.value
+                            // meio-dia evita que o fuso mude o dia escolhido
+                            field.onChange(
+                              value ? new Date(`${value}T12:00:00`) : null,
+                            )
+                          }}
+                        />
+                      </FormControl>
+                      <FormDescription>
+                        {t('withADeadlineWeWorkOut')}
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </div>
+            </form>
+          </Form>
+        </div>
+        <DialogFooter className="shrink-0 border-t bg-card px-6 py-4">
+          <DialogClose asChild>
+            <Button type="button" variant="secondary">
+              {t('cancel')}
+            </Button>
+          </DialogClose>
+          <Button
+            type="submit"
+            form="goal-form"
+            disabled={mutation.isPending}
+            className="bg-orange-500 text-white hover:bg-orange-600"
+          >
+            {mutation.isPending && (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            )}
+            {isEdit ? t('save') : t('createGoal')}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )

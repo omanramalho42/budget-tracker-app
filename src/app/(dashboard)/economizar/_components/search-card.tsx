@@ -52,7 +52,9 @@ function PriceChange({ result }: { result: Result }) {
   const { previous } = result
   if (!previous) return null
   const change = result.priceCents - previous.priceCents
-  const source = previous.mine ? t('onYourPurchase') : t('onSomeoneElsesPurchase')
+  const source = previous.mine
+    ? t('onYourPurchase')
+    : t('onSomeoneElsesPurchase')
   if (!change)
     return (
       <p className="text-xs text-muted-foreground">
@@ -69,7 +71,11 @@ function PriceChange({ result }: { result: Result }) {
       }
     >
       {change > 0 ? t('up') : t('down')} {t('percentWas', { percent })}{' '}
-      {t('priceOn', { priceCents: priceOf(previous.priceCents, previous), observedOn: day(previous.observedOn), source })}
+      {t('priceOn', {
+        priceCents: priceOf(previous.priceCents, previous),
+        observedOn: day(previous.observedOn),
+        source,
+      })}
     </p>
   )
 }
@@ -152,7 +158,8 @@ function OptionGroup({
           <h3 className="text-base font-medium">{option.product}</h3>
           <Badge variant={option.size ? 'secondary' : 'outline'}>{size}</Badge>
           <p>
-            {t('startingAt')} <strong>{priceOf(option.lowCents, option)}</strong>
+            {t('startingAt')}{' '}
+            <strong>{priceOf(option.lowCents, option)}</strong>
             {perMeasure && ` (${perMeasure})`} {t('at')}{' '}
             {t('stores', { count: option.stores })}
           </p>
@@ -247,13 +254,13 @@ export default function SearchCard({
   // o mapa também limpa a busca
   const { reset } = form
   useEffect(() => {
-    if (!query) reset({ query: '' })
+    reset({ query })
   }, [query, reset])
   const search = useQuery({
     queryKey: ['shared-prices', 'search', query, origin, radiusKm, kind],
     queryFn: async () => {
       const found = await SearchSharedPrices({ query, origin, radiusKm, kind })
-      void client.invalidateQueries({ queryKey: achievementsKey })
+      client.invalidateQueries({ queryKey: achievementsKey })
       return found
     },
     enabled: Boolean(query),
@@ -282,7 +289,9 @@ export default function SearchCard({
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-lg">{t('searchForAProductOrService')}</CardTitle>
+        <CardTitle className="text-lg">
+          {t('searchForAProductOrService')}
+        </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-4 text-sm">
         <Form {...form}>
@@ -303,12 +312,11 @@ export default function SearchCard({
               name="query"
               render={({ field }) => (
                 <FormItem className="flex-1 space-y-0">
-                  <FormLabel className="sr-only">{t('productOrService')}</FormLabel>
+                  <FormLabel className="sr-only">
+                    {t('productOrService')}
+                  </FormLabel>
                   <FormControl>
-                    <Input
-                      placeholder={t('eGRice5kgOilChange')}
-                      {...field}
-                    />
+                    <Input placeholder={t('eGRice5kgOilChange')} {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -324,22 +332,28 @@ export default function SearchCard({
         {search.isLoading && <p>{t('searching')}</p>}
         {search.isError && (
           <p role="alert">
-            {searchProblem
-              ? <>
-                  {tPlan(searchProblem)}{' '}
-                  <button
-                    type="button"
-                    onClick={() => showPlans(searchProblem)}
-                    className="font-semibold underline"
-                  >
-                    {tPlan('seeOptions')}
-                  </button>
-                </>
-              : t('couldntSearchRightNowTryAgain')}
+            {searchProblem ? (
+              <>
+                {tPlan(searchProblem)}{' '}
+                <button
+                  type="button"
+                  onClick={() => showPlans(searchProblem)}
+                  className="font-semibold underline"
+                >
+                  {tPlan('seeOptions')}
+                </button>
+              </>
+            ) : (
+              t('couldntSearchRightNowTryAgain')
+            )}
           </p>
         )}
         {kinds.length > 1 && (
-          <div className="flex flex-wrap gap-2" role="group" aria-label={t('type')}>
+          <div
+            className="flex flex-wrap gap-2"
+            role="group"
+            aria-label={t('type')}
+          >
             {kinds.map((item) => (
               <Button
                 key={item.kind}
@@ -358,7 +372,9 @@ export default function SearchCard({
         {search.data && !results.length && (
           <p className="text-muted-foreground">
             {t('noSharedPrice', { query })}
-            {origin ? t('withinKm', { radiusKm }) : ''} {t('yetTryAShorterName')}{origin ? t('orALongerDistance') : ''}.
+            {origin ? t('withinKm', { radiusKm }) : ''}{' '}
+            {t('yetTryAShorterName')}
+            {origin ? t('orALongerDistance') : ''}.
           </p>
         )}
         {search.data && <PriceRange data={search.data} />}
@@ -370,8 +386,7 @@ export default function SearchCard({
             <p>
               {t('startingAt')}{' '}
               <strong>{priceOf(results[0].priceCents, results[0])}</strong>{' '}
-              {t('at')}{' '}
-              {t('stores', { count: stores })}
+              {t('at')} {t('stores', { count: stores })}
             </p>
             <Button variant="outline" size="sm" onClick={() => onAdd(query)}>
               <Plus className="mr-1 h-4 w-4" />
@@ -398,9 +413,7 @@ export default function SearchCard({
             ))}
         {relatedStores.length > 0 && (
           <div className="space-y-2 border-t pt-3">
-            <p className="font-medium">
-              {t('otherPlacesInTheSameLine')}
-            </p>
+            <p className="font-medium">{t('otherPlacesInTheSameLine')}</p>
             <p className="text-xs text-muted-foreground">
               {t('noSharedPriceForThisSearch')}
             </p>
@@ -423,7 +436,8 @@ export default function SearchCard({
         {cities.length > 1 && (
           <div className="border-t pt-3">
             <p className="font-medium">
-              {t('referencePriceByCity')}{size ? ` (${size})` : ''}
+              {t('referencePriceByCity')}
+              {size ? ` (${size})` : ''}
             </p>
             {cities.slice(0, 8).map((item) => (
               <p key={item.city} className="flex justify-between gap-3">

@@ -32,7 +32,7 @@ export async function CreateCategory(form: CreateCategoriesSchemaType) {
 
   
   if (userDb) {
-    const { name, icon, type } = parsedBody.data
+    const { name, icon, type, color } = parsedBody.data
 
     // const existCategoryName = await prisma.category.findMany({
     //   where: {
@@ -51,6 +51,7 @@ export async function CreateCategory(form: CreateCategoriesSchemaType) {
         userId: userDb.id,
         name,
         icon,
+        color,
         type,
       }
     })
