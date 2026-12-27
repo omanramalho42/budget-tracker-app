@@ -5,16 +5,25 @@ import { useFormatter, useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   AlertTriangle,
+  CalendarDays,
   Check,
   ChevronDown,
   Circle,
   Copy,
+  CreditCard,
   ExternalLink,
   Loader2,
   Minus,
+  Package,
+  PiggyBank,
   Plus,
+  RefreshCw,
   ShoppingBag,
+  Tag,
+  Target,
+  Wallet,
   X,
+  type LucideIcon,
 } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -174,174 +183,207 @@ export function PurchaseCard({
   ).length
 
   return (
-    <div className="w-full min-w-0 space-y-4 rounded-2xl border border-primary/40 bg-card p-4 text-sm shadow-sm">
-      <div className="flex items-start gap-3">
-        <span className="rounded-xl bg-primary/10 p-2 text-primary">
+    <div className="w-full min-w-0 overflow-hidden rounded-2xl border bg-card text-sm shadow-lg shadow-black/5 dark:shadow-black/30">
+      <header className="flex flex-wrap items-center gap-3 border-b border-primary/20 bg-gradient-to-r from-primary/20 via-primary/10 to-transparent p-4">
+        <span className="rounded-xl border border-primary/40 bg-primary/15 p-2.5 text-primary">
           <ShoppingBag aria-hidden className="size-5" />
         </span>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-40">
           <p className="text-xs text-muted-foreground">
             {t(`status_${status}`)}
           </p>
-          <p className="break-words font-semibold">{purchase.title}</p>
-          <p className="text-xs text-muted-foreground">
-            {[
-              purchase.category &&
-                `${purchase.category.icon} ${purchase.category.name}`,
-              purchase.deliveryDeadline &&
-                t('arriveBy', { date: day(purchase.deliveryDeadline) }),
-            ]
-              .filter(Boolean)
-              .join(' · ')}
+          <p className="break-words text-base font-semibold leading-snug">
+            {purchase.title}
           </p>
-        </div>
-      </div>
-
-      <Steps steps={purchase.steps} />
-      <Budget purchase={purchase} />
-
-      {searchFailed && pending && (
-        <div className="flex items-center justify-between gap-3 rounded-xl bg-muted p-3">
-          {t('searchFailed')}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => search.mutate()}
-            className="shrink-0"
-          >
-            {t('tryAgain')}
-          </Button>
-        </div>
-      )}
-
-      {purchase.slots.map((slot, index) => {
-        const offers = pending
-          ? slot.offers
-          : slot.offers.filter(({ selected }) => selected)
-        if (!pending && !offers.length) return null
-        return (
-          <section key={index} className="space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="min-w-0 truncate font-medium">
-                {slot.recipient
-                  ? t('itemFor', {
-                      title: slot.title,
-                      recipient: slot.recipient,
-                    })
-                  : slot.title}
-              </h3>
-              {pending && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-8 shrink-0 gap-1 px-2 text-xs"
-                  disabled={busy}
-                  onClick={() => setAdding(index)}
-                >
-                  <Plus aria-hidden className="size-3.5" />
-                  {t('addOption')}
-                </Button>
-              )}
-            </div>
-            {offers.length ? (
-              <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2">
-                {offers.map((offer) => (
-                  <OfferCard
-                    key={offer.id}
-                    offer={offer}
-                    money={money}
-                    pending={pending}
-                    busy={busy}
-                    onStatus={(next) =>
-                      choose.mutate({ itemId: offer.id, status: next })
-                    }
-                  />
-                ))}
-              </ul>
-            ) : searching ? (
-              <div className="flex gap-3 overflow-hidden">
-                <Skeleton className="h-36 w-52 shrink-0 rounded-xl" />
-                <Skeleton className="h-36 w-52 shrink-0 rounded-xl" />
-              </div>
-            ) : (
-              <p className="rounded-xl border border-dashed p-3 text-muted-foreground">
-                {t(purchase.canSearch ? 'noOffers' : 'noSearch')}
-              </p>
-            )}
-          </section>
-        )
-      })}
-
-      {totals.count > 0 && (
-        <div className="space-y-2 border-t pt-3">
-          <div className="flex items-end justify-between gap-3">
-            <span className="text-muted-foreground">
-              {t('totalLine', {
-                count: totals.count,
-                shipping: money(totals.shipping),
-              })}
-            </span>
-            <span className="text-lg font-bold tabular-nums">
-              {money(totals.total)}
-            </span>
-          </div>
-          {pending && <Impact purchase={purchase} />}
-        </div>
-      )}
-
-      {pending && (
-        <div className="space-y-3">
-          {totals.count > 0 && (
-            <div className="space-y-1.5">
-              <p className="text-xs text-muted-foreground">{t('account')}</p>
-              <AccountPicker
-                value={accountId}
-                onChange={setAccountId}
-                currency={currency}
-              />
-            </div>
-          )}
-          {totals.count > 0 && unchosen > 0 && (
+          {purchase.category && (
             <p className="text-xs text-muted-foreground">
-              {t('unchosen', { count: unchosen })}
+              {purchase.category.icon} {purchase.category.name}
             </p>
           )}
-          <div className="grid gap-2 sm:grid-cols-2">
+        </div>
+        {purchase.deliveryDeadline && (
+          <p className="flex items-center gap-1.5 rounded-lg border bg-background/60 px-2.5 py-1.5 text-xs font-medium">
+            <CalendarDays
+              aria-hidden
+              className="size-3.5 text-muted-foreground"
+            />
+            {t('arriveBy', { date: day(purchase.deliveryDeadline) })}
+          </p>
+        )}
+      </header>
+
+      <div className="space-y-4 p-4">
+        <Steps steps={purchase.steps} pending={pending} />
+        <Budget purchase={purchase} />
+
+        {searchFailed && pending && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3"
+          >
+            <AlertTriangle
+              aria-hidden
+              className="size-5 shrink-0 text-amber-600 dark:text-amber-400"
+            />
+            <p className="min-w-0 flex-1 basis-48">{t('searchFailed')}</p>
             <Button
               variant="outline"
-              className="order-last sm:order-first"
-              disabled={busy}
-              onClick={() => reject.mutate()}
+              size="sm"
+              onClick={() => search.mutate()}
+              className="shrink-0"
             >
-              {t('cancel')}
-            </Button>
-            <Button
-              disabled={busy || searching || !totals.count}
-              variant={totals.over ? 'destructive' : 'default'}
-              onClick={() => approve.mutate(purchase)}
-            >
-              {approve.isPending && (
-                <Loader2 aria-hidden className="mr-2 size-4 animate-spin" />
-              )}
-              {t(totals.over ? 'approveOver' : 'approve')}
+              <RefreshCw aria-hidden />
+              {t('tryAgain')}
             </Button>
           </div>
-          <p className="text-xs text-muted-foreground">{t('approveNote')}</p>
-        </div>
-      )}
-      {status === 'APPROVED' && (
-        <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
-          <Check
-            aria-hidden
-            className="mt-px size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
-          />
-          {t('approvedNote')}
-        </p>
-      )}
+        )}
 
-      {onAsk && (
-        <FollowUps purchase={purchase} unchosen={unchosen} onAsk={onAsk} />
-      )}
+        {purchase.slots.map((slot, index) => {
+          const offers = pending
+            ? slot.offers
+            : slot.offers.filter(({ selected }) => selected)
+          if (!pending && !offers.length) return null
+          const lowest = Math.min(...offers.map(({ price }) => price))
+          return (
+            <section key={index} className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                  <h3 className="min-w-0 break-words font-semibold">
+                    {slot.recipient
+                      ? t('itemFor', {
+                          title: slot.title,
+                          recipient: slot.recipient,
+                        })
+                      : slot.title}
+                  </h3>
+                  {pending && offers.length > 0 && (
+                    <span className="rounded-full border bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                      {t('options', { count: offers.length })}
+                    </span>
+                  )}
+                </div>
+                {pending && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="shrink-0"
+                    disabled={busy}
+                    onClick={() => setAdding(index)}
+                  >
+                    <Plus aria-hidden />
+                    {t('addOption')}
+                  </Button>
+                )}
+              </div>
+              {offers.length ? (
+                <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-3 [scrollbar-width:thin]">
+                  {offers.map((offer) => (
+                    <OfferCard
+                      key={offer.id}
+                      offer={offer}
+                      money={money}
+                      pending={pending}
+                      busy={busy}
+                      bestPrice={
+                        pending && offers.length > 1 && offer.price === lowest
+                      }
+                      onStatus={(next) =>
+                        choose.mutate({ itemId: offer.id, status: next })
+                      }
+                    />
+                  ))}
+                </ul>
+              ) : searching ? (
+                <div className="flex gap-3 overflow-hidden">
+                  <Skeleton className="h-80 w-64 shrink-0 rounded-xl" />
+                  <Skeleton className="h-80 w-64 shrink-0 rounded-xl" />
+                </div>
+              ) : (
+                <p className="rounded-xl border border-dashed bg-muted/40 p-4 text-muted-foreground">
+                  {t(purchase.canSearch ? 'noOffers' : 'noSearch')}
+                </p>
+              )}
+            </section>
+          )
+        })}
+
+        {totals.count > 0 && (
+          <div className="space-y-2 border-t pt-3">
+            <div className="flex items-end justify-between gap-3">
+              <span className="text-muted-foreground">
+                {t('totalLine', {
+                  count: totals.count,
+                  shipping: money(totals.shipping),
+                })}
+              </span>
+              <span className="text-xl font-bold tabular-nums">
+                {money(totals.total)}
+              </span>
+            </div>
+            {pending && <Impact purchase={purchase} />}
+          </div>
+        )}
+
+        {pending && (
+          <div className={cn('space-y-3', !totals.count && 'border-t pt-4')}>
+            {totals.count > 0 && (
+              <div className="space-y-1.5">
+                <p className="text-xs text-muted-foreground">{t('account')}</p>
+                <AccountPicker
+                  value={accountId}
+                  onChange={setAccountId}
+                  currency={currency}
+                />
+              </div>
+            )}
+            {totals.count > 0 && unchosen > 0 && (
+              <p className="text-xs text-muted-foreground">
+                {t('unchosen', { count: unchosen })}
+              </p>
+            )}
+            {!totals.count && !searching && (
+              <p className="text-xs text-muted-foreground">
+                {t('chooseFirst')}
+              </p>
+            )}
+            <div className="grid gap-2 sm:grid-cols-2">
+              <Button
+                variant="outline"
+                className="order-last sm:order-first"
+                disabled={busy}
+                onClick={() => reject.mutate()}
+              >
+                {t('cancel')}
+              </Button>
+              <Button
+                disabled={busy || searching || !totals.count}
+                variant={totals.over ? 'destructive' : 'default'}
+                className={cn(!totals.over && 'shadow-lg shadow-primary/25')}
+                onClick={() => approve.mutate(purchase)}
+              >
+                {approve.isPending && (
+                  <Loader2 aria-hidden className="mr-2 size-4 animate-spin" />
+                )}
+                {t(totals.over ? 'approveOver' : 'approve')}
+              </Button>
+            </div>
+            <p className="text-xs text-muted-foreground">{t('approveNote')}</p>
+          </div>
+        )}
+        {status === 'APPROVED' && (
+          <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+            <Check
+              aria-hidden
+              className="mt-px size-4 shrink-0 text-emerald-600 dark:text-emerald-400"
+            />
+            {t('approvedNote')}
+          </p>
+        )}
+
+        {onAsk && (
+          <FollowUps purchase={purchase} unchosen={unchosen} onAsk={onAsk} />
+        )}
+      </div>
 
       {adding !== null && (
         <AddOfferDialog
@@ -365,39 +407,75 @@ const STEP_ICON = {
   FAILED: X,
 } as const
 
-/** Etapas da execução: a atual aparece, e o resto abre com um toque. */
-function Steps({ steps }: { steps: Purchase['steps'] }) {
+const STEP_COLOR = {
+  PENDING: 'bg-muted text-muted-foreground',
+  RUNNING: 'bg-primary/15 text-primary',
+  DONE: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+  SKIPPED: 'bg-muted text-muted-foreground',
+  FAILED: 'bg-rose-500/15 text-rose-700 dark:text-rose-300',
+} as const
+
+/** Etapas da execução: a atual e o progresso aparecem, e o resto abre com um toque. */
+function Steps({
+  steps,
+  pending,
+}: {
+  steps: Purchase['steps']
+  pending: boolean
+}) {
   const t = useTranslations('Purchases')
   const current =
     steps.find(({ status }) => status === 'RUNNING' || status === 'FAILED') ??
     steps.find(({ status }) => status === 'PENDING') ??
     steps.at(-1)
+  const failed = pending && current?.status === 'FAILED'
+  // aberta sozinha quando algo falhou, até a pessoa decidir
+  const [open, setOpen] = useState<boolean | null>(null)
   const closed = steps.filter(
     ({ status }) => status === 'DONE' || status === 'SKIPPED',
   ).length
   if (!current) return null
   const Icon = STEP_ICON[current.status]
   return (
-    <Collapsible className="rounded-xl bg-muted/60">
-      <CollapsibleTrigger className="group flex min-h-11 w-full items-center gap-2 px-3 py-2 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
-        <Icon
-          aria-hidden
-          className={cn(
-            'size-4 shrink-0 text-primary',
-            current.status === 'RUNNING' &&
-              'animate-spin motion-reduce:animate-none',
-          )}
-        />
-        <span className="min-w-0 flex-1 truncate">
-          {t(`step_${current.label}`)}
+    <Collapsible
+      open={open ?? failed}
+      onOpenChange={setOpen}
+      className="rounded-xl border bg-muted/40"
+    >
+      <CollapsibleTrigger className="group w-full space-y-2 rounded-xl p-3 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
+        <span className="flex items-center gap-2">
+          <Icon
+            aria-hidden
+            className={cn(
+              'size-4 shrink-0',
+              current.status === 'FAILED'
+                ? 'text-rose-600 dark:text-rose-400'
+                : 'text-primary',
+              current.status === 'RUNNING' &&
+                'animate-spin motion-reduce:animate-none',
+            )}
+          />
+          <span className="min-w-0 flex-1 font-medium">
+            {t(`step_${current.label}`)}
+          </span>
+          <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
+            {t('stepsDone', { done: closed, total: steps.length })}
+            {pending && closed === steps.length - 1 && ` · ${t('almostThere')}`}
+          </span>
+          <ChevronDown
+            aria-hidden
+            className="size-4 shrink-0 transition group-data-[state=open]:rotate-180"
+          />
         </span>
-        <span className="text-xs tabular-nums text-muted-foreground">
-          {t('stepsDone', { done: closed, total: steps.length })}
-        </span>
-        <ChevronDown
+        <span
           aria-hidden
-          className="size-4 shrink-0 transition group-data-[state=open]:rotate-180"
-        />
+          className="block h-1.5 overflow-hidden rounded-full bg-muted-foreground/20"
+        >
+          <span
+            className="block h-full rounded-full bg-primary transition-[width] duration-500 motion-reduce:transition-none"
+            style={{ width: `${(closed / steps.length) * 100}%` }}
+          />
+        </span>
       </CollapsibleTrigger>
       <CollapsibleContent>
         <ol className="space-y-2 px-3 pb-3">
@@ -419,7 +497,12 @@ function Steps({ steps }: { steps: Purchase['steps'] }) {
                   )}
                 />
                 <span className="flex-1">{t(`step_${label}`)}</span>
-                <span className="text-xs text-muted-foreground">
+                <span
+                  className={cn(
+                    'shrink-0 rounded-full px-2 py-0.5 text-xs font-medium',
+                    STEP_COLOR[status],
+                  )}
+                >
                   {t(`stepStatus_${status}`)}
                 </span>
               </li>
@@ -431,59 +514,102 @@ function Steps({ steps }: { steps: Purchase['steps'] }) {
   )
 }
 
+/**
+ * Se a escolha cabe no teto. Antes de escolher, diz se a combinação mais barata
+ * das opções caberia. Null quando não há o que comparar.
+ */
+function budgetFit({ slots, totals, limit }: Purchase) {
+  if (limit === null) return null
+  if (totals.count) return totals.over ? 'doesNotFit' : 'fits'
+  if (!slots.every(({ offers }) => offers.length)) return null
+  const cheapest = slots.reduce(
+    (sum, { offers }) => sum + Math.min(...offers.map(({ total }) => total)),
+    0,
+  )
+  return cheapest <= limit ? 'someFit' : null
+}
+
 /** Caixa, fatura, contas e reserva, e o teto que sai dessa conta. */
 function Budget({ purchase }: { purchase: Purchase }) {
   const t = useTranslations('Purchases')
-  const { inputs, limit, limitedBy, currency } = purchase
+  const { inputs, limit, limitedBy, currency, status } = purchase
   const money = (value: number) => formatMoney(value, currency)
-  const rows = [
-    { key: 'cash', value: inputs.cash, minus: false },
-    { key: 'invoice', value: inputs.invoice, minus: true },
-    { key: 'bills', value: inputs.bills, minus: true },
-    { key: 'reserved', value: inputs.reserved, minus: true },
-  ] as const
+  const minus = (value: number) => `${value > 0 ? '− ' : ''}${money(value)}`
+  const fit = status === 'PENDING' ? budgetFit(purchase) : null
+  const rows: [Parameters<typeof t>[0], LucideIcon, string | null][] = [
+    [
+      'cash',
+      Wallet,
+      inputs.cash === null ? t('noAccounts') : money(inputs.cash),
+    ],
+    ['invoice', CreditCard, minus(inputs.invoice)],
+    ['bills', CalendarDays, minus(inputs.bills)],
+    ['reserved', PiggyBank, minus(inputs.reserved)],
+    [
+      'categoryLeft',
+      Tag,
+      inputs.categoryLeft === null ? null : money(inputs.categoryLeft),
+    ],
+    [
+      'yourBudget',
+      Target,
+      inputs.budget === null ? null : money(inputs.budget),
+    ],
+  ]
   return (
-    <div className="space-y-3 rounded-xl border p-3">
-      <div className="flex items-end justify-between gap-3">
+    <section className="space-y-3 rounded-xl border bg-muted/40 p-3">
+      <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-muted-foreground">{t('safeLimit')}</p>
+          <h3 className="font-medium">{t('safeLimit')}</h3>
           {limitedBy && (
             <p className="text-xs text-muted-foreground">
               {t(`limitedBy_${limitedBy}`)}
             </p>
           )}
         </div>
-        <p className="whitespace-nowrap text-xl font-bold tabular-nums">
-          {limit === null ? t('unknown') : money(limit)}
-        </p>
+        <div className="flex shrink-0 flex-col items-end gap-1">
+          <p className="whitespace-nowrap text-2xl font-bold tabular-nums leading-none">
+            {limit === null ? t('unknown') : money(limit)}
+          </p>
+          {fit && (
+            <p
+              className={cn(
+                'flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium',
+                fit === 'doesNotFit' ? STEP_COLOR.FAILED : STEP_COLOR.DONE,
+              )}
+            >
+              {fit === 'doesNotFit' ? (
+                <AlertTriangle aria-hidden className="size-3" />
+              ) : (
+                <Check aria-hidden className="size-3" />
+              )}
+              {t(fit)}
+            </p>
+          )}
+        </div>
       </div>
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 border-t pt-3 text-xs">
-        {rows.map(({ key, value, minus }) => (
-          <div key={key} className="min-w-0">
-            <dt className="text-muted-foreground">{t(key)}</dt>
-            <dd className="font-medium tabular-nums">
-              {value === null
-                ? t('noAccounts')
-                : `${minus && value > 0 ? '− ' : ''}${money(value)}`}
-            </dd>
-          </div>
-        ))}
-        {inputs.categoryLeft !== null && (
-          <div className="min-w-0">
-            <dt className="text-muted-foreground">{t('categoryLeft')}</dt>
-            <dd className="font-medium tabular-nums">
-              {money(inputs.categoryLeft)}
-            </dd>
-          </div>
-        )}
-        {inputs.budget !== null && (
-          <div className="min-w-0">
-            <dt className="text-muted-foreground">{t('yourBudget')}</dt>
-            <dd className="font-medium tabular-nums">{money(inputs.budget)}</dd>
-          </div>
+      <dl className="grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
+        {rows.map(
+          ([key, Icon, value]) =>
+            value !== null && (
+              <div
+                key={key}
+                className="flex min-w-0 items-center gap-2.5 rounded-lg border bg-card p-2.5"
+              >
+                <span className="hidden rounded-md bg-muted p-1.5 text-muted-foreground sm:block">
+                  <Icon aria-hidden className="size-4" />
+                </span>
+                <div className="min-w-0">
+                  <dt className="text-muted-foreground">{t(key)}</dt>
+                  <dd className="text-sm font-semibold tabular-nums">
+                    {value}
+                  </dd>
+                </div>
+              </div>
+            ),
         )}
       </dl>
-    </div>
+    </section>
   )
 }
 
@@ -524,24 +650,49 @@ function Impact({ purchase }: { purchase: Purchase }) {
   )
 }
 
+// ficam sobre a foto, de fundo branco nos dois temas
 const DELIVERY_COLOR = {
-  onTime: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
-  late: 'bg-rose-500/15 text-rose-700 dark:text-rose-300',
-  unknown: 'bg-muted text-muted-foreground',
-  none: 'bg-muted text-muted-foreground',
+  onTime: 'bg-emerald-700 text-white',
+  late: 'bg-rose-700 text-white',
+  unknown: 'bg-neutral-700 text-white',
+  none: 'bg-neutral-700 text-white',
 } as const
+
+/** Foto do anúncio; sem ela, ou se não carregar, um desenho no lugar. */
+function OfferPhoto({ url }: { url: string | null }) {
+  const [broken, setBroken] = useState(false)
+  if (!url || broken)
+    return (
+      <div className="flex h-full items-center justify-center bg-muted text-muted-foreground/60">
+        <Package aria-hidden className="size-10" strokeWidth={1.25} />
+      </div>
+    )
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={url}
+      alt=""
+      loading="lazy"
+      referrerPolicy="no-referrer"
+      onError={() => setBroken(true)}
+      className="size-full bg-white object-contain px-2 pb-8 pt-9"
+    />
+  )
+}
 
 function OfferCard({
   offer,
   money,
   pending,
   busy,
+  bestPrice,
   onStatus,
 }: {
   offer: PurchaseOffer
   money: (value: number) => string
   pending: boolean
   busy: boolean
+  bestPrice: boolean
   onStatus: (status: 'SELECTED' | 'CANDIDATE' | 'DISCARDED') => void
 }) {
   const t = useTranslations('Purchases')
@@ -555,47 +706,60 @@ function OfferCard({
   return (
     <li
       className={cn(
-        'flex w-56 shrink-0 snap-start flex-col gap-2 rounded-xl border bg-background p-3',
-        selected && 'border-primary ring-1 ring-primary',
+        'flex w-64 shrink-0 snap-start flex-col gap-2 rounded-xl border bg-muted/40 p-2.5 transition-colors',
+        selected
+          ? 'border-primary ring-1 ring-primary'
+          : 'hover:border-primary/50',
       )}
     >
-      <div className="flex min-h-5 flex-wrap items-center gap-1 text-[11px] font-medium">
-        {offer.isPrimaryPick && (
-          <span className="rounded-full bg-primary/15 px-2 py-0.5 text-primary">
-            {t('monnyPick')}
-          </span>
-        )}
-        {offer.example && (
-          <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-amber-700 dark:text-amber-300">
-            {t('example')}
-          </span>
-        )}
+      <div className="relative h-44 overflow-hidden rounded-lg">
+        <OfferPhoto url={offer.imageUrl} />
+        <div className="absolute inset-x-1.5 top-1.5 flex flex-wrap gap-1 pr-8 text-[11px] font-medium">
+          {offer.isPrimaryPick && (
+            <span className="rounded-full bg-primary px-2 py-0.5 text-primary-foreground">
+              {t('monnyPick')}
+            </span>
+          )}
+          {bestPrice && (
+            <span className="rounded-full bg-emerald-700 px-2 py-0.5 text-white">
+              {t('bestPrice')}
+            </span>
+          )}
+          {offer.example && (
+            <span className="rounded-full bg-amber-300 px-2 py-0.5 text-amber-950">
+              {t('example')}
+            </span>
+          )}
+        </div>
         {badge && (
           <span
-            className={cn('rounded-full px-2 py-0.5', DELIVERY_COLOR[delivery])}
+            className={cn(
+              'absolute bottom-1.5 left-1.5 rounded-full px-2 py-0.5 text-[11px] font-medium',
+              DELIVERY_COLOR[delivery],
+            )}
           >
             {badge}
           </span>
         )}
-      </div>
-      <div className="flex items-start justify-between gap-2">
-        <p className="line-clamp-2 min-w-0 break-words font-medium leading-snug">
-          {offer.title}
-        </p>
         {pending && !selected && (
           <button
             type="button"
             aria-label={t('discard', { title: offer.title })}
             disabled={busy}
             onClick={() => onStatus('DISCARDED')}
-            className="-m-2 shrink-0 rounded-full p-2 text-muted-foreground hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+            className="absolute right-0 top-0 p-1.5 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
           >
-            <X aria-hidden className="size-3.5" />
+            <span className="block rounded-full bg-neutral-700 p-1 text-white transition-colors hover:bg-neutral-900">
+              <X aria-hidden className="size-3.5" />
+            </span>
           </button>
         )}
       </div>
+      <p className="line-clamp-2 min-w-0 break-words font-medium leading-snug">
+        {offer.title}
+      </p>
       <div className="mt-auto">
-        <p className="text-base font-bold tabular-nums">{money(offer.price)}</p>
+        <p className="text-lg font-bold tabular-nums">{money(offer.price)}</p>
         <p className="text-xs text-muted-foreground">
           {[
             offer.merchant,

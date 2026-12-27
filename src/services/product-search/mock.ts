@@ -30,6 +30,7 @@ export const mockProvider = (
       title: text,
       merchant,
       url: null,
+      imageUrl: null,
       price: Math.round(price * factor * 100) / 100,
       shippingCost: shipping,
       available: true,

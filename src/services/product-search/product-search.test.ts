@@ -42,6 +42,7 @@ test('o PriceWise recebe o nome e devolve ofertas no formato do app', async (t) 
       title: 'Fone QCY T13',
       merchant: 'Amazon',
       url: 'https://www.amazon.com.br/dp/B000000000',
+      imageUrl: null,
       price: 109.9,
       shippingCost: null,
       available: true,
@@ -100,8 +101,15 @@ test('o Google Shopping busca no Brasil e devolve ofertas no formato do app', as
   t.after(() => void (globalThis.fetch = original))
   const calls = answerWith({
     shopping_results: [
-      result({ delivery: 'Frete grátis' }),
-      result({ source: 'KaBuM!', delivery: 'Frete grátis acima de R$ 199' }),
+      result({
+        delivery: 'Frete grátis',
+        thumbnail: 'https://img.example/1.jpg',
+      }),
+      result({
+        source: 'KaBuM!',
+        delivery: 'Frete grátis acima de R$ 199',
+        thumbnail: 'http://img.example/2.jpg',
+      }),
     ],
   })
   const [free, conditional] = await shopping()
@@ -110,12 +118,15 @@ test('o Google Shopping busca no Brasil e devolve ofertas no formato do app', as
     title: 'Fone QCY T13',
     merchant: 'Magalu',
     url: 'https://www.google.com/shopping/product/1',
+    imageUrl: 'https://img.example/1.jpg',
     price: 109.9,
     shippingCost: 0,
     available: true,
     estimatedDeliveryAt: null,
   })
   assert.equal(conditional.shippingCost, null)
+  // a tela é https, e uma foto sem ele não carregaria
+  assert.equal(conditional.imageUrl, null)
   const { searchParams } = new URL(calls[0].url)
   assert.equal(searchParams.get('q'), 'fone bluetooth')
   assert.equal(searchParams.get('gl'), 'br')

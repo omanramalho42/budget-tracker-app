@@ -5,6 +5,8 @@ export type ProductOffer = {
   title: string
   merchant: string
   url: string | null
+  /** Foto do anúncio, sempre https; null: a fonte não informou. */
+  imageUrl: string | null
   price: number
   /** null: a loja não informou. */
   shippingCost: number | null

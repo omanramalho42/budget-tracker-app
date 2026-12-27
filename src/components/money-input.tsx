@@ -10,6 +10,7 @@ import {
 } from './ui/form'
 import { Input } from './ui/input'
 import { UseFormReturn } from 'react-hook-form'
+import { cn } from '@/lib/utils'
 import { useUserSettings } from '@/hooks/use-money'
 import { Currencies, DEFAULT_CURRENCY } from '@/lib/currencies'
 
@@ -22,6 +23,9 @@ type TextInputProps = {
   allowNegative?: boolean
   // moeda usada na máscara (padrão: a escolhida pela pessoa)
   currency?: string
+  // mostra o símbolo da moeda em uma caixa ao lado, fora do campo
+  splitSymbol?: boolean
+  className?: string
 }
 
 const formatters = new Map<string, Intl.NumberFormat>()
@@ -51,6 +55,10 @@ export default function MoneyInput(props: TextInputProps) {
     const formatted = moneyFormatter.format(Number(digits) / 100)
     return negative ? `-${formatted.replace('-', '')}` : formatted
   }, '')
+  const symbol = props.splitSymbol
+    ? moneyFormatter.formatToParts(0).find(({ type }) => type === 'currency')
+        ?.value
+    : undefined
 
   return (
     <FormField
@@ -67,24 +75,37 @@ export default function MoneyInput(props: TextInputProps) {
         return (
           <FormItem>
             <FormLabel>{props.label}</FormLabel>
-            <FormControl>
-              <Input
-                placeholder={props.placeholder}
-                type="text"
-                value={value}
-                onChange={(ev) => {
-                  const formatted = ev.target.value
-                  setValue(formatted)
+            <div className="flex">
+              {symbol && (
+                <span
+                  aria-hidden
+                  className="flex shrink-0 items-center rounded-l-md border border-r-0 border-input bg-muted px-3 text-sm text-muted-foreground"
+                >
+                  {symbol}
+                </span>
+              )}
+              <FormControl>
+                <Input
+                  className={cn(symbol && 'rounded-l-none', props.className)}
+                  placeholder={props.placeholder}
+                  type="text"
+                  inputMode={symbol ? 'numeric' : undefined}
+                  value={symbol ? value.replace(symbol, '').trim() : value}
+                  onChange={(ev) => {
+                    const formatted = ev.target.value
+                    setValue(formatted)
 
-                  const digits = formatted.replace(/\D/g, '')
-                  const negative =
-                    props.allowNegative && formatted.trim().startsWith('-')
-                  const realValue = ((negative ? -1 : 1) * Number(digits)) / 100
+                    const digits = formatted.replace(/\D/g, '')
+                    const negative =
+                      props.allowNegative && formatted.trim().startsWith('-')
+                    const realValue =
+                      ((negative ? -1 : 1) * Number(digits)) / 100
 
-                  field.onChange(realValue)
-                }}
-              />
-            </FormControl>
+                    field.onChange(realValue)
+                  }}
+                />
+              </FormControl>
+            </div>
             <FormMessage />
           </FormItem>
         )

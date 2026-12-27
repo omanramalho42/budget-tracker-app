@@ -14,6 +14,7 @@ const responseSchema = z.object({
         title: z.string(),
         source: z.string().default('Google Shopping'),
         product_link: z.string().nullish(),
+        thumbnail: z.string().nullish(),
         price: z.string().default(''),
         extracted_price: z.number().nullish(),
         delivery: z.string().nullish(),
@@ -84,20 +85,31 @@ export const googleShoppingProvider = (
     const lowest = median(offers.map(({ price }) => price)) * LOWEST_SHARE
     return offers
       .filter(({ price }) => price >= lowest)
-      .map(({ title, merchant, product_link: link, price, delivery }) => ({
-        source: 'google-shopping' as const,
-        title,
-        merchant,
-        url: link && /^https?:\/\//i.test(link) ? link : null,
-        price,
-        // "grátis acima de R$ 99" não garante o frete deste item
-        shippingCost: /^(frete|entrega) gr[áa]tis$/i.test(
-          delivery?.trim() ?? '',
-        )
-          ? 0
-          : null,
-        available: true,
-        estimatedDeliveryAt: null,
-      }))
+      .map(
+        ({
+          title,
+          merchant,
+          product_link: link,
+          thumbnail,
+          price,
+          delivery,
+        }) => ({
+          source: 'google-shopping' as const,
+          title,
+          merchant,
+          url: link && /^https?:\/\//i.test(link) ? link : null,
+          imageUrl:
+            thumbnail && /^https:\/\//i.test(thumbnail) ? thumbnail : null,
+          price,
+          // "grátis acima de R$ 99" não garante o frete deste item
+          shippingCost: /^(frete|entrega) gr[áa]tis$/i.test(
+            delivery?.trim() ?? '',
+          )
+            ? 0
+            : null,
+          available: true,
+          estimatedDeliveryAt: null,
+        }),
+      )
   },
 })

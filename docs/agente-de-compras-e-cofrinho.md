@@ -38,6 +38,8 @@ teto seguro = menor entre caixa livre, resta do limite da categoria e teto dito 
 
 - O Monny chama a ferramenta `prepare_purchase` no chat. Itens com preço já entram escolhidos, e os outros esperam a busca de ofertas.
 - Em Economizar, a aba "Procurar produtos" monta o mesmo cartão a partir de um formulário, sem IA e sem gastar créditos. O pacote também entra no histórico do Monny.
+- Cada opção mostra a foto do anúncio, quando a fonte informa (`imageUrl`, hoje só o Google Shopping). Sem foto, aparece um desenho no lugar.
+- O selo **Menor preço** compara só o preço, sem o frete, porque nem toda loja informa o frete.
 - **Quero esse** troca a opção do item e refaz o total, com frete. Só uma opção vale por item.
 - A opção pode ser descartada, e a pessoa pode incluir outra com preço, frete, link e previsão de entrega.
 - A escolha do Monny chega no prazo e cabe no que resta do teto (`preço + frete <= restante`), e muda junto com o que a pessoa escolhe. Sem previsão de entrega ou sem frete, a opção aparece, mas sem esse selo.

@@ -784,6 +784,8 @@ model PurchaseBundleItem {
   recipient           String?
   merchant            String?
   productUrl          String?
+  // foto do anúncio; null: a fonte não informou
+  imageUrl            String?
   price               Float
   // null: a loja não informou
   shippingCost        Float?

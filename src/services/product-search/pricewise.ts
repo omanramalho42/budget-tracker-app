@@ -71,6 +71,7 @@ export const pricewiseProvider = (
         title,
         merchant: MERCHANTS[source] ?? source,
         url: isWebUrl(url) ? url : null,
+        imageUrl: null,
         price: price.price_amount,
         shippingCost: price.shipping_amount,
         available: true,
