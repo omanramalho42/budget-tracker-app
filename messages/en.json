@@ -1567,7 +1567,12 @@
     "receiptsByCnpjAndStatementsBy": "Receipts by CNPJ and statements by description. Installments and subscriptions count as entries, not necessarily visits.",
     "storeEntries": "{name} · {count, plural, one {# entry} other {# entries}}",
     "amountAverage": "{amount} · average of",
-    "couldntChangeTheMeasure": "Couldn't change the measure"
+    "couldntChangeTheMeasure": "Couldn't change the measure",
+    "order": "Sort",
+    "order_recent": "Recently edited",
+    "order_newest": "Date: newest",
+    "order_oldest": "Date: oldest",
+    "order_largest": "Highest amount"
   },
   "TransactionsPage": {
     "transactionHistory": "Transaction history",
@@ -3455,5 +3460,22 @@
     "useText": "With the screen unlocked, tap the back of your iPhone twice. The first time, sign in to your account if the browser asks.",
     "browserNote": "The form opens in the browser, not in the Home Screen app, because a shortcut's link always goes to the browser. Your entries are the same in both.",
     "phonesNote": "Works on iPhone 8 or later with iOS 14 or later. Very thick cases can get in the way of the tap."
+  },
+  "TransactionCharts": {
+    "title": "Period summary",
+    "description": "Only active transactions, with the list filters.",
+    "hide": "Hide",
+    "show": "Show",
+    "income": "Income",
+    "expense": "Expenses",
+    "balance": "Balance",
+    "flow_day": "Income and expenses per day",
+    "flow_week": "Income and expenses per week",
+    "flow_month": "Income and expenses per month",
+    "period": "Period",
+    "byCategory": "Expenses by category",
+    "others": "Others",
+    "noExpenses": "No expenses in this period.",
+    "empty": "No active transactions to show."
   }
 }
