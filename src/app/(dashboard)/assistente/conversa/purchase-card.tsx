@@ -12,6 +12,7 @@ import {
   Copy,
   CreditCard,
   ExternalLink,
+  Heart,
   Loader2,
   Minus,
   Package,
@@ -41,6 +42,7 @@ import type {
   PurchaseProblem,
 } from '@/lib/services/purchase-agent'
 import { cn } from '@/lib/utils'
+import { monthlySaving } from '@/lib/wishes'
 import type { SetOfferInput } from '@/schema/purchase'
 
 import AccountPicker from '../../_components/account-picker'
@@ -50,6 +52,7 @@ import {
   RejectPurchase,
   SetPurchaseOffer,
 } from '../../_actions/purchases'
+import { AddOfferToWishes } from '../../_actions/wishes'
 import { AddOfferDialog } from './add-offer-dialog'
 
 const purchaseKey = (id: string) => ['monny', 'purchase', id] as const
@@ -143,6 +146,17 @@ export function PurchaseCard({
     },
     onError: failed,
   })
+  const wish = useMutation({
+    mutationFn: (offerId: string) => AddOfferToWishes(offerId),
+    onSuccess: async () => {
+      toast.success(t('wishSaved'))
+      await Promise.all([
+        refresh(),
+        client.invalidateQueries({ queryKey: ['wishes'] }),
+      ])
+    },
+    onError: failed,
+  })
   const reject = useMutation({
     mutationFn: () => RejectPurchase(id),
     onSuccess: settle,
@@ -177,7 +191,8 @@ export function PurchaseCard({
       searchStep?.status === 'FAILED' ||
       // o pedido nem chegou ao servidor
       (search.isError && purchase.needsSearch))
-  const busy = choose.isPending || approve.isPending || reject.isPending
+  const busy =
+    wish.isPending || choose.isPending || approve.isPending || reject.isPending
   const unchosen = purchase.slots.filter(
     ({ offers }) => !offers.some(({ selected }) => selected),
   ).length
@@ -287,6 +302,7 @@ export function PurchaseCard({
                       bestPrice={
                         pending && offers.length > 1 && offer.price === lowest
                       }
+                      onWish={() => wish.mutate(offer.id)}
                       onStatus={(next) =>
                         choose.mutate({ itemId: offer.id, status: next })
                       }
@@ -321,6 +337,7 @@ export function PurchaseCard({
               </span>
             </div>
             {pending && <Impact purchase={purchase} />}
+            {pending && <SavingPlan purchase={purchase} />}
           </div>
         )}
 
@@ -650,6 +667,24 @@ function Impact({ purchase }: { purchase: Purchase }) {
   )
 }
 
+/** Para uma compra mais à frente, quanto guardar por mês até lá. */
+function SavingPlan({ purchase }: { purchase: Purchase }) {
+  const t = useTranslations('Purchases')
+  const day = useDay()
+  const { buyAt, today, totals, currency } = purchase
+  const amount = buyAt && monthlySaving(totals.total, buyAt, today)
+  if (!buyAt || !amount) return null
+  return (
+    <p className="flex items-start gap-2 rounded-xl bg-primary/10 p-3">
+      <PiggyBank aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
+      {t('savingPlan', {
+        date: day(buyAt),
+        amount: formatMoney(amount, currency),
+      })}
+    </p>
+  )
+}
+
 // ficam sobre a foto, de fundo branco nos dois temas
 const DELIVERY_COLOR = {
   onTime: 'bg-emerald-700 text-white',
@@ -686,6 +721,7 @@ function OfferCard({
   pending,
   busy,
   bestPrice,
+  onWish,
   onStatus,
 }: {
   offer: PurchaseOffer
@@ -693,6 +729,7 @@ function OfferCard({
   pending: boolean
   busy: boolean
   bestPrice: boolean
+  onWish: () => void
   onStatus: (status: 'SELECTED' | 'CANDIDATE' | 'DISCARDED') => void
 }) {
   const t = useTranslations('Purchases')
@@ -794,6 +831,20 @@ function OfferCard({
         >
           {selected && <Check aria-hidden className="mr-1.5 size-4" />}
           {t(selected ? 'chosen' : 'wantThis')}
+        </Button>
+      )}
+      {(pending || offer.wished) && !offer.payment && (
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={busy || offer.wished}
+          onClick={onWish}
+        >
+          <Heart
+            aria-hidden
+            className={cn('mr-1.5 size-4', offer.wished && 'fill-current')}
+          />
+          {t(offer.wished ? 'wished' : 'addWish')}
         </Button>
       )}
       {offer.payment && <Payment payment={offer.payment} />}

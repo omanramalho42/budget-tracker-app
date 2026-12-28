@@ -3,13 +3,7 @@
 import Link from 'next/link'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import {
-  Loader2,
-  MessageCircle,
-  PackageSearch,
-  Search,
-  Tag,
-} from 'lucide-react'
+import { Loader2, MessageCircle, PackageSearch, Search } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -23,21 +17,17 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Form } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+import { localToday } from '@/lib/reminders'
+import { wishDay, type WishTime } from '@/lib/wishes'
 import { MAX_WISHES, StartPurchaseSchema } from '@/schema/purchase'
 
 import { GetRecentPurchases, StartPurchase } from '../../_actions/purchases'
 import { PurchaseCard } from '../../assistente/conversa/purchase-card'
+import CategoryPicker from '../../_components/category-picker'
+import { WishTimeSelect } from '../../_components/wish-time-select'
 import { ItemsInput } from './items-input'
 
 const RECENT = ['monny', 'recent-purchases'] as const
-const NO_CATEGORY = 'none'
 
 type Fields = {
   items: string[]
@@ -45,12 +35,14 @@ type Fields = {
   draft: string
   category: string
   budget?: number | null
+  when: WishTime
   deliveryDeadline: string
 }
 const DEFAULTS: Fields = {
   items: [],
   draft: '',
-  category: NO_CATEGORY,
+  category: '',
+  when: 'today',
   budget: null,
   deliveryDeadline: '',
 }
@@ -64,11 +56,6 @@ export default function PurchaseFinder() {
   const recent = useQuery({
     queryKey: RECENT,
     queryFn: () => GetRecentPurchases(),
-  })
-  const categories = useQuery<{ id: string; name: string; icon: string }[]>({
-    queryKey: ['categories', 'expanse'],
-    queryFn: () =>
-      fetch('/api/categories?type=expanse').then((res) => res.json()),
   })
   const start = useMutation({
     mutationFn: (input: Parameters<typeof StartPurchase>[0]) =>
@@ -85,9 +72,10 @@ export default function PurchaseFinder() {
     const input = StartPurchaseSchema.safeParse({
       // vale também o que foi digitado sem apertar Enter
       items: [...values.items, values.draft.trim()].filter(Boolean),
-      category: values.category === NO_CATEGORY ? null : values.category,
+      category: values.category || null,
       budget: values.budget || null,
       deliveryDeadline: values.deliveryDeadline || null,
+      buyAt: wishDay(values.when, localToday()),
     })
     setInvalid(!input.success)
     if (input.success) start.mutate(input.data)
@@ -142,35 +130,12 @@ export default function PurchaseFinder() {
                 />
                 <div className="space-y-2">
                   <Label htmlFor="purchase-category">{t('findCategory')}</Label>
-                  <Select
+                  <CategoryPicker
+                    id="purchase-category"
+                    type="expanse"
                     value={form.watch('category')}
-                    onValueChange={(value) => form.setValue('category', value)}
-                  >
-                    <SelectTrigger id="purchase-category" className="h-11">
-                      <div className="flex min-w-0 items-center gap-2 [&>span]:truncate">
-                        {form.watch('category') === NO_CATEGORY && (
-                          <Tag
-                            aria-hidden
-                            className="size-4 shrink-0 text-muted-foreground"
-                          />
-                        )}
-                        <SelectValue />
-                      </div>
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value={NO_CATEGORY}>
-                        {t('findNoCategory')}
-                      </SelectItem>
-                      {(Array.isArray(categories.data)
-                        ? categories.data
-                        : []
-                      ).map(({ id, name, icon }) => (
-                        <SelectItem key={id} value={name}>
-                          {icon} {name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                    onChange={(value) => form.setValue('category', value)}
+                  />
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="purchase-deadline">{t('findDeadline')}</Label>
@@ -180,6 +145,14 @@ export default function PurchaseFinder() {
                     // em flex, o ícone do navegador não vai para a ponta do campo
                     className="block h-11"
                     {...form.register('deliveryDeadline')}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="purchase-when">{t('findWhen')}</Label>
+                  <WishTimeSelect
+                    id="purchase-when"
+                    value={form.watch('when')}
+                    onChange={(value) => form.setValue('when', value)}
                   />
                 </div>
                 <Button

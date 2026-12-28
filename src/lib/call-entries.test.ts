@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { interpretCallEntries } from './call-entries'
+import { interpretCallEntries, interpretWishAnswers } from './call-entries'
 
 const today = '2026-12-25'
 const entry = {
@@ -45,6 +45,7 @@ test('descarta o que ficou sem valor e guarda o resto', () => {
       date: today,
       category: 'Alimentação',
       reminder: null,
+      wish: null,
     },
   ])
 })
@@ -87,4 +88,32 @@ test('quitar uma conta usa o nome, o tipo e, sem valor dito, o valor dela', () =
       ['expanse', 10, 'Almoço', undefined],
     ],
   )
+})
+
+test('um desejo comprado usa o nome e, sem valor dito, o preço dele', () => {
+  const fone = { id: 'w1', title: 'Fone JBL', price: 199.9 }
+  const raw = {
+    entries: [
+      { ...entry, amount: null, description: null, wish: 1 },
+      { ...entry, amount: 180, wish: 1 },
+      { ...entry, wish: 9 },
+    ],
+    wishes: [
+      { wish: 1, answer: 'stop' },
+      { wish: 2, answer: 'dropped' },
+      { wish: 1, answer: 'talvez' },
+    ],
+  }
+  const read = interpretCallEntries(raw, today, [], [fone])
+  assert.deepEqual(
+    read.map(({ amount, description, wish }) => [amount, description, wish?.id]),
+    [
+      [199.9, 'Fone JBL', 'w1'],
+      [25, 'Almoço', undefined],
+    ],
+  )
+  assert.deepEqual(interpretWishAnswers(raw, [fone]), [
+    { id: 'w1', answer: 'stop' },
+  ])
+  assert.deepEqual(interpretWishAnswers({}, [fone]), [])
 })

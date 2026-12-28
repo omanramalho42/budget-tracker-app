@@ -4,6 +4,7 @@ import test from 'node:test'
 import { combinedProvider } from './combined'
 import { pickVaried, withoutRepeats } from './distinct'
 import { googleShoppingProvider } from './google-shopping'
+import { mercadoLivreProvider } from './mercado-livre'
 import { mockProvider } from './mock'
 import { pricewiseProvider } from './pricewise'
 import type { ProductOffer, ProductSearchProvider } from './types'
@@ -239,4 +240,64 @@ test('os exemplos são sempre os mesmos para o mesmo nome', async () => {
     offers[0].estimatedDeliveryAt?.toISOString(),
     '2027-01-07T00:00:00.000Z',
   )
+})
+
+test('o Mercado Livre usa o catálogo e fica com o anúncio novo mais barato', async (t) => {
+  const original = globalThis.fetch
+  t.after(() => void (globalThis.fetch = original))
+  const urls: string[] = []
+  const listing = (price: number, rest: object = {}) => ({
+    price,
+    currency_id: 'BRL',
+    condition: 'new',
+    shipping: { free_shipping: false },
+    ...rest,
+  })
+  globalThis.fetch = async (url) => {
+    const { pathname } = new URL(String(url))
+    urls.push(String(url))
+    if (pathname === '/oauth/token')
+      return Response.json({ access_token: 'token', expires_in: 21600 })
+    if (pathname === '/products/search')
+      return Response.json({
+        results: [
+          {
+            id: 'MLB1',
+            name: 'Fone JBL Tune 520',
+            pictures: [{ url: 'http://http2.mlstatic.com/a.jpg' }],
+          },
+          { id: 'MLB2', name: 'Sem vendedor' },
+          { id: 'MLB3', name: 'Com erro' },
+        ],
+      })
+    if (pathname === '/products/MLB1/items')
+      return Response.json({
+        results: [
+          listing(250),
+          listing(90, { condition: 'used' }),
+          listing(199.9, { shipping: { free_shipping: true } }),
+        ],
+      })
+    return Response.json({}, { status: pathname.includes('MLB2') ? 404 : 500 })
+  }
+  const provider = mercadoLivreProvider('app', 'segredo')
+  const query = { text: 'fone jbl', currency: 'BRL' }
+  assert.deepEqual(await provider.search(query), [
+    {
+      source: 'mercado-livre',
+      title: 'Fone JBL Tune 520',
+      merchant: 'Mercado Livre',
+      url: 'https://www.mercadolivre.com.br/p/MLB1',
+      imageUrl: 'https://http2.mlstatic.com/a.jpg',
+      price: 199.9,
+      shippingCost: 0,
+      available: true,
+      estimatedDeliveryAt: null,
+    },
+  ])
+  assert.match(urls[1], /site_id=MLB.*q=fone\+jbl/)
+  await provider.search(query)
+  // o token vale por horas
+  assert.equal(urls.filter((url) => url.includes('/oauth/')).length, 1)
+  assert.deepEqual(await provider.search({ ...query, currency: 'USD' }), [])
 })

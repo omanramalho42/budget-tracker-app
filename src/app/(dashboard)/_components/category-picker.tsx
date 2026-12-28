@@ -37,6 +37,8 @@ interface CategoryPickerProps {
   /** Categoria que ainda não existe e será criada ao salvar. */
   newCategory?: { name: string; icon: string } | null
   loading?: boolean
+  /** Para o rótulo do campo. */
+  id?: string
 }
 
 export default function CategoryPicker({
@@ -45,10 +47,12 @@ export default function CategoryPicker({
   value: controlled,
   newCategory,
   loading = false,
+  id,
 }: CategoryPickerProps) {
   const t = useTranslations('CategoryPicker')
   const [open, setOpen] = useState<boolean>(false)
   const [inner, setInner] = useState('')
+  const [search, setSearch] = useState('')
   const value = controlled ?? inner
 
   const setValue = useCallback(
@@ -81,6 +85,7 @@ export default function CategoryPicker({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
+          id={id}
           variant={'outline'}
           role="combobox"
           aria-expanded={open}
@@ -102,15 +107,20 @@ export default function CategoryPicker({
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-[200px] p-0">
+      <PopoverContent className="w-[max(200px,var(--radix-popover-trigger-width))] p-0">
         <Command
           onSubmit={(e) => {
             e.preventDefault()
           }}
         >
-          <CommandInput placeholder={t('searchCategories')} />
+          <CommandInput
+            value={search}
+            onValueChange={setSearch}
+            placeholder={t('searchCategories')}
+          />
           <CreateCategoryDialog
             type={type}
+            initialName={search}
             onSuccessCallback={onSuccessCallback}
           />
           <CommandEmpty className="p-2">

@@ -16,6 +16,7 @@ import {
   type BudgetInputs,
 } from '@/lib/purchase-budget'
 import { formatDay, parseDay, remainingAmount } from '@/lib/reminders'
+import { markWishBought } from '@/lib/services/wish-list'
 import { uncategorized } from '@/lib/uncategorized'
 import { updateTransactionHistory } from '@/lib/update-transaction-history'
 import { todayInBrazil } from '@/lib/whatsapp-assistant/understand'
@@ -32,7 +33,7 @@ import { pickVaried } from '@/services/product-search/distinct'
 
 /** Depois disso, preços e saldo mudaram demais para aprovar. */
 const EXPIRES_IN_MS = 48 * 60 * 60 * 1000
-const OFFERS_PER_SLOT = 6
+const OFFERS_PER_SLOT = 10
 /** O PriceWise abre cada anúncio na hora; a rota tem 60 segundos. */
 const SEARCH_TIMEOUT_MS = 50_000
 /** Uma busca parada há mais que isso caiu, e pode ser refeita. */
@@ -251,6 +252,7 @@ export async function preparePurchase(
     deliveryDeadline: input.deliveryDeadline
       ? parseDay(input.deliveryDeadline)
       : null,
+    buyAt: input.buyAt ? parseDay(input.buyAt) : null,
     wishes: input.items.map(({ title, recipient }) => ({
       title,
       recipient: recipient || null,
@@ -363,6 +365,18 @@ export async function getPurchase(userId: string, id: string) {
   const spend = safeSpend(inputs)
   const approved = bundle.status === 'APPROVED'
   const search = bundle.steps[SEARCH]
+  const kept = new Set(
+    (
+      await prisma.wishItem.findMany({
+        where: {
+          userId,
+          status: { not: 'dropped' },
+          offerId: { in: bundle.items.map((item) => item.id) },
+        },
+        select: { offerId: true },
+      })
+    ).map(({ offerId }) => offerId),
+  )
   const slots = wishesOf(bundle).map((wish, slot) => {
     const items = bundle.items.filter(
       (item) => item.slot === slot && item.status !== 'DISCARDED',
@@ -387,6 +401,8 @@ export async function getPurchase(userId: string, id: string) {
     category: bundle.category,
     deliveryDeadline:
       bundle.deliveryDeadline && formatDay(bundle.deliveryDeadline),
+    buyAt: bundle.buyAt && formatDay(bundle.buyAt),
+    today: todayInBrazil(),
     inputs,
     ...spend,
     totals: bundleTotals(bundle.items, spend.limit),
@@ -409,6 +425,8 @@ export async function getPurchase(userId: string, id: string) {
         )
         .map((item) => ({
           id: item.id,
+          /** Já está na lista de desejos. */
+          wished: kept.has(item.id),
           title: item.title,
           merchant: item.merchant,
           url: item.productUrl,
@@ -712,6 +730,13 @@ export async function approvePurchase(
         where: { id: item.id },
         data: { transactionId: transaction.id },
       })
+      // o que estava na lista de desejos sai dela sozinho
+      await markWishBought(
+        tx,
+        userId,
+        { offerId: item.id },
+        { transactionId: transaction.id, date },
+      )
       created.push(transaction)
     }
     await updateTransactionHistory(tx, userId, created, 1)
@@ -737,6 +762,7 @@ export async function openPurchases(userId: string) {
   return bundles.map((bundle) => ({
     titulo: bundle.title,
     moeda: bundle.currency,
+    querComprarEm: bundle.buyAt && formatDay(bundle.buyAt),
     prazoDeEntrega:
       bundle.deliveryDeadline && formatDay(bundle.deliveryDeadline),
     itens: wishesOf(bundle).map((wish, slot) => {

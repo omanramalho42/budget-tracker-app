@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Store, TrashIcon } from 'lucide-react'
+import { ChartLine, Store, TrashIcon } from 'lucide-react'
 import { toast } from 'sonner'
 
 import {
@@ -11,6 +11,8 @@ import {
   ListCompanies,
   RemoveCompany,
 } from '../../_actions/companies'
+
+import { CompanyDialog } from './company-dialog'
 
 import SkeletonWrapper from '@/components/skeleton-wrapper'
 import { Button } from '@/components/ui/button'
@@ -23,6 +25,7 @@ export default function CompaniesCard() {
   const tStatus = useTranslations('CompanyStatus')
   const queryClient = useQueryClient()
   const [cnpj, setCnpj] = useState('')
+  const [opened, setOpened] = useState<string | null>(null)
   const query = useQuery({
     queryKey: ['companies'],
     queryFn: () => ListCompanies(),
@@ -104,7 +107,11 @@ export default function CompaniesCard() {
               key={company.cnpj}
               className="flex items-center justify-between gap-3 border-t pt-3"
             >
-              <div className="min-w-0">
+              <button
+                type="button"
+                onClick={() => setOpened(company.cnpj)}
+                className="min-w-0 flex-1 rounded-lg py-1 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+              >
                 <p className="font-medium">{company.name}</p>
                 <p className="text-xs text-muted-foreground">
                   {[
@@ -116,7 +123,11 @@ export default function CompaniesCard() {
                     .filter(Boolean)
                     .join(' · ')}
                 </p>
-              </div>
+                <span className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-medium text-primary">
+                  <ChartLine aria-hidden className="size-3.5" />
+                  {t('seePrices')}
+                </span>
+              </button>
               <Button
                 variant="ghost"
                 size="icon"
@@ -128,6 +139,15 @@ export default function CompaniesCard() {
               </Button>
             </div>
           ))}
+          {companies
+            .filter((company) => company.cnpj === opened)
+            .map((company) => (
+              <CompanyDialog
+                key={company.cnpj}
+                company={company}
+                onClose={() => setOpened(null)}
+              />
+            ))}
         </CardContent>
       </Card>
     </SkeletonWrapper>

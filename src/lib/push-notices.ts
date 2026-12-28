@@ -11,6 +11,7 @@ export const STREAK_NOTICE = 'streak:'
 export const ACHIEVEMENT_NOTICE = 'achievements:'
 const CALL_ENTRIES_NOTICE = 'call-entries:'
 const REMINDER_NOTICE = 'reminders:'
+const WISH_NOTICE = 'wishes:'
 const PAID_NOTICE = `${REMINDER_NOTICE}paid:`
 
 export const streakNoticeKey = (userId: string, day: string, count: number) =>
@@ -79,6 +80,7 @@ const LOOKS = {
   warning: { art: 'perto', url: '/assistente#meus-assistentes' },
   limit: { art: 'limite', url: '/assistente#meus-assistentes' },
   callEntries: { art: 'geral', url: '/assistente#monny-me-liga' },
+  wish: { art: 'geral', url: '/cofrinho#desejos' },
   other: { art: 'geral', url: '/notificacoes' },
 } as const
 type Kind = keyof typeof LOOKS
@@ -88,6 +90,7 @@ function kindOf(dedupeKey: string): Kind {
   if (dedupeKey.startsWith(ACHIEVEMENT_NOTICE)) return 'achievement'
   if (dedupeKey.startsWith(CALL_ENTRIES_NOTICE)) return 'callEntries'
   if (dedupeKey.startsWith(REMINDER_NOTICE)) return 'reminder'
+  if (dedupeKey.startsWith(WISH_NOTICE)) return 'wish'
   // orçamento: <id do assistente>:<mês>:<nível>
   const level = dedupeKey.match(/^[0-9a-f-]{36}:\d{4}-\d{2}:(warning|limit)$/)
   return (level?.[1] as 'warning' | 'limit' | undefined) ?? 'other'

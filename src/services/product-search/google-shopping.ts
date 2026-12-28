@@ -28,7 +28,7 @@ const responseSchema = z.object({
 })
 
 /** O Google ordena por relevância; daí para baixo já aparece outra coisa. */
-const MOST_RELEVANT = 12
+const MOST_RELEVANT = 20
 /** Muito abaixo do preço comum costuma ser acessório, peça ou golpe. */
 const LOWEST_SHARE = 0.4
 

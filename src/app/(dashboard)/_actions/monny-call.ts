@@ -15,6 +15,7 @@ import { prisma } from '@/lib/prisma'
 import { callAccess, callsOpen } from '@/lib/reminder-call'
 import { recordPayment } from '@/lib/pay-reminder'
 import { formatDay } from '@/lib/reminders'
+import { markWishBought } from '@/lib/services/wish-list'
 import { uncategorized } from '@/lib/uncategorized'
 import { updateTransactionHistory } from '@/lib/update-transaction-history'
 
@@ -175,8 +176,7 @@ export async function ConfirmCallEntries(input: {
       }
       const type = entry.type === 'income' ? 'income' : 'expanse'
       const category = entry.category ?? (await uncategorized(userId, type, tx))
-      created.push(
-        await tx.transaction.create({
+      const transaction = await tx.transaction.create({
           data: {
             userId,
             type,
@@ -188,8 +188,15 @@ export async function ConfirmCallEntries(input: {
             accountId,
             sourceApp: 'monny-call',
           },
-        }),
-      )
+        })
+      created.push(transaction)
+      if (entry.wishId)
+        await markWishBought(
+          tx,
+          userId,
+          { id: entry.wishId },
+          { transactionId: transaction.id, date: entry.date },
+        )
     }
     await updateTransactionHistory(tx, userId, created, 1)
     return paidBill || created.some(({ type }) => type === 'expanse')

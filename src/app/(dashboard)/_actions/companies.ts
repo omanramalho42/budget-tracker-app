@@ -9,6 +9,7 @@ import {
   suggestCategory,
   type SuggestedCategory,
 } from '@/lib/cnpj'
+import { quoteProducts } from '@/lib/company-prices'
 import { recordCompanySearch } from '@/lib/company-search'
 import { prisma } from '@/lib/prisma'
 import * as catalog from '@/services/microservice/companies'
@@ -177,4 +178,46 @@ export async function RemoveCompany(input: string) {
   const userId = await getUserId()
   const cnpj = normalizeCnpj(String(input))
   if (isValidCnpj(cnpj)) await catalog.removeCompany(userId, cnpj)
+}
+
+/** Produtos que a pessoa já comprou em uma loja e quanto o preço mudou. */
+export async function GetCompanyPrices(input: string) {
+  const userId = await getUserId()
+  const cnpj = normalizeCnpj(String(input))
+  const purchases = await prisma.transaction.findMany({
+    where: { userId, isActive: true, type: 'expanse', sourceRefId: cnpj },
+    orderBy: { date: 'desc' },
+    // dois anos de compras semanais
+    take: 200,
+    select: {
+      amount: true,
+      date: true,
+      fingerprint: true,
+      items: {
+        select: {
+          name: true,
+          unitPrice: true,
+          quantity: true,
+          unit: true,
+          size: true,
+        },
+      },
+    },
+  })
+  const days = purchases.map(({ date }) => date.toISOString().slice(0, 10))
+  return {
+    // as outras parcelas são da mesma compra
+    visits: purchases.filter(
+      ({ fingerprint }) => !fingerprint?.includes(':parcela-'),
+    ).length,
+    spent:
+      Math.round(purchases.reduce((sum, { amount }) => sum + amount, 0) * 100) /
+      100,
+    lastVisit: days[0] ?? null,
+    products: quoteProducts(
+      purchases.flatMap(({ items }, index) =>
+        items.map((item) => ({ ...item, date: days[index] })),
+      ),
+    ),
+  }
 }
