@@ -71,9 +71,8 @@ async function getTransactionHistory(userId: string, from: Date, to: Date) {
         lte: endOfDay(to),
       },
     },
-    orderBy: {
-      date: 'desc',
-    },
+    // o que a pessoa acabou de lançar ou mudar vem antes
+    orderBy: [{ updatedAt: 'desc' }, { date: 'desc' }, { id: 'asc' }],
     include: {
       category: true,
       account: {

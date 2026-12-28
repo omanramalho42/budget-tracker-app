@@ -133,6 +133,13 @@ export async function SearchSharedPrices(input: z.infer<typeof searchSchema>) {
   }
 }
 
+/** Mudar um item também conta como editar a transação dele. */
+const markEdited = (userId: string, itemId: string) =>
+  prisma.transaction.updateMany({
+    where: { userId, items: { some: { id: itemId } } },
+    data: { updatedAt: new Date() },
+  })
+
 /** Corrige o tipo de um item já registrado. */
 export async function SetItemKind(input: z.infer<typeof itemKindInput>) {
   const t = await getTranslations('SharedPricesErrors')
@@ -144,6 +151,7 @@ export async function SetItemKind(input: z.infer<typeof itemKindInput>) {
     data: { kind, ...(kind !== 'service' && { detail: null }) },
   })
   if (!count) throw new Error(t('itemNotFound'))
+  await markEdited(userId, itemId)
   await requestPriceSync(userId)
 }
 
@@ -158,6 +166,7 @@ export async function SetItemMeasure(input: z.infer<typeof itemMeasureInput>) {
     data: { unit, size: unit === 'un' ? size : null },
   })
   if (!count) throw new Error(t('itemNotFound'))
+  await markEdited(userId, itemId)
   await requestPriceSync(userId)
 }
 

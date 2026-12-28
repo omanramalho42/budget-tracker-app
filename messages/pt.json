@@ -1567,7 +1567,12 @@
     "receiptsByCnpjAndStatementsBy": "Cupons por CNPJ e faturas por descrição. Parcelas e assinaturas contam como lançamentos, não necessariamente visitas.",
     "storeEntries": "{name} · {count, plural, one {# lançamento} other {# lançamentos}}",
     "amountAverage": "{amount} · média de",
-    "couldntChangeTheMeasure": "Não foi possível mudar a medida"
+    "couldntChangeTheMeasure": "Não foi possível mudar a medida",
+    "order": "Ordenar",
+    "order_recent": "Editadas recentemente",
+    "order_newest": "Data: mais novas",
+    "order_oldest": "Data: mais antigas",
+    "order_largest": "Maior valor"
   },
   "TransactionsPage": {
     "transactionHistory": "Histórico de transações",
@@ -3455,5 +3460,22 @@
     "useText": "Com a tela desbloqueada, toque duas vezes na parte de trás do iPhone. Na primeira vez, entre na sua conta se o navegador pedir.",
     "browserNote": "O cadastro abre no navegador, e não no app da tela de início, porque o link de um atalho sempre vai para o navegador. Os lançamentos são os mesmos nos dois.",
     "phonesNote": "Funciona no iPhone 8 ou mais novo, com o iOS 14 ou superior. Capas muito grossas podem atrapalhar o toque."
+  },
+  "TransactionCharts": {
+    "title": "Resumo do período",
+    "description": "Só transações ativas, com os filtros da lista.",
+    "hide": "Ocultar",
+    "show": "Mostrar",
+    "income": "Entradas",
+    "expense": "Gastos",
+    "balance": "Saldo",
+    "flow_day": "Entradas e gastos por dia",
+    "flow_week": "Entradas e gastos por semana",
+    "flow_month": "Entradas e gastos por mês",
+    "period": "Período",
+    "byCategory": "Gastos por categoria",
+    "others": "Outras",
+    "noExpenses": "Nenhum gasto neste período.",
+    "empty": "Nenhuma transação ativa para mostrar."
   }
 }

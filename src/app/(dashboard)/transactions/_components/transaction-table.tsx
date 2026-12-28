@@ -1,8 +1,13 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useLocale, useTranslations } from 'next-intl'
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  useIsMutating,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 
 import ExportShareMenu from '@/components/export/export-share-menu'
 import { ExportRow } from '@/lib/export/share-export'
@@ -16,6 +21,7 @@ import { Switch } from '@/components/ui/switch'
 import { SetItemKind, SetItemMeasure } from '../../_actions/shared-prices'
 import { SetTransactionStatus } from '../_actions/delete-transaction'
 import DeleteTransactionDialog from './delete-transaction-dialog'
+import { TransactionCharts } from './transaction-charts'
 
 import {
   ColumnDef,
@@ -26,6 +32,7 @@ import {
   getPaginationRowModel,
   getSortedRowModel,
   SortingState,
+  PaginationState,
   RowSelectionState,
   useReactTable,
 } from '@tanstack/react-table'
@@ -76,6 +83,7 @@ import {
 } from '@/lib/item-measures'
 import type { Translate } from '@/i18n/types'
 import { useCategoryName } from '@/hooks/use-category-name'
+import { keepOrder } from '@/lib/transaction-view'
 import { cn } from '@/lib/utils'
 import { TransactionType } from '@/lib/types'
 
@@ -94,6 +102,26 @@ interface TransactionTableProps {
 
 const emptyData: [] = []
 type TransactionHistoryRow = GetTransactionHistoryResponseType[0]
+
+const historyKey = ['transactions', 'history'] as const
+const statusKey = ['transaction-status'] as const
+
+/** Ordens da lista. "recent" é a do servidor: a última edição primeiro. */
+const ORDERS = {
+  recent: [],
+  newest: [{ id: 'date', desc: true }],
+  oldest: [{ id: 'date', desc: false }],
+  largest: [{ id: 'amount', desc: true }],
+} satisfies Record<string, SortingState>
+type Order = keyof typeof ORDERS
+const orderNames = Object.keys(ORDERS) as Order[]
+
+const localDay = (date: Date) =>
+  [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0'),
+  ].join('-')
 
 const buildColumns = (
   t: Translate<'TransactionTable'>,
@@ -190,7 +218,9 @@ const buildColumns = (
   },
   {
     accessorKey: 'date',
-    header: t('date'),
+    header: ({ column }) => (
+      <DataTableColumnHeader column={column} title={t('date')} />
+    ),
     cell: ({ row }) => {
       const date = new Date(row.original.date)
       const formattedDate = date.toLocaleDateString(locale, {
@@ -270,9 +300,17 @@ function TransactionTable({ from, to }: TransactionTableProps) {
   }, [from, to])
 
   const [sorting, setSorting] = useState<SortingState>([])
+  const [pagination, setPagination] = useState<PaginationState>({
+    pageIndex: 0,
+    pageSize: 10,
+  })
+  // só o que muda a lista de verdade volta ao começo, e não cada atualização
+  useEffect(() => {
+    setPagination((current) => ({ ...current, pageIndex: 0 }))
+  }, [from, to, search, columnFilters, sorting])
 
   const history = useQuery<GetTransactionHistoryResponseType>({
-    queryKey: ['transactions', 'history', from, to],
+    queryKey: [...historyKey, from, to],
     queryFn: () =>
       fetch(
         `/api/transactions-history?from=${DateToUTCDate(from)}&to=${DateToUTCDate(to)}`,
@@ -284,15 +322,25 @@ function TransactionTable({ from, to }: TransactionTableProps) {
     queryFn: () => fetch('/api/user-settings').then((res) => res.json()),
   })
 
+  // fora da primeira página, a transação editada fica onde está: se fosse para
+  // o começo na hora, sumiria da frente de quem está mexendo nela
+  const holding = pagination.pageIndex > 0
+  const shown = useRef<string[]>([])
+  const rows = useMemo(() => {
+    const data: GetTransactionHistoryResponseType = history.data ?? emptyData
+    return holding ? keepOrder(data, shown.current) : data
+  }, [history.data, holding])
+  useEffect(() => {
+    shown.current = rows.map(({ id }) => id)
+  }, [rows])
+
   const table = useReactTable({
-    data: history.data || emptyData,
+    data: rows,
     columns,
-    initialState: {
-      pagination: {
-        pageSize: 10,
-      },
-    },
+    autoResetPageIndex: false,
+    onPaginationChange: setPagination,
     state: {
+      pagination,
       sorting,
       columnFilters,
       globalFilter: search,
@@ -323,8 +371,26 @@ function TransactionTable({ from, to }: TransactionTableProps) {
   const selectedIds = table
     .getFilteredSelectedRowModel()
     .rows.map((row) => row.id)
-  const { pageIndex, pageSize } = table.getState().pagination
+  const { pageIndex, pageSize } = pagination
   const pageCount = table.getPageCount()
+  // excluir o que havia na última página leva para a anterior
+  useEffect(() => {
+    if (pageIndex > 0 && pageIndex >= pageCount && history.data)
+      setPagination((current) => ({
+        ...current,
+        pageIndex: Math.max(0, pageCount - 1),
+      }))
+  }, [pageIndex, pageCount, history.data])
+
+  const filteredRows = table.getFilteredRowModel().rows
+  const chartRows = useMemo(
+    () => filteredRows.map(({ original }) => original),
+    [filteredRows],
+  )
+  const money = GetFormatterForCurrency(settingsQuery.data?.currency || 'BRL')
+  const order = orderNames.find(
+    (name) => JSON.stringify(ORDERS[name]) === JSON.stringify(sorting),
+  )
 
   const categoriesOptions = useMemo(() => {
     const categoriesMap = new Map<string, { value: string; label: string }>()
@@ -349,6 +415,14 @@ function TransactionTable({ from, to }: TransactionTableProps) {
         transactionIds={pendingDeletion}
         onDeleted={() => table.resetRowSelection()}
       />
+      <SkeletonWrapper isLoading={history.isLoading}>
+        <TransactionCharts
+          rows={chartRows}
+          from={localDay(from)}
+          to={localDay(to)}
+          money={(value) => money.format(value)}
+        />
+      </SkeletonWrapper>
       <MerchantSummary rows={history.data || emptyData} />
       <div className="flex flex-wrap items-center justify-between gap-3 py-5">
         <div className="flex flex-wrap items-center gap-2">
@@ -394,7 +468,26 @@ function TransactionTable({ from, to }: TransactionTableProps) {
           )}
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Select
+            // vazio quando a ordem veio do cabeçalho de outra coluna
+            value={order ?? ''}
+            onValueChange={(value) => setSorting(ORDERS[value as Order])}
+          >
+            <SelectTrigger
+              className="h-11 w-auto min-w-52 gap-2 md:h-9"
+              aria-label={t('order')}
+            >
+              <SelectValue placeholder={t('order')} />
+            </SelectTrigger>
+            <SelectContent>
+              {orderNames.map((name) => (
+                <SelectItem key={name} value={name}>
+                  {t(`order_${name}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <ExportShareMenu
             className="ml-auto lg:flex"
             disabled={!history.data?.length}
@@ -473,7 +566,7 @@ function TransactionTable({ from, to }: TransactionTableProps) {
           </Button>
         </div>
       )}
-      <SkeletonWrapper isLoading={history.isFetching}>
+      <SkeletonWrapper isLoading={history.isLoading}>
         <div className="space-y-2 md:hidden">
           {table.getRowModel().rows.length ? (
             table.getRowModel().rows.map((row) => (
@@ -520,7 +613,7 @@ function TransactionTable({ from, to }: TransactionTableProps) {
             ))
           ) : (
             <p className="rounded-2xl border bg-card p-6 text-center text-muted-foreground">
-              Nenhum resultado.
+              {t('noResults')}
             </p>
           )}
         </div>
@@ -581,10 +674,9 @@ function TransactionTable({ from, to }: TransactionTableProps) {
           <span className="text-sm">{t('transactionsPerPage')}</span>
           <Select
             value={String(pageSize)}
-            onValueChange={(value) => {
-              table.setPageSize(Number(value))
-              table.setPageIndex(0)
-            }}
+            onValueChange={(value) =>
+              setPagination({ pageIndex: 0, pageSize: Number(value) })
+            }
           >
             <SelectTrigger
               className="h-8 w-20"
@@ -631,21 +723,42 @@ export default TransactionTable
 function TransactionStatus({ transaction }: { transaction: Transaction }) {
   const t = useTranslations('TransactionTable')
   const queryClient = useQueryClient()
+  const mutationKey = [...statusKey, transaction.id]
+  const show = (isActive: boolean) =>
+    queryClient.setQueriesData<GetTransactionHistoryResponseType>(
+      { queryKey: historyKey },
+      (rows) =>
+        rows?.map((row) =>
+          row.id === transaction.id ? { ...row, isActive } : row,
+        ),
+    )
   const mutation = useMutation({
+    mutationKey,
     mutationFn: (active: boolean) =>
       SetTransactionStatus(transaction.id, active),
-    onSuccess: async (_, active) => {
-      await Promise.all(
-        ['transactions', 'accounts', 'overview'].map((key) =>
-          queryClient.invalidateQueries({ queryKey: [key] }),
-        ),
-      )
+    onMutate: async (active) => {
+      // uma busca que já estava em andamento traria o status antigo
+      await queryClient.cancelQueries({ queryKey: historyKey })
+      show(active)
+    },
+    onSuccess: (_, active) => {
       toast.success(
         active ? t('transactionActivated') : t('transactionDeactivated'),
       )
     },
-    onError: () => toast.error(t('couldntChangeTheStatusTryAgain')),
+    onError: (_, active) => {
+      show(!active)
+      toast.error(t('couldntChangeTheStatusTryAgain'))
+    },
+    onSettled: () => {
+      // com outra mudança a caminho, quem busca de novo é a última
+      if (queryClient.isMutating({ mutationKey: statusKey }) > 1) return
+      for (const key of ['transactions', 'accounts', 'overview'])
+        void queryClient.invalidateQueries({ queryKey: [key] })
+    },
   })
+  // a linha pode mudar de lugar enquanto salva
+  const saving = useIsMutating({ mutationKey }) > 0
 
   return (
     <label className="flex items-center gap-2 text-sm">
@@ -654,7 +767,7 @@ function TransactionStatus({ transaction }: { transaction: Transaction }) {
           description: transaction.description || transaction.id,
         })}
         checked={transaction.isActive}
-        disabled={mutation.isPending}
+        disabled={saving}
         onCheckedChange={(active) => mutation.mutate(active)}
       />
       {transaction.isActive ? t('active') : t('inactive')}

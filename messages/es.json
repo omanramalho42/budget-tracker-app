@@ -1567,7 +1567,12 @@
     "receiptsByCnpjAndStatementsBy": "Recibos por CNPJ y facturas por descripción. Las cuotas y suscripciones cuentan como movimientos, no necesariamente visitas.",
     "storeEntries": "{name} · {count, plural, one {# movimiento} other {# movimientos}}",
     "amountAverage": "{amount} · promedio de",
-    "couldntChangeTheMeasure": "No se pudo cambiar la medida"
+    "couldntChangeTheMeasure": "No se pudo cambiar la medida",
+    "order": "Ordenar",
+    "order_recent": "Editadas recientemente",
+    "order_newest": "Fecha: más nuevas",
+    "order_oldest": "Fecha: más antiguas",
+    "order_largest": "Mayor valor"
   },
   "TransactionsPage": {
     "transactionHistory": "Historial de transacciones",
@@ -3455,5 +3460,22 @@
     "useText": "Con la pantalla desbloqueada, toca dos veces la parte trasera del iPhone. La primera vez, entra en tu cuenta si el navegador lo pide.",
     "browserNote": "El registro se abre en el navegador, y no en la app de la pantalla de inicio, porque el enlace de un atajo siempre va al navegador. Tus movimientos son los mismos en ambos.",
     "phonesNote": "Funciona en el iPhone 8 o posterior, con iOS 14 o superior. Las fundas muy gruesas pueden dificultar el toque."
+  },
+  "TransactionCharts": {
+    "title": "Resumen del período",
+    "description": "Solo transacciones activas, con los filtros de la lista.",
+    "hide": "Ocultar",
+    "show": "Mostrar",
+    "income": "Ingresos",
+    "expense": "Gastos",
+    "balance": "Saldo",
+    "flow_day": "Ingresos y gastos por día",
+    "flow_week": "Ingresos y gastos por semana",
+    "flow_month": "Ingresos y gastos por mes",
+    "period": "Período",
+    "byCategory": "Gastos por categoría",
+    "others": "Otras",
+    "noExpenses": "Ningún gasto en este período.",
+    "empty": "No hay transacciones activas para mostrar."
   }
 }
