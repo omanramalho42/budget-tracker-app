@@ -1,0 +1,65 @@
+.banner {
+  /* cada quadradinho do desenho */
+  --px: 4px;
+  isolation: isolate;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+/* a grade entre os pixels, como em um painel de LED */
+.banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgb(13 4 40 / 0.38) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(13 4 40 / 0.38) 1px, transparent 1px);
+  background-size: var(--px) var(--px);
+}
+
+.board {
+  position: relative;
+  background: #0d0428;
+  /* cantos em degrau, sem curva */
+  box-shadow:
+    0 calc(var(--px) * -1) 0 #ff8a2b,
+    0 var(--px) 0 #ff8a2b,
+    calc(var(--px) * -1) 0 0 #ff8a2b,
+    var(--px) 0 0 #ff8a2b;
+}
+
+.digits rect {
+  fill: #ffd9f0;
+}
+
+.digits {
+  filter: drop-shadow(0 0 6px rgb(255 92 200 / 0.75));
+}
+
+@media (min-width: 1024px) {
+  /* os pés que prendem o letreiro na areia */
+  .board::before,
+  .board::after {
+    content: '';
+    position: absolute;
+    top: calc(100% + var(--px));
+    width: calc(var(--px) * 2);
+    height: 200px;
+    background: #8a4b2f;
+  }
+  .board::before {
+    left: calc(var(--px) * 6);
+  }
+  .board::after {
+    right: calc(var(--px) * 6);
+  }
+}
