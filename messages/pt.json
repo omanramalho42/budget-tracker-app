@@ -3419,5 +3419,20 @@
     "same": "sem mudança",
     "failed": "Não foi possível carregar os preços.",
     "tryAgain": "Tentar de novo"
+  },
+  "Reveillon": {
+    "label": "Contagem para {year}",
+    "title": "Ano novo, contas em dia",
+    "titleArrived": "Feliz {year}!",
+    "saving": "Até {percent}% menos no anual",
+    "plan": "Comece com o plano anual",
+    "seeYearly": "Ver plano anual",
+    "arrivesIn": "{year} chega em",
+    "happy": "Feliz Ano Novo",
+    "remaining": "{days, plural, one {# dia} other {# dias}} e {hours, plural, one {# hora} other {# horas}}",
+    "days": "dias",
+    "hours": "horas",
+    "minutes": "min",
+    "seconds": "seg"
   }
 }

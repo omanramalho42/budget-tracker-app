@@ -5,6 +5,7 @@ import { getTranslations } from 'next-intl/server'
 
 import { COUNTRIES } from '@/i18n/config'
 import { getRegion } from '@/i18n/region'
+import { newYearSeason } from '@/lib/new-year'
 import { getNotificationUserId } from '@/lib/notifications'
 import { refundDays, trialCredits, trialDays } from '@/lib/plan-catalog'
 import { publicOffers } from '@/lib/plan-offers'
@@ -121,7 +122,11 @@ export default async function LandingPage({
               {t('plansText', facts)}
             </p>
           </Reveal>
-          <PlanPicker offers={offers} signedIn={signedIn} />
+          <PlanPicker
+            offers={offers}
+            newYear={newYearSeason()}
+            signedIn={signedIn}
+          />
           <TrustSeals className="mt-12 text-violet-100" />
           <p className="mt-10 text-center text-violet-200">
             {t('refundLine', facts)}

@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import Link from 'next/link'
 import { motion, useReducedMotion } from 'framer-motion'
 import { Check } from 'lucide-react'
@@ -19,6 +19,8 @@ import {
 import { planChoicePath } from '@/lib/plan-choice'
 import type { Offers } from '@/lib/plan-offers'
 import { cn } from '@/lib/utils'
+
+import { ReveillonBanner } from './reveillon-banner'
 
 const OPTIONS = ['PREMIUM', 'DELUXE'] as const satisfies readonly PaidPlan[]
 
@@ -80,15 +82,19 @@ function ChooseLink({
 /** Preços por período e um cálculo de qual plano cabe no uso da pessoa. */
 export function PlanPicker({
   offers,
+  newYear,
   signedIn,
 }: {
   offers: Offers
+  /** Ano da contagem de Réveillon; null fora da época. */
+  newYear: number | null
   signedIn: boolean
 }) {
   const t = useTranslations('PlanPicker')
   const locale = useLocale()
   const reduced = useReducedMotion()
   const id = useId()
+  const periods = useRef<HTMLDivElement>(null)
   const [months, setMonths] = useState<BillingInterval>(1)
   const [uses, setUses] = useState<number[]>(USES.map(({ start }) => start))
   const brl = new Intl.NumberFormat(locale, {
@@ -109,7 +115,21 @@ export function PlanPicker({
 
   return (
     <div>
+      {newYear !== null && (
+        <ReveillonBanner
+          year={newYear}
+          percent={Math.max(...OPTIONS.map((plan) => saving(plan, 12)))}
+          onYearly={() => {
+            setMonths(12)
+            periods.current?.scrollIntoView({
+              behavior: reduced ? 'auto' : 'smooth',
+              block: 'center',
+            })
+          }}
+        />
+      )}
       <div
+        ref={periods}
         role="radiogroup"
         aria-label={t('period')}
         className="mx-auto mt-8 grid max-w-lg grid-cols-3 rounded-2xl bg-white/10 p-1"

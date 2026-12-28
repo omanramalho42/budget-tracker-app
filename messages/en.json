@@ -3419,5 +3419,20 @@
     "same": "no change",
     "failed": "Couldn't load the prices.",
     "tryAgain": "Try again"
+  },
+  "Reveillon": {
+    "label": "Countdown to {year}",
+    "title": "New year, bills on track",
+    "titleArrived": "Happy {year}!",
+    "saving": "Up to {percent}% less yearly",
+    "plan": "Start with the yearly plan",
+    "seeYearly": "See yearly plan",
+    "arrivesIn": "{year} arrives in",
+    "happy": "Happy New Year",
+    "remaining": "{days, plural, one {# day} other {# days}} and {hours, plural, one {# hour} other {# hours}}",
+    "days": "days",
+    "hours": "hours",
+    "minutes": "min",
+    "seconds": "sec"
   }
 }
