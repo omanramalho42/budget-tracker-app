@@ -1,7 +1,7 @@
 'use client'
 
 import { useLayoutEffect, useRef } from 'react'
-import { ArrowUp, AudioLines, Mic, Trash2 } from 'lucide-react'
+import { ArrowUp, AudioLines, Mic, Paperclip, Trash2, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 
@@ -15,6 +15,7 @@ import { primeUiSound } from '@/lib/ui-sounds'
 import { cn } from '@/lib/utils'
 
 import { useRenewalDate } from '../credits-pill'
+import { ChatPhoto } from './chat-photo'
 import { useAudioRecorder } from './use-audio-recorder'
 
 const clock = (seconds: number) =>
@@ -25,6 +26,8 @@ export function Composer({
   onChange,
   onSend,
   onAudio,
+  photo,
+  onPhoto,
   onCall,
   busy,
 }: {
@@ -32,6 +35,10 @@ export function Composer({
   onChange: (value: string) => void
   onSend: () => void
   onAudio: (audio: Blob) => void
+  /** Endereço da foto anexada, que espera o envio. */
+  photo?: string
+  /** Anexa outra foto, ou tira a que está lá. */
+  onPhoto: (photo: File | null) => void
   onCall: () => void
   busy: boolean
 }) {
@@ -42,7 +49,8 @@ export function Composer({
   const allowed = usePlanGate()
   const recorder = useAudioRecorder((problem) => toast.error(t(problem)))
   const textRef = useRef<HTMLTextAreaElement>(null)
-  const empty = !value.trim()
+  const fileRef = useRef<HTMLInputElement>(null)
+  const empty = !value.trim() && !photo
   const spent = credits?.remaining === 0
 
   const record = async () => {
@@ -133,56 +141,116 @@ export function Composer({
             </Button>
           </div>
         ) : (
-          <div className="flex items-end gap-2 rounded-2xl border bg-card p-1.5 pl-5 shadow-sm transition-colors focus-within:border-primary">
-            {/* 16px no celular: abaixo disso o iPhone dá zoom ao focar */}
-            <textarea
-              ref={textRef}
-              rows={1}
-              value={value}
-              maxLength={MAX_QUESTION_LENGTH}
-              placeholder={t('message')}
-              aria-label={t('message')}
-              onChange={(event) => onChange(event.target.value)}
-              onKeyDown={(event) => {
-                if (
-                  event.key === 'Enter' &&
-                  !event.shiftKey &&
-                  !event.nativeEvent.isComposing
-                ) {
-                  event.preventDefault()
-                  onSend()
-                }
-              }}
-              className="min-w-0 flex-1 resize-none bg-transparent py-2.5 text-base leading-6 outline-none placeholder:text-muted-foreground"
-            />
-            {empty && (
+          <div className="rounded-2xl border bg-card p-1.5 shadow-sm transition-colors focus-within:border-primary">
+            {photo && (
+              <div className="mb-1.5 flex items-center gap-3 rounded-xl bg-muted/60 p-2">
+                <ChatPhoto
+                  key={photo}
+                  src={photo}
+                  className="size-16 shrink-0 rounded-lg"
+                />
+                <p className="min-w-0 flex-1 text-sm text-muted-foreground">
+                  {t('photoReady', {
+                    credits: featureCredits.scan,
+                    withText: featureCredits.scan + featureCredits.chat,
+                  })}
+                </p>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  disabled={busy}
+                  aria-label={t('removePhoto')}
+                  onClick={() => onPhoto(null)}
+                  className="size-11 shrink-0 rounded-xl text-muted-foreground"
+                >
+                  <X aria-hidden className="size-5" />
+                </Button>
+              </div>
+            )}
+            <div className="flex items-end gap-1">
+              <input
+                ref={fileRef}
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={(event) => {
+                  const file = event.target.files?.[0]
+                  if (file) onPhoto(file)
+                  // permite escolher a mesma foto de novo
+                  event.target.value = ''
+                }}
+              />
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
                 disabled={busy}
-                aria-label={t('recordAudio')}
-                title={t('recordAudio')}
-                onClick={record}
+                aria-label={t('attachPhoto')}
+                title={t('attachPhoto')}
+                onClick={() => fileRef.current?.click()}
                 className="size-11 shrink-0 rounded-xl text-muted-foreground"
               >
-                <Mic aria-hidden className="size-5" />
+                <Paperclip aria-hidden className="size-5" />
               </Button>
-            )}
-            <Button
-              type={empty ? 'button' : 'submit'}
-              size="icon"
-              disabled={busy}
-              aria-label={empty ? t('talkLive') : t('send')}
-              onClick={empty ? onCall : undefined}
-              className="size-11 shrink-0 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90"
-            >
-              {empty ? (
-                <AudioLines aria-hidden className="size-5" />
-              ) : (
-                <ArrowUp aria-hidden className="size-5" />
+              {/* 16px no celular: abaixo disso o iPhone dá zoom ao focar */}
+              <textarea
+                ref={textRef}
+                rows={1}
+                value={value}
+                maxLength={MAX_QUESTION_LENGTH}
+                placeholder={t(photo ? 'photoCaption' : 'message')}
+                aria-label={t('message')}
+                onChange={(event) => onChange(event.target.value)}
+                onPaste={(event) => {
+                  const image = Array.from(event.clipboardData.files).find(
+                    ({ type }) => type.startsWith('image/'),
+                  )
+                  if (!image || busy) return
+                  event.preventDefault()
+                  onPhoto(image)
+                }}
+                onKeyDown={(event) => {
+                  if (
+                    event.key === 'Enter' &&
+                    !event.shiftKey &&
+                    !event.nativeEvent.isComposing
+                  ) {
+                    event.preventDefault()
+                    onSend()
+                  }
+                }}
+                className="min-w-0 flex-1 resize-none bg-transparent py-2.5 text-base leading-6 outline-none placeholder:text-muted-foreground"
+              />
+              {empty && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  disabled={busy}
+                  aria-label={t('recordAudio')}
+                  title={t('recordAudio')}
+                  onClick={record}
+                  className="size-11 shrink-0 rounded-xl text-muted-foreground"
+                >
+                  <Mic aria-hidden className="size-5" />
+                </Button>
               )}
-            </Button>
+              <Button
+                type={empty ? 'button' : 'submit'}
+                size="icon"
+                disabled={busy}
+                aria-label={empty ? t('talkLive') : t('send')}
+                onClick={empty ? onCall : undefined}
+                className="size-11 shrink-0 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90"
+              >
+                {empty ? (
+                  <AudioLines aria-hidden className="size-5" />
+                ) : (
+                  <ArrowUp aria-hidden className="size-5" />
+                )}
+              </Button>
+            </div>
           </div>
         )}
       </form>

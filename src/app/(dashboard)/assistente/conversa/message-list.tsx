@@ -6,12 +6,16 @@ import { useFormatter, useTranslations } from 'next-intl'
 
 import { Monny, MonnyFace } from '@/components/monny'
 import { ASSISTANT_NAME } from '@/lib/assistant/config'
+import type { DocumentView } from '@/lib/assistant/document-view'
+import { receiptPhotoAt } from '@/lib/receipt-photos'
 import { cn } from '@/lib/utils'
 
 import type {
   SavedReminderDraft,
   ShownReceipt,
 } from '../../_actions/assistant-chat'
+import { ChatPhoto } from './chat-photo'
+import { DocumentDraftCard } from './document-draft-card'
 import { PurchaseCard } from './purchase-card'
 import { ReceiptPhoto } from './receipt-photo'
 import { ReminderDraftCard } from './reminder-draft-card'
@@ -23,10 +27,13 @@ export type ChatMessage = {
   voice: boolean
   /** Emoji com que o Monny reagiu, nas mensagens da pessoa. */
   reaction?: string | null
+  /** Foto que a pessoa anexou. */
+  photoUrl?: string | null
   createdAt?: Date
   reminderDrafts?: SavedReminderDraft[]
   receipts?: ShownReceipt[]
   purchases?: { id: string }[]
+  documents?: DocumentView[]
 }
 
 /** Só **negrito** e listas com "- ", que é o que o Monny usa. */
@@ -97,6 +104,7 @@ export function MessageList({
     last?.receipts?.length,
     last?.reminderDrafts?.length,
     last?.purchases?.length,
+    last?.documents?.length,
     messages.at(-2)?.reaction,
     messages.length,
     thinking,
@@ -134,6 +142,7 @@ export function MessageList({
                   {t('spoken')}
                 </span>
               )}
+              {message.photoUrl && <SentPhoto url={message.photoUrl} />}
               {message.content}
               {message.reaction && (
                 <span
@@ -172,6 +181,9 @@ export function MessageList({
               <div className="break-words rounded-3xl rounded-tl-md border bg-card px-4 py-3 text-[15px] leading-relaxed shadow-sm">
                 <FormattedText text={message.content} />
               </div>
+              {message.documents?.map((draft) => (
+                <DocumentDraftCard key={draft.id} draft={draft} />
+              ))}
               {message.reminderDrafts?.map((draft) => (
                 <ReminderDraftCard key={draft.id} draft={draft} />
               ))}
@@ -188,12 +200,31 @@ export function MessageList({
           <div className="flex items-center gap-3">
             <Monny mood="thinking" className="h-24 w-36 shrink-0" />
             <span className="text-sm text-muted-foreground">
-              {t('thinking')}
+              {t(last?.photoUrl ? 'readingPhoto' : 'thinking')}
             </span>
           </div>
         )}
       </div>
     </div>
+  )
+}
+
+/** A foto no balão da pessoa. O toque abre em tamanho grande. */
+function SentPhoto({ url }: { url: string }) {
+  const photo = (src: string) => (
+    <ChatPhoto src={src} className="h-60 w-52 max-w-full rounded-xl" />
+  )
+  // ainda no aparelho, enquanto é enviada
+  if (url.startsWith('blob:')) return <div className="mb-2">{photo(url)}</div>
+  return (
+    <a
+      href={receiptPhotoAt(url, 2000)}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="mb-2 block rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+    >
+      {photo(receiptPhotoAt(url, 800))}
+    </a>
   )
 }
 

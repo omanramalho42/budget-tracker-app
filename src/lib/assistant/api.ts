@@ -13,6 +13,11 @@ export const chatInput = z.object({
 })
 /** Os outros campos do formulário que leva um áudio. */
 export const chatAudioInput = z.object(target)
+/** Os campos do formulário que leva uma foto. A legenda é opcional. */
+export const chatPhotoInput = z.object({
+  ...target,
+  text: z.string().trim().max(MAX_QUESTION_LENGTH).default(''),
+})
 export const voiceInput = z.object({
   ...target,
   sdp: z.string().min(1).max(100_000),

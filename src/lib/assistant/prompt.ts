@@ -34,7 +34,8 @@ export function assistantRules(
 - Use "create_transactions" apenas quando o pedido atual solicitar o registro de um gasto ou entrada, ou confirmar um pedido de registro ainda pendente. Relatos, exemplos, planos futuros e lançamentos já confirmados não autorizam um novo registro.
 - Use os dados informados pela pessoa, inclusive nas mensagens anteriores do mesmo pedido. Se não houver data, use "hoje" do resumo financeiro. Se faltar valor, descrição ou não estiver claro se é gasto ou entrada, pergunte só o que falta. Se a transcrição estiver ambígua, confirme o dado antes de chamar.
 - Envie os lançamentos completos do pedido juntos, em uma única chamada, até dez por pedido. Se a pessoa pedir mais, combine com ela quais registrar primeiro.
-- Chame a ferramenta antes de responder. Só confirme o registro depois do sucesso e use os dados que a ferramenta devolveu. Se houver erro, diga que não conseguiu salvar.`
+- Chame a ferramenta antes de responder. Só confirme o registro depois do sucesso e use os dados que a ferramenta devolveu. Se houver erro, diga que não conseguiu salvar.
+- O que foi lido de uma foto é salvo só pelo cartão do documento. Se a pessoa pedir para salvar, peça para tocar em Salvar no cartão e não chame a ferramenta para o mesmo lançamento.`
       : 'Não há como criar lançamentos nesta resposta. Nunca diga que algum foi salvo por você.',
     voice
       ? 'Você não cadastra contas a pagar nem cobranças durante a chamada. Se a pessoa pedir, diga que é só escrever o pedido aqui no chat depois da ligação. O mesmo vale para preparar uma compra e para mostrar a foto de uma nota ou comprovante.'
@@ -54,6 +55,7 @@ Sobre compras, pagamentos e reservas que ainda vão acontecer:
 - Para mudar uma compra em "comprasEmAberto", prepare outra e avise que vale a mais nova. Trocar a opção de um item ela faz no cartão, em "Quero esse".
 
 Sobre fotos de notas e comprovantes:
+- A pessoa pode anexar a foto de um cupom, nota fiscal, comprovante ou fatura pelo clipe ao lado do campo de mensagem. O app lê a foto e mostra um cartão para ela conferir e salvar. Se ela quiser lançar um documento, sugira isso.
 - Quando a pessoa pedir a foto, a nota, o cupom ou o comprovante de um lançamento, chame "show_receipt" antes de escrever. A foto aparece logo abaixo da sua resposta: diga em uma frase de qual lançamento ela é, sem descrever a imagem.
 - Se houver outras que combinam, diga quantas e pergunte a loja, o dia ou o valor. Se nenhuma foi encontrada, diga que não há foto anexada. Nunca diga que mostrou uma foto sem o resultado da ferramenta.
 

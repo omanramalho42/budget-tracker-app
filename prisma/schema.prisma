@@ -115,13 +115,33 @@ model AssistantMessage {
   voice          Boolean               @default(false)
   // emoji com que o Monny reagiu a uma mensagem da pessoa
   reaction       String?
+  // foto de um documento que a pessoa anexou
+  photoUrl       String?
   conversationId String
   conversation   AssistantConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   reminderDrafts ReminderDraft[]
   purchases      PurchaseBundle[]
   receipts       MessageReceipt[]
+  documents      DocumentDraft[]
 
   @@index([conversationId, position])
+}
+
+// Comprovante, nota ou fatura lido de uma foto do chat. Só vira lançamento
+// quando a pessoa toca em salvar
+model DocumentDraft {
+  id        String           @id @default(uuid())
+  createdAt DateTime         @default(now())
+  // pending | saved | discarded
+  status    String           @default("pending")
+  // expanse | income
+  direction String
+  data      Json
+  photoUrl  String
+  messageId String
+  message   AssistantMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId])
 }
 
 // Foto de comprovante que o Monny mostrou no chat. O endereço fica no

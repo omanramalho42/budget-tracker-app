@@ -12,7 +12,7 @@ import {
   type ReceiptFilter,
 } from './receipt-photos'
 
-function upload(bytes: Buffer) {
+export function uploadReceiptPhoto(bytes: Buffer) {
   return new Promise<string>((resolve, reject) => {
     cloudinary.uploader
       .upload_stream(
@@ -52,7 +52,7 @@ export async function keepWhatsAppPhoto(userId: string, messageSid: string) {
       maxBytes: MAX_UPLOAD_BYTES,
     }))
   if (!photo) return null
-  const receiptUrl = await upload(photo.bytes)
+  const receiptUrl = await uploadReceiptPhoto(photo.bytes)
   await prisma.transaction.updateMany({
     where: { ...fromMessage, receiptUrl: null },
     data: { receiptUrl },

@@ -13,7 +13,6 @@ import {
   sendWhatsAppMessage,
   whatsappAddress,
 } from '@/lib/twilio-whatsapp'
-import { analyzeFinancialDocument } from '@/lib/whatsapp-assistant/analyze'
 import {
   companyContextFor,
   type CompanyContext,
@@ -22,6 +21,7 @@ import { userChatLanguage, userTexts } from '@/lib/whatsapp-assistant/contact'
 import type { DocumentReading } from '@/lib/whatsapp-assistant/document'
 import { createDraft, draftSummary } from '@/lib/whatsapp-assistant/drafts'
 import { downloadMedia } from '@/lib/whatsapp-assistant/media'
+import { readDocumentFor } from '@/lib/whatsapp-assistant/read'
 import {
   sendConfirmation,
   templateFor,
@@ -133,32 +133,7 @@ export const registerWhatsAppReceipt = inngest.createFunction(
       })
       if (!media) return { ok: false, reason: 'image' }
       const image = `data:${media.type};base64,${media.bytes.toString('base64')}`
-      const [user, categories] = await Promise.all([
-        prisma.user.findUnique({
-          where: { id: userId },
-          select: { firstName: true, lastName: true },
-        }),
-        prisma.category.findMany({
-          where: { userId },
-          select: { name: true, type: true },
-        }),
-      ])
-      return analyzeFinancialDocument(
-        image,
-        {
-          userId,
-          holder: [user?.firstName, user?.lastName].filter(Boolean).join(' '),
-          categories: {
-            expanse: categories
-              .filter((c) => c.type === 'expanse')
-              .map((c) => c.name),
-            income: categories
-              .filter((c) => c.type === 'income')
-              .map((c) => c.name),
-          },
-        },
-        effort,
-      )
+      return readDocumentFor(userId, image, effort)
     }
 
     const first = (await step.run('read-document', () =>

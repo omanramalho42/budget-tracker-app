@@ -1,15 +1,18 @@
 'use client'
 
-import { AudioLines, ChevronRight } from 'lucide-react'
+import { useRef } from 'react'
+import { AudioLines, ChevronRight, Paperclip } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { cn } from '@/lib/utils'
 
 import { CreditsPill } from './credits-pill'
-import { saveHandoff } from './handoff'
+import { saveHandoff, savePhotoHandoff } from './handoff'
 import { MonnyBanner } from './monny-banner'
 import { SUGGESTIONS } from './suggestions'
 
@@ -18,6 +21,17 @@ const CHAT = '/assistente/conversa'
 /** Atalho da página de análise para a conversa com o Monny. */
 export function MonnyLauncher({ className }: { className?: string }) {
   const t = useTranslations('Monny')
+  const router = useRouter()
+  const photoRef = useRef<HTMLInputElement>(null)
+  const openWithPhoto = (photo?: File) => {
+    if (!photo) return
+    if (!photo.type.startsWith('image/')) {
+      toast.error(t('photoOnlyImages'))
+      return
+    }
+    savePhotoHandoff(photo)
+    router.push(CHAT)
+  }
   return (
     <Card
       className={cn(
@@ -53,6 +67,25 @@ export function MonnyLauncher({ className }: { className?: string }) {
       </ul>
       <div className="mt-auto space-y-3 px-3 pb-3">
         <CreditsPill />
+        <input
+          ref={photoRef}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(event) => {
+            openWithPhoto(event.target.files?.[0])
+            event.target.value = ''
+          }}
+        />
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => photoRef.current?.click()}
+          className="h-12 w-full gap-2 rounded-xl"
+        >
+          <Paperclip aria-hidden className="size-4" />
+          {t('sendReceipt')}
+        </Button>
         <div className="grid gap-2 min-[400px]:grid-cols-2">
           <Button
             asChild
