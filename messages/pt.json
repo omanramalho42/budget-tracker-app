@@ -2755,7 +2755,6 @@
     "email": "Email",
     "emailExample": "voce@exemplo.com",
     "phone": "WhatsApp",
-    "phoneExample": "+351 912 345 678",
     "consent": "Aceito receber o ebook, o trailer e ofertas do Budget Tracker por email e WhatsApp. Posso sair quando quiser.",
     "submit": "Receber recompensa",
     "sending": "Enviando…",
@@ -2766,7 +2765,7 @@
     "start": "Começar {days} dias grátis",
     "errors": {
       "email": "Confira o email. Ele parece incompleto.",
-      "phone": "Confira o celular, com DDD. Fora do Brasil, comece com + e o código do país.",
+      "phone": "Confira o celular e o país. No Brasil, inclua o DDD.",
       "consent": "Marque a caixa para podermos enviar o ebook.",
       "tooMany": "Foram muitos pedidos seguidos. Tente de novo em uma hora.",
       "failed": "Não conseguimos enviar agora. Tente de novo em instantes."

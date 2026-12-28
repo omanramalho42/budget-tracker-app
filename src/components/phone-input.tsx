@@ -39,6 +39,8 @@ type Props = Omit<
   /** Número com o código do país, como `+5585999998888`, ou vazio. */
   value: string
   onChange: (value: string) => void
+  /** Visual do botão do país, para telas fora do painel. */
+  countryClassName?: string
 }
 
 const Flag = ({ country }: { country: PhoneCountry }) => (
@@ -55,7 +57,10 @@ const Flag = ({ country }: { country: PhoneCountry }) => (
 
 /** Telefone com a escolha do país e a máscara dele. */
 export const PhoneInput = forwardRef<HTMLInputElement, Props>(
-  function PhoneInput({ value, onChange, className, ...props }, ref) {
+  function PhoneInput(
+    { value, onChange, className, countryClassName, ...props },
+    ref,
+  ) {
     const t = useTranslations('PhoneInput')
     const locale = useLocale()
     const [typed, setTyped] = useState(() =>
@@ -99,7 +104,10 @@ export const PhoneInput = forwardRef<HTMLInputElement, Props>(
               disabled={props.disabled}
               aria-expanded={open}
               aria-label={`${t('country')}: ${countries.find(({ code }) => code === typed.country)?.name} (+${getCountryCallingCode(typed.country)})`}
-              className="shrink-0 gap-2 px-3 font-normal"
+              className={cn(
+                'shrink-0 gap-2 px-3 font-normal',
+                countryClassName,
+              )}
             >
               <Flag country={typed.country} />
               +{getCountryCallingCode(typed.country)}

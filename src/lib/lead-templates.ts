@@ -7,7 +7,7 @@ import {
   twilioContent,
   type TwilioCredentials,
 } from '@/lib/alert-templates'
-import { appUrl } from '@/lib/app-url'
+import { publicUrl } from '@/lib/app-url'
 import { leadFiles, leadTexts } from '@/lib/lead-gifts'
 
 const API = 'https://content.twilio.com/v1/Content'
@@ -34,10 +34,10 @@ export async function createLeadTemplate(
       'whatsapp/card': {
         body: message,
         footer,
-        media: [appUrl(leadFiles.trailer)],
+        media: [publicUrl(leadFiles.trailer)],
         actions: [
-          { type: 'URL', title: download, url: appUrl(leadFiles.ebook) },
-          { type: 'URL', title: plans, url: appUrl('/planos') },
+          { type: 'URL', title: download, url: publicUrl(leadFiles.ebook) },
+          { type: 'URL', title: plans, url: publicUrl('/planos') },
         ],
       },
     },
