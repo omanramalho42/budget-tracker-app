@@ -1065,7 +1065,8 @@
     "plansAndCredits": "Plans and credits",
     "subscription": "Subscription",
     "riskArea": "Risk area",
-    "firstSteps": "First steps"
+    "firstSteps": "First steps",
+    "backTap": "Back Tap"
   },
   "BasketCard": {
     "includesFuel": "Includes {tripCents} of fuel to drive {km}, round trip",
@@ -3434,5 +3435,25 @@
     "hours": "hours",
     "minutes": "min",
     "seconds": "sec"
+  },
+  "BackTap": {
+    "title": "iPhone Back Tap",
+    "description": "Double-tap the back of your iPhone and the new transaction form opens right away. You only set it up once.",
+    "opens": "What the tap opens",
+    "expanse": "New expense",
+    "income": "New income",
+    "link": "Shortcut link",
+    "copy": "Copy link",
+    "copied": "Copied",
+    "copyFailed": "Couldn't copy. Select the link and copy it.",
+    "shortcutTitle": "Create the shortcut",
+    "shortcutText": "Copy the link above. In the <b>Shortcuts</b> app, tap <b>+</b>, search for the <b>Open URLs</b> action and paste the link into it. Name the shortcut <b>{name}</b> and save it.",
+    "openShortcuts": "Open the Shortcuts app",
+    "gestureTitle": "Connect the tap to the shortcut",
+    "gestureText": "In <b>Settings</b>, open <b>Accessibility</b>, <b>Touch</b> and, at the bottom of the screen, <b>Back Tap</b>. Choose <b>Double Tap</b> and select <b>{name}</b> in the list of shortcuts.",
+    "useTitle": "Double-tap the back",
+    "useText": "With the screen unlocked, tap the back of your iPhone twice. The first time, sign in to your account if the browser asks.",
+    "browserNote": "The form opens in the browser, not in the Home Screen app, because a shortcut's link always goes to the browser. Your entries are the same in both.",
+    "phonesNote": "Works on iPhone 8 or later with iOS 14 or later. Very thick cases can get in the way of the tap."
   }
 }

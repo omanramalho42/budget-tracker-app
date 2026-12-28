@@ -1065,7 +1065,8 @@
     "plansAndCredits": "Planos e créditos",
     "subscription": "Assinatura",
     "riskArea": "Área de risco",
-    "firstSteps": "Primeiros passos"
+    "firstSteps": "Primeiros passos",
+    "backTap": "Toque nas costas"
   },
   "BasketCard": {
     "includesFuel": "Inclui {tripCents} de combustível para rodar {km}, ida e volta",
@@ -3434,5 +3435,25 @@
     "hours": "horas",
     "minutes": "min",
     "seconds": "seg"
+  },
+  "BackTap": {
+    "title": "Toque nas costas do iPhone",
+    "description": "Dê dois toques na parte de trás do iPhone e o cadastro de uma transação abre na hora. Você configura uma vez só.",
+    "opens": "O que o toque abre",
+    "expanse": "Novo gasto",
+    "income": "Nova entrada",
+    "link": "Link do atalho",
+    "copy": "Copiar link",
+    "copied": "Copiado",
+    "copyFailed": "Não foi possível copiar. Selecione o link e copie.",
+    "shortcutTitle": "Crie o atalho",
+    "shortcutText": "Copie o link acima. No app <b>Atalhos</b>, toque em <b>+</b>, procure a ação <b>Abrir URLs</b> e cole o link nela. Dê ao atalho o nome <b>{name}</b> e salve.",
+    "openShortcuts": "Abrir o app Atalhos",
+    "gestureTitle": "Ligue o toque ao atalho",
+    "gestureText": "Em <b>Ajustes</b>, abra <b>Acessibilidade</b>, <b>Toque</b> e, no fim da tela, <b>Tocar Atrás</b>. Escolha <b>Toque Duplo</b> e marque <b>{name}</b> na lista de atalhos.",
+    "useTitle": "Dê dois toques nas costas",
+    "useText": "Com a tela desbloqueada, toque duas vezes na parte de trás do iPhone. Na primeira vez, entre na sua conta se o navegador pedir.",
+    "browserNote": "O cadastro abre no navegador, e não no app da tela de início, porque o link de um atalho sempre vai para o navegador. Os lançamentos são os mesmos nos dois.",
+    "phonesNote": "Funciona no iPhone 8 ou mais novo, com o iOS 14 ou superior. Capas muito grossas podem atrapalhar o toque."
   }
 }

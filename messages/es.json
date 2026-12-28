@@ -1065,7 +1065,8 @@
     "plansAndCredits": "Planes y créditos",
     "subscription": "Suscripción",
     "riskArea": "Zona de riesgo",
-    "firstSteps": "Primeros pasos"
+    "firstSteps": "Primeros pasos",
+    "backTap": "Toque posterior"
   },
   "BasketCard": {
     "includesFuel": "Incluye {tripCents} de combustible para recorrer {km}, ida y vuelta",
@@ -3434,5 +3435,25 @@
     "hours": "horas",
     "minutes": "min",
     "seconds": "seg"
+  },
+  "BackTap": {
+    "title": "Toque posterior del iPhone",
+    "description": "Da dos toques en la parte trasera del iPhone y el registro de una transacción se abre al instante. Solo lo configuras una vez.",
+    "opens": "Qué abre el toque",
+    "expanse": "Nuevo gasto",
+    "income": "Nuevo ingreso",
+    "link": "Enlace del atajo",
+    "copy": "Copiar enlace",
+    "copied": "Copiado",
+    "copyFailed": "No se pudo copiar. Selecciona el enlace y cópialo.",
+    "shortcutTitle": "Crea el atajo",
+    "shortcutText": "Copia el enlace de arriba. En la app <b>Atajos</b>, toca <b>+</b>, busca la acción <b>Abrir URL</b> y pega el enlace en ella. Ponle al atajo el nombre <b>{name}</b> y guárdalo.",
+    "openShortcuts": "Abrir la app Atajos",
+    "gestureTitle": "Conecta el toque con el atajo",
+    "gestureText": "En <b>Configuración</b>, abre <b>Accesibilidad</b>, <b>Tocar</b> y, al final de la pantalla, <b>Toque posterior</b>. Elige el doble toque y marca <b>{name}</b> en la lista de atajos.",
+    "useTitle": "Da dos toques en la parte trasera",
+    "useText": "Con la pantalla desbloqueada, toca dos veces la parte trasera del iPhone. La primera vez, entra en tu cuenta si el navegador lo pide.",
+    "browserNote": "El registro se abre en el navegador, y no en la app de la pantalla de inicio, porque el enlace de un atajo siempre va al navegador. Tus movimientos son los mismos en ambos.",
+    "phonesNote": "Funciona en el iPhone 8 o posterior, con iOS 14 o superior. Las fundas muy gruesas pueden dificultar el toque."
   }
 }
