@@ -5,6 +5,7 @@ import {
   CreditCard,
   Palette,
   ShieldAlert,
+  Smartphone,
   UserRound,
   Wallet,
 } from 'lucide-react'
@@ -19,6 +20,9 @@ import { RiskArea } from './risk-area'
 import { SubscriptionSettings } from './subscription-settings'
 import { plans, refundDeadline } from '@/lib/plan-catalog'
 import { usedRefund } from '@/lib/stripe-billing'
+import { publicUrl } from '@/lib/app-url'
+import { quickPath } from '@/lib/quick-link'
+import { BackTap } from './back-tap'
 import { ChannelSettings } from './channel-settings'
 
 export default async function SettingsPage() {
@@ -69,6 +73,7 @@ export default async function SettingsPage() {
     { href: '#aparencia', label: t('appearance'), Icon: Palette },
     { href: '#conta', label: t('account'), Icon: UserRound },
     { href: '#notificacoes', label: t('notifications'), Icon: Bell },
+    { href: '#toque-nas-costas', label: t('backTap'), Icon: Smartphone },
     ...(subscription
       ? [{ href: '#assinatura', label: t('subscription'), Icon: CreditCard }]
       : []),
@@ -121,6 +126,14 @@ export default async function SettingsPage() {
               <ChannelSettings userId={id} clerkUserId={profile.clerkUserId} />
             }
           />
+          <div id="toque-nas-costas" className="scroll-mt-24">
+            <BackTap
+              links={{
+                expanse: publicUrl(quickPath('expanse')),
+                income: publicUrl(quickPath('income')),
+              }}
+            />
+          </div>
           {subscription && <SubscriptionSettings {...subscription} />}
           <RiskArea />
         </div>
