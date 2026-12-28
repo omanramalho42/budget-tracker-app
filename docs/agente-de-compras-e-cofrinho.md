@@ -56,7 +56,11 @@ teto seguro = menor entre caixa livre, resta do limite da categoria e teto dito 
 
 ### Google Shopping
 
-Com `SERPAPI_API_KEY`, a busca usa o Google Shopping do Brasil, que cobre várias lojas. Cada item gasta uma busca do plano da SerpApi. O link abre a página do produto no Google, e o prazo não é informado. Ficam de fora usados, preços por mês e preços muito abaixo dos outros. O cartão mostra até seis opções, sem repetir o anúncio da mesma loja e dando a vez a produtos e lojas diferentes.
+Com `SERPAPI_API_KEY`, a busca usa o Google Shopping do Brasil, que cobre várias lojas. Cada item gasta uma busca do plano da SerpApi. O link abre a página do produto no Google, e o prazo não é informado. Ficam de fora usados, preços por mês e preços muito abaixo dos outros. O cartão mostra até dez opções, sem repetir o anúncio da mesma loja e dando a vez a produtos e lojas diferentes.
+
+### Mercado Livre
+
+Com `MERCADO_LIVRE_CLIENT_ID` e `MERCADO_LIVRE_CLIENT_SECRET`, a busca inclui o catálogo do Mercado Livre pela API oficial. A busca de anúncios (`/sites/MLB/search`) responde 403 para aplicativos comuns, por isso usamos `/products/search` e o anúncio novo mais barato de `/products/{id}/items`. O token vem do próprio aplicativo (Client Credentials), sem login de ninguém.
 
 ### Vale usar a API do PriceWise?
 
@@ -79,6 +83,14 @@ Se a busca falhar, o cartão avisa, oferece tentar de novo e continua aceitando 
 - A simulação começa no dia em que a taxa é ligada. É bruta, sem IR e IOF.
 - Trocar a taxa não muda os dias que já passaram, e desfazer um aporte tira também o que ele rendeu na simulação.
 - **Registrar rendimento** grava o valor conferido no banco e recomeça a simulação. O guardado só muda aí.
+
+## 5. Lista de desejos
+
+- Fica em Cofrinho (`WishItem`). Uma oferta entra por "Guardar nos desejos", e a pessoa também pode incluir um produto à mão.
+- "Quando você quer comprar?" (`buyAt`) vai da busca para o desejo e define quanto guardar por mês.
+- "Guardar dinheiro" cria um objetivo ligado ao desejo. "Comprei" lança o gasto e arquiva o objetivo, porque o dinheiro reservado foi usado. Aprovar a oferta no cartão faz o mesmo.
+- Uma vez por mês, `ask-about-wishes` pergunta se comprou ou desistiu, em um aviso só para todos os desejos do dia. A ligação sobre o dia repete a pergunta uma vez. A compra contada na ligação ainda espera a confirmação em Assistente.
+- As fotos da nota e do recibo (`WishProof`) e a garantia ficam no produto comprado.
 
 ## Fora da Fase 1
 

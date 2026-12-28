@@ -39,6 +39,11 @@ export const purchaseTool: Anthropic.Beta.BetaTool = {
         description:
           'Último dia aceito para a entrega, em AAAA-MM-DD, só se ela disse.',
       },
+      buyAt: {
+        type: 'string',
+        description:
+          'Quando a pessoa pretende comprar, em AAAA-MM-DD, só se ela disse. É diferente do prazo de entrega.',
+      },
       items: {
         type: 'array',
         minItems: 1,

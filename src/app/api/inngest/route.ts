@@ -19,6 +19,7 @@ import { answerCallRequest, callAboutDay } from '@/lib/inngest/monny-call'
 import { callReminders, placeReminderCall } from '@/lib/inngest/reminder-calls'
 import { callDebtor, remindDebtors, sendDebtorReminder } from '@/lib/inngest/debtor-reminders'
 import { notifyReminders } from '@/lib/inngest/reminders'
+import { askAboutWishes } from '@/lib/inngest/wishes'
 import { summarizeDailyExpenses } from '@/lib/inngest/daily-expenses'
 
 // a leitura de documentos pela IA pode levar até 40 s, além do download da foto
@@ -28,5 +29,5 @@ export const maxDuration = 210
 
 export const { GET, POST, PUT } = serve({
   client: inngest,
-  functions: [sendSignUpEmail, sendDailyNewsSummary, registerWhatsAppReceipt, keepReceiptPhoto, transcribeWhatsAppAudio, registerWhatsAppRequest, scanBudgets, deliverBudgetPush, notifyHabits, syncSharedPricesJob, meterVoiceCall, summarizeDailyExpenses, renewMonthlyCredits, sendLeadEmail, sendLeadWhatsApp, notifyDiagnosisLead, sendDiagnosisEmail, notifyReminders, callReminders, callAboutDay, placeReminderCall, answerCallRequest, remindDebtors, sendDebtorReminder, callDebtor, replyInstagramComment],
+  functions: [sendSignUpEmail, sendDailyNewsSummary, registerWhatsAppReceipt, keepReceiptPhoto, transcribeWhatsAppAudio, registerWhatsAppRequest, scanBudgets, deliverBudgetPush, notifyHabits, syncSharedPricesJob, meterVoiceCall, summarizeDailyExpenses, renewMonthlyCredits, sendLeadEmail, sendLeadWhatsApp, notifyDiagnosisLead, sendDiagnosisEmail, notifyReminders, askAboutWishes, callReminders, callAboutDay, placeReminderCall, answerCallRequest, remindDebtors, sendDebtorReminder, callDebtor, replyInstagramComment],
 })

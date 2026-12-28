@@ -37,6 +37,8 @@ const noticeData = z.discriminatedUnion("type", [
     amount: z.number(),
     currency: z.string(),
   }),
+  // pergunta mensal sobre o que está na lista de desejos
+  z.object({ type: z.literal("wish"), items: z.array(z.string()).min(1) }),
   z.object({
     type: z.literal("summary"),
     day,
@@ -78,6 +80,12 @@ type Texts = {
     /** Para a tela bloqueada, sem o valor. */
     push: (title: string) => string;
     body: (item: { title: string; amount: string }) => string;
+  };
+  wish: {
+    title: string;
+    one: (title: string) => string;
+    /** `titles` já vem com "e" antes do último. */
+    many: (titles: string) => string;
   };
   summary: {
     title: string;
@@ -123,6 +131,13 @@ const TEXTS: Record<Language, Texts> = {
       body: ({ title, amount }) =>
         `${title} avisou que já pagou ${amount}. Confira se o valor chegou e confirme no app.`,
     },
+    wish: {
+      title: "E aí, comprou ou desistiu?",
+      one: (title) =>
+        `Como ficou "${title}"? Diga no app se você comprou, se desistiu ou se quer que eu pare de perguntar.`,
+      many: (titles) =>
+        `Como ficaram ${titles}? Diga no app o que você comprou, do que desistiu e o que não quer mais que eu pergunte.`,
+    },
     summary: {
       title: "Resumo diário de gastos",
       body: "Budget Tracker: Resumo de gastos de {{1}}. Despesas: {{2}}. Total: {{3}}. Abra o app para ver os detalhes.",
@@ -164,6 +179,13 @@ const TEXTS: Record<Language, Texts> = {
       body: ({ title, amount }) =>
         `${title} says they have paid ${amount}. Check that the money arrived and confirm it in the app.`,
     },
+    wish: {
+      title: "So, did you buy it?",
+      one: (title) =>
+        `What happened with "${title}"? Tell me in the app if you bought it, gave up on it or want me to stop asking.`,
+      many: (titles) =>
+        `What happened with ${titles}? Tell me in the app what you bought, what you gave up on and what I should stop asking about.`,
+    },
     summary: {
       title: "Daily spending summary",
       body: "Budget Tracker: Spending summary for {{1}}. Expenses: {{2}}. Total: {{3}}. Open the app to see the details.",
@@ -204,6 +226,13 @@ const TEXTS: Record<Language, Texts> = {
         `${title} avisó que ya resolvió el acuerdo contigo. Abre la app para confirmar.`,
       body: ({ title, amount }) =>
         `${title} avisó que ya pagó ${amount}. Comprueba que el dinero llegó y confírmalo en la app.`,
+    },
+    wish: {
+      title: "¿Y entonces, lo compraste?",
+      one: (title) =>
+        `¿Qué pasó con "${title}"? Dime en la app si lo compraste, si desististe o si quieres que deje de preguntar.`,
+      many: (titles) =>
+        `¿Qué pasó con ${titles}? Dime en la app qué compraste, de qué desististe y qué no quieres que pregunte más.`,
     },
     summary: {
       title: "Resumen diario de gastos",
@@ -261,6 +290,27 @@ export function paidDetail(
   };
 }
 
+/** Pergunta sobre os desejos, pelos nomes; muitos viram "e mais 2". */
+export function wishDetail(
+  items: string[],
+  language: Language,
+  locale: string,
+) {
+  const texts = TEXTS[language].wish;
+  const short = items.map((title) =>
+    title.length > 60 ? `${title.slice(0, 59).trimEnd()}…` : title,
+  );
+  if (short.length === 1)
+    return { title: texts.title, message: texts.one(short[0]) };
+  const extra = short.length - MAX_ITEMS;
+  const names = short.slice(0, MAX_ITEMS).map((title) => `"${title}"`);
+  const list = new Intl.ListFormat(locale).format([
+    ...names,
+    ...(extra > 0 ? [`+${extra}`] : []),
+  ]);
+  return { title: texts.title, message: texts.many(list) };
+}
+
 /** Texto de cada canal no idioma dos avisos da pessoa. */
 export function noticeText(data: NoticeData, alertLanguage: AlertLanguage) {
   const language = noticeLanguage(alertLanguage);
@@ -296,6 +346,16 @@ export function noticeText(data: NoticeData, alertLanguage: AlertLanguage) {
       message: `Budget Tracker: ${message}`,
       // o modelo do lembrete já fala de um recebimento para ver no app
       template: { names: [noticeTemplateName("reminder", language)] },
+    };
+  }
+  if (data.type === "wish") {
+    const { title, message } = wishDetail(data.items, language, locale);
+    return {
+      title,
+      text: message,
+      message: `Budget Tracker: ${message}`,
+      // sem modelo próprio: no WhatsApp, só sai com o modelo geral
+      template: { names: [] },
     };
   }
   const { title, body } = TEXTS[language].summary;

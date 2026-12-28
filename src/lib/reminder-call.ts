@@ -22,6 +22,7 @@ import {
 } from '@/lib/call-script'
 import { dayAhead, dayRecap, HISTORY_DAYS } from '@/lib/day-recap'
 import { callConfig, canCall, endCall, placeCall } from '@/lib/phone-call'
+import { wishesToAskByPhone } from '@/lib/services/wish-list'
 import { featureCredits } from '@/lib/plan-catalog'
 import { prisma } from '@/lib/prisma'
 import { parseDay } from '@/lib/reminders'
@@ -124,11 +125,14 @@ export async function dialCall(request: Request) {
     language,
     prepare: async () => {
       const data = await dayOf(userId, day, user.settings?.currency || 'BRL')
+      // só a conversa sobre o dia guarda a resposta
+      const wishes =
+        kind === 'reminder' ? [] : await wishesToAskByPhone(userId)
       return {
         instructions:
           kind === 'reminder'
             ? callInstructions(language, name, data)
-            : dayTalkInstructions(language, name, data),
+            : dayTalkInstructions(language, name, { ...data, desejos: wishes }),
         greeting: callGreeting(language, name),
       }
     },

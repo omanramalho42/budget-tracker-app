@@ -9,6 +9,7 @@ import { prisma } from '@/lib/prisma'
 import { formatDay, remainingAmount } from '@/lib/reminders'
 import { summarizeGoal } from '@/lib/savings'
 import { openPurchases } from '@/lib/services/purchase-agent'
+import { wishSummary } from '@/lib/services/wish-list'
 import { todayInBrazil } from '@/lib/whatsapp-assistant/understand'
 import { recentTransactions } from './recent-transactions'
 
@@ -100,7 +101,7 @@ export async function financialSummary(
   userId: string,
   assistantId: string | null,
 ) {
-  const [summary, selected, reminders, purchases] = await Promise.all([
+  const [summary, selected, reminders, purchases, wishes] = await Promise.all([
     buildAnalysis(userId),
     assistantId
       ? prisma.financialAssistant.findFirst({
@@ -114,6 +115,7 @@ export async function financialSummary(
       take: 30,
     }),
     openPurchases(userId),
+    wishSummary(userId),
   ])
   const { analysis, goals, currency, today, recent } = summary
   const [status] = selected
@@ -183,6 +185,8 @@ export async function financialSummary(
     })),
     // preparadas no chat, esperando a pessoa aprovar; ainda não são gastos
     comprasEmAberto: purchases,
+    listaDeDesejos: wishes.desejos,
+    produtosComprados: wishes.comprados,
     dicasCalculadas: analysis.tips.map((tip) => tip.title),
   }
 }

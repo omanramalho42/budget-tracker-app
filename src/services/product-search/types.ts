@@ -1,7 +1,7 @@
 /** Uma oferta encontrada, já na moeda pedida. */
 export type ProductOffer = {
   /** De onde veio; guardado em `PurchaseBundleItem.source`. */
-  source: 'google-shopping' | 'pricewise' | 'mock'
+  source: 'google-shopping' | 'mercado-livre' | 'pricewise' | 'mock'
   title: string
   merchant: string
   url: string | null

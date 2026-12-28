@@ -87,6 +87,8 @@ interface CreateCategoryDialogProps {
   trigger?: React.ReactNode
   open?: boolean
   onOpenChange?: (open: boolean) => void
+  /** Nome já digitado em outro campo. */
+  initialName?: string
 }
 
 function CreateCategoryDialog({
@@ -95,6 +97,7 @@ function CreateCategoryDialog({
   trigger,
   open: controlledOpen,
   onOpenChange,
+  initialName,
 }: CreateCategoryDialogProps) {
   const t = useTranslations('CreateCategoryDialog')
   const tType = useTranslations('TransactionType')
@@ -104,6 +107,7 @@ function CreateCategoryDialog({
   const setOpen = (next: boolean) => {
     setInternalOpen(next)
     onOpenChange?.(next)
+    if (next && initialName?.trim()) form.setValue('name', initialName.trim())
   }
   const [iconSearch, setIconSearch] = useState('')
   const form = useForm<CreateCategoriesSchemaType>({

@@ -71,6 +71,7 @@ model User {
   voiceCalls                   VoiceCall[]
   diagnosis                    Diagnosis?
   purchaseBundles              PurchaseBundle[]
+  wishes                       WishItem[]
 }
 
 // Quiz da página pública, trazido para o app por quem assina
@@ -503,6 +504,9 @@ model CallEntry {
   reminder    Reminder? @relation(fields: [reminderId], references: [id], onDelete: SetNull)
   userId      String
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // desejo que esta compra realiza
+  wishId      String?
+  wish        WishItem? @relation(fields: [wishId], references: [id], onDelete: SetNull)
 
   @@index([userId, createdAt])
 }
@@ -611,6 +615,7 @@ model Transaction {
   items              TransactionItem[]
   shownInMessages    MessageReceipt[]
   purchaseItem       PurchaseBundleItem?
+  wish               WishItem?
 
   @@unique([userId, fingerprint])
   @@index([sourceApp, sourceRefId])
@@ -710,6 +715,7 @@ model SavingsGoal {
   user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   deposits     SavingsDeposit[]
   diagnosis    Diagnosis?
+  wish         WishItem?
 
   @@index([userId, archived])
 }
@@ -789,6 +795,8 @@ model PurchaseBundle {
   message              AssistantMessage     @relation(fields: [messageId], references: [id], onDelete: Cascade)
   items                PurchaseBundleItem[]
   steps                AgentRunLog[]
+  // quando a pessoa pretende comprar; null: não disse
+  buyAt                DateTime?            @db.Date
 
   @@index([userId, status, createdAt])
   @@index([messageId])
@@ -1118,4 +1126,57 @@ model InstagramReply {
 
   @@index([createdAt])
   @@index([recipientId, createdAt])
+}
+
+// Produto que a pessoa quer comprar, na lista de desejos do cofrinho
+model WishItem {
+  id            String       @id @default(uuid())
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  title         String
+  price         Float
+  currency      String
+  merchant      String?
+  productUrl    String?
+  imageUrl      String?
+  // quando pretende comprar; null: sem pressa
+  wantedAt      DateTime?    @db.Date
+  // wanted | bought | dropped
+  status        String       @default("wanted")
+  // false: ela pediu para não perguntar mais
+  remind        Boolean      @default(true)
+  nextAskAt     DateTime     @db.Date
+  // última pergunta do Monny, até a pessoa responder
+  askedAt       DateTime?
+  callAskedAt   DateTime?
+  boughtAt      DateTime?    @db.Date
+  warrantyUntil DateTime?    @db.Date
+  // oferta que deu origem ao desejo (PurchaseBundleItem), só para não repetir
+  offerId       String?      @unique
+  // objetivo que junta o dinheiro
+  goalId        String?      @unique
+  // o gasto lançado na compra
+  transactionId String?      @unique
+  userId        String
+  goal          SavingsGoal? @relation(fields: [goalId], references: [id], onDelete: SetNull)
+  transaction   Transaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  proofs        WishProof[]
+  callEntries   CallEntry[]
+
+  @@index([userId, status])
+  @@index([status, nextAskAt])
+}
+
+// Foto da nota fiscal ou do recibo, para acionar a garantia
+model WishProof {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  // invoice | receipt
+  kind      String
+  url       String
+  wishId    String
+  wish      WishItem @relation(fields: [wishId], references: [id], onDelete: Cascade)
+
+  @@index([wishId])
 }

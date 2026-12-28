@@ -20,6 +20,7 @@ import { GetSavingsGoals, SavingsGoalWithSummary } from '../_actions/savings'
 import GoalCard from './_components/goal-card'
 import GoalDialog from './_components/goal-dialog'
 import GoalGrid from './_components/goal-grid'
+import { WishList } from './_components/wish-list'
 
 import {
   ChevronDown,
@@ -170,6 +171,8 @@ export default function SavingsPage() {
             <GoalGrid goals={active} currency={currency} />
           </SkeletonWrapper>
         </div>
+
+        <WishList />
 
         {projection.length > 0 && (
           <section

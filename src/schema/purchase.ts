@@ -47,6 +47,8 @@ export const PreparePurchaseSchema = z.object({
   category: z.string().trim().max(100).nullish(),
   budget: money.refine((value) => value >= 0.01).nullish(),
   deliveryDeadline: day.nullish(),
+  /** Quando pretende comprar. */
+  buyAt: day.nullish(),
   items: z
     .array(
       z.object({
@@ -66,6 +68,7 @@ export const StartPurchaseSchema = z.object({
   category: PreparePurchaseSchema.shape.category,
   budget: PreparePurchaseSchema.shape.budget,
   deliveryDeadline: PreparePurchaseSchema.shape.deliveryDeadline,
+  buyAt: PreparePurchaseSchema.shape.buyAt,
 })
 export type StartPurchaseInput = z.infer<typeof StartPurchaseSchema>
 

@@ -98,7 +98,9 @@ export function budgetEmail(input: {
   const url = appUrl(
     input.data?.type === 'reminder'
       ? '/assistente'
-      : input.data?.type === 'summary'
+      : input.data?.type === 'wish'
+        ? '/cofrinho'
+        : input.data?.type === 'summary'
         ? '/transactions'
         : '/',
   )
