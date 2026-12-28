@@ -2755,7 +2755,6 @@
     "email": "Email",
     "emailExample": "you@example.com",
     "phone": "WhatsApp",
-    "phoneExample": "+1 555 123 4567",
     "consent": "I agree to receive the ebook, the trailer and Budget Tracker offers by email and WhatsApp. I can leave at any time.",
     "submit": "Get my reward",
     "sending": "Sending…",
@@ -2766,7 +2765,7 @@
     "start": "Start {days} days free",
     "errors": {
       "email": "Check the email. It looks incomplete.",
-      "phone": "Check the number. Start with + and the country code.",
+      "phone": "Check the phone number and the country.",
       "consent": "Tick the box so we can send you the ebook.",
       "tooMany": "Too many requests in a row. Try again in an hour.",
       "failed": "We could not send it now. Try again in a moment."

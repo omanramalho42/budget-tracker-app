@@ -2,7 +2,7 @@ import 'server-only'
 import type { Language } from '@/i18n/config'
 import { regionTranslator } from '@/i18n/region'
 import type { CountryCode } from '@/i18n/config'
-import { appUrl } from '@/lib/app-url'
+import { publicUrl } from '@/lib/app-url'
 import { leadFiles, leadTexts } from '@/lib/lead-gifts'
 import { trialCredits, trialDays } from '@/lib/plan-catalog'
 
@@ -11,10 +11,10 @@ export function leadGiftMessages(language: Language) {
   const { message, plans, footer } = leadTexts[language]
   return [
     {
-      url: appUrl(leadFiles.trailer),
-      caption: `${message}\n\n${plans}: ${appUrl('/planos')}\n\n${footer}`,
+      url: publicUrl(leadFiles.trailer),
+      caption: `${message}\n\n${plans}: ${publicUrl('/planos')}\n\n${footer}`,
     },
-    { url: appUrl(leadFiles.ebook), caption: '' },
+    { url: publicUrl(leadFiles.ebook), caption: '' },
   ]
 }
 
@@ -45,11 +45,11 @@ export function leadEmail(lead: {
   ) {
     return translate(`LeadEmail.${key}`, facts)
   }
-  const ebook = appUrl(leadFiles.ebook)
-  const trailer = appUrl(leadFiles.trailer)
-  const signUp = appUrl('/sign-up')
-  const plans = appUrl('/planos')
-  const leave = appUrl(`/lista/sair?c=${lead.token}`)
+  const ebook = publicUrl(leadFiles.ebook)
+  const trailer = publicUrl(leadFiles.trailer)
+  const signUp = publicUrl('/sign-up')
+  const plans = publicUrl('/planos')
+  const leave = publicUrl(`/lista/sair?c=${lead.token}`)
   const paragraph = (content: string, color = '#d3c8f2') =>
     `<p style="margin:0 0 20px;${font}font-size:16px;line-height:1.6;color:${color};">${escape(content)}</p>`
   const title = (content: string, size: number) =>
@@ -69,7 +69,7 @@ export function leadEmail(lead: {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#120733;"><tr><td align="center" style="padding:24px 12px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#1a0b47;border-radius:24px;">
 <tr><td align="center" style="padding:36px 28px 0;">
-<a href="${escape(ebook)}"><img src="${escape(appUrl(leadFiles.coverPicture))}" width="220" alt="${escape(t('download'))}" style="display:block;width:220px;height:auto;border:0;border-radius:12px;"></a>
+<a href="${escape(ebook)}"><img src="${escape(publicUrl(leadFiles.coverPicture))}" width="220" alt="${escape(t('download'))}" style="display:block;width:220px;height:auto;border:0;border-radius:12px;"></a>
 </td></tr>
 <tr><td style="padding:28px 28px 8px;">
 ${title(t('title'), 30)}
@@ -85,7 +85,7 @@ ${benefits.map((line) => `<tr><td width="28" valign="top" style="${font}font-siz
 ${button(signUp, t('start'), 'background:#ffffff;color:#1a0b47;')}
 </td></tr>
 <tr><td align="center" style="padding:32px 28px 0;">
-<a href="${escape(trailer)}" style="text-decoration:none;"><img src="${escape(appUrl(leadFiles.trailerPicture))}" width="240" alt="${escape(t('trailer'))}" style="display:block;width:240px;height:auto;border:0;border-radius:16px;"></a>
+<a href="${escape(trailer)}" style="text-decoration:none;"><img src="${escape(publicUrl(leadFiles.trailerPicture))}" width="240" alt="${escape(t('trailer'))}" style="display:block;width:240px;height:auto;border:0;border-radius:16px;"></a>
 <p style="margin:12px 0 0;"><a href="${escape(trailer)}" style="${font}font-size:16px;font-weight:700;color:#ffffff;">${escape(t('trailer'))}</a></p>
 </td></tr>
 <tr><td style="padding:32px 28px 36px;">
@@ -116,7 +116,7 @@ ${button(plans, t('plans'), 'background:#6229dc;color:#ffffff;')}
     html,
     text: plainText,
     headers: {
-      'List-Unsubscribe': `<${appUrl(`/api/lista/sair?c=${lead.token}`)}>`,
+      'List-Unsubscribe': `<${publicUrl(`/api/lista/sair?c=${lead.token}`)}>`,
       'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
     },
   }

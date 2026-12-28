@@ -1,10 +1,11 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useFormState, useFormStatus } from 'react-dom'
 import { Download, MessageCircle } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 
+import { PhoneInput } from '@/components/phone-input'
 import { DEFAULT_LANGUAGE, parseLocale } from '@/i18n/config'
 import { leadFiles, leadTexts } from '@/lib/lead-gifts'
 import { cn } from '@/lib/utils'
@@ -52,13 +53,13 @@ export function EbookList({
   days: number
 }) {
   const t = useTranslations('EbookList')
-  const region = parseLocale(useLocale())
-  const language = region?.language ?? DEFAULT_LANGUAGE
+  const language = parseLocale(useLocale())?.language ?? DEFAULT_LANGUAGE
   const [state, submit] = useFormState<JoinState, FormData>(joinEbookList, {
     status: 'idle',
   })
   const form = useRef<HTMLFormElement>(null)
   const done = useRef<HTMLHeadingElement>(null)
+  const [phone, setPhone] = useState('')
   const { status, error } = state
 
   // `state` é outro a cada envio, então o mesmo erro volta a chamar atenção
@@ -66,7 +67,10 @@ export function EbookList({
     if (state.status === 'joined') done.current?.focus()
     else if (state.error)
       form.current
-        ?.querySelector<HTMLInputElement>(`[name="${state.error}"]`)
+        ?.querySelector<HTMLInputElement>(
+          // o campo visível do telefone não leva o código do país
+          state.error === 'phone' ? '#lista-telefone' : `[name="${state.error}"]`,
+        )
         ?.focus()
   }, [state])
 
@@ -165,24 +169,27 @@ export function EbookList({
                     {...invalid('email')}
                   />
                 </label>
-                <label className="block font-bold">
-                  {t('phone')}
-                  <input
-                    name="phone"
-                    type="tel"
-                    autoComplete="tel"
-                    maxLength={24}
-                    required
-                    // só no Brasil o código do país é dispensado
-                    placeholder={
-                      region?.country === 'BR'
-                        ? '(11) 91234-5678'
-                        : t('phoneExample')
-                    }
-                    className={field}
-                    {...invalid('phone')}
-                  />
-                </label>
+                <div>
+                  <label htmlFor="lista-telefone" className="block font-bold">
+                    {t('phone')}
+                  </label>
+                  <div className="mt-1.5">
+                    <PhoneInput
+                      id="lista-telefone"
+                      value={phone}
+                      onChange={setPhone}
+                      autoComplete="tel-national"
+                      required
+                      className={cn(field, 'mt-0 h-14 flex-1')}
+                      countryClassName={cn(
+                        focus,
+                        'h-14 rounded-2xl border-2 border-[#1a0b47]/25 bg-white px-4 text-lg text-[#1a0b47] hover:bg-violet-50 hover:text-[#1a0b47]',
+                      )}
+                      {...invalid('phone')}
+                    />
+                  </div>
+                  <input type="hidden" name="phone" value={phone} />
+                </div>
                 <div hidden>
                   <input name="website" tabIndex={-1} autoComplete="off" />
                 </div>
