@@ -308,15 +308,24 @@ async function categoryFor(
 }
 
 /** Grava os lançamentos do rascunho. Devolve quantos foram criados. */
-async function persist(
+export async function saveDocument(
   t: Texts,
   userId: string,
-  draft: { messageSid: string; direction: string },
-  { analysis, accountId, suggestedCategory }: DraftContext,
+  direction: string,
+  {
+    analysis,
+    accountId,
+    suggestedCategory,
+  }: Pick<DraftContext, 'analysis' | 'accountId' | 'suggestedCategory'>,
+  /** `base` começa a impressão digital, que impede lançar duas vezes. */
+  {
+    base,
+    sourceApp,
+    receiptUrl,
+  }: { base: string; sourceApp: string; receiptUrl?: string },
 ) {
   return prisma.$transaction(
     async (tx) => {
-      const base = `whatsapp:${draft.messageSid}`
       if (analysis.kind === 'card_statement') {
         const category = await categoryFor(tx, userId, 'expanse', null)
         const invoice = await tx.invoiceImport.create({
@@ -328,7 +337,7 @@ async function persist(
               ? new Date(`${analysis.dueDate}T00:00:00Z`)
               : null,
             totalAmount: analysis.amount,
-            imageUrls: [],
+            imageUrls: receiptUrl ? [receiptUrl] : [],
           },
         })
         const created = []
@@ -358,7 +367,8 @@ async function persist(
                 paymentMethod: 'CARD',
                 accountId,
                 invoiceImportId: invoice.id,
-                sourceApp: 'whatsapp',
+                sourceApp,
+                receiptUrl,
                 sourceRefLabel: analysis.issuer,
               },
             }),
@@ -373,7 +383,7 @@ async function persist(
         select: { id: true },
       })
       if (exists) return 0
-      const type = draft.direction === 'income' ? 'income' : 'expanse'
+      const type = direction === 'income' ? 'income' : 'expanse'
       // a categoria lida era do outro tipo se o usuário inverteu
       const read = type === analysis.direction ? analysis.category : null
       const suggested = !read && type === 'expanse' ? suggestedCategory : null
@@ -427,7 +437,8 @@ async function persist(
                     ? 'CARD'
                     : null,
               accountId,
-              sourceApp: 'whatsapp',
+              sourceApp,
+              receiptUrl,
               sourceRefId: analysis.cnpj,
               sourceRefLabel: analysis.counterparty,
               // os itens ficam na primeira parcela (compra original)
@@ -587,7 +598,10 @@ export async function applyDraftAction(
   if (count === 0) return { status: 'none' }
   let created: number
   try {
-    created = await persist(t, userId, draft, context)
+    created = await saveDocument(t, userId, draft.direction, context, {
+      base: `whatsapp:${draft.messageSid}`,
+      sourceApp: 'whatsapp',
+    })
   } catch (error) {
     await prisma.whatsAppDraft.update({
       where: { id: draft.id },

@@ -15,6 +15,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { conversationKey, refreshConversation } from '@/hooks/use-conversation'
 import { useCredits } from '@/hooks/use-credits'
 import type { ChatEvent } from '@/lib/assistant/api'
+import { prepareUploads } from '@/lib/compress-image'
 import {
   ASSISTANT_PRESETS,
   type AssistantInput,
@@ -26,7 +27,7 @@ import { playUiSound, primeUiSound } from '@/lib/ui-sounds'
 
 import { GetConversation } from '../../_actions/assistant-chat'
 import { CreditsPill } from '../credits-pill'
-import { takeHandoff } from '../handoff'
+import { takeHandoff, takePhotoHandoff } from '../handoff'
 import { MonnyBanner } from '../monny-banner'
 import { SUGGESTIONS } from '../suggestions'
 import { CallPanel } from './call-panel'
@@ -37,6 +38,9 @@ import { MessageList, type ChatMessage } from './message-list'
 
 /** Mensagens que ainda não vieram do servidor. */
 type Pending = { conversationId?: string; messages: ChatMessage[] }
+
+/** Foto anexada, com o endereço que a mostra neste aparelho. */
+type Attachment = { file: File; url: string }
 
 /** Lê a resposta do chat, um JSON por linha. */
 async function* readEvents(response: Response): AsyncGenerator<ChatEvent> {
@@ -53,6 +57,9 @@ async function* readEvents(response: Response): AsyncGenerator<ChatEvent> {
   }
 }
 
+/** Foto que não pôde ser preparada, com o motivo para mostrar. */
+class UploadError extends Error {}
+
 export function MonnyChat({
   firstName,
   focus,
@@ -62,6 +69,7 @@ export function MonnyChat({
 }) {
   const t = useTranslations('Monny')
   const tErrors = useTranslations('AssistantErrors')
+  const tUploads = useTranslations('Uploads')
   const client = useQueryClient()
   const router = useRouter()
   const showPlans = usePlansDialog()
@@ -70,6 +78,7 @@ export function MonnyChat({
   const conversationId = useSearchParams().get('c') ?? undefined
   const { data: credits } = useCredits()
   const [text, setText] = useState('')
+  const [photo, setPhoto] = useState<Attachment | null>(null)
   const [pending, setPending] = useState<Pending | null>(null)
 
   const open = (id?: string, replace = false) => {
@@ -91,21 +100,39 @@ export function MonnyChat({
     enabled: Boolean(conversationId) && !pending && !callIn,
   })
 
-  /** Envia o texto ou o áudio gravado. */
-  const send = async (value: string | Blob) => {
+  const attach = (file: File | null) => {
+    if (file && !file.type.startsWith('image/')) {
+      toast.error(t('photoOnlyImages'), { position: 'top-center' })
+      return
+    }
+    if (photo) URL.revokeObjectURL(photo.url)
+    setPhoto(file && { file, url: URL.createObjectURL(file) })
+  }
+
+  /** Envia o texto, com a foto anexada se houver, ou o áudio gravado. */
+  const send = async (value: string | Blob, attached?: Attachment | null) => {
     const audio = value instanceof Blob ? value : null
-    let question = value instanceof Blob ? t('hearingAudio') : value.trim()
+    const caption = value instanceof Blob ? '' : value.trim()
+    let question = audio
+      ? t('hearingAudio')
+      : caption || (attached ? t('photoSent') : '')
     if (!question || pending || calling) return
     // antes de qualquer espera: o som da resposta depende deste toque
     primeUiSound('ai-reply')
-    if (!(await allowed(featureCredits[audio ? 'chatAudio' : 'chat']))) return
+    const cost = attached
+      ? featureCredits.scan + (caption ? featureCredits.chat : 0)
+      : featureCredits[audio ? 'chatAudio' : 'chat']
+    if (!(await allowed(cost))) return
     // o que foi digitado durante a conferência continua no campo
     setText((typed) => (typed.trim() === question ? '' : typed))
+    if (attached) setPhoto(null)
     let id = conversationId
     let answer = ''
     let reaction: string | undefined
     let failure: string | undefined
     let blocked = false
+    // depois disso a foto já está na conversa, e não volta para o campo
+    let received = false
     let silent = false
     const show = () =>
       setPending({
@@ -117,6 +144,7 @@ export function MonnyChat({
             content: question,
             voice: Boolean(audio),
             reaction,
+            photoUrl: attached?.url,
           },
           ...(answer
             ? [
@@ -143,6 +171,16 @@ export function MonnyChat({
           form.append(name, field)
         form.append('audio', audio)
         request = { body: form }
+      } else if (attached) {
+        // reduz fotos grandes antes de enviar
+        const prepared = await prepareUploads([attached.file], tUploads)
+        if ('error' in prepared) throw new UploadError(prepared.error)
+        const form = new FormData()
+        for (const [name, field] of Object.entries(target))
+          form.append(name, field)
+        form.append('text', caption)
+        form.append('photo', prepared.files[0])
+        request = { body: form }
       } else
         request = {
           headers: { 'Content-Type': 'application/json' },
@@ -160,6 +198,7 @@ export function MonnyChat({
       } else {
         for await (const event of readEvents(response)) {
           if (event.type === 'start') {
+            received = true
             if (!id && !new URLSearchParams(location.search).has('c'))
               open(event.conversationId, true)
             id = event.conversationId
@@ -172,8 +211,9 @@ export function MonnyChat({
           show()
         }
       }
-    } catch {
-      failure = t('connectionFailed')
+    } catch (error) {
+      failure =
+        error instanceof UploadError ? error.message : t('connectionFailed')
     }
     if (blocked) showPlans('credits')
     if (failure)
@@ -190,11 +230,12 @@ export function MonnyChat({
             },
           }),
       })
-    if (!audio && (failure || blocked)) {
-      setText((typed) => typed || question)
-    }
+    const retry = Boolean(failure || blocked) && !(attached && received)
+    if (!audio && retry) setText((typed) => typed || caption)
+    if (attached && retry) setPhoto((current) => current ?? attached)
     await refreshConversation(client, id)
     setPending(null)
+    if (attached && !retry) URL.revokeObjectURL(attached.url)
   }
 
   const startCall = async () => {
@@ -219,12 +260,14 @@ export function MonnyChat({
   }, [calling])
 
   // faz o que a pessoa pediu na página de análise
-  const actions = useRef({ send, startCall, calling })
-  actions.current = { send, startCall, calling }
+  const actions = useRef({ send, startCall, attach, calling })
+  actions.current = { send, startCall, attach, calling }
   useEffect(() => {
     // espera o StrictMode montar de vez, para não pedir duas vezes
     const timer = window.setTimeout(() => {
       const { question, voice } = takeHandoff()
+      const waiting = takePhotoHandoff()
+      if (waiting) actions.current.attach(waiting)
       // durante a chamada ela fica no campo, para depois
       if (question && actions.current.calling) setText(question)
       else if (question) void actions.current.send(question)
@@ -393,7 +436,9 @@ export function MonnyChat({
           <Composer
             value={text}
             onChange={setText}
-            onSend={() => send(text)}
+            onSend={() => send(text, photo)}
+            photo={photo?.url}
+            onPhoto={attach}
             onAudio={send}
             onCall={startCall}
             busy={Boolean(pending) || Boolean(callIn)}

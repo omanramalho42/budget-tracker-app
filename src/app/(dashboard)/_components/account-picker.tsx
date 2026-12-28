@@ -30,6 +30,8 @@ interface AccountPickerProps {
   placeholder?: string
   /** Mostra só as contas nesta moeda. */
   currency?: string
+  /** Mostra só as contas deste tipo. */
+  type?: GetAccountsResponseType[number]['type']
 }
 
 export default function AccountPicker({
@@ -37,12 +39,17 @@ export default function AccountPicker({
   onChange,
   placeholder,
   currency,
+  type,
 }: AccountPickerProps) {
   const t = useTranslations('AccountPicker')
   const accountsQuery = useAccounts()
   const accounts = (
     Array.isArray(accountsQuery.data) ? accountsQuery.data : []
-  ).filter((account) => !currency || account.currency === currency)
+  ).filter(
+    (account) =>
+      (!currency || account.currency === currency) &&
+      (!type || account.type === type),
+  )
 
   return (
     <Select

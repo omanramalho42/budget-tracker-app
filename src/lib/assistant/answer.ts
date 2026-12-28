@@ -24,6 +24,7 @@ const MAX_ROUNDS = 4
  * erro se não houver resposta. As contas e cobranças que ele preparar entram em
  * `drafts`, as fotos de comprovantes, em `receipts`, e as compras, em
  * `purchases`; sem essas listas, como na voz, ele não faz nenhuma dessas coisas.
+ * `note` acompanha a última mensagem, sem ficar gravada na conversa.
  * `react` recebe o emoji, se ele reagir à mensagem.
  */
 export async function* answer(
@@ -35,6 +36,7 @@ export async function* answer(
     receipts,
     purchases,
     transactionRequestId,
+    note,
     react,
   }: {
     voice: boolean
@@ -42,6 +44,7 @@ export async function* answer(
     receipts?: FoundReceipt[]
     purchases?: PurchaseDraft[]
     transactionRequestId?: string
+    note?: string
     react?: (emoji: string) => Promise<void>
   },
 ): AsyncGenerator<string> {
@@ -53,6 +56,8 @@ export async function* answer(
   ])
   const messages: Anthropic.Beta.BetaMessageParam[] = trimToQuestion(turns)
   if (!messages.length) throw new Error('Conversa sem pergunta')
+  const question = messages[messages.length - 1]
+  if (note) question.content = `${question.content}\n\n[${note}]`
 
   const client = new Anthropic({ timeout: 50_000, maxRetries: 1 })
   const tools = [

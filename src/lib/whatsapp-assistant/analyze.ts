@@ -67,6 +67,7 @@ export async function analyzeFinancialDocument(
     categories: { expanse: string[]; income: string[] }
   },
   effort: 'low' | 'medium' = 'low',
+  feature: 'whatsapp' | 'receipt' = 'whatsapp',
 ): Promise<DocumentReading> {
   // sem novas tentativas aqui: quem repete é o Inngest, em outra execução
   const openai = new OpenAI({ timeout: 40_000, maxRetries: 0 })
@@ -96,7 +97,7 @@ export async function analyzeFinancialDocument(
     ],
   })
 
-  await recordAiUsage(context.userId, 'whatsapp', MODEL, response.usage)
+  await recordAiUsage(context.userId, feature, MODEL, response.usage)
 
   const choice = response.choices[0]
   if (choice?.message.refusal) {
@@ -109,7 +110,8 @@ export async function analyzeFinancialDocument(
   const reading = interpretDocument(JSON.parse(choice.message.content), today)
   // só o motivo: o conteúdo do documento é pessoal e não vai para os logs
   if (!reading.ok)
-    console.warn('Documento do WhatsApp não lido', {
+    console.warn('Documento não lido', {
+      feature,
       reason: reading.reason,
       effort,
     })

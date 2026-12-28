@@ -4,6 +4,19 @@ const KEY = '@monny-handoff'
 
 export type Handoff = { question?: string; voice?: boolean }
 
+// um arquivo não cabe no sessionStorage: ele espera na memória da página
+let waitingPhoto: File | null = null
+
+export function savePhotoHandoff(photo: File) {
+  waitingPhoto = photo
+}
+
+export function takePhotoHandoff() {
+  const photo = waitingPhoto
+  waitingPhoto = null
+  return photo
+}
+
 export function saveHandoff(handoff: Handoff) {
   sessionStorage.setItem(KEY, JSON.stringify(handoff))
 }

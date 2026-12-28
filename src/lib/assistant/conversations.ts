@@ -1,8 +1,10 @@
 import 'server-only'
+import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { HISTORY_LIMIT } from './config'
 import type { FoundReceipt } from '@/lib/receipt-photo-store'
 import type { PurchaseDraft } from '@/lib/services/purchase-agent'
+import type { DocumentDraftInput } from './chat-photo'
 import type { Draft } from './reminder-tool'
 import type { Turn } from './transcript'
 
@@ -42,7 +44,7 @@ export async function openConversation(
 
 export async function saveTurns(
   conversationId: string,
-  turns: (Turn & { id?: string })[],
+  turns: (Turn & { id?: string; photoUrl?: string })[],
   voice: boolean,
 ) {
   if (!turns.length) return
@@ -81,6 +83,7 @@ export const saveAnswer = (
   drafts: Draft[],
   receipts: FoundReceipt[],
   purchases: PurchaseDraft[],
+  documents: DocumentDraftInput[] = [],
 ) =>
   prisma.assistantConversation.update({
     where: { id: conversationId },
@@ -92,6 +95,12 @@ export const saveAnswer = (
           content,
           reminderDrafts: { create: drafts },
           purchases: { create: purchases },
+          documents: {
+            create: documents.map(({ data, ...draft }) => ({
+              ...draft,
+              data: data as unknown as Prisma.InputJsonValue,
+            })),
+          },
           receipts: {
             create: receipts.map(({ transactionId }, position) => ({
               transactionId,

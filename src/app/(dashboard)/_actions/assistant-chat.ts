@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation'
 import { z } from 'zod'
 
 import { getCredits } from '@/lib/assistant/credits'
+import { documentView } from '@/lib/assistant/document-view'
 import { listMemories } from '@/lib/assistant/memory'
 import { sessionUserId } from '@/lib/assistant/session'
 import { prisma } from '@/lib/prisma'
@@ -61,12 +62,17 @@ export async function GetConversation(id: string) {
           content: true,
           voice: true,
           reaction: true,
+          photoUrl: true,
           createdAt: true,
           reminderDrafts: {
             orderBy: { createdAt: 'asc' },
             select: { id: true, data: true, currency: true, reminderId: true },
           },
           purchases: { orderBy: { createdAt: 'asc' }, select: { id: true } },
+          documents: {
+            orderBy: { createdAt: 'asc' },
+            select: { id: true, status: true, direction: true, data: true },
+          },
           receipts: {
             orderBy: { position: 'asc' },
             select: {
@@ -89,6 +95,8 @@ export async function GetConversation(id: string) {
           ...draft,
           data: ReminderSchema.parse(draft.data),
         })),
+        photoUrl: isReceiptPhoto(message.photoUrl) ? message.photoUrl : null,
+        documents: message.documents.map(documentView),
         receipts: message.receipts.flatMap(
           ({ id, transaction: { receiptUrl: url, description, date } }) =>
             isReceiptPhoto(url) ? [{ id, url, description, date }] : [],
