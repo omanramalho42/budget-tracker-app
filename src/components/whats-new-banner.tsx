@@ -26,17 +26,19 @@ import {
   PiggyBank,
   ReceiptText,
   Share2,
+  ShoppingBag,
   Smartphone,
   Sparkles,
   UsersRound,
 } from 'lucide-react'
 
 // Change the campaign id to show a future announcement once per browser.
-const CAMPAIGN_ID = '2026-12-itens-da-fatura'
+const CAMPAIGN_ID = '2026-12-registrar-compra'
 const STORAGE_KEY = `@monny-announcement-seen:${CAMPAIGN_ID}`
 const AUTO_HIDE_MS = 12_000
 
 const FEATURES = [
+  { icon: ShoppingBag, title: 'purchase', description: 'purchaseText' },
   { icon: Share2, title: 'items', description: 'itemsText' },
   { icon: Smartphone, title: 'tap', description: 'tapText' },
   { icon: UsersRound, title: 'friends', description: 'friendsText' },

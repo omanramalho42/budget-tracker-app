@@ -143,6 +143,17 @@ export const es: Texts = {
   balanceTitle: '🏦 Saldo actual, según los movimientos de la app',
   cardMark: '(tarjeta)',
   otherAccounts: (count) => `Y ${count} más. Míralas todas en la app.`,
+  product: {
+    notFound:
+      'No encontré un producto así entre los que compraste. Regístralo en Alcancía, en la app, con la factura y la garantía.',
+    warrantyUntil: (date) => `🛡️ Garantía hasta ${date}`,
+    warrantyEnded: (date) => `⚠️ La garantía terminó el ${date}`,
+    noWarranty: '🛡️ Sin garantía registrada',
+    photos: (count) =>
+      `📎 ${count} ${count === 1 ? 'foto guardada' : 'fotos guardadas'}`,
+    others: (count) =>
+      `Y ${count} más. Dime el nombre del producto para encontrar el correcto.`,
+  },
   receiptNotFound:
     'No encontré ninguna foto de recibo adjunta a un movimiento así. Prueba con el nombre de la tienda, el día o el monto.',
   receiptFailed:

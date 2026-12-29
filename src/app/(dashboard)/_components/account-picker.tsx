@@ -54,7 +54,10 @@ export default function AccountPicker({
   return (
     <Select
       value={value || NO_ACCOUNT}
-      onValueChange={(next) => onChange(next === NO_ACCOUNT ? null : next)}
+      onValueChange={(next) => {
+        // o Radix avisa um valor vazio quando a opção ainda não carregou
+        if (next) onChange(next === NO_ACCOUNT ? null : next)
+      }}
     >
       <SelectTrigger>
         <SelectValue placeholder={placeholder ?? t('selectAnAccount')} />

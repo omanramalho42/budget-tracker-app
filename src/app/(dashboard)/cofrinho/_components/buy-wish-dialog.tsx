@@ -29,13 +29,12 @@ import {
 } from '@/components/ui/select'
 import { localToday } from '@/lib/reminders'
 import { playUiSound } from '@/lib/ui-sounds'
+import { WARRANTIES } from '@/lib/wishes'
 import { BuyWishSchema, type BuyWishInput } from '@/schema/wish'
 
 import { BuyWish, type Wish } from '../../_actions/wishes'
 import AccountPicker from '../../_components/account-picker'
 import CategoryPicker from '../../_components/category-picker'
-
-const WARRANTIES = [0, 3, 12, 24, 36]
 
 /** "Comprei": confere o valor e lança o gasto. */
 export function BuyWishDialog({

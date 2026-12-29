@@ -12,6 +12,7 @@ export const questionKinds = [
   'list', // quais foram os lançamentos
   'balance', // saldo atual das contas
   'receipt', // a foto da nota ou do comprovante de um lançamento
+  'product', // um produto comprado: preço, loja, garantia e comprovantes
 ] as const
 
 export const LIST_LIMIT = 10
@@ -47,7 +48,10 @@ export const questionJsonFields = {
   from: nullable('string', 'Primeiro dia do período, AAAA-MM-DD, ou null'),
   to: nullable('string', 'Último dia do período, AAAA-MM-DD, ou null'),
   search: nullable('string', 'Loja, pessoa ou produto perguntado, ou null'),
-  receiptCount: nullable('integer', `Fotos pedidas, de 1 a ${MAX_RECEIPTS}, ou null`),
+  receiptCount: nullable(
+    'integer',
+    `Fotos pedidas, de 1 a ${MAX_RECEIPTS}, ou null`,
+  ),
 }
 
 export type Question = {
@@ -71,7 +75,14 @@ export function interpretQuestion(
 ): Question | null {
   const parsed = QuestionSchema.safeParse(raw)
   if (!parsed.success) return null
-  const { question: kind, questionDirection, issuer, amount, receiptCount, ...data } = parsed.data
+  const {
+    question: kind,
+    questionDirection,
+    issuer,
+    amount,
+    receiptCount,
+    ...data
+  } = parsed.data
 
   let { from, to } = data
   if (from && to && from > to) [from, to] = [to, from]
@@ -98,6 +109,8 @@ const questionPatterns = [
   /\b(?:quanto|quantos|quantas|quais|qual|onde|em que|com que)\b.*\b(?:gast\w+|receb\w+|ganh\w+|pag(?:uei|amos)|compr\w+|sobr\w+|tenho|saldos?|despesas?|entradas?|receitas?|lancamentos?|transacoes)\b/,
   /\b(?:mostr\w+|list(?:a|ar|e)|ver|resum\w+|me (?:diz|diga|fala|fale))\b.*\b(?:gast\w+|receb\w+|saldos?|despesas?|entradas?|receitas?|lancamentos?|transacoes|compras)\b/,
   /\b(?:meus?|minhas?|ultimos|ultimas)\b.*\b(?:gastos|saldos?|despesas|entradas|receitas|lancamentos|transacoes|compras)\b/,
+  // garantia ou preço de algo que comprou
+  /\b(?:quando|quanto|qual|ate|tem|esta|ainda|vence|acaba|cade|onde)\b.*\bgarantia\b|\bgarantia\b.*\b(?:quando|ate|vence|acaba|vai|ainda)\b/,
   // pedir a foto de volta: "me manda a nota do mercado"
   /\b(?:mand\w+|envi\w+|reenvi\w+|mostr\w+|devolv\w+|ver|quero|cade|tem|busc\w+|ach\w+)\b.*\b(?:notas?|cupom|cupons|comprovantes?|recibos?|fotos?|imagem|imagens)\b/,
 ]
@@ -236,10 +249,59 @@ export function listReply(
         (row) =>
           `• ${formatShortDate(t, row.date)} ${(row.description || row.category).slice(0, 60)}: ${row.type === 'income' ? '+' : '-'}${money(row.amount)}`,
       ),
-    ...(total > LIST_LIMIT
-      ? ['', t.latestOf(LIST_LIMIT, total)]
-      : []),
+    ...(total > LIST_LIMIT ? ['', t.latestOf(LIST_LIMIT, total)] : []),
   ].join('\n')
+}
+
+export type ProductInfo = {
+  title: string
+  description: string | null
+  price: number
+  currency: string
+  merchant: string | null
+  /** AAAA-MM-DD */
+  boughtAt: string | null
+  warrantyUntil: string | null
+  photos: number
+}
+const MAX_PRODUCTS = 5
+
+/** Produtos comprados que combinam com a pergunta, do mais novo ao mais antigo. */
+export function productReply(
+  t: Texts,
+  today: string,
+  products: ProductInfo[],
+  money: Money,
+) {
+  if (!products.length) return t.product.notFound
+  const shown = products.slice(0, MAX_PRODUCTS)
+  const rest = products.length - shown.length
+  return [
+    ...shown.map((product) => {
+      const price = money(product.price, product.currency)
+      const warranty = product.warrantyUntil
+      return [
+        `🛍️ *${product.title.slice(0, 80)}*`,
+        ...(product.description
+          ? // de vários, só o essencial cabe na mensagem
+            [product.description.slice(0, shown.length > 1 ? 60 : 300)]
+          : []),
+        [
+          product.boughtAt
+            ? t.amountOn(price, formatDate(t, product.boughtAt))
+            : price,
+          ...(product.merchant ? [product.merchant.slice(0, 50)] : []),
+        ].join(' • '),
+        !warranty
+          ? t.product.noWarranty
+          : warranty >= today
+            ? t.product.warrantyUntil(formatDate(t, warranty))
+            : t.product.warrantyEnded(formatDate(t, warranty)),
+        t.product.photos(product.photos),
+      ].join('\n')
+    }),
+    ...(rest > 0 ? [t.product.others(rest)] : []),
+  ].join('\n\n')
 }
 
 export type AccountBalance = {
@@ -254,8 +316,7 @@ export function balanceReply(
   accounts: AccountBalance[],
   money: Money,
 ) {
-  if (!accounts.length)
-    return t.noAccounts
+  if (!accounts.length) return t.noAccounts
   const rest = accounts.length - MAX_ACCOUNTS
   return [
     t.balanceTitle,

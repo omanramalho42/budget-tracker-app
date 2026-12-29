@@ -10,6 +10,12 @@ const FIRST_ASK_DAYS = 3
 /** Por quanto tempo a pergunta fica em destaque, e a ligação a repete. */
 export const ASK_OPEN_MS = 10 * DAY_MS
 
+export const MAX_WISHES = 200
+/** Fotos guardadas por produto comprado. */
+export const MAX_PROOFS = 6
+/** Meses de garantia oferecidos na compra. */
+export const WARRANTIES = [0, 3, 12, 24, 36]
+
 export const WISH_TIMES = [
   'today',
   'week',

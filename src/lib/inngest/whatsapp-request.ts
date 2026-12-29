@@ -10,7 +10,11 @@ import {
   whatsappAddress,
 } from '@/lib/twilio-whatsapp'
 import { planLimitReply } from '@/lib/whatsapp-assistant/plan-limit'
-import { answerQuestion, answerReceipt } from '@/lib/whatsapp-assistant/answer'
+import {
+  answerProduct,
+  answerQuestion,
+  answerReceipt,
+} from '@/lib/whatsapp-assistant/answer'
 import { userChatLanguage, userTexts } from '@/lib/whatsapp-assistant/contact'
 import {
   createDraft,
@@ -162,6 +166,28 @@ export const registerWhatsAppRequest = inngest.createFunction(
           )
         })
       return { action: reading.action, question: 'receipt', sent: photos.length }
+    }
+
+    if (reading.action === 'question' && reading.question.kind === 'product') {
+      const { body, photos } = await step.run('find-product', async () => {
+        const found = await answerProduct(
+          t,
+          userId,
+          reading.question,
+          todayInBrazil(),
+        )
+        const pending = await findPendingDraft(userId)
+        return pending
+          ? { ...found, body: `${found.body}\n\n${t.draftWaiting}` }
+          : found
+      })
+      await reply('reply-product', body)
+      // uma etapa por foto: se uma falhar, as já enviadas não se repetem
+      for (const [index, { url, caption }] of Array.from(photos.entries()))
+        await step.run(`send-proof-${index}`, async () => {
+          await sendWhatsAppMessage(config, from, caption, url)
+        })
+      return { action: reading.action, question: 'product', sent: photos.length }
     }
 
     if (reading.action === 'question') {

@@ -2,13 +2,19 @@ import 'server-only'
 import type { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import { findReceipts } from '@/lib/receipt-photo-store'
-import { receiptPhotoAt } from '@/lib/receipt-photos'
+import {
+  isReceiptPhoto,
+  matchesReceipt,
+  MAX_RECEIPTS,
+  receiptPhotoAt,
+} from '@/lib/receipt-photos'
 import { accountNameKey } from './drafts'
 import { formatDate, formatMoney } from './format'
 import {
   LIST_LIMIT,
   balanceReply,
   listReply,
+  productReply,
   shiftDay,
   summaryReply,
   type Money,
@@ -32,7 +38,9 @@ async function findAccounts(userId: string, cited: string | null) {
   })
   const key = accountNameKey(cited ?? '')
   if (!key) return accounts
-  const exact = accounts.filter((account) => accountNameKey(account.name) === key)
+  const exact = accounts.filter(
+    (account) => accountNameKey(account.name) === key,
+  )
   if (exact.length) return exact
   return accounts.filter((account) =>
     [account.name, account.institution ?? ''].some((value) => {
@@ -48,7 +56,10 @@ export async function answerReceipt(
   userId: string,
   question: Question,
   currency: string,
-): Promise<{ photos: { url: string; caption: string }[]; note: string | null }> {
+): Promise<{
+  photos: { url: string; caption: string }[]
+  note: string | null
+}> {
   const accounts = question.account
     ? await findAccounts(userId, question.account)
     : []
@@ -74,11 +85,71 @@ export async function answerReceipt(
         ? t.moreReceipts(more)
         : null
   return {
-    photos: receipts.map(({ url, description, amount, date }) => ({
+    photos: receipts.map(({ kind, url, description, amount, date }) => ({
       url: receiptPhotoAt(url, 1600),
-      caption: `🧾 ${description.slice(0, 180)}\n${t.amountOn(formatMoney(t, amount, currency), formatDate(t, date))}`,
+      caption: `${kind === 'invoice' ? `${t.kinds.invoice}\n` : '🧾 '}${description.slice(0, 180)}\n${t.amountOn(formatMoney(t, amount, currency), formatDate(t, date))}`,
     })),
     note,
+  }
+}
+
+/**
+ * Dados dos produtos comprados. Se for um só, a nota e o recibo vão junto, sem
+ * precisar pedir de novo.
+ */
+export async function answerProduct(
+  t: Texts,
+  userId: string,
+  question: Question,
+  today: string,
+) {
+  const products = await prisma.wishItem.findMany({
+    where: { userId, status: 'bought' },
+    orderBy: [{ boughtAt: 'desc' }, { createdAt: 'desc' }],
+    include: {
+      proofs: { orderBy: [{ kind: 'asc' }, { createdAt: 'asc' }] },
+      transaction: { select: { category: { select: { name: true } } } },
+    },
+  })
+  const day = (date: Date | null) => date && date.toISOString().slice(0, 10)
+  const matching = products
+    .map((product) => ({
+      ...product,
+      boughtAt: day(product.boughtAt),
+      warrantyUntil: day(product.warrantyUntil),
+      proofs: product.proofs.filter(({ url }) => isReceiptPhoto(url)),
+    }))
+    .filter(
+      (product) =>
+        (!question.from || (product.boughtAt ?? '') >= question.from) &&
+        matchesReceipt(
+          {
+            description: `${product.title} ${product.description ?? ''}`,
+            sourceRefLabel: product.merchant,
+            amount: product.price,
+            category: product.transaction?.category ?? { name: '' },
+            items: [],
+          },
+          { search: question.search ?? question.category },
+        ),
+    )
+  return {
+    body: productReply(
+      t,
+      today,
+      matching.map((product) => ({
+        ...product,
+        photos: product.proofs.length,
+      })),
+      (value, currency) => formatMoney(t, value, currency),
+    ),
+    photos:
+      matching.length === 1
+        ? matching[0].proofs.slice(0, MAX_RECEIPTS).map(({ kind, url }) => ({
+            url: receiptPhotoAt(url, 1600),
+            caption: `${kind === 'invoice' ? t.kinds.invoice : '🧾'} ${matching[0].title.slice(0, 180)}`,
+          }))
+        : [],
   }
 }
 
@@ -89,8 +160,7 @@ export async function answerQuestion(
   question: Question,
   { today, currency }: { today: string; currency: string },
 ) {
-  const money: Money = (value, code = currency) =>
-    formatMoney(t, value, code)
+  const money: Money = (value, code = currency) => formatMoney(t, value, code)
 
   const needsAccounts = question.kind === 'balance' || question.account
   const accounts = needsAccounts
@@ -140,7 +210,9 @@ export async function answerQuestion(
       ...(question.from && { gte: new Date(`${question.from}T00:00:00Z`) }),
       lt: new Date(`${shiftDay(question.to, 1)}T00:00:00Z`),
     },
-    ...(question.account && { accountId: { in: accounts.map(({ id }) => id) } }),
+    ...(question.account && {
+      accountId: { in: accounts.map(({ id }) => id) },
+    }),
     ...(question.category && {
       category: { name: { equals: question.category, mode: 'insensitive' } },
     }),
@@ -199,7 +271,7 @@ export async function answerQuestion(
   })
   const names = new Map(categories.map(({ id, name }) => [id, name]))
   return summaryReply(
-      t,
+    t,
     question,
     today,
     totals.map((row) => ({

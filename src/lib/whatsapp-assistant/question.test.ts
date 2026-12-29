@@ -5,6 +5,7 @@ import {
   interpretQuestion,
   listReply,
   looksLikeQuestion,
+  productReply,
   shiftDay,
   summaryReply,
 } from './question'
@@ -94,7 +95,10 @@ test('resume os gastos com o detalhe por categoria', () => {
       '• Transporte: BRL 18.90',
     ].join('\n'),
   )
-  assert.match(summaryReply(pt, ask(), today, [], money), /Não encontrei gastos/)
+  assert.match(
+    summaryReply(pt, ask(), today, [], money),
+    /Não encontrei gastos/,
+  )
 })
 
 test('mostra a diferença entre entradas e gastos', () => {
@@ -175,4 +179,46 @@ test('reconhece perguntas com um lançamento pendente', () => {
     undefined,
   ])
     assert.equal(looksLikeQuestion(text), false, String(text))
+})
+
+test('perguntar da garantia de um produto é uma consulta', () => {
+  const question = ask({ question: 'product', search: 'geladeira' })
+  assert.equal(question.kind, 'product')
+  assert.equal(question.search, 'geladeira')
+  assert.ok(looksLikeQuestion('até quando vai a garantia da geladeira?'))
+  assert.ok(looksLikeQuestion('a garantia da TV vence quando'))
+  assert.equal(looksLikeQuestion('paguei 80 de garantia estendida'), false)
+})
+
+test('a resposta de um produto traz preço, loja, garantia e fotos', () => {
+  const product = {
+    title: 'Geladeira',
+    description: 'Inox, 400 L',
+    price: 2500,
+    currency: 'BRL',
+    merchant: 'Loja A',
+    boughtAt: '2026-12-01',
+    warrantyUntil: '2027-12-01',
+    photos: 2,
+  }
+  const reply = productReply(pt, today, [product], money)
+  for (const part of [
+    'Geladeira',
+    'Inox',
+    'BRL 2500.00',
+    'Loja A',
+    '01/12/2027',
+    '2 fotos',
+  ])
+    assert.ok(reply.includes(part), part)
+  const ended = productReply(
+    pt,
+    today,
+    [{ ...product, warrantyUntil: '2026-12-01' }],
+    money,
+  )
+  assert.ok(ended.includes('terminou'))
+  assert.equal(productReply(pt, today, [], money), pt.product.notFound)
+  const many = productReply(pt, today, Array(7).fill(product), money)
+  assert.ok(many.includes(pt.product.others(2)))
 })

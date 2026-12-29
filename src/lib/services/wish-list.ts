@@ -89,6 +89,9 @@ export async function wishSummary(userId: string) {
     })),
     comprados: bought.map((wish) => ({
       nome: wish.title,
+      descricao: wish.description,
+      pago: wish.price,
+      moeda: wish.currency,
       loja: wish.merchant,
       compradoEm: wish.boughtAt && formatDay(wish.boughtAt),
       garantiaAte: wish.warrantyUntil && formatDay(wish.warrantyUntil),

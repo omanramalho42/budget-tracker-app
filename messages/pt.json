@@ -88,7 +88,8 @@
     "tapToSelect": "Toque para selecionar",
     "thisIconRepresentsYourCategory": "Esse ícone representa visualmente sua categoria",
     "cancel": "Cancelar",
-    "create": "Criar"
+    "create": "Criar",
+    "chooseIcon": "Escolha um ícone"
   },
   "CreateTransactionDialog": {
     "purchaseAt": "Compra em",
@@ -1799,7 +1800,9 @@
     "tapText": "Dois ou três toques atrás do celular abrem um lançamento só com valor, nome, categoria e banco.",
     "setUpTap": "Configurar os toques",
     "items": "Compartilhar itens da fatura",
-    "itemsText": "Ao importar a fatura, mande para um amigo os itens que são dele. Ele aceita ou descarta."
+    "itemsText": "Ao importar a fatura, mande para um amigo os itens que são dele. Ele aceita ou descarta.",
+    "purchase": "Registrar compra",
+    "purchaseText": "Guarde em Cofrinho o que já comprou, com nota, recibo e garantia. Com o CNPJ, o preço também fica salvo."
   },
   "MonnyChangelog": {
     "title": "O Monny trouxe novidades",
@@ -1839,7 +1842,9 @@
     "tapTitle": "Toque atrás e lance",
     "tapText": "Dois ou três toques atrás do celular abrem um lançamento rápido. Tem guia para iPhone, Pixel e outros Android.",
     "itemsTitle": "Itens da fatura para quem comprou",
-    "itemsText": "Mande os itens de outra pessoa para ela ler, descartar ou aplicar na própria conta."
+    "itemsText": "Mande os itens de outra pessoa para ela ler, descartar ou aplicar na própria conta.",
+    "purchaseTitle": "Registre o que já comprou",
+    "purchaseText": "Guarde produto, foto, nota e recibo sem pesquisar antes. Depois, pergunte ao Monny ou no WhatsApp pela garantia e pelas fotos."
   },
   "WhatsAppLiveSync": {
     "arrivedFromWhatsApp": "{value} de {amount} chegou pelo WhatsApp",
@@ -3349,7 +3354,7 @@
   },
   "Wishes": {
     "title": "Lista de desejos",
-    "description": "Guarde o que quer comprar. Uma vez por mês, o Monny pergunta se comprou ou desistiu.",
+    "description": "Guarde o que quer comprar e o que já comprou, com a nota e a garantia.",
     "add": "Incluir desejo",
     "edit": "Editar desejo",
     "dialogHint": "O gasto só é lançado quando você tocar em Comprei.",
@@ -3373,7 +3378,7 @@
     "tab_bought": "Comprados",
     "tab_dropped": "Desisti",
     "empty_wanted": "Nenhum desejo ainda. Inclua aqui ou toque em Guardar nos desejos em uma oferta.",
-    "empty_bought": "O que você comprar aparece aqui, com a nota, o recibo e a garantia.",
+    "empty_bought": "O que você comprar aparece aqui. Já tem o produto? Toque em Registrar compra e guarde a nota, o recibo e a garantia.",
     "empty_dropped": "Nada por aqui.",
     "couldntLoad": "Não foi possível carregar os desejos.",
     "tryAgain": "Tentar de novo",
@@ -3424,7 +3429,41 @@
     "proofAlt": "Comprovante de {title}",
     "removeProof": "Remover foto: {kind}",
     "proofSaved": "Foto guardada",
-    "proofFailed": "Não foi possível guardar a foto. Tente de novo."
+    "proofFailed": "Não foi possível guardar a foto. Tente de novo.",
+    "register": "Registrar compra",
+    "editPurchase": "Editar compra",
+    "purchaseTitle": "Registrar compra",
+    "purchaseHint": "Guarde um produto que você já comprou, com a nota e a garantia.",
+    "readInvoice": "Preencher com a foto da nota",
+    "readAgain": "Ler outra nota",
+    "readForPrice": "Ler a nota e guardar o preço por empresa",
+    "invoicePriced": "Nota guardada e preço ligado à empresa",
+    "invoiceKept": "Nota guardada. Não achei um CNPJ válido para guardar o preço.",
+    "productPhoto": "Foto do produto",
+    "changePhoto": "Trocar foto",
+    "details": "Descrição (opcional)",
+    "detailsHint": "Modelo, cor, número de série…",
+    "whichItem": "Qual item da nota é o produto?",
+    "cnpj": "CNPJ da loja (opcional)",
+    "cnpjHint": "Com o CNPJ, o preço entra no seu histórico dessa empresa.",
+    "cnpjShared": "Com o CNPJ, o preço entra no seu histórico dessa empresa e, como você autorizou, na comparação de preços entre pessoas.",
+    "lastPaid": "Da última vez, você pagou {price} aqui, em {date}.",
+    "record": "Lançar em Transações",
+    "recordTotal": "Entra um gasto de {total}, o total da nota.",
+    "recordOn": "O valor entra como gasto na data da compra.",
+    "recordOff": "Se eu achar um gasto com esse valor perto da data, ligo os dois.",
+    "attach": "Comprovantes (opcional)",
+    "fromScan": "Já guardada pela leitura",
+    "removeFile": "Tirar {name}",
+    "invalidPurchase": "Confira o produto, o valor, o CNPJ e a data, que não pode ser futura.",
+    "invalidEdit": "Confira o produto e o CNPJ.",
+    "saving": "Salvando…",
+    "purchaseSaved": "Compra registrada",
+    "purchaseLinked": "Compra registrada e ligada ao gasto que já estava em Transações",
+    "purchasePartial": "A compra foi registrada, mas {count, plural, one {# foto não foi enviada} other {# fotos não foram enviadas}}. Inclua de novo no cartão do produto.",
+    "listFull": "Sua lista está cheia. Exclua um item para registrar outro.",
+    "warrantyKeep": "Como está: até {date}",
+    "amountStays": "Para mudar o valor, edite o gasto em Transações."
   },
   "CompanyPrices": {
     "niche": "Nicho",

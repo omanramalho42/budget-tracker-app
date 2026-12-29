@@ -146,6 +146,17 @@ export const fr: Texts = {
   cardMark: '(carte)',
   otherAccounts: (count) =>
     `Et ${count} de plus. Voyez-les tous dans l’application.`,
+  product: {
+    notFound:
+      'Je n’ai trouvé aucun produit de ce type parmi vos achats. Ajoutez-le dans l’épargne, dans l’application, avec sa facture et sa garantie.',
+    warrantyUntil: (date) => `🛡️ Garantie jusqu’au ${date}`,
+    warrantyEnded: (date) => `⚠️ La garantie a pris fin le ${date}`,
+    noWarranty: '🛡️ Aucune garantie enregistrée',
+    photos: (count) =>
+      `📎 Photos enregistrées : ${count}`,
+    others: (count) =>
+      `Et ${count} de plus. Indiquez le nom du produit pour trouver le bon.`,
+  },
   receiptNotFound:
     'Je n’ai trouvé aucune photo de reçu jointe à une opération de ce type. Essayez avec le nom du magasin, le jour ou le montant.',
   receiptFailed:

@@ -144,6 +144,17 @@ export const id: Texts = {
   balanceTitle: '🏦 Saldo saat ini, dari transaksi di aplikasi',
   cardMark: '(kartu)',
   otherAccounts: (count) => `Dan ${count} lagi. Lihat semuanya di aplikasi.`,
+  product: {
+    notFound:
+      'Saya tidak menemukan produk seperti itu di antara pembelian Anda. Catat di bagian tabungan di aplikasi, lengkap dengan faktur dan garansinya.',
+    warrantyUntil: (date) => `🛡️ Garansi sampai ${date}`,
+    warrantyEnded: (date) => `⚠️ Garansi berakhir pada ${date}`,
+    noWarranty: '🛡️ Tidak ada garansi tercatat',
+    photos: (count) =>
+      `📎 Foto tersimpan: ${count}`,
+    others: (count) =>
+      `Dan ${count} lainnya. Sebutkan nama produknya agar saya menemukan yang tepat.`,
+  },
   receiptNotFound:
     'Saya tidak menemukan foto struk pada transaksi seperti itu. Coba sebutkan nama toko, tanggal, atau jumlahnya.',
   receiptFailed:

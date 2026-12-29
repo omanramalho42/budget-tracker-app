@@ -145,6 +145,17 @@ export const en: Texts = {
   balanceTitle: '🏦 Current balance, from the entries in the app',
   cardMark: '(card)',
   otherAccounts: (count) => `And ${count} more. See them all in the app.`,
+  product: {
+    notFound:
+      'I couldn’t find a product like that among the ones you bought. Add it in Savings, in the app, with its invoice and warranty.',
+    warrantyUntil: (date) => `🛡️ Warranty until ${date}`,
+    warrantyEnded: (date) => `⚠️ The warranty ended on ${date}`,
+    noWarranty: '🛡️ No warranty on record',
+    photos: (count) =>
+      `📎 ${count} ${count === 1 ? 'photo saved' : 'photos saved'}`,
+    others: (count) =>
+      `And ${count} more. Tell me the product’s name to find the right one.`,
+  },
   receiptNotFound:
     'I found no receipt photo attached to an entry like that. Try the store name, the day or the amount.',
   receiptFailed:

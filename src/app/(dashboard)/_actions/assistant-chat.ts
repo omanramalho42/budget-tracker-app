@@ -80,6 +80,13 @@ export async function GetConversation(id: string) {
               transaction: {
                 select: { receiptUrl: true, description: true, date: true },
               },
+              proof: {
+                select: {
+                  url: true,
+                  createdAt: true,
+                  wish: { select: { title: true, boughtAt: true } },
+                },
+              },
             },
           },
         },
@@ -97,10 +104,21 @@ export async function GetConversation(id: string) {
         })),
         photoUrl: isReceiptPhoto(message.photoUrl) ? message.photoUrl : null,
         documents: message.documents.map(documentView),
-        receipts: message.receipts.flatMap(
-          ({ id, transaction: { receiptUrl: url, description, date } }) =>
-            isReceiptPhoto(url) ? [{ id, url, description, date }] : [],
-        ),
+        receipts: message.receipts.flatMap(({ id, transaction, proof }) => {
+          const shown = proof
+            ? {
+                url: proof.url,
+                description: proof.wish.title,
+                date: proof.wish.boughtAt ?? proof.createdAt,
+              }
+            : transaction && {
+                url: transaction.receiptUrl,
+                description: transaction.description,
+                date: transaction.date,
+              }
+          const url = shown?.url ?? null
+          return shown && isReceiptPhoto(url) ? [{ ...shown, id, url }] : []
+        }),
       })),
     }
   )

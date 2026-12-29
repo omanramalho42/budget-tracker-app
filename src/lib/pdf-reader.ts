@@ -40,12 +40,59 @@ function loadPdfJs(t: Translate<'PdfReader'>): Promise<PdfJs> {
       .catch((error) => {
         pdfjsPromise = null
         console.error(error)
-        throw new Error(
-          t('couldntLoadThePdfReaderReload'),
-        )
+        throw new Error(t('couldntLoadThePdfReaderReload'))
       })
   }
   return pdfjsPromise
+}
+
+async function pageToJpeg(
+  page: import('pdfjs-dist').PDFPageProxy,
+  fileName: string,
+  n: number,
+  t: Translate<'PdfReader'>,
+) {
+  const base = page.getViewport({ scale: 1 })
+  const scale = Math.min(
+    3,
+    RENDER_MAX_DIMENSION / Math.max(base.width, base.height),
+  )
+  const viewport = page.getViewport({ scale })
+
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(viewport.width)
+  canvas.height = Math.round(viewport.height)
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error(t('couldntReadThePdfInThis'))
+
+  await page.render({ canvasContext: ctx, viewport }).promise
+  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY),
+  )
+  if (!blob) {
+    throw new Error(t('pageFailed', { n, name: fileName }))
+  }
+  const name = fileName.replace(/\.pdf$/i, '') + `-p${n}.jpg`
+  return new File([blob], name, { type: 'image/jpeg' })
+}
+
+/** As primeiras páginas como fotos, para guardar uma nota em PDF. */
+export async function pdfToPhotos(
+  file: File,
+  t: Translate<'PdfReader'>,
+  maxPages: number,
+) {
+  const pdfjs = await loadPdfJs(t)
+  const data = new Uint8Array(await file.arrayBuffer())
+  const pdf = await pdfjs.getDocument({ data }).promise
+  try {
+    const photos: File[] = []
+    for (let n = 1; n <= Math.min(pdf.numPages, maxPages); n++)
+      photos.push(await pageToJpeg(await pdf.getPage(n), file.name, n, t))
+    return photos
+  } finally {
+    await pdf.destroy()
+  }
 }
 
 export async function readPdf(
@@ -59,7 +106,11 @@ export async function readPdf(
   try {
     if (pdf.numPages > MAX_PDF_PAGES) {
       throw new Error(
-        t('tooManyPages', { name: file.name, numPages: pdf.numPages, MAX_PDF_PAGES }),
+        t('tooManyPages', {
+          name: file.name,
+          numPages: pdf.numPages,
+          MAX_PDF_PAGES,
+        }),
       )
     }
 
@@ -94,31 +145,8 @@ export async function readPdf(
       if (text.replace(/\s/g, '').length >= MIN_PAGE_TEXT_CHARS) {
         pageTexts.push(`--- Página ${n} ---\n${text}`)
       } else {
-        // página escaneada: renderiza como JPEG
-        const base = page.getViewport({ scale: 1 })
-        const scale = Math.min(
-          3,
-          RENDER_MAX_DIMENSION / Math.max(base.width, base.height),
-        )
-        const viewport = page.getViewport({ scale })
-
-        const canvas = document.createElement('canvas')
-        canvas.width = Math.round(viewport.width)
-        canvas.height = Math.round(viewport.height)
-        const ctx = canvas.getContext('2d')
-        if (!ctx) throw new Error(t('couldntReadThePdfInThis'))
-
-        await page.render({ canvasContext: ctx, viewport }).promise
-        const blob = await new Promise<Blob | null>((resolve) =>
-          canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY),
-        )
-        if (!blob) {
-          throw new Error(
-            t('pageFailed', { n, name: file.name }),
-          )
-        }
-        const name = file.name.replace(/\.pdf$/i, '') + `-p${n}.jpg`
-        images.push(new File([blob], name, { type: 'image/jpeg' }))
+        // página escaneada
+        images.push(await pageToJpeg(page, file.name, n, t))
       }
       page.cleanup()
     }

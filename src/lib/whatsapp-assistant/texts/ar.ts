@@ -140,6 +140,17 @@ export const ar: Texts = {
   balanceTitle: '🏦 الرصيد الحالي حسب معاملات التطبيق',
   cardMark: '(بطاقة)',
   otherAccounts: (count) => `حسابات أخرى: ${count}. شاهدها كلها في التطبيق.`,
+  product: {
+    notFound:
+      'لم أجد منتجًا كهذا ضمن مشترياتك. سجّله في قسم الادخار في التطبيق مع الفاتورة والضمان.',
+    warrantyUntil: (date) => `🛡️ الضمان حتى ${date}`,
+    warrantyEnded: (date) => `⚠️ انتهى الضمان في ${date}`,
+    noWarranty: '🛡️ لا يوجد ضمان مسجّل',
+    photos: (count) =>
+      `📎 الصور المحفوظة: ${count}`,
+    others: (count) =>
+      `منتجات أخرى: ${count}. اذكر اسم المنتج لأجد الصحيح.`,
+  },
   receiptNotFound:
     'لم أجد صورة إيصال مرفقة بمعاملة كهذه. جرّب اسم المتجر أو اليوم أو المبلغ.',
   receiptFailed:
