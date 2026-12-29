@@ -6,6 +6,7 @@ import { CallIsland } from '@/components/monny-call/call-island'
 import { VoiceCallProvider } from '@/components/monny-call/voice-call-provider'
 import { MonnyButton } from '@/components/monny-button'
 import { Navbar } from '@/components/navbar'
+import { QuickLaunch } from '@/components/quick-launch'
 import { PlansDialogProvider } from '@/components/plans/plans-dialog'
 import { WhatsNewBanner } from '@/components/whats-new-banner'
 import { MonnyPreviousDay } from '@/components/monny-previous-day'
@@ -25,6 +26,7 @@ export default async function DashLayout({
         <div className="relative flex min-h-screen w-full flex-col has-[[data-fill-screen]]:h-dvh has-[[data-fill-screen]]:min-h-0">
           <RegisterServiceWorker publicKey={getVapidConfig()?.publicKey} />
           <RouteReveal />
+          <QuickLaunch />
           <WhatsAppLiveSync />
           <WhatsNewBanner />
           <MonnyPreviousDay summary={summary} />

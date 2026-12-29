@@ -126,7 +126,7 @@ export default async function SettingsPage() {
               <ChannelSettings userId={id} clerkUserId={profile.clerkUserId} />
             }
           />
-          <div id="toque-nas-costas" className="scroll-mt-24">
+          <div id="toque-nas-costas" className="min-w-0 scroll-mt-24">
             <BackTap
               links={{
                 expanse: publicUrl(quickPath('expanse')),

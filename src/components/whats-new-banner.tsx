@@ -25,16 +25,18 @@ import {
   ChartColumn,
   PiggyBank,
   ReceiptText,
+  Smartphone,
   Sparkles,
   UsersRound,
 } from 'lucide-react'
 
 // Change the campaign id to show a future announcement once per browser.
-const CAMPAIGN_ID = '2026-12-amigos-cofrinho-contas'
+const CAMPAIGN_ID = '2026-12-toque-rapido'
 const STORAGE_KEY = `@monny-announcement-seen:${CAMPAIGN_ID}`
 const AUTO_HIDE_MS = 12_000
 
 const FEATURES = [
+  { icon: Smartphone, title: 'tap', description: 'tapText' },
   { icon: UsersRound, title: 'friends', description: 'friendsText' },
   { icon: PiggyBank, title: 'together', description: 'togetherText' },
   { icon: ReceiptText, title: 'split', description: 'splitText' },
@@ -143,7 +145,7 @@ export function WhatsNewBanner() {
         <DialogContent className="max-h-[90vh] w-[95vw] max-w-lg overflow-y-auto">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/monny/passos/juntos.webp"
+            src="/monny/passos/toque-android.webp"
             alt=""
             width={640}
             height={480}
@@ -179,8 +181,8 @@ export function WhatsNewBanner() {
               {t('gotIt')}
             </Button>
             <Button asChild>
-              <Link href="/amigos" onClick={dismiss}>
-                {t('tryFriends')}
+              <Link href="/configuracoes#toque-nas-costas" onClick={dismiss}>
+                {t('setUpTap')}
               </Link>
             </Button>
           </DialogFooter>

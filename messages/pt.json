@@ -1069,7 +1069,7 @@
     "subscription": "Assinatura",
     "riskArea": "Área de risco",
     "firstSteps": "Primeiros passos",
-    "backTap": "Toque nas costas"
+    "backTap": "Lançamento rápido"
   },
   "BasketCard": {
     "includesFuel": "Inclui {tripCents} de combustível para rodar {km}, ida e volta",
@@ -1793,7 +1793,9 @@
     "tapMonny": "Toque no Monny para ver o que mudou",
     "open": "Monny: ver novidades desta atualização",
     "gotIt": "Entendi",
-    "tryFriends": "Convidar um amigo"
+    "tap": "Toque atrás e lance",
+    "tapText": "Dois ou três toques atrás do celular abrem um lançamento só com valor, nome, categoria e banco.",
+    "setUpTap": "Configurar os toques"
   },
   "MonnyChangelog": {
     "title": "O Monny trouxe novidades",
@@ -1829,7 +1831,9 @@
     "splitTitle": "Contas divididas",
     "splitText": "O app calcula as partes, avisa cada um e mostra quem já pagou.",
     "chartsTitle": "Gráficos nas transações",
-    "chartsText": "Entradas, gastos e categorias do período, de um jeito fácil de ver."
+    "chartsText": "Entradas, gastos e categorias do período, de um jeito fácil de ver.",
+    "tapTitle": "Toque atrás e lance",
+    "tapText": "Dois ou três toques atrás do celular abrem um lançamento rápido. Tem guia para iPhone, Pixel e outros Android."
   },
   "WhatsAppLiveSync": {
     "arrivedFromWhatsApp": "{value} de {amount} chegou pelo WhatsApp",
@@ -3450,24 +3454,54 @@
     "seconds": "seg"
   },
   "BackTap": {
-    "title": "Toque nas costas do iPhone",
-    "description": "Dê dois toques na parte de trás do iPhone e o cadastro de uma transação abre na hora. Você configura uma vez só.",
-    "opens": "O que o toque abre",
+    "title": "Lançamento rápido com toques atrás do celular",
+    "description": "Dê dois ou três toques na parte de trás do aparelho e lance um gasto em segundos: valor, nome e pronto. Você configura uma vez só.",
+    "phone": "Seu celular",
+    "phones": {
+      "iphone": "iPhone",
+      "pixel": "Google Pixel",
+      "android": "Outro Android"
+    },
     "expanse": "Novo gasto",
     "income": "Nova entrada",
-    "link": "Link do atalho",
-    "copy": "Copiar link",
+    "copy": "Copiar",
     "copied": "Copiado",
     "copyFailed": "Não foi possível copiar. Selecione o link e copie.",
     "shortcutTitle": "Crie o atalho",
-    "shortcutText": "Copie o link acima. No app <b>Atalhos</b>, toque em <b>+</b>, procure a ação <b>Abrir URLs</b> e cole o link nela. Dê ao atalho o nome <b>{name}</b> e salve.",
+    "shortcutText": "Copie o link de <b>{expanse}</b>. No app <b>Atalhos</b>, toque em <b>+</b>, procure <b>Abrir URLs</b>, cole o link e salve com o nome <b>{expanse}</b>. Se quiser, repita com <b>{income}</b>.",
     "openShortcuts": "Abrir o app Atalhos",
-    "gestureTitle": "Ligue o toque ao atalho",
-    "gestureText": "Em <b>Ajustes</b>, abra <b>Acessibilidade</b>, <b>Toque</b> e, no fim da tela, <b>Tocar Atrás</b>. Escolha <b>Toque Duplo</b> e marque <b>{name}</b> na lista de atalhos.",
-    "useTitle": "Dê dois toques nas costas",
-    "useText": "Com a tela desbloqueada, toque duas vezes na parte de trás do iPhone. Na primeira vez, entre na sua conta se o navegador pedir.",
-    "browserNote": "O cadastro abre no navegador, e não no app da tela de início, porque o link de um atalho sempre vai para o navegador. Os lançamentos são os mesmos nos dois.",
-    "phonesNote": "Funciona no iPhone 8 ou mais novo, com o iOS 14 ou superior. Capas muito grossas podem atrapalhar o toque."
+    "gestureTitle": "Ligue os toques ao atalho",
+    "gestureText": "Em <b>Ajustes</b>, abra <b>Acessibilidade</b>, <b>Toque</b> e, no fim da tela, <b>Tocar Atrás</b>. Em <b>Toque Duplo</b>, marque <b>{expanse}</b>. O <b>Toque Triplo</b> pode abrir <b>{income}</b>.",
+    "useTitle": "Toque atrás e lance",
+    "useText": "Com a tela desbloqueada, dê os toques na parte de trás do iPhone. Na primeira vez, entre na sua conta se o navegador pedir.",
+    "browserNote": "O lançamento abre no navegador, e não no app da tela de início, porque o link de um atalho sempre vai para o navegador. Os dados são os mesmos nos dois.",
+    "phonesNote": "Funciona no iPhone 8 ou mais novo, com o iOS 14 ou superior. Capas muito grossas podem atrapalhar os toques.",
+    "installTitle": "Instale o app",
+    "installText": "No <b>Chrome</b>, abra o menu <b>⋮</b> e toque em <b>Adicionar à tela inicial</b> e depois em <b>Instalar</b>. Se já instalou, pule este passo.",
+    "directTitle": "Peça para abrir direto",
+    "directText": "Ligue a chave logo abaixo. No Android, os toques abrem um app, e assim ele já abre no lançamento rápido.",
+    "direct": "Abrir o app no lançamento rápido",
+    "directHint": "Vale só neste aparelho, com o app instalado. O X leva ao painel.",
+    "directFailed": "Este navegador não deixou guardar a escolha.",
+    "androidGestureTitle": "Ligue os toques ao app",
+    "pixelGesture": "Em <b>Configurações</b>, abra <b>Sistema</b>, <b>Gestos</b> e <b>Toque rápido</b>. Ative, escolha <b>Abrir app</b> e, na engrenagem ao lado, marque <b>Budget Tracker</b>.",
+    "androidGesture": "Cada marca guarda essa opção em um lugar. Veja a sua logo abaixo e escolha abrir o <b>Budget Tracker</b>.",
+    "pixelUse": "Com a tela desbloqueada, dê dois toques atrás do Pixel. Ele não tem toque triplo.",
+    "androidUse": "Com a tela desbloqueada, dê dois toques atrás do celular, ou três, se a sua marca permitir.",
+    "pixelNote": "Funciona no Pixel 4a (5G) ou mais novo.",
+    "brands": {
+      "samsung": "Samsung Galaxy",
+      "samsungText": "Na Galaxy Store, instale o <b>Good Lock</b>. Nele, abra <b>Life up</b>, baixe o <b>RegiStar</b> e ative <b>Back-Tap action</b>. Escolha <b>Double tap</b> ou <b>Triple tap</b> e a opção de abrir um app.",
+      "motorola": "Motorola",
+      "motorolaText": "Em <b>Configurações</b>, abra <b>Gestos</b> e procure o início rápido (<b>Quick Launch</b>), de dois toques atrás. Ative e, na engrenagem, escolha abrir um app.",
+      "xiaomi": "Xiaomi, Redmi e POCO",
+      "xiaomiText": "Em <b>Configurações</b>, abra <b>Configurações adicionais</b>, <b>Atalhos de gestos</b> e o toque atrás (<b>Back tap</b>). Só alguns modelos deixam escolher um app.",
+      "other": "Outra marca ou sem a opção",
+      "otherText": "Procure <b>toque atrás</b> ou <b>gestos</b> na busca das configurações. Se não houver, use o ícone do app, como explicado abaixo."
+    },
+    "iconNote": "Sem os toques, também é rápido: segure o ícone do app instalado e escolha <b>Novo gasto</b>. Dá para arrastar essa opção para a tela inicial.",
+    "tryText": "Quer ver como fica antes de configurar?",
+    "try": "Abrir o lançamento rápido"
   },
   "TransactionCharts": {
     "title": "Resumo do período",
@@ -3729,5 +3763,27 @@
     "setup": "Configurar minha conta",
     "openGoal": "Abrir o cofrinho",
     "openFriends": "Ver amigos e contas"
+  },
+  "QuickEntry": {
+    "title": "Lançamento rápido",
+    "kind": "Gasto ou entrada",
+    "expanse": "Gasto",
+    "income": "Entrada",
+    "close": "Fechar e abrir o painel",
+    "amount": "Quanto?",
+    "name": "Nome",
+    "expansePlaceholder": "Ex.: Almoço",
+    "incomePlaceholder": "Ex.: Venda",
+    "category": "Categoria (opcional)",
+    "account": "Banco ou cartão",
+    "chooseMain": "Qual é sua conta principal?",
+    "mainHint": "Ela já vem marcada nos próximos lançamentos. Você pode trocar quando quiser.",
+    "main": "conta principal",
+    "makeMain": "Deixar como minha conta principal",
+    "save": "Salvar",
+    "saved": "Lançado!",
+    "again": "Lançar outro",
+    "seeAll": "Ver transações",
+    "failed": "Não foi possível salvar. Confira a internet e tente de novo."
   }
 }

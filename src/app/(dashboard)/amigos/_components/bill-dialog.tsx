@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, Loader2, Plus, X } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -30,7 +30,7 @@ import { formatMoney, localToday } from '@/lib/reminders'
 import { cn } from '@/lib/utils'
 import { MAX_BILL_PEOPLE, type BillInput } from '@/schema/social'
 
-import { CentsInput } from './cents-input'
+import { CentsInput } from '@/components/cents-input'
 
 /** Divide uma conta nova ou um gasto já lançado (`splitId`). */
 export function BillDialog({
@@ -152,6 +152,8 @@ function BillForm({
     mine >= 0 &&
     cents.every((value) => value > 0)
 
+  // dois toques seguidos chegam antes de o botão ser desligado
+  const sending = useRef(false)
   const save = useSocialAction(
     (input: BillInput) => CreateBill(input),
     ({ recorded }) => {
@@ -178,19 +180,27 @@ function BillForm({
       className="space-y-5"
       onSubmit={(event) => {
         event.preventDefault()
-        if (!ready || save.isPending) return
-        save.mutate({
-          title,
-          totalCents: total,
-          date,
-          record,
-          transactionId: expense?.id,
-          people: guests.map((guest, index) =>
-            guest.friendId
-              ? { friendId: guest.friendId, cents: cents[index] }
-              : { name: guest.name, cents: cents[index] },
-          ),
-        })
+        if (!ready || sending.current) return
+        sending.current = true
+        save.mutate(
+          {
+            title,
+            totalCents: total,
+            date,
+            record,
+            transactionId: expense?.id,
+            people: guests.map((guest, index) =>
+              guest.friendId
+                ? { friendId: guest.friendId, cents: cents[index] }
+                : { name: guest.name, cents: cents[index] },
+            ),
+          },
+          {
+            onSettled: () => {
+              sending.current = false
+            },
+          },
+        )
       }}
     >
       <div className="space-y-2">
