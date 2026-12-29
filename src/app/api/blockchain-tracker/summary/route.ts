@@ -1,6 +1,9 @@
 import { blockchainAccount } from '@/services/blockchain/account'
 import { blockchainSummary } from '@/services/blockchain/client'
 
+// sem as variáveis do serviço, o build guardaria a resposta vazia para sempre
+export const dynamic = 'force-dynamic'
+
 /**
  * Dados do atalho do Cofrinho. `visible` falso o esconde. É uma rota, e não uma
  * server action, porque elas rodam uma por vez: a espera pelo outro app
