@@ -32,7 +32,6 @@ import { StreakPill } from './achievements/streak-pill'
 import { usePlanGate } from './plans/plans-dialog'
 import { CHAT_PATH } from './monny-call/voice-call-provider'
 import { requestCreation } from '@/app/(dashboard)/assistente/creation-tabs'
-import { readQuickLink } from '@/lib/quick-link'
 import type { QuickAction } from './quick-action-dialogs'
 import { Logo } from './logo'
 import { NotificationDialog } from './notification-dialog'
@@ -211,14 +210,6 @@ export function Navbar({ isAdmin }: { isAdmin: boolean }) {
     window.addEventListener('keydown', shortcut)
     return () => window.removeEventListener('keydown', shortcut)
   }, [])
-  useEffect(() => {
-    // links de fora, como o toque nas costas do iPhone, já pedem o cadastro
-    const link = readQuickLink(window.location.href)
-    if (!link) return
-    // sem o pedido no endereço, recarregar não abre o cadastro de novo
-    window.history.replaceState(window.history.state, '', link.path)
-    setQuickAction(link.action)
-  }, [pathname])
   const searchTerm = normalized(query.trim())
   const matches = items.filter((item) =>
     normalized(t(item.label)).includes(searchTerm),

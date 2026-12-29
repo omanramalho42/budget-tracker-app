@@ -1069,7 +1069,7 @@
     "subscription": "Subscription",
     "riskArea": "Risk area",
     "firstSteps": "First steps",
-    "backTap": "Back Tap"
+    "backTap": "Quick entry"
   },
   "BasketCard": {
     "includesFuel": "Includes {tripCents} of fuel to drive {km}, round trip",
@@ -1793,7 +1793,9 @@
     "tapMonny": "Tap Monny to see what changed",
     "open": "Monny: see what’s new",
     "gotIt": "Got it",
-    "tryFriends": "Invite a friend"
+    "tap": "Tap the back to log",
+    "tapText": "Two or three taps on the back of your phone open an entry with just amount, name, category and bank.",
+    "setUpTap": "Set up the taps"
   },
   "MonnyChangelog": {
     "title": "Monny brought news",
@@ -1829,7 +1831,9 @@
     "splitTitle": "Split bills",
     "splitText": "The app works out the shares, alerts everyone and shows who has paid.",
     "chartsTitle": "Charts in transactions",
-    "chartsText": "Income, expenses and categories for the period, easy to see."
+    "chartsText": "Income, expenses and categories for the period, easy to see.",
+    "tapTitle": "Tap the back to log",
+    "tapText": "Two or three taps on the back of your phone open a quick entry. There are guides for iPhone, Pixel and other Android phones."
   },
   "WhatsAppLiveSync": {
     "arrivedFromWhatsApp": "{value} of {amount} arrived from WhatsApp",
@@ -3450,24 +3454,54 @@
     "seconds": "sec"
   },
   "BackTap": {
-    "title": "iPhone Back Tap",
-    "description": "Double-tap the back of your iPhone and the new transaction form opens right away. You only set it up once.",
-    "opens": "What the tap opens",
+    "title": "Quick entry with taps on the back of your phone",
+    "description": "Tap the back of your phone two or three times and log an expense in seconds: amount, name, done. You set it up only once.",
+    "phone": "Your phone",
+    "phones": {
+      "iphone": "iPhone",
+      "pixel": "Google Pixel",
+      "android": "Other Android"
+    },
     "expanse": "New expense",
     "income": "New income",
-    "link": "Shortcut link",
-    "copy": "Copy link",
+    "copy": "Copy",
     "copied": "Copied",
-    "copyFailed": "Couldn't copy. Select the link and copy it.",
+    "copyFailed": "Couldn’t copy. Select the link and copy it.",
     "shortcutTitle": "Create the shortcut",
-    "shortcutText": "Copy the link above. In the <b>Shortcuts</b> app, tap <b>+</b>, search for the <b>Open URLs</b> action and paste the link into it. Name the shortcut <b>{name}</b> and save it.",
+    "shortcutText": "Copy the <b>{expanse}</b> link. In the <b>Shortcuts</b> app, tap <b>+</b>, search for <b>Open URLs</b>, paste the link, and save it as <b>{expanse}</b>. If you like, repeat with <b>{income}</b>.",
     "openShortcuts": "Open the Shortcuts app",
-    "gestureTitle": "Connect the tap to the shortcut",
-    "gestureText": "In <b>Settings</b>, open <b>Accessibility</b>, <b>Touch</b> and, at the bottom of the screen, <b>Back Tap</b>. Choose <b>Double Tap</b> and select <b>{name}</b> in the list of shortcuts.",
-    "useTitle": "Double-tap the back",
-    "useText": "With the screen unlocked, tap the back of your iPhone twice. The first time, sign in to your account if the browser asks.",
-    "browserNote": "The form opens in the browser, not in the Home Screen app, because a shortcut's link always goes to the browser. Your entries are the same in both.",
-    "phonesNote": "Works on iPhone 8 or later with iOS 14 or later. Very thick cases can get in the way of the tap."
+    "gestureTitle": "Link the taps to the shortcut",
+    "gestureText": "In <b>Settings</b>, open <b>Accessibility</b>, <b>Touch</b> and, at the bottom, <b>Back Tap</b>. Under <b>Double Tap</b>, pick <b>{expanse}</b>. <b>Triple Tap</b> can open <b>{income}</b>.",
+    "useTitle": "Tap the back and log it",
+    "useText": "With the screen unlocked, tap the back of your iPhone. The first time, sign in if the browser asks.",
+    "browserNote": "The entry opens in the browser, not in the Home Screen app, because shortcut links always go to the browser. Your data is the same in both.",
+    "phonesNote": "Works on iPhone 8 or later with iOS 14 or later. Very thick cases can get in the way.",
+    "installTitle": "Install the app",
+    "installText": "In <b>Chrome</b>, open the <b>⋮</b> menu, tap <b>Add to Home screen</b>, then <b>Install</b>. Skip this step if you already have it.",
+    "directTitle": "Turn on direct opening",
+    "directText": "Turn on the switch below. On Android, the taps open an app, and this makes it open on quick entry.",
+    "direct": "Open the app on quick entry",
+    "directHint": "Applies only to this device, with the app installed. The X takes you to the dashboard.",
+    "directFailed": "This browser didn’t let us save your choice.",
+    "androidGestureTitle": "Link the taps to the app",
+    "pixelGesture": "In <b>Settings</b>, open <b>System</b>, <b>Gestures</b> and <b>Quick Tap</b>. Turn it on, choose <b>Open app</b> and, in the gear next to it, pick <b>Budget Tracker</b>.",
+    "androidGesture": "Each brand keeps this option in a different place. Find yours below and choose to open <b>Budget Tracker</b>.",
+    "pixelUse": "With the screen unlocked, tap the back of your Pixel twice. It has no triple tap.",
+    "androidUse": "With the screen unlocked, tap the back of your phone twice, or three times if your brand allows it.",
+    "pixelNote": "Works on Pixel 4a (5G) or later.",
+    "brands": {
+      "samsung": "Samsung Galaxy",
+      "samsungText": "In the Galaxy Store, install <b>Good Lock</b>. In it, open <b>Life up</b>, download <b>RegiStar</b> and turn on <b>Back-Tap action</b>. Choose <b>Double tap</b> or <b>Triple tap</b> and the option to open an app.",
+      "motorola": "Motorola",
+      "motorolaText": "In <b>Settings</b>, open <b>Gestures</b> and find <b>Quick Launch</b>, the double tap on the back. Turn it on and, in the gear, choose to open an app.",
+      "xiaomi": "Xiaomi, Redmi and POCO",
+      "xiaomiText": "In <b>Settings</b>, open <b>Additional settings</b>, <b>Gesture shortcuts</b> and <b>Back tap</b>. Only some models let you pick an app.",
+      "other": "Another brand or no such option",
+      "otherText": "Search your settings for <b>back tap</b> or <b>gestures</b>. If there’s nothing, use the app icon as explained below."
+    },
+    "iconNote": "It’s quick without the taps too: hold the installed app’s icon and choose <b>Novo gasto</b> (new expense). You can drag that option to the Home screen.",
+    "tryText": "Want to see it before setting it up?",
+    "try": "Open quick entry"
   },
   "TransactionCharts": {
     "title": "Period summary",
@@ -3729,5 +3763,27 @@
     "setup": "Set up my account",
     "openGoal": "Open the goal",
     "openFriends": "See friends and bills"
+  },
+  "QuickEntry": {
+    "title": "Quick entry",
+    "kind": "Expense or income",
+    "expanse": "Expense",
+    "income": "Income",
+    "close": "Close and open the dashboard",
+    "amount": "How much?",
+    "name": "Name",
+    "expansePlaceholder": "E.g. Lunch",
+    "incomePlaceholder": "E.g. Sale",
+    "category": "Category (optional)",
+    "account": "Bank or card",
+    "chooseMain": "Which is your main account?",
+    "mainHint": "It will be selected in your next entries. You can change it anytime.",
+    "main": "main account",
+    "makeMain": "Make this my main account",
+    "save": "Save",
+    "saved": "Saved!",
+    "again": "Add another",
+    "seeAll": "See transactions",
+    "failed": "Couldn’t save. Check your connection and try again."
   }
 }

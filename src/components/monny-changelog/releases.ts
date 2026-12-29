@@ -13,6 +13,7 @@ import {
   PiggyBank,
   ReceiptText,
   ShieldCheck,
+  Smartphone,
   UsersRound,
 } from 'lucide-react'
 
@@ -33,6 +34,11 @@ export type Release = {
  * topo faz o Monny voar de novo para todo mundo.
  */
 export const RELEASES: [Release, ...Release[]] = [
+  {
+    id: '2026-12-28-toque',
+    date: '2026-12-28',
+    changes: [{ icon: Smartphone, title: 'tapTitle', text: 'tapText' }],
+  },
   {
     id: '2026-12-28-amigos',
     date: '2026-12-28',

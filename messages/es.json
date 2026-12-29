@@ -1069,7 +1069,7 @@
     "subscription": "Suscripción",
     "riskArea": "Zona de riesgo",
     "firstSteps": "Primeros pasos",
-    "backTap": "Toque posterior"
+    "backTap": "Registro rápido"
   },
   "BasketCard": {
     "includesFuel": "Incluye {tripCents} de combustible para recorrer {km}, ida y vuelta",
@@ -1793,7 +1793,9 @@
     "tapMonny": "Toca a Monny para ver qué cambió",
     "open": "Monny: ver las novedades",
     "gotIt": "Entendido",
-    "tryFriends": "Invitar a un amigo"
+    "tap": "Toca atrás y registra",
+    "tapText": "Dos o tres toques detrás del celular abren un registro solo con valor, nombre, categoría y banco.",
+    "setUpTap": "Configurar los toques"
   },
   "MonnyChangelog": {
     "title": "Monny trajo novedades",
@@ -1829,7 +1831,9 @@
     "splitTitle": "Cuentas divididas",
     "splitText": "La app calcula las partes, avisa a cada uno y muestra quién ya pagó.",
     "chartsTitle": "Gráficos en las transacciones",
-    "chartsText": "Ingresos, gastos y categorías del período, fáciles de ver."
+    "chartsText": "Ingresos, gastos y categorías del período, fáciles de ver.",
+    "tapTitle": "Toca atrás y registra",
+    "tapText": "Dos o tres toques detrás del celular abren un registro rápido. Hay guías para iPhone, Pixel y otros Android."
   },
   "WhatsAppLiveSync": {
     "arrivedFromWhatsApp": "{value} de {amount} llegó por WhatsApp",
@@ -3450,24 +3454,54 @@
     "seconds": "seg"
   },
   "BackTap": {
-    "title": "Toque posterior del iPhone",
-    "description": "Da dos toques en la parte trasera del iPhone y el registro de una transacción se abre al instante. Solo lo configuras una vez.",
-    "opens": "Qué abre el toque",
+    "title": "Registro rápido con toques detrás del celular",
+    "description": "Da dos o tres toques detrás del celular y registra un gasto en segundos: valor, nombre y listo. Lo configuras una sola vez.",
+    "phone": "Tu celular",
+    "phones": {
+      "iphone": "iPhone",
+      "pixel": "Google Pixel",
+      "android": "Otro Android"
+    },
     "expanse": "Nuevo gasto",
     "income": "Nuevo ingreso",
-    "link": "Enlace del atajo",
-    "copy": "Copiar enlace",
+    "copy": "Copiar",
     "copied": "Copiado",
     "copyFailed": "No se pudo copiar. Selecciona el enlace y cópialo.",
     "shortcutTitle": "Crea el atajo",
-    "shortcutText": "Copia el enlace de arriba. En la app <b>Atajos</b>, toca <b>+</b>, busca la acción <b>Abrir URL</b> y pega el enlace en ella. Ponle al atajo el nombre <b>{name}</b> y guárdalo.",
+    "shortcutText": "Copia el enlace de <b>{expanse}</b>. En la app <b>Atajos</b>, toca <b>+</b>, busca <b>Abrir URL</b>, pega el enlace y guárdalo como <b>{expanse}</b>. Si quieres, repite con <b>{income}</b>.",
     "openShortcuts": "Abrir la app Atajos",
-    "gestureTitle": "Conecta el toque con el atajo",
-    "gestureText": "En <b>Configuración</b>, abre <b>Accesibilidad</b>, <b>Tocar</b> y, al final de la pantalla, <b>Toque posterior</b>. Elige el doble toque y marca <b>{name}</b> en la lista de atajos.",
-    "useTitle": "Da dos toques en la parte trasera",
-    "useText": "Con la pantalla desbloqueada, toca dos veces la parte trasera del iPhone. La primera vez, entra en tu cuenta si el navegador lo pide.",
-    "browserNote": "El registro se abre en el navegador, y no en la app de la pantalla de inicio, porque el enlace de un atajo siempre va al navegador. Tus movimientos son los mismos en ambos.",
-    "phonesNote": "Funciona en el iPhone 8 o posterior, con iOS 14 o superior. Las fundas muy gruesas pueden dificultar el toque."
+    "gestureTitle": "Vincula los toques al atajo",
+    "gestureText": "En <b>Configuración</b>, abre <b>Accesibilidad</b>, <b>Tocar</b> y, al final, <b>Tocar atrás</b>. En <b>Doble toque</b>, marca <b>{expanse}</b>. El <b>Triple toque</b> puede abrir <b>{income}</b>.",
+    "useTitle": "Toca atrás y registra",
+    "useText": "Con la pantalla desbloqueada, da los toques detrás del iPhone. La primera vez, inicia sesión si el navegador lo pide.",
+    "browserNote": "El registro se abre en el navegador, y no en la app de la pantalla de inicio, porque los enlaces de un atajo siempre van al navegador. Los datos son los mismos en ambos.",
+    "phonesNote": "Funciona en iPhone 8 o posterior, con iOS 14 o superior. Las fundas muy gruesas pueden estorbar.",
+    "installTitle": "Instala la app",
+    "installText": "En <b>Chrome</b>, abre el menú <b>⋮</b>, toca <b>Agregar a la pantalla principal</b> y luego <b>Instalar</b>. Si ya la instalaste, omite este paso.",
+    "directTitle": "Pide que abra directo",
+    "directText": "Activa el interruptor de abajo. En Android, los toques abren una app, y así se abre en el registro rápido.",
+    "direct": "Abrir la app en el registro rápido",
+    "directHint": "Vale solo en este dispositivo, con la app instalada. La X te lleva al panel.",
+    "directFailed": "Este navegador no permitió guardar la elección.",
+    "androidGestureTitle": "Vincula los toques a la app",
+    "pixelGesture": "En <b>Configuración</b>, abre <b>Sistema</b>, <b>Gestos</b> y <b>Toque rápido</b>. Actívalo, elige <b>Abrir app</b> y, en el engranaje de al lado, marca <b>Budget Tracker</b>.",
+    "androidGesture": "Cada marca guarda esta opción en un lugar. Busca la tuya abajo y elige abrir <b>Budget Tracker</b>.",
+    "pixelUse": "Con la pantalla desbloqueada, da dos toques detrás del Pixel. No tiene triple toque.",
+    "androidUse": "Con la pantalla desbloqueada, da dos toques detrás del celular, o tres si tu marca lo permite.",
+    "pixelNote": "Funciona en Pixel 4a (5G) o posterior.",
+    "brands": {
+      "samsung": "Samsung Galaxy",
+      "samsungText": "En Galaxy Store, instala <b>Good Lock</b>. Ahí, abre <b>Life up</b>, descarga <b>RegiStar</b> y activa <b>Back-Tap action</b>. Elige <b>Double tap</b> o <b>Triple tap</b> y la opción de abrir una app.",
+      "motorola": "Motorola",
+      "motorolaText": "En <b>Configuración</b>, abre <b>Gestos</b> y busca el inicio rápido (<b>Quick Launch</b>), de dos toques atrás. Actívalo y, en el engranaje, elige abrir una app.",
+      "xiaomi": "Xiaomi, Redmi y POCO",
+      "xiaomiText": "En <b>Ajustes</b>, abre <b>Ajustes adicionales</b>, <b>Atajos de gestos</b> y el toque atrás (<b>Back tap</b>). Solo algunos modelos dejan elegir una app.",
+      "other": "Otra marca o sin la opción",
+      "otherText": "Busca <b>toque atrás</b> o <b>gestos</b> en la configuración. Si no aparece, usa el ícono de la app, como se explica abajo."
+    },
+    "iconNote": "Sin los toques también es rápido: mantén presionado el ícono de la app instalada y elige <b>Novo gasto</b> (nuevo gasto). Puedes arrastrar esa opción a la pantalla principal.",
+    "tryText": "¿Quieres verlo antes de configurarlo?",
+    "try": "Abrir el registro rápido"
   },
   "TransactionCharts": {
     "title": "Resumen del período",
@@ -3729,5 +3763,27 @@
     "setup": "Configurar mi cuenta",
     "openGoal": "Abrir la alcancía",
     "openFriends": "Ver amigos y cuentas"
+  },
+  "QuickEntry": {
+    "title": "Registro rápido",
+    "kind": "Gasto o ingreso",
+    "expanse": "Gasto",
+    "income": "Ingreso",
+    "close": "Cerrar y abrir el panel",
+    "amount": "¿Cuánto?",
+    "name": "Nombre",
+    "expansePlaceholder": "Ej.: Almuerzo",
+    "incomePlaceholder": "Ej.: Venta",
+    "category": "Categoría (opcional)",
+    "account": "Banco o tarjeta",
+    "chooseMain": "¿Cuál es tu cuenta principal?",
+    "mainHint": "Vendrá marcada en los próximos registros. Puedes cambiarla cuando quieras.",
+    "main": "cuenta principal",
+    "makeMain": "Usarla como mi cuenta principal",
+    "save": "Guardar",
+    "saved": "¡Registrado!",
+    "again": "Registrar otro",
+    "seeAll": "Ver transacciones",
+    "failed": "No se pudo guardar. Revisa tu conexión e inténtalo de nuevo."
   }
 }
