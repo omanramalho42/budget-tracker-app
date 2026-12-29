@@ -43,10 +43,15 @@ export async function GET(request: Request) {
       })
     }
 
-    const data = await getHistoryData(userDb.id, queryParams.data.timeframe, {
-      month: queryParams.data.month,
-      year: queryParams.data.year,
-    })
+    const data = await getHistoryData(
+      userDb.id,
+      queryParams.data.timeframe,
+      {
+        month: queryParams.data.month,
+        year: queryParams.data.year,
+      },
+      searchParams.get('accountId'),
+    )
 
     return Response.json(data)
   }
@@ -60,6 +65,7 @@ async function getHistoryData(
   userId: string,
   timeframe: Timeframe,
   period: Period,
+  accountId: string | null,
 ) {
   const { year, month } = period
   const monthly = timeframe === 'month'
@@ -77,6 +83,7 @@ async function getHistoryData(
       COALESCE(SUM(amount) FILTER (WHERE type = 'income'), 0) AS income
     FROM "Transaction"
     WHERE "userId" = ${userId} AND "isActive" AND "date" >= ${start} AND "date" < ${end}
+      AND (${accountId}::text IS NULL OR "accountId" = ${accountId})
     GROUP BY 1
   `
   if (!totals.length) return []

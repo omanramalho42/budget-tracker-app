@@ -17,6 +17,14 @@ export const receiptImageTypes = new Set([
   'image/webp',
 ])
 
+/** Fatura do banco costuma vir em PDF. */
+export const receiptDocumentTypes = new Set([
+  ...Array.from(receiptImageTypes),
+  'application/pdf',
+])
+/** O serviço de WhatsApp costuma recusar antes disso. */
+export const MAX_PDF_BYTES = 32 * 1024 * 1024
+
 export function getWhatsAppConfig() {
   const {
     TWILIO_ACCOUNT_SID: accountSid,

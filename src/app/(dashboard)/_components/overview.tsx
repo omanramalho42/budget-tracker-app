@@ -10,6 +10,7 @@ import { validDateRange } from '@/schema/overview'
 import { UserSettings } from '@prisma/client'
 import { DateRangePicker } from '@/components/ui/date-range-picker'
 import { Button } from '@/components/ui/button'
+import { useSelectedAccount } from '@/hooks/use-selected-account'
 import { cn } from '@/lib/utils'
 import {
   Tooltip,
@@ -32,7 +33,7 @@ function Overview({ userSettings, history }: OverviewProps) {
   const [record, setRecord] = useState(false)
 
   const storageKey = '@overview-filters:' + userSettings.userId
-  const [accountId, handleAccountChange] = useState<string | null>(null)
+  const { accountId, account, select } = useSelectedAccount()
   const [dateRange, setDateRange] = useState<{
     from: Date
     to: Date
@@ -49,9 +50,6 @@ function Overview({ userSettings, history }: OverviewProps) {
       const range = { from: parseISO(saved.from), to: parseISO(saved.to) }
       if (!validDateRange(range)) return
       setDateRange(range)
-      handleAccountChange(
-        typeof saved.accountId === 'string' ? saved.accountId : null,
-      )
       setRecord(true)
     } catch {
       toast.error(t('couldntRestoreTheFilters'))
@@ -66,14 +64,13 @@ function Overview({ userSettings, history }: OverviewProps) {
         JSON.stringify({
           from: format(dateRange.from, 'yyyy-MM-dd'),
           to: format(dateRange.to, 'yyyy-MM-dd'),
-          accountId,
         }),
       )
     } catch {
       setRecord(false)
       toast.error(t('couldntSaveTheFiltersInThis'))
     }
-  }, [dateRange, accountId, record, storageKey, t])
+  }, [dateRange, record, storageKey, t])
 
   const handleSaveToggle = () => {
     if (record) {
@@ -148,7 +145,7 @@ function Overview({ userSettings, history }: OverviewProps) {
         <AccountsOverview
           userSettings={userSettings}
           selectedAccountId={accountId}
-          onSelect={handleAccountChange}
+          onSelect={select}
         />
 
         <StatsCards
@@ -156,6 +153,7 @@ function Overview({ userSettings, history }: OverviewProps) {
           from={dateRange.from}
           to={dateRange.to}
           accountId={accountId}
+          account={account}
         />
 
         {history && (

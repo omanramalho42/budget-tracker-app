@@ -7,7 +7,7 @@ import {
   linkSenderWithCode,
   mediaSidPattern,
   messageSidPattern,
-  receiptImageTypes,
+  receiptDocumentTypes,
   verifyWhatsAppSignature,
   whatsappAddress,
   whatsappReply,
@@ -18,6 +18,7 @@ import { leaveListByPhone, markEbookSent } from '@/lib/leads'
 import { asksForEbook, asksToLeave, leadTexts } from '@/lib/lead-gifts'
 import { leadGiftMessages } from '@/lib/lead-messages'
 import { BILL_PAID } from '@/lib/notices'
+import { appUrl } from '@/lib/app-url'
 import { audioTypes, baseMediaType } from '@/lib/whatsapp-assistant/audio'
 import {
   getContact,
@@ -148,6 +149,14 @@ export async function POST(request: Request) {
     const userId = await findReceiptUserId(config, from)
     const contact = await getContact(from, userId)
     const { t, chat } = contact
+    // arquivo acima do limite do WhatsApp: chega o aviso, mas não o documento
+    if (
+      params.NumMedia === '0' &&
+      params.MessageType === 'document' &&
+      !params.Body
+    )
+      return whatsappReply(t.pdfUnread(appUrl('/?importar=fatura')))
+
     const isText = params.NumMedia === '0'
     const pending = userId && isText ? await findPendingDraft(userId) : null
 
@@ -328,7 +337,7 @@ export async function POST(request: Request) {
     const isAudio = audioTypes.has(type)
     if (
       params.NumMedia !== '1' ||
-      !(isAudio || receiptImageTypes.has(type)) ||
+      !(isAudio || receiptDocumentTypes.has(type)) ||
       !mediaSidPattern.test(mediaSid)
     )
       return whatsappReply(t.unsupportedMedia)

@@ -283,3 +283,33 @@ html[data-viewport-moved] .dialog-fit-full {
   top: calc(var(--visible-top) + var(--visible-height) / 2);
   max-height: var(--visible-height);
 }
+html[data-viewport-moved] .app-header {
+  top: var(--visible-top);
+}
+/* a janela só rola para cima e para baixo */
+.dialog-fit,
+.dialog-fit .overflow-y-auto {
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+/* no iPhone, o campo de data tem largura própria e passa da borda da tela */
+@supports (-webkit-touch-callout: none) {
+  input[type='date'],
+  input[type='time'],
+  input[type='month'],
+  input[type='datetime-local'] {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  input::-webkit-date-and-time-value {
+    margin: 0;
+    text-align: left;
+  }
+}
+input[type='date'],
+input[type='time'],
+input[type='month'],
+input[type='datetime-local'] {
+  min-width: 0;
+  max-width: 100%;
+}

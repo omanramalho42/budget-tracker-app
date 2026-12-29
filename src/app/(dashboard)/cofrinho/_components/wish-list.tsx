@@ -69,6 +69,7 @@ import ReceiptScannerDialog, {
 
 import { BuyWishDialog } from './buy-wish-dialog'
 import { EditPurchaseDialog } from './edit-purchase-dialog'
+import { InstallmentPlanner } from './installment-planner'
 import { PurchaseDialog } from './purchase-dialog'
 import { PROOF_FILES, useProofUpload } from './use-proof-upload'
 import { WishDialog } from './wish-dialog'
@@ -474,6 +475,9 @@ function Plan({ wish }: { wish: Wish }) {
               saved: money(wish.goal.saved),
               target: money(wish.goal.target),
             })}
+            {!wish.goal.isCompleted &&
+              wish.goal.monthlyNeeded &&
+              ` · ${t('perMonth', { amount: money(wish.goal.monthlyNeeded) })}`}
           </p>
         </div>
       ) : (
@@ -491,6 +495,20 @@ function Plan({ wish }: { wish: Wish }) {
           )}
           {t('saveMoney')}
         </Button>
+      )}
+      {!wish.goal?.isCompleted && (
+        <InstallmentPlanner
+          remaining={wish.goal?.remaining ?? wish.price}
+          currency={wish.currency}
+          months={wish.goal?.monthsLeft ?? null}
+          onApply={async (day) => {
+            await SaveForWish(wish.id, day)
+            await Promise.all([
+              client.invalidateQueries({ queryKey: wishesKey }),
+              client.invalidateQueries({ queryKey: ['savings-goals'] }),
+            ])
+          }}
+        />
       )}
     </div>
   )

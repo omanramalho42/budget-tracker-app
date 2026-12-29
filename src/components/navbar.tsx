@@ -232,7 +232,7 @@ export function Navbar({ isAdmin }: { isAdmin: boolean }) {
     requestAnimationFrame(() => setQuickAction(key))
   }
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur-xl">
+    <header className="app-header sticky top-0 z-40 border-b bg-background/95 backdrop-blur-xl">
       <nav
         aria-label={t('mainNavigation')}
         className="mx-auto flex min-h-16 w-full max-w-screen-2xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6"

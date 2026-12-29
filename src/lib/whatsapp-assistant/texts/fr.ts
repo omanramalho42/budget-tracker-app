@@ -26,8 +26,10 @@ export const fr: Texts = {
     `Votre accès à l’assistant est terminé. Choisissez une offre dans l’application pour continuer : ${link}`,
   planCredits: (link: string) =>
     `Vous n’avez pas assez de crédits pour ce message. Consultez votre solde et les offres dans l’application : ${link}`,
+  pdfUnread: (link) =>
+    `Je n’ai pas pu ouvrir ce PDF. S’il dépasse 15 Mo, WhatsApp ne me transmet pas le fichier. Importez-le dans l’application, qui accepte les PDF de toute taille : ${link}`,
   unsupportedMedia:
-    'Envoyez un audio disant ce que vous avez dépensé ou reçu, ou une photo lisible du document (ticket, facture, relevé ou reçu) en JPG, PNG ou WEBP.',
+    'Envoyez un audio disant ce que vous avez dépensé ou reçu, ou une photo lisible du document (ticket, facture, relevé ou reçu) en JPG, PNG, WEBP ou PDF.',
 
   draftWaiting: '⏳ L’opération précédente attend toujours votre réponse.',
   stillPending:

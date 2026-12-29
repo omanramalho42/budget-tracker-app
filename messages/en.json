@@ -18,7 +18,8 @@
     "newCard": "Account or card",
     "overLimit": "Over the limit",
     "availableLimit": "Available limit",
-    "usedOf": "{used} used of {limit}"
+    "usedOf": "{used} used of {limit}",
+    "filter": "Account shown"
   },
   "CategoriesStats": {
     "distribution": "Category breakdown",
@@ -377,7 +378,13 @@
   "StatsCards": {
     "deposit": "Deposit",
     "withdrawal": "Withdrawal",
-    "wallet": "Wallet"
+    "wallet": "Wallet",
+    "cardLimit": "Card limit",
+    "overLimit": "Over the limit",
+    "availableLimit": "Available limit",
+    "cardIncome": "Plus {amount} in refunds or payments in the period",
+    "openingIncluded": "Includes {amount} of opening balance",
+    "sinceStart": "Counts every expense on the card"
   },
   "TransactionItemsField": {
     "receiptItems": "Receipt items",
@@ -1864,7 +1871,13 @@
     "quickScanTitle": "Scanner in quick entry",
     "quickScanText": "Open it with taps on your phone, photograph the receipt and Monny fills in amount, name, date and items.",
     "accountsTitle": "Pix account, savings and cash",
-    "accountsText": "Add accounts without a limit, using today’s balance. On cards, see when you went over the limit and by how much."
+    "accountsText": "Add accounts without a limit, using today’s balance. On cards, see when you went over the limit and by how much.",
+    "goalPlanTitle": "AI plan for your goals",
+    "goalPlanText": "Monny asks a few questions and builds costs, options and steps within your cap. You can also plan in installments.",
+    "sameAccountTitle": "The chosen account applies everywhere",
+    "sameAccountText": "Pick an account on the home page and see only it in Transactions, history and totals until you switch.",
+    "pdfTitle": "PDF statements on WhatsApp",
+    "pdfText": "Send a statement PDF of up to 15 MB in the chat. Larger ones go through Import statement."
   },
   "WhatsAppLiveSync": {
     "arrivedFromWhatsApp": "{value} of {amount} arrived from WhatsApp",
@@ -1999,7 +2012,8 @@
     "whatsappRequest": "WhatsApp request",
     "savingsAssistant": "Savings assistant",
     "priceComparison": "Price comparison",
-    "liveVoice": "Live voice"
+    "liveVoice": "Live voice",
+    "goalPlan": "Goal plan"
   },
   "CompanyStatus": {
     "activeInTheTaxRegistry": "Active in the tax registry",
@@ -3912,5 +3926,55 @@
     "cancelSend": "Cancel sending",
     "removeSend": "Remove from list",
     "removed": "Removed."
+  },
+  "Installments": {
+    "open": "Plan installments",
+    "title": "How much to save each month",
+    "description": "{amount} to go. Choose how many installments to save it in.",
+    "byTimes": "Installments",
+    "byAmount": "Monthly amount",
+    "canSave": "How much you can save each month",
+    "times": "{count}x",
+    "less": "One fewer",
+    "more": "One more",
+    "result": "{count}x of {amount} per month",
+    "weekly": "Or {amount} per week",
+    "until": "You finish in {date}, counting this month.",
+    "typeAmount": "Enter an amount to see how many installments it takes.",
+    "tooLong": "At this amount it takes more than {max} months. Try saving a little more.",
+    "noInterest": "This is how much to set aside before buying. If the store charges interest on installments, add the difference.",
+    "apply": "Use this plan",
+    "applied": "Plan saved in Savings",
+    "failed": "Couldn’t save. Try again.",
+    "months": "{count, plural, one {# month} other {# months}}"
+  },
+  "GoalPlan": {
+    "open": "Build a plan with Monny",
+    "again": "Redo the plan",
+    "title": "Let’s plan it",
+    "description": "{name}, with a {amount} cap.",
+    "howLong": "In how many months do you want to do it?",
+    "start": "Answer the questions",
+    "thinking": "Thinking of questions…",
+    "cost": "{questions, plural, one {The questions use # credit} other {The questions use # credits}} and the plan, {plan}. If something fails, the credits come back.",
+    "progress": "Question {current} of {total}",
+    "other": "Another answer",
+    "back": "Back",
+    "next": "Continue",
+    "skip": "Skip",
+    "finish": "Build the plan",
+    "building": "Building your plan…",
+    "wait": "Monny looks up prices, which can take up to 2 minutes. You can close this window and stay on this screen.",
+    "ready": "Plan for {name} ready",
+    "failed": "That didn’t work. Try again shortly.",
+    "heading": "Monny’s plan",
+    "stepsDone": "{done} of {total} steps done",
+    "total": "Estimated total",
+    "left": "{amount} left of your cap",
+    "over": "{amount} over your cap",
+    "steps": "Step by step",
+    "month": "Month {month}",
+    "searchedOn": "Prices looked up on the web on {date}. Check before buying, as they change.",
+    "estimatedOn": "Amounts estimated by AI on {date}, without looking up prices. Check before buying."
   }
 }

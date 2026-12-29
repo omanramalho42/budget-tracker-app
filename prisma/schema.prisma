@@ -728,6 +728,8 @@ model SavingsGoal {
   yieldPeriods Json             @default("[]")
   // rendimento registrado e depois desfeito, que voltou para a simulação
   yieldBase    Float            @default(0)
+  // custos, opções e passos montados pela IA (src/lib/goal-plan.ts)
+  plan         Json?
   userId       String
   user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   deposits     SavingsDeposit[]

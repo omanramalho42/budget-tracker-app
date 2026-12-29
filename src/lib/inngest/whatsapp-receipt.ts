@@ -1,3 +1,4 @@
+import { appUrl } from '@/lib/app-url'
 import { MAX_UPLOAD_BYTES } from '@/lib/compress-image'
 import { PlanAccessError, spendCredits } from '@/lib/billing-access'
 import { featureCredits } from '@/lib/plan-catalog'
@@ -9,7 +10,8 @@ import {
   getWhatsAppConfig,
   mediaSidPattern,
   messageSidPattern,
-  receiptImageTypes,
+  MAX_PDF_BYTES,
+  receiptDocumentTypes,
   sendWhatsAppMessage,
   whatsappAddress,
 } from '@/lib/twilio-whatsapp'
@@ -65,6 +67,7 @@ export const registerWhatsAppReceipt = inngest.createFunction(
   },
   async ({ event, step }) => {
     const { from, userId, messageSid, mediaSid, mediaType } = event.data
+    const isPdf = mediaType === 'application/pdf'
     const config = getWhatsAppConfig()
     const linkedUserId = await step.run('check-sender', () =>
       findReceiptUserId(config, from),
@@ -74,7 +77,7 @@ export const registerWhatsAppReceipt = inngest.createFunction(
       linkedUserId !== userId ||
       !messageSidPattern.test(messageSid) ||
       !mediaSidPattern.test(mediaSid) ||
-      !receiptImageTypes.has(mediaType)
+      !receiptDocumentTypes.has(mediaType)
     )
       throw new NonRetriableError(
         'Evento de recibo inválido ou remetente desvinculado',
@@ -89,9 +92,7 @@ export const registerWhatsAppReceipt = inngest.createFunction(
     )
     if (registered) return
 
-    const chat = await step.run('find-language', () =>
-      userChatLanguage(userId),
-    )
+    const chat = await step.run('find-language', () => userChatLanguage(userId))
     const t = TEXTS[chat]
 
     // o extrator lê cupons em reais: não grava valores em BRL numa conta em outra moeda
@@ -111,15 +112,22 @@ export const registerWhatsAppReceipt = inngest.createFunction(
 
     const billingError = await step.run('check-plan-credits', async () => {
       try {
-        await spendCredits(userId, featureCredits.whatsappReceipt, 'receipt:' + messageSid)
+        await spendCredits(
+          userId,
+          featureCredits.whatsappReceipt,
+          'receipt:' + messageSid,
+        )
         return null
       } catch (error) {
-        if (error instanceof PlanAccessError) return planLimitReply(t, error.reason, config)
+        if (error instanceof PlanAccessError)
+          return planLimitReply(t, error.reason, config)
         throw error
       }
     })
     if (billingError) {
-      await step.run('reply-plan-limit', () => sendWhatsAppMessage(config, from, billingError))
+      await step.run('reply-plan-limit', () =>
+        sendWhatsAppMessage(config, from, billingError),
+      )
       return
     }
 
@@ -128,8 +136,10 @@ export const registerWhatsAppReceipt = inngest.createFunction(
       effort: 'low' | 'medium',
     ): Promise<DocumentReading> => {
       const media = await downloadMedia(config, messageSid, mediaSid, {
-        types: receiptImageTypes,
-        maxBytes: MAX_UPLOAD_BYTES,
+        types: receiptDocumentTypes,
+        maxBytes: isPdf ? MAX_PDF_BYTES : MAX_UPLOAD_BYTES,
+        // um PDF de banco pode ser bem maior do que uma foto
+        timeout: isPdf ? 45_000 : undefined,
       })
       if (!media) return { ok: false, reason: 'image' }
       const image = `data:${media.type};base64,${media.bytes.toString('base64')}`
@@ -156,7 +166,13 @@ export const registerWhatsAppReceipt = inngest.createFunction(
     if (!reading.ok) {
       const { reason } = reading
       await step.run('reply-unreadable', async () => {
-        await sendWhatsAppMessage(config, from, t.unreadable[reason])
+        await sendWhatsAppMessage(
+          config,
+          from,
+          isPdf
+            ? t.pdfUnread(appUrl('/?importar=fatura'))
+            : t.unreadable[reason],
+        )
       })
       // aparece na execução do Inngest, para investigar recusas
       return { unreadable: reason }

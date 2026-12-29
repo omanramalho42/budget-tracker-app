@@ -105,6 +105,8 @@ import {
 interface TransactionTableProps {
   from: Date
   to: Date
+  /** Null: todas as contas. */
+  accountId: string | null
 }
 
 const emptyData: [] = []
@@ -286,7 +288,7 @@ const buildColumns = (
   },
 ]
 
-function TransactionTable({ from, to }: TransactionTableProps) {
+function TransactionTable({ from, to, accountId }: TransactionTableProps) {
   const t = useTranslations('TransactionTable')
   const tType = useTranslations('TransactionType')
   const tColumns = useTranslations('ExportColumns')
@@ -304,7 +306,7 @@ function TransactionTable({ from, to }: TransactionTableProps) {
   useEffect(() => {
     setRowSelection({})
     setPendingDeletion([])
-  }, [from, to])
+  }, [from, to, accountId])
 
   const [sorting, setSorting] = useState<SortingState>([])
   const [pagination, setPagination] = useState<PaginationState>({
@@ -314,13 +316,13 @@ function TransactionTable({ from, to }: TransactionTableProps) {
   // só o que muda a lista de verdade volta ao começo, e não cada atualização
   useEffect(() => {
     setPagination((current) => ({ ...current, pageIndex: 0 }))
-  }, [from, to, search, columnFilters, sorting])
+  }, [from, to, accountId, search, columnFilters, sorting])
 
   const history = useQuery<GetTransactionHistoryResponseType>({
-    queryKey: [...historyKey, from, to],
+    queryKey: [...historyKey, from, to, accountId],
     queryFn: () =>
       fetch(
-        `/api/transactions-history?from=${DateToUTCDate(from)}&to=${DateToUTCDate(to)}`,
+        `/api/transactions-history?from=${DateToUTCDate(from)}&to=${DateToUTCDate(to)}${accountId ? `&accountId=${accountId}` : ''}`,
       ).then((res) => res.json()),
   })
 

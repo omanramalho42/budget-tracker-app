@@ -4,6 +4,7 @@ import React, { useCallback, useMemo } from 'react'
 import { UserSettings } from '@prisma/client'
 import { useQuery } from '@tanstack/react-query'
 
+import { GetAccountsResponseType } from '@/app/api/accounts/route'
 import { GetBalanceStatsResponseType } from '@/app/api/stats/balance/route'
 
 import CountUp from 'react-countup'
@@ -20,9 +21,16 @@ interface StatsCardsProps {
   from: Date
   to: Date
   accountId?: string | null
+  account?: GetAccountsResponseType[number] | null
 }
 
-function StatsCards({ from, to, userSettings, accountId }: StatsCardsProps) {
+function StatsCards({
+  from,
+  to,
+  userSettings,
+  accountId,
+  account,
+}: StatsCardsProps) {
   const t = useTranslations('StatsCards')
   const statsQuery = useQuery<GetBalanceStatsResponseType>({
     queryKey: ['overview', 'stats', from, to, accountId],
@@ -32,9 +40,12 @@ function StatsCards({ from, to, userSettings, accountId }: StatsCardsProps) {
       ).then((res) => res.json()),
   })
 
-  const formatter = useMemo(() => {
-    return GetFormatterForCurrency(userSettings.currency)
-  }, [userSettings.currency])
+  const currency = account?.currency ?? userSettings.currency
+  const formatter = useMemo(() => GetFormatterForCurrency(currency), [currency])
+  // no cartão, o que a pessoa tem para gastar é o limite, e não um depósito
+  const limit =
+    account?.type === 'CREDIT_CARD' ? (account.creditLimit ?? null) : null
+  const opening = statsQuery.data?.opening || 0
 
   const income = statsQuery.data?.income || 0
   const expense = statsQuery.data?.expense || 0
@@ -46,8 +57,17 @@ function StatsCards({ from, to, userSettings, accountId }: StatsCardsProps) {
       <SkeletonWrapper isLoading={statsQuery.isFetching}>
         <StatCard
           formatter={formatter}
-          value={income}
-          title={t('deposit')}
+          value={limit ?? income}
+          title={t(limit === null ? 'deposit' : 'cardLimit')}
+          note={
+            limit !== null
+              ? income > 0
+                ? t('cardIncome', { amount: formatter.format(income) })
+                : undefined
+              : opening > 0
+                ? t('openingIncluded', { amount: formatter.format(opening) })
+                : undefined
+          }
           icon={
             <TrendingUp className="h-12 w-12 items-center rounded-lg bg-emerald-400/10 p-2 text-emerald-500" />
           }
@@ -68,8 +88,15 @@ function StatsCards({ from, to, userSettings, accountId }: StatsCardsProps) {
       <SkeletonWrapper isLoading={statsQuery.isFetching}>
         <StatCard
           formatter={formatter}
-          value={balance}
-          title={t('wallet')}
+          value={limit === null ? balance : (account?.availableCredit ?? 0)}
+          title={t(
+            limit === null
+              ? 'wallet'
+              : (account?.availableCredit ?? 0) < 0
+                ? 'overLimit'
+                : 'availableLimit',
+          )}
+          note={limit === null ? undefined : t('sinceStart')}
           icon={
             <Wallet className="h-12 w-12 items-center rounded-lg bg-primary/10 p-2 text-primary" />
           }
@@ -85,11 +112,13 @@ function StatCard({
   formatter,
   value,
   title,
+  note,
   icon,
 }: {
   formatter: Intl.NumberFormat
   icon: React.ReactNode
   title: string
+  note?: string
   value: number
 }) {
   const formatFn = useCallback(
@@ -112,6 +141,7 @@ function StatCard({
           formattingFn={formatFn}
           className="text-2xl"
         />
+        {note && <p className="text-xs text-muted-foreground">{note}</p>}
       </div>
     </Card>
   )

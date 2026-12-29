@@ -22,7 +22,7 @@ const prompt = ({
   holder: string
   categories: { expanse: string[]; income: string[] }
   today: string
-}) => `Você lê documentos financeiros brasileiros enviados por foto para um app de controle de gastos.
+}) => `Você lê documentos financeiros brasileiros enviados por foto ou PDF para um app de controle de gastos.
 Hoje é ${today}.
 Como classificar "kind":
 - "receipt": cupom fiscal, NFC-e, recibo de uma compra ou via da maquininha de cartão (Getnet, Cielo, Rede, Stone, PagBank etc.).
@@ -51,7 +51,7 @@ Regras:
 ${itemKindPrompt}
 ${itemMeasurePrompt}
 - "entries": só em "card_statement", um por lançamento de compra da fatura (ignore pagamentos, estornos, juros de pagamento anterior e o total). Em outros tipos, [].
-- Em "card_statement", "amount" é o total da fatura e "date" o vencimento.
+- Em "card_statement", "amount" é o total da fatura e "date" o vencimento. Leia todas as páginas. Na fatura ainda aberta, sem vencimento visível, use a data de emissão do extrato.
 - Em "transfer", use "issuer" apenas quando a instituição do próprio titular estiver identificada. Ignore o banco da contraparte. A empresa da maquininha e a bandeira do cartão não são "issuer". Se não estiver claro, use null.
 - "category": escolha exatamente um nome da lista correspondente à direction, ou null.
   Gastos: ${categories.expanse.join(', ') || '(nenhuma)'}
@@ -70,7 +70,12 @@ export async function analyzeFinancialDocument(
   feature: 'whatsapp' | 'receipt' = 'whatsapp',
 ): Promise<DocumentReading> {
   // sem novas tentativas aqui: quem repete é o Inngest, em outra execução
-  const openai = new OpenAI({ timeout: 40_000, maxRetries: 0 })
+  const isPdf = imageUrl.startsWith('data:application/pdf')
+  // a fatura em PDF traz mais páginas e lançamentos do que uma foto
+  const openai = new OpenAI({
+    timeout: isPdf ? 120_000 : 40_000,
+    maxRetries: 0,
+  })
   const today = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'America/Sao_Paulo',
   }).format(new Date())
@@ -91,7 +96,15 @@ export async function analyzeFinancialDocument(
         role: 'user',
         content: [
           { type: 'text', text: 'Analise este documento:' },
-          { type: 'image_url', image_url: { url: imageUrl, detail: 'high' } },
+          isPdf
+            ? {
+                type: 'file',
+                file: { filename: 'documento.pdf', file_data: imageUrl },
+              }
+            : {
+                type: 'image_url',
+                image_url: { url: imageUrl, detail: 'high' },
+              },
         ],
       },
     ],

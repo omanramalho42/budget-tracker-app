@@ -34,10 +34,13 @@ import {
   DeleteSavingsGoal,
   DeleteSavingsMovement,
   SavingsGoalWithSummary,
+  SetGoalDeadline,
   SetSavingsGoalArchived,
 } from '../../_actions/savings'
 
 import GoalDialog from './goal-dialog'
+import { GoalPlan } from './goal-plan'
+import { InstallmentPlanner } from './installment-planner'
 import { GoalPeople } from './goal-people'
 import MovementDialog from './movement-dialog'
 
@@ -236,6 +239,19 @@ export default function GoalCard({ goal }: { goal: SavingsGoalWithSummary }) {
               })}`}
           </p>
         )}
+
+        {goal.isOwner && !goal.archived && !goal.isCompleted && (
+          <InstallmentPlanner
+            remaining={goal.remaining}
+            currency={goal.currency}
+            months={goal.monthsLeft}
+            onApply={async (day) => {
+              await SetGoalDeadline({ id: goal.id, day })
+              await refresh()
+            }}
+          />
+        )}
+        <GoalPlan goal={goal} />
 
         <GoalPeople goal={goal} />
 

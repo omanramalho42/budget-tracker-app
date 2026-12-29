@@ -58,6 +58,7 @@ import { Switch } from '@/components/ui/switch'
 import CategoryPicker from './category-picker'
 
 import { CalendarIcon, Loader2, Repeat, ScanLine } from 'lucide-react'
+import { useSelectedAccount } from '@/hooks/use-selected-account'
 import MoneyInput from '@/components/money-input'
 import ComparePrices from './compare-prices'
 import CompanyLookup, { useCompanyLookup } from './company-lookup'
@@ -132,9 +133,13 @@ function CreateTransactionDialog({
 
   // 🏦 pré-seleciona a conta padrão ao abrir o formulário
   const accountsQuery = useAccounts()
-  const defaultAccountId = Array.isArray(accountsQuery.data)
-    ? (accountsQuery.data.find((account) => account.isDefault)?.id ?? null)
-    : null
+  // a que a pessoa está vendo vem antes da principal
+  const { accountId: selectedAccountId } = useSelectedAccount()
+  const defaultAccountId =
+    selectedAccountId ??
+    (Array.isArray(accountsQuery.data)
+      ? (accountsQuery.data.find((account) => account.isDefault)?.id ?? null)
+      : null)
 
   React.useEffect(() => {
     if (open && defaultAccountId && !form.getValues('accountId')) {
