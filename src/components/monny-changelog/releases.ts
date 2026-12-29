@@ -42,6 +42,7 @@ export const RELEASES: [Release, ...Release[]] = [
     date: '2026-12-29',
     changes: [
       { icon: ScanLine, title: 'quickScanTitle', text: 'quickScanText' },
+      { icon: CreditCard, title: 'accountsTitle', text: 'accountsText' },
     ],
   },
   {

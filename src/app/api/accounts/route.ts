@@ -1,6 +1,7 @@
 import { currentUser } from '@clerk/nextjs/server'
 
 import { isSubscriber } from '@/lib/billing-access'
+import { limitUsage } from '@/lib/credit-card'
 import { prisma } from '@/lib/prisma'
 import { syncCurrentUser } from '@/lib/sync-user'
 
@@ -71,10 +72,11 @@ async function getAccountsWithBalance(userId: string) {
       expense,
       balance,
       // crédito disponível: limite menos o que está sendo usado (saldo
-      // negativo = fatura em aberto / cheque especial usado)
+      // negativo = fatura em aberto / cheque especial usado). Passou do
+      // limite, fica negativo
       availableCredit:
         account.creditLimit !== null
-          ? Math.max(0, account.creditLimit + Math.min(balance, 0))
+          ? limitUsage(balance, account.creditLimit).left
           : null,
     }
   })

@@ -316,7 +316,7 @@ export default function ReceiptScannerDialog({
         <DialogOverlay />
         {/* sempre escuro, como uma câmera; tela cheia no celular */}
         <DialogPrimitive.Content
-          className="dark fixed left-1/2 top-1/2 z-50 flex h-[100dvh] w-full -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden bg-background text-foreground outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 sm:h-[min(46rem,94dvh)] sm:max-w-md sm:rounded-3xl sm:border"
+          className="dialog-fit-full dark fixed left-1/2 top-1/2 z-50 flex h-[100dvh] w-full -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden bg-background text-foreground outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 sm:h-[min(46rem,94dvh)] sm:max-w-md sm:rounded-3xl sm:border"
           onInteractOutside={(event) => {
             // um toque fora não pode jogar fora uma leitura já paga
             if (stage !== 'pick') event.preventDefault()

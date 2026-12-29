@@ -272,3 +272,14 @@ body {
     transform: translateY(-3rem) scale(0.35, 0.6);
   }
 }
+
+/* teclado aberto ou tela que não voltou ao lugar: ver keyboard-viewport.tsx */
+html[data-viewport-moved] .dialog-fit {
+  top: calc(var(--visible-top) + var(--visible-height) / 2);
+  max-height: calc(var(--visible-height) - 1rem);
+  overflow-y: auto;
+}
+html[data-viewport-moved] .dialog-fit-full {
+  top: calc(var(--visible-top) + var(--visible-height) / 2);
+  max-height: var(--visible-height);
+}

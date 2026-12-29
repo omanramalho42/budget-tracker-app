@@ -11,11 +11,14 @@
     "noLinkedAccount": "No linked account"
   },
   "AccountsOverview": {
-    "allCards": "All cards",
-    "cardsInCurrency": "{count, plural, one {# card} other {# cards}} in {currency} · {otherCurrencies} in another currency",
-    "cardCount": "{count, plural, one {# card} other {# cards}}",
+    "allCards": "All accounts",
+    "cardsInCurrency": "{count, plural, one {# account} other {# accounts}} in {currency} · {otherCurrencies} in another currency",
+    "cardCount": "{count, plural, one {# account or card} other {# accounts and cards}}",
     "availableOf": "{currency} available of {currency2}",
-    "newCard": "New card"
+    "newCard": "Account or card",
+    "overLimit": "Over the limit",
+    "availableLimit": "Available limit",
+    "usedOf": "{used} used of {limit}"
   },
   "CategoriesStats": {
     "distribution": "Category breakdown",
@@ -135,7 +138,8 @@
     "setADateForThis": "Set a date for this",
     "cancel": "Cancel",
     "checking": "Checking…",
-    "create": "Create"
+    "create": "Create",
+    "repeatThis": "Repeat or split into installments"
   },
   "ReceiptScanner": {
     "title": "Scan receipt",
@@ -162,19 +166,18 @@
     "photoAttached": "Will be attached to the transaction",
     "use": "Use in transaction"
   },
-  "CreditCardDialog": {
-    "cardUpdated": "Card {name} updated",
-    "cardAdded": "Card {name} added 🎉",
+  "AccountDialog": {
+    "cardUpdated": "{name}: details updated",
+    "cardAdded": "{name}: added 🎉",
     "somethingWentWrong": "Something went wrong",
-    "savingCard": "Saving card...",
-    "addingCard": "Adding card...",
-    "newCard": "New card",
-    "editCard": "Edit card",
-    "addCard": "Add card",
+    "savingCard": "Saving...",
+    "addingCard": "Adding...",
+    "newCard": "New account or card",
+    "editCard": "Edit account or card",
+    "addCard": "Add",
     "enterTheLimitAndStatementDays": "Enter the limit and statement days to track how much you can still spend and when to pay.",
     "limit": "Limit",
     "cardName": "Card name",
-    "eGNubankVisaPlatinum": "E.g. Nubank, Visa Platinum",
     "limitInBrazilianReais": "Limit in Brazilian reais",
     "closingDay": "Closing day",
     "dueDay": "Due day",
@@ -183,12 +186,24 @@
     "andIsDueOn": "and is due on",
     "color": "Color",
     "colorOption": "Color {color}",
-    "defaultCard": "Default card",
+    "defaultCard": "Main account",
     "preselectedWhenYouCreateTransactions": "Preselected when you create transactions",
     "cancel": "Cancel",
     "saveChanges": "Save changes",
     "day": "Day",
-    "dayOption": "Day {value}"
+    "dayOption": "Day {value}",
+    "type": "Account type",
+    "balance": "Balance",
+    "enterTheBalance": "Enter how much you have today. Each income or expense in this account updates the balance.",
+    "accountName": "Account name",
+    "howMuchYouHave": "How much you have today",
+    "balanceHint": "There’s no limit or statement. If you’re overdrawn, start with a minus sign.",
+    "balanceKeep": "Leave it blank to keep the current balance.",
+    "example_CREDIT_CARD": "E.g.: Nubank, Visa Platinum",
+    "example_CHECKING": "E.g.: Pix Nubank",
+    "example_SAVINGS": "E.g.: Savings at my bank",
+    "example_WALLET": "E.g.: Cash in my wallet",
+    "example_INVESTMENT": "E.g.: Treasury bonds"
   },
   "CardStyleDialog": {
     "customize": "Customize look",
@@ -217,12 +232,12 @@
     "limit": "Limit"
   },
   "DeleteAccountDialog": {
-    "cardRemoved": "Card removed",
+    "cardRemoved": "Removed",
     "somethingWentWrong": "Something went wrong",
-    "removeCardTitle": "Remove the card {name}?",
-    "thisCardsTransactionsWontBeDeleted": "This card's transactions won't be deleted: they'll just have no linked card. This action can't be undone.",
+    "removeCardTitle": "Remove {name}?",
+    "thisCardsTransactionsWontBeDeleted": "Its transactions won’t be deleted: they stay without a linked account. This can’t be undone.",
     "cancel": "Cancel",
-    "removingCard": "Removing card...",
+    "removingCard": "Removing...",
     "continue": "Continue"
   },
   "DeleteCategoryDialog": {
@@ -1290,12 +1305,12 @@
     "noCategoriesFor": "No categories for",
     "yet": "yet",
     "createOneToGetStarted": "Create one to get started",
-    "defaultCardUpdated": "Default card updated",
+    "defaultCardUpdated": "Main account updated",
     "somethingWentWrong": "Something went wrong",
-    "cards": "Cards",
-    "limitClosingDayAndDueDay": "Limit, closing day and due day of each card",
-    "youHaventAddedAnyCardsYet": "You haven't added any cards yet",
-    "addOneToTrackTheLimit": "Add one to track the limit and statement dates",
+    "cards": "Accounts and cards",
+    "limitClosingDayAndDueDay": "Account balances, card limits and statements",
+    "youHaventAddedAnyCardsYet": "You haven’t added any accounts or cards yet",
+    "addOneToTrackTheLimit": "Add one to track its balance, limit and statement",
     "availableLimit": "Available limit",
     "balance": "Balance",
     "totalLimit": "Total limit",
@@ -1304,7 +1319,8 @@
     "edit": "Edit",
     "remove": "Remove",
     "countryTitle": "Country and language",
-    "countryDescription": "The language changes the app's text, and the country changes the date format."
+    "countryDescription": "The language changes the app's text, and the country changes the date format.",
+    "overLimit": "Over the limit"
   },
   "NotificationsPage": {
     "notifications": "Notifications",
@@ -1321,7 +1337,7 @@
     "newTransaction": "New transaction",
     "newDeposit": "New deposit 🤑",
     "newWithdrawal": "New withdrawal 😡",
-    "newCard": "New card"
+    "newCard": "Account or card"
   },
   "Diagnosis": {
     "title": "What does your money world look like?",
@@ -1613,8 +1629,8 @@
     "noValidScopeRequested": "No valid scope requested."
   },
   "WizardAccounts": {
-    "addAnotherCard": "Add another card",
-    "addCard": "Add card"
+    "addAnotherCard": "Add another account or card",
+    "addCard": "Add an account or card"
   },
   "WizardPage": {
     "welcome": "Welcome",
@@ -1622,15 +1638,15 @@
     "youCanChangeTheseSettingsAt": "You can change these settings at any time.",
     "currency": "Currency",
     "setYourDefaultCurrencyItsUsed": "Set your default currency. It's used for transactions and new cards.",
-    "cards": "Cards",
+    "cards": "Accounts and cards",
     "optional": "(optional)",
-    "addYourCardsWithTheirLimit": "Add your cards with their limit, closing day and due day. You can add more later in Manage.",
+    "addYourCardsWithTheirLimit": "Add your Pix account with today’s balance and your cards with their limit and statement days. You can add more later in Manage.",
     "imReadyTakeMeToThe": "I'm ready, take me to the dashboard",
     "countryTitle": "Country and language",
     "countryDescription": "Your country suggests the language and the currency. You can change either one."
   },
   "CreditCardVisual": {
-    "cardName": "Card name",
+    "cardName": "Name",
     "closesAndDue": "Closes {closingDay} · Due {dueDay}"
   },
   "CurrencyComboBox": {
@@ -1846,7 +1862,9 @@
     "purchaseTitle": "Add what you already bought",
     "purchaseText": "Keep the product, photo, invoice and receipt without searching first. Later, ask Monny or WhatsApp for the warranty and photos.",
     "quickScanTitle": "Scanner in quick entry",
-    "quickScanText": "Open it with taps on your phone, photograph the receipt and Monny fills in amount, name, date and items."
+    "quickScanText": "Open it with taps on your phone, photograph the receipt and Monny fills in amount, name, date and items.",
+    "accountsTitle": "Pix account, savings and cash",
+    "accountsText": "Add accounts without a limit, using today’s balance. On cards, see when you went over the limit and by how much."
   },
   "WhatsAppLiveSync": {
     "arrivedFromWhatsApp": "{value} of {amount} arrived from WhatsApp",
@@ -1855,9 +1873,7 @@
   },
   "AccountErrors": {
     "theresAlreadyAnAccountWithThat": "There's already an account with that name",
-    "accountNotFound": "Account not found",
-    "theresAlreadyACardWithThat": "There's already a card with that name",
-    "cardNotFound": "Card not found"
+    "accountNotFound": "Account not found"
   },
   "AssistantErrors": {
     "audioUnavailable": "Audio messages are unavailable right now. You can write to Monny instead.",
@@ -2134,10 +2150,10 @@
     "historyRequirement": "To estimate where to save, record at least five expenses spread over two closed months. Include categories and deposits to improve the analysis."
   },
   "Validation": {
-    "checkingAccount": "Checking account",
+    "checkingAccount": "Account / Pix",
     "savingsAccount": "Savings account",
     "creditCard": "Credit card",
-    "walletCash": "Wallet / cash",
+    "walletCash": "Cash",
     "investments": "Investments",
     "nameTooShort": "Use a name with at least 2 letters",
     "nameTooLong": "Use at most 40 characters",

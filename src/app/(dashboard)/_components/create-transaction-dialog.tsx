@@ -57,7 +57,7 @@ import {
 import { Switch } from '@/components/ui/switch'
 import CategoryPicker from './category-picker'
 
-import { CalendarIcon, Loader2, ScanLine } from 'lucide-react'
+import { CalendarIcon, Loader2, Repeat, ScanLine } from 'lucide-react'
 import MoneyInput from '@/components/money-input'
 import ComparePrices from './compare-prices'
 import CompanyLookup, { useCompanyLookup } from './company-lookup'
@@ -141,6 +141,31 @@ function CreateTransactionDialog({
       form.setValue('accountId', defaultAccountId)
     }
   }, [open, defaultAccountId, form])
+
+  // cada conta tem o seu jeito de pagar: cartão no crédito, conta no Pix
+  const accountId = form.watch('accountId')
+  const accountType = Array.isArray(accountsQuery.data)
+    ? accountsQuery.data.find(({ id }) => id === accountId)?.type
+    : undefined
+  const { paymentMethod: methodTouched } = form.formState.dirtyFields
+  React.useEffect(() => {
+    if (!open || methodTouched) return
+    form.setValue(
+      'paymentMethod',
+      transactionType === 'expanse' && accountType === 'CREDIT_CARD'
+        ? 'credit'
+        : accountType === 'CHECKING'
+          ? 'pix'
+          : undefined,
+    )
+  }, [open, methodTouched, accountType, transactionType, form])
+  // no Pix e no dinheiro, repetir é raro: fica atrás de um toque
+  const [repeating, setRepeating] = useState(false)
+  const showRepeat =
+    !accountType ||
+    accountType === 'CREDIT_CARD' ||
+    repeating ||
+    form.watch('isRecurring')
 
   const queryClient = useQueryClient()
 
@@ -299,6 +324,7 @@ function CreateTransactionDialog({
       onOpenChange={(next) => {
         setOpen(next)
         if (next) {
+          setRepeating(false)
           setTransactionType(type)
           form.setValue('type', type)
         }
@@ -478,31 +504,44 @@ function CreateTransactionDialog({
                 )}
               />
 
-              <div className="flex items-center justify-center gap-3 rounded-lg border p-3 hover:bg-accent/50 has-[[aria-checked=true]]:border-blue-600 has-[[aria-checked=true]]:bg-blue-50 dark:has-[[aria-checked=true]]:border-blue-900 dark:has-[[aria-checked=true]]:bg-blue-950">
-                <FormField
-                  control={form.control}
-                  name="isRecurring"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-row items-center justify-between gap-6 rounded-lg p-2">
-                      <FormControl>
-                        <Switch
-                          className="data-[state=checked]:border-blue-600 data-[state=checked]:bg-blue-600 data-[state=checked]:text-white dark:data-[state=checked]:border-blue-700 dark:data-[state=checked]:bg-blue-700"
-                          checked={field.value}
-                          onCheckedChange={field.onChange}
-                        />
-                      </FormControl>
-                      <div className="grid gap-1.5 space-y-0.5 font-normal">
-                        <FormLabel className="text-sm font-medium leading-none">
-                          {t('recurringPayment')}
-                        </FormLabel>
-                        <FormDescription className="text-sm text-muted-foreground">
-                          {t('repeatsAutomaticallyAtTheFrequencyBelow')}
-                        </FormDescription>
-                      </div>
-                    </FormItem>
-                  )}
-                />
-              </div>
+              {!showRepeat && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="min-h-11 w-full justify-start gap-2 px-3 text-muted-foreground"
+                  onClick={() => setRepeating(true)}
+                >
+                  <Repeat aria-hidden className="size-4" />
+                  {t('repeatThis')}
+                </Button>
+              )}
+              {showRepeat && (
+                <div className="flex items-center justify-center gap-3 rounded-lg border p-3 hover:bg-accent/50 has-[[aria-checked=true]]:border-blue-600 has-[[aria-checked=true]]:bg-blue-50 dark:has-[[aria-checked=true]]:border-blue-900 dark:has-[[aria-checked=true]]:bg-blue-950">
+                  <FormField
+                    control={form.control}
+                    name="isRecurring"
+                    render={({ field }) => (
+                      <FormItem className="flex flex-row items-center justify-between gap-6 rounded-lg p-2">
+                        <FormControl>
+                          <Switch
+                            className="data-[state=checked]:border-blue-600 data-[state=checked]:bg-blue-600 data-[state=checked]:text-white dark:data-[state=checked]:border-blue-700 dark:data-[state=checked]:bg-blue-700"
+                            checked={field.value}
+                            onCheckedChange={field.onChange}
+                          />
+                        </FormControl>
+                        <div className="grid gap-1.5 space-y-0.5 font-normal">
+                          <FormLabel className="text-sm font-medium leading-none">
+                            {t('recurringPayment')}
+                          </FormLabel>
+                          <FormDescription className="text-sm text-muted-foreground">
+                            {t('repeatsAutomaticallyAtTheFrequencyBelow')}
+                          </FormDescription>
+                        </div>
+                      </FormItem>
+                    )}
+                  />
+                </div>
+              )}
 
               <div className="flex flex-row-reverse gap-2">
                 {form.watch('isRecurring') && (
