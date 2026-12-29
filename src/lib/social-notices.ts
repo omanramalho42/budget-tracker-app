@@ -24,6 +24,9 @@ export const SOCIAL_EVENTS = [
   'bill_reopened',
   'bill_reminder',
   'bill_canceled',
+  'items_new',
+  'items_applied',
+  'items_declined',
 ] as const
 export type SocialEvent = (typeof SOCIAL_EVENTS)[number]
 
@@ -35,6 +38,8 @@ export const socialNoticeData = z.object({
   title: z.string().optional(),
   cents: z.number().optional(),
   currency: z.string().optional(),
+  count: z.number().optional(),
+  of: z.number().optional(),
 })
 export type SocialNoticeData = z.infer<typeof socialNoticeData>
 
@@ -46,7 +51,8 @@ export const goesByEmail = (event: SocialEvent) =>
   event === 'friend_request' ||
   event === 'goal_invite' ||
   event === 'bill_new' ||
-  event === 'bill_reminder'
+  event === 'bill_reminder' ||
+  event === 'items_new'
 
 /** Tela que o aviso abre; null nos avisos de outros assuntos. */
 export function socialNoticeUrl(dedupeKey: string) {
@@ -65,7 +71,9 @@ export function socialNoticeText(data: SocialNoticeData, language: Language) {
     namespace: 'SocialNotices',
   })
   const { event, person, title = '', cents = 0, currency = 'BRL' } = data
-  const values = { person, title, amount: formatMoney(cents / 100, currency) }
+  const { count = 0, of = count } = data
+  const amount = formatMoney(cents / 100, currency)
+  const values = { person, title, amount, count, of }
   const hidden =
     event === 'goal_saved' ||
     event === 'bill_new' ||

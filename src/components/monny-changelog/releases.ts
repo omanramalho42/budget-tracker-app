@@ -12,6 +12,7 @@ import {
   PhoneCall,
   PiggyBank,
   ReceiptText,
+  Share2,
   ShieldCheck,
   Smartphone,
   UsersRound,
@@ -34,6 +35,11 @@ export type Release = {
  * topo faz o Monny voar de novo para todo mundo.
  */
 export const RELEASES: [Release, ...Release[]] = [
+  {
+    id: '2026-12-28-itens',
+    date: '2026-12-28',
+    changes: [{ icon: Share2, title: 'itemsTitle', text: 'itemsText' }],
+  },
   {
     id: '2026-12-28-toque',
     date: '2026-12-28',

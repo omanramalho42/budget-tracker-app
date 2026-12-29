@@ -39,6 +39,7 @@ import { Label } from '@/components/ui/label'
 
 import AccountPicker, { useAccounts } from './account-picker'
 import CreateCategoryDialog from './create-category-dialog'
+import { SendItemsDialog } from '@/components/social/send-items-dialog'
 import ExportShareMenu from '@/components/export/export-share-menu'
 import { ExportRow } from '@/lib/export/share-export'
 
@@ -62,7 +63,12 @@ import {
   Sparkles,
 } from 'lucide-react'
 
-type RowState = { selected: boolean; category: string | null }
+type RowState = {
+  selected: boolean
+  category: string | null
+  /** Para quem o item foi enviado; vazio quando foi por link. */
+  sentTo?: string
+}
 
 type EntryFilter =
   | 'all'
@@ -402,6 +408,14 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
     })
   }
 
+  // enviado, o item sai da seleção: agora quem decide é a outra pessoa
+  const handleSent = (name: string) =>
+    setRows((prev) =>
+      prev.map((row) =>
+        row.selected ? { ...row, selected: false, sentTo: name } : row,
+      ),
+    )
+
   const extractedCents =
     result?.entries.reduce(
       (sum, entry) =>
@@ -693,6 +707,13 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
                               t('installmentOf', { installmentCurrent: entry.installmentCurrent ?? 0, installmentTotal: entry.installmentTotal })}
                           </Badge>
                         )}
+                        {row?.sentTo !== undefined && (
+                          <Badge className="h-5 border-0 bg-sky-500/15 text-[10px] text-sky-700 dark:text-sky-300">
+                            {row.sentTo
+                              ? t('sentTo', { name: row.sentTo })
+                              : t('sentByLink')}
+                          </Badge>
+                        )}
                         {entry.kind === 'fee' && (
                           <Badge variant="outline" className="h-5 text-[10px]">
                             {t('feeInterest')}
@@ -785,10 +806,25 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
                 {t('selectedCount', { count: selectedEntries.length })}{' '}
                 {moneyFormatter.format(selectedTotal)}
               </span>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Button variant="secondary" type="button" onClick={reset}>
                   {t('back')}
                 </Button>
+                <SendItemsDialog
+                  issuer={result.issuer}
+                  total={moneyFormatter.format(selectedTotal)}
+                  entries={selectedEntries.map(({ entry, row }) => ({
+                    date: entry.date,
+                    description: entry.description.slice(0, 200),
+                    amount: entry.amount,
+                    isRecurring: entry.isRecurring,
+                    installmentCurrent: entry.installmentCurrent,
+                    installmentTotal: entry.installmentTotal,
+                    category: row.category ?? entry.suggestedCategory,
+                    occurrence: entry.occurrence,
+                  }))}
+                  onSent={handleSent}
+                />
                 <Button
                   type="button"
                   disabled={

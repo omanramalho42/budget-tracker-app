@@ -62,7 +62,7 @@ const befriend = (tx: Tx, a: string, b: string) =>
     update: {},
   })
 
-const areFriends = async (a: string, b: string) =>
+export const areFriends = async (a: string, b: string) =>
   Boolean(
     await prisma.friendship.findUnique({
       where: { lowId_highId: pair(a, b) },
@@ -70,7 +70,7 @@ const areFriends = async (a: string, b: string) =>
     }),
   )
 
-async function nameOf(userId: string) {
+export async function nameOf(userId: string) {
   const user = await prisma.user.findUniqueOrThrow({
     where: { id: userId },
     select: personFields,
@@ -281,7 +281,7 @@ export async function inviteToGoal(
 export async function inviteLink(userId: string, input: InviteLinkInput) {
   const subject: Pick<
     Prisma.SocialInviteUncheckedCreateInput,
-    'kind' | 'goalId' | 'shareId'
+    'kind' | 'goalId' | 'shareId' | 'itemsId'
   > = { kind: input.kind }
   if (input.kind === 'goal') {
     const goal = await ownGoal(userId, input.goalId)
@@ -299,6 +299,18 @@ export async function inviteLink(userId: string, input: InviteLinkInput) {
     })
     if (!share) return fail('changed')
     subject.shareId = share.id
+  }
+  if (input.kind === 'items') {
+    const items = await prisma.itemShare.findFirst({
+      where: {
+        id: input.itemsId,
+        senderId: userId,
+        recipientId: null,
+        status: 'pending',
+      },
+    })
+    if (!items) return fail('changed')
+    subject.itemsId = items.id
   }
   const same = { senderId: userId, recipientId: null, ...subject }
   const open = await prisma.socialInvite.findFirst({
@@ -321,6 +333,7 @@ const inviteDetails = {
     include: { _count: { select: { members: true } } },
   },
   share: { include: { bill: true } },
+  items: true,
 } as const
 
 /** O convite como a página pública o mostra; null se não serve mais. */
@@ -332,7 +345,7 @@ export async function readInvite(token: string, viewerId: string | null) {
   if (!invite) return null
   // convite para uma pessoa certa: ninguém mais vê o que há nele
   if (invite.recipientId && invite.recipientId !== viewerId) return null
-  const { goal, share, sender } = invite
+  const { goal, share, items, sender } = invite
   const joined =
     viewerId !== null &&
     viewerId !== sender.id &&
@@ -346,16 +359,19 @@ export async function readInvite(token: string, viewerId: string | null) {
         )
       : invite.kind === 'bill'
         ? share?.personId === viewerId
-        : await areFriends(viewerId, sender.id))
+        : invite.kind === 'items'
+          ? items?.recipientId === viewerId
+          : await areFriends(viewerId, sender.id))
   const open =
     invite.status === 'pending' &&
     invite.expiresAt > new Date() &&
     (invite.kind !== 'goal' ||
       Boolean(goal && !goal.archived && goal.userId === sender.id)) &&
-    (invite.kind !== 'bill' || Boolean(share && !share.personId))
+    (invite.kind !== 'bill' || Boolean(share && !share.personId)) &&
+    (invite.kind !== 'items' || Boolean(items && !items.recipientId))
   if (!open && !joined) return null
   return {
-    kind: invite.kind as 'friend' | 'goal' | 'bill',
+    kind: invite.kind as InviteKind,
     sender: toPerson(sender),
     own: viewerId === sender.id,
     joined,
@@ -370,8 +386,13 @@ export async function readInvite(token: string, viewerId: string | null) {
       currency: share.bill.currency,
       date: formatDay(share.bill.date),
     },
+    items: items && {
+      count: Array.isArray(items.entries) ? items.entries.length : 0,
+    },
   }
 }
+
+type InviteKind = 'friend' | 'goal' | 'bill' | 'items'
 
 export async function acceptInvite(userId: string, token: string) {
   const invite = await prisma.socialInvite.findUnique({
@@ -380,7 +401,7 @@ export async function acceptInvite(userId: string, token: string) {
   })
   if (!invite || (invite.recipientId && invite.recipientId !== userId))
     return fail('expired')
-  const { senderId, goal, share } = invite
+  const { senderId, goal, share, items } = invite
   if (senderId === userId) return fail('own')
 
   await prisma.$transaction(async (tx) => {
@@ -418,13 +439,22 @@ export async function acceptInvite(userId: string, token: string) {
       })
       if (!count) return fail('expired')
     }
+    if (invite.kind === 'items') {
+      const { count } = await tx.itemShare.updateMany({
+        where: { id: items?.id ?? '', recipientId: null, status: 'pending' },
+        data: { recipientId: userId },
+      })
+      if (!count) return fail('expired')
+    }
     await befriend(tx, senderId, userId)
     // o link de amizade ou de cofrinho serve para mais de uma pessoa
     await tx.socialInvite.updateMany({
       where: {
         status: 'pending',
         OR: [
-          ...(invite.recipientId || invite.kind === 'bill'
+          ...(invite.recipientId ||
+          invite.kind === 'bill' ||
+          invite.kind === 'items'
             ? [{ id: invite.id }]
             : []),
           // os pedidos de amizade entre os dois já estão resolvidos
@@ -447,7 +477,7 @@ export async function acceptInvite(userId: string, token: string) {
     invite.id,
     userId,
   )
-  return invite.kind as 'friend' | 'goal' | 'bill'
+  return invite.kind as InviteKind
 }
 
 /** Quem recebeu recusa; quem enviou cancela. */
@@ -846,7 +876,7 @@ export type SocialOverview = Awaited<ReturnType<typeof socialOverview>>
 
 /** Convites e partes que esperam uma resposta, para o número no menu. */
 export async function socialPending(userId: string) {
-  const [invites, toPay, toConfirm] = await Promise.all([
+  const [invites, toPay, toConfirm, toRead] = await Promise.all([
     prisma.socialInvite.count({
       where: { ...openInvite(), recipientId: userId },
     }),
@@ -854,8 +884,11 @@ export async function socialPending(userId: string) {
     prisma.billShare.count({
       where: { status: 'claimed', bill: { ownerId: userId } },
     }),
+    prisma.itemShare.count({
+      where: { recipientId: userId, status: 'pending', seenAt: null },
+    }),
   ])
-  return invites + toPay + toConfirm
+  return invites + toPay + toConfirm + toRead
 }
 
 /** Ao zerar a conta: sai de tudo o que é dividido sem apagar o dos outros. */
@@ -872,6 +905,12 @@ export async function leaveEverything(userId: string) {
   for (const { id } of goals) await leaveGoal(userId, id)
   await prisma.$transaction([
     prisma.sharedBill.deleteMany({ where: { ownerId: userId } }),
+    prisma.itemShare.deleteMany({ where: { senderId: userId } }),
+    // o que esperava uma resposta volta para quem enviou
+    prisma.itemShare.updateMany({
+      where: { recipientId: userId, status: 'pending' },
+      data: { status: 'declined' },
+    }),
     prisma.billShare.updateMany({
       where: { personId: userId },
       data: { personId: null },

@@ -19,6 +19,7 @@ export const linkSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('friend') }),
   z.object({ kind: z.literal('goal'), goalId: z.string().uuid() }),
   z.object({ kind: z.literal('bill'), shareId: z.string().uuid() }),
+  z.object({ kind: z.literal('items'), itemsId: z.string().uuid() }),
 ])
 export type InviteLinkInput = z.infer<typeof linkSchema>
 
@@ -63,5 +64,6 @@ export const SOCIAL_ERRORS = [
   'notFriend',
   'alreadySplit',
   'changed',
+  'currency',
 ] as const
 export type SocialErrorCode = (typeof SOCIAL_ERRORS)[number]
