@@ -14,6 +14,7 @@ import { useSocial } from '@/hooks/use-social'
 import { BillDialog } from './bill-dialog'
 import { Bills } from './bills'
 import { Friends } from './friends'
+import { SharedItems } from './shared-items'
 import { UsernameCard } from './username-card'
 
 export function FriendsPage({ splitId }: { splitId?: string }) {
@@ -102,7 +103,10 @@ export function FriendsPage({ splitId }: { splitId?: string }) {
             </StepGuide>
             {data && (
               <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-                <Bills data={data} />
+                <div className="min-w-0 space-y-8">
+                  <SharedItems />
+                  <Bills data={data} />
+                </div>
                 <div className="space-y-6">
                   <UsernameCard
                     key={data.me.username}

@@ -22,7 +22,12 @@ type Props = {
   params: { token: string }
   searchParams: { erro?: string }
 }
-const ART = { friend: 'convidar', goal: 'juntos', bill: 'dividir' } as const
+const ART = {
+  friend: 'convidar',
+  goal: 'juntos',
+  bill: 'dividir',
+  items: 'itens',
+} as const
 
 async function viewer() {
   const { userId: clerkUserId } = await auth()
@@ -43,6 +48,7 @@ export async function generateMetadata({
     ? t(`${invite.kind}Title`, {
         name: invite.sender.name,
         goal: invite.goal?.name ?? '',
+        count: invite.items?.count ?? 0,
       })
     : t('pageTitle')
   return {
@@ -100,8 +106,12 @@ export default async function InviteLinkPage({
       </Frame>
     )
 
-  const { kind, sender, goal, bill, own, joined } = invite
-  const names = { name: sender.name, goal: goal?.name ?? '' }
+  const { kind, sender, goal, bill, items, own, joined } = invite
+  const names = {
+    name: sender.name,
+    goal: goal?.name ?? '',
+    count: items?.count ?? 0,
+  }
   if (joined) {
     const ready =
       viewerId &&

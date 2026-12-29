@@ -330,7 +330,9 @@
     "analyzeStatement": "Analyze statement",
     "expensesCreated": "{created, plural, one {# expense created} other {# expenses created}} 🎉",
     "expensesCreatedSkipped": "{created, plural, one {# expense created} other {# expenses created}}, {skipped} skipped because they already exist 🎉",
-    "every": "all"
+    "every": "all",
+    "sentTo": "Sent to {name}",
+    "sentByLink": "Sent by link"
   },
   "ItemKindSelect": {
     "expenseTypeOf": "Expense type for {itemName}",
@@ -1795,7 +1797,9 @@
     "gotIt": "Got it",
     "tap": "Tap the back to log",
     "tapText": "Two or three taps on the back of your phone open an entry with just amount, name, category and bank.",
-    "setUpTap": "Set up the taps"
+    "setUpTap": "Set up the taps",
+    "items": "Share statement items",
+    "itemsText": "When importing a statement, send a friend the items that are theirs. They accept or discard them."
   },
   "MonnyChangelog": {
     "title": "Monny brought news",
@@ -1833,7 +1837,9 @@
     "chartsTitle": "Charts in transactions",
     "chartsText": "Income, expenses and categories for the period, easy to see.",
     "tapTitle": "Tap the back to log",
-    "tapText": "Two or three taps on the back of your phone open a quick entry. There are guides for iPhone, Pixel and other Android phones."
+    "tapText": "Two or three taps on the back of your phone open a quick entry. There are guides for iPhone, Pixel and other Android phones.",
+    "itemsTitle": "Statement items for whoever bought them",
+    "itemsText": "Send someone their items to read, discard, or apply to their own account."
   },
   "WhatsAppLiveSync": {
     "arrivedFromWhatsApp": "{value} of {amount} arrived from WhatsApp",
@@ -3679,7 +3685,8 @@
       "alreadyIn": "They are already in.",
       "notFriend": "You are no longer friends. Send a new invite.",
       "alreadySplit": "This expense was already split.",
-      "changed": "This changed while you were looking. Check again."
+      "changed": "This changed while you were looking. Check again.",
+      "currency": "The currency differs from yours. Pick an account in the same currency as the items."
     }
   },
   "SocialNotices": {
@@ -3700,7 +3707,10 @@
       "bill_declined": "Share declined",
       "bill_reopened": "Payment not found",
       "bill_reminder": "Split bill reminder",
-      "bill_canceled": "Split canceled"
+      "bill_canceled": "Split canceled",
+      "items_new": "Statement items for you",
+      "items_applied": "Items accepted",
+      "items_declined": "Items discarded"
     },
     "friend_request": "{person} wants to be your friend on Budget Tracker.",
     "friend_joined": "{person} accepted your invite. You are now friends.",
@@ -3722,7 +3732,10 @@
     "bill_reopened": "{person} couldn’t find the payment for your share of “{title}”.",
     "bill_reminder": "{person} reminded you of your share of “{title}”: {amount}.",
     "bill_reminder_push": "{person} reminded you of your share of “{title}”.",
-    "bill_canceled": "{person} canceled the split for “{title}”."
+    "bill_canceled": "{person} canceled the split for “{title}”.",
+    "items_new": "{person} sent you {count, plural, one {# item} other {# items}} from a statement. Read, discard, or apply to your account.",
+    "items_applied": "{person} accepted {count} of {of} items you sent.",
+    "items_declined": "{person} discarded the items you sent. If they are yours, add them to your account."
   },
   "InvitePage": {
     "pageTitle": "Budget Tracker invite",
@@ -3762,7 +3775,15 @@
     "setupText": "Before you start, pick your currency and add an account. It takes a minute.",
     "setup": "Set up my account",
     "openGoal": "Open the goal",
-    "openFriends": "See friends and bills"
+    "openFriends": "See friends and bills",
+    "itemsTitle": "{name} set aside statement items for you",
+    "itemsStep1": "{count, plural, one {See # item} other {See # items}} with date, amount and description.",
+    "itemsStep2": "Select the ones that are yours and discard the rest.",
+    "itemsStep3": "Apply them to your account with one tap.",
+    "itemsAccept": "See the items",
+    "itemsPrivacy": "{name} will know whether you accepted or discarded them, and can’t see your spending or balances.",
+    "itemsJoined": "The items are in the app",
+    "itemsJoinedText": "Open Friends to read, discard, or apply them to your account."
   },
   "QuickEntry": {
     "title": "Quick entry",
@@ -3785,5 +3806,49 @@
     "again": "Add another",
     "seeAll": "See transactions",
     "failed": "Couldn’t save. Check your connection and try again."
+  },
+  "SharedItems": {
+    "share": "Share",
+    "sendTitle": "{count, plural, one {Send # item} other {Send # items}} · {total}",
+    "sendText": "The person sees only these items and the bank’s name, without the photo or the rest of the statement. They can read, discard, or apply them to their account.",
+    "toWhom": "To whom",
+    "byLink": "Someone else, by link",
+    "note": "Message (optional)",
+    "notePlaceholder": "E.g. These are yours, can you check?",
+    "send": "Send",
+    "sentTo": "Items sent to {name}.",
+    "linkTitle": "Send the link",
+    "linkText": "The person opens the link, signs in, and decides what to do with the items.",
+    "linkMessage": "Hi! I set aside some statement items that are yours. See them here: {link}",
+    "done": "Done",
+    "title": "Statement items",
+    "receivedFrom": "{name} sent you items",
+    "itemCount": "{count, plural, one {# item} other {# items}}",
+    "review": "See items",
+    "reviewText": "Select what is yours and apply it to your account. Nothing is added until you confirm.",
+    "backTitle": "Add to my account",
+    "backText": "These items were not accepted. Select the ones you want to add to your account.",
+    "account": "Which account or card?",
+    "noCategory": "No category",
+    "categoryOf": "Category for {name}",
+    "installment": "installment {current}/{total}",
+    "apply": "{count, plural, one {Apply # item} other {Apply # items}} · {total}",
+    "onlyRead": "Just read for now",
+    "later": "Not now",
+    "discard": "Discard",
+    "declined": "Items discarded. We told the sender.",
+    "taken": "{created, plural, one {# expense added to your account.} other {# expenses added to your account.}}",
+    "takenSkipped": "{created, plural, one {# expense added} other {# expenses added}}. {skipped, plural, one {# was already in your account.} other {# were already in your account.}}",
+    "sentToTitle": "Sent to {name}",
+    "sentByLink": "Sent by link",
+    "statusSent": "Not opened yet",
+    "statusSeen": "Read, not decided yet",
+    "statusApplied": "Accepted {applied} of {count}",
+    "statusDeclined": "Discarded",
+    "takeBack": "{count, plural, one {Add # to my account} other {Add # to my account}}",
+    "sendLink": "Send link",
+    "cancelSend": "Cancel sending",
+    "removeSend": "Remove from list",
+    "removed": "Removed."
   }
 }

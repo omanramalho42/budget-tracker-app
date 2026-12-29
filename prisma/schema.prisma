@@ -82,6 +82,8 @@ model User {
   savingsDeposits              SavingsDeposit[]
   sharedBills                  SharedBill[]
   billShares                   BillShare[]
+  itemsSent                    ItemShare[]                   @relation("itemsSender")
+  itemsReceived                ItemShare[]                   @relation("itemsRecipient")
 }
 
 // Quiz da página pública, trazido para o app por quem assina
@@ -1218,7 +1220,7 @@ model SocialInvite {
   createdAt   DateTime     @default(now())
   expiresAt   DateTime
   token       String       @unique
-  // friend | goal | bill
+  // friend | goal | bill | items
   kind        String
   // pending | accepted | declined | canceled
   status      String       @default("pending")
@@ -1227,15 +1229,18 @@ model SocialInvite {
   recipientId String?
   goalId      String?
   shareId     String?
+  itemsId     String?
   sender      User         @relation("sender", fields: [senderId], references: [id], onDelete: Cascade)
   recipient   User?        @relation("recipient", fields: [recipientId], references: [id], onDelete: Cascade)
   goal        SavingsGoal? @relation(fields: [goalId], references: [id], onDelete: Cascade)
   share       BillShare?   @relation(fields: [shareId], references: [id], onDelete: Cascade)
+  items       ItemShare?   @relation(fields: [itemsId], references: [id], onDelete: Cascade)
 
   @@index([recipientId, status])
   @@index([senderId, status])
   @@index([goalId])
   @@index([shareId])
+  @@index([itemsId])
 }
 
 /// Quem entrou no cofrinho de outra pessoa.
@@ -1290,4 +1295,33 @@ model BillShare {
 
   @@unique([billId, personId])
   @@index([personId, status])
+}
+
+/// Itens de uma fatura que alguém mandou para outra pessoa decidir.
+model ItemShare {
+  id          String         @id @default(uuid())
+  createdAt   DateTime       @default(now())
+  issuer      String?
+  currency    String
+  // recado de quem enviou
+  note        String?
+  // SharedItem[], em src/schema/item-share.ts
+  entries     Json
+  // pending | applied | declined
+  status      String         @default("pending")
+  // quando quem recebeu abriu para ler
+  seenAt      DateTime?
+  // posições que quem recebeu aplicou
+  applied     Int[]          @default([])
+  // o que voltou já foi lançado por quem enviou
+  senderTook  Boolean        @default(false)
+  senderId    String
+  // null: enviado por link e ainda não aberto por ninguém
+  recipientId String?
+  sender      User           @relation("itemsSender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient   User?          @relation("itemsRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  invites     SocialInvite[]
+
+  @@index([recipientId, status])
+  @@index([senderId, createdAt])
 }
