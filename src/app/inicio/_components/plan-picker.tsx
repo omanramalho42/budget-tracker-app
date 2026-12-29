@@ -24,25 +24,26 @@ import { ReveillonBanner } from './reveillon-banner'
 
 const OPTIONS = ['PREMIUM', 'DELUXE'] as const satisfies readonly PaidPlan[]
 
-/** Usos que a pessoa consegue estimar, com um mês comum como ponto de partida. */
-const USES = [
-  { key: 'useReceipts', cost: featureCredits.scan, max: 60, step: 2, start: 6 },
-  { key: 'useChat', cost: featureCredits.chat, max: 200, step: 5, start: 20 },
-  {
-    key: 'useWhatsapp',
-    cost: featureCredits.whatsappText,
-    max: 40,
-    step: 1,
-    start: 2,
-  },
-  {
-    key: 'useInvoice',
-    cost: featureCredits.invoicePage,
-    max: 40,
-    step: 1,
-    start: 2,
-  },
-] as const
+// Desativado junto com a seção "Quanto você usaria por mês?", no fim do arquivo.
+// /** Usos que a pessoa consegue estimar, com um mês comum como ponto de partida. */
+// const USES = [
+//   { key: 'useReceipts', cost: featureCredits.scan, max: 60, step: 2, start: 6 },
+//   { key: 'useChat', cost: featureCredits.chat, max: 200, step: 5, start: 20 },
+//   {
+//     key: 'useWhatsapp',
+//     cost: featureCredits.whatsappText,
+//     max: 40,
+//     step: 1,
+//     start: 2,
+//   },
+//   {
+//     key: 'useInvoice',
+//     cost: featureCredits.invoicePage,
+//     max: 40,
+//     step: 1,
+//     start: 2,
+//   },
+// ] as const
 
 const cta =
   'inline-flex min-h-12 w-full items-center justify-center rounded-2xl px-5 text-center text-base font-bold transition-colors focus-visible:outline focus-visible:outline-4 focus-visible:outline-white'
@@ -79,7 +80,7 @@ function ChooseLink({
   )
 }
 
-/** Preços por período e um cálculo de qual plano cabe no uso da pessoa. */
+/** Preços por período. */
 export function PlanPicker({
   offers,
   newYear,
@@ -96,7 +97,7 @@ export function PlanPicker({
   const id = useId()
   const periods = useRef<HTMLDivElement>(null)
   const [months, setMonths] = useState<BillingInterval>(1)
-  const [uses, setUses] = useState<number[]>(USES.map(({ start }) => start))
+  // const [uses, setUses] = useState<number[]>(USES.map(({ start }) => start))
   const brl = new Intl.NumberFormat(locale, {
     style: 'currency',
     currency: 'BRL',
@@ -108,10 +109,10 @@ export function PlanPicker({
     if (!monthly || !amount) return 0
     return Math.max(0, Math.floor((1 - amount / (monthly * period)) * 100))
   }
-  const needed = USES.reduce((sum, { cost }, i) => sum + cost * uses[i], 0)
-  const fits = OPTIONS.find((plan) => needed <= plans[plan].credits)
-  const suggested = fits ?? 'DELUXE'
-  const limit = plans[suggested].credits
+  // const needed = USES.reduce((sum, { cost }, i) => sum + cost * uses[i], 0)
+  // const fits = OPTIONS.find((plan) => needed <= plans[plan].credits)
+  // const suggested = fits ?? 'DELUXE'
+  // const limit = plans[suggested].credits
 
   return (
     <div>
@@ -280,6 +281,8 @@ export function PlanPicker({
         </div>
       )}
 
+      {/* Seção "Quanto você usaria por mês?" desativada. Para voltar, descomente
+          aqui, USES e os valores no começo do componente.
       <div className="mt-16 grid items-start gap-8 lg:grid-cols-[1.3fr_1fr] lg:gap-14">
         <div>
           <h3 className="text-2xl font-extrabold sm:text-3xl">
@@ -357,6 +360,7 @@ export function PlanPicker({
           />
         </div>
       </div>
+      */}
     </div>
   )
 }
