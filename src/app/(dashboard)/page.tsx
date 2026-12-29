@@ -14,7 +14,7 @@ import ImportInvoiceButton from './_components/import-invoice-button'
 import { TrailCard } from '@/components/trail/trail-card'
 import { DiagnosisCard } from '@/components/diagnosis/diagnosis-card'
 import { AssistantAlerts } from './assistente/custom-assistants'
-import CreditCardDialog from './_components/credit-card-dialog'
+import AccountDialog from './_components/account-dialog'
 
 import { prisma } from '@/lib/prisma'
 import { syncCurrentUser } from '@/lib/sync-user'
@@ -90,7 +90,7 @@ export default async function page() {
             type="expanse"
           />
           <ImportInvoiceButton />
-          <CreditCardDialog
+          <AccountDialog
             trigger={
               <Button
                 variant="outline"

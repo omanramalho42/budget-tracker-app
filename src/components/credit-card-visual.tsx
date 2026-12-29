@@ -8,10 +8,15 @@ import { Nfc } from 'lucide-react'
 import { cardLook, contrast } from '@/lib/card-styles'
 import { cn } from '@/lib/utils'
 import { padDay } from '@/lib/credit-card'
+import { BankAccountTypeLabel, type BankAccountType } from '@/schema/account'
+
+import { AccountIcon } from './account-icon'
 
 interface CreditCardVisualProps {
   name: string
   color: string
+  // sem fatura nem chip quando não é cartão de crédito
+  type?: BankAccountType
   // visual escolhido (src/lib/card-styles.ts); sem ele, o clássico
   cardStyle?: string | null
   // texto principal (ex.: limite disponível já formatado)
@@ -34,6 +39,7 @@ interface CreditCardVisualProps {
 export function CreditCardVisual({
   name,
   color,
+  type = 'CREDIT_CARD',
   cardStyle,
   amount,
   amountLabel,
@@ -46,6 +52,8 @@ export function CreditCardVisual({
   className,
 }: CreditCardVisualProps) {
   const t = useTranslations('CreditCardVisual')
+  const tType = useTranslations('Validation')
+  const isCard = type === 'CREDIT_CARD'
   const look = cardLook(cardStyle, color)
   const classic = look.kind === 'classic'
   const glow = look.kind === 'art' ? look.base : color
@@ -85,6 +93,11 @@ export function CreditCardVisual({
           fontVariantNumeric: 'tabular-nums',
           color: look.ink,
           ...(!classic && { backgroundColor: look.base }),
+          // conta: a cor toma o fundo, para não parecer um cartão
+          ...(classic &&
+            !isCard && {
+              backgroundImage: `linear-gradient(135deg, color-mix(in srgb, ${color} 45%, #09090b), #09090b)`,
+            }),
           ...(look.kind === 'art' && {
             backgroundImage: `url(${look.image})`,
             // contorno na cor do fundo: valor comprido que passa sobre o desenho
@@ -116,23 +129,30 @@ export function CreditCardVisual({
         <div className="relative flex h-full flex-col justify-between">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2">
-              <Chip onLight={contrast(look.base, '#ffffff') < 4.5} />
-              <Nfc className={cn('h-5 w-5', small)} />
+              {isCard ? (
+                <>
+                  <Chip onLight={contrast(look.base, '#ffffff') < 4.5} />
+                  <Nfc className={cn('h-5 w-5', small)} />
+                </>
+              ) : (
+                <AccountIcon type={type} className="h-7 w-7" />
+              )}
             </div>
             <div className="min-w-0 text-right text-[10px] uppercase leading-tight tracking-wider sm:text-xs">
-              <p className="truncate font-semibold">
-                {name || t('cardName')}
-              </p>
+              <p className="truncate font-semibold">{name || t('cardName')}</p>
               <p className={small}>
-                {t('closesAndDue', { closingDay: padDay(closingDay), dueDay: padDay(dueDay) })}
+                {isCard
+                  ? t('closesAndDue', {
+                      closingDay: padDay(closingDay),
+                      dueDay: padDay(dueDay),
+                    })
+                  : tType(BankAccountTypeLabel[type])}
               </p>
             </div>
           </div>
 
           <div>
-            <p className={cn('text-[10px] sm:text-xs', small)}>
-              {amountLabel}
-            </p>
+            <p className={cn('text-[10px] sm:text-xs', small)}>{amountLabel}</p>
             <p className="truncate text-xl font-semibold sm:text-2xl">
               {amount}
             </p>
@@ -163,7 +183,7 @@ export function CreditCardVisual({
             ) : (
               <span />
             )}
-            {look.kind !== 'art' && <Mark color={look.accent} />}
+            {isCard && look.kind !== 'art' && <Mark color={look.accent} />}
           </div>
         </div>
       </div>

@@ -5,19 +5,21 @@ import React, { useEffect, useMemo } from 'react'
 
 import { UserSettings } from '@prisma/client'
 
+import { AccountIcon } from '@/components/account-icon'
 import SkeletonWrapper from '@/components/skeleton-wrapper'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 
+import { limitUsage } from '@/lib/credit-card'
 import { GetFormatterForCurrency } from '@/lib/helpers'
 import { cardLook } from '@/lib/card-styles'
 import { cn } from '@/lib/utils'
 import { BankAccountTypeLabel } from '@/schema/account'
 
 import { useAccounts } from './account-picker'
-import CreditCardDialog from './credit-card-dialog'
+import AccountDialog from './account-dialog'
 
-import { CreditCard, Landmark, Plus, Wallet } from 'lucide-react'
+import { Plus, Wallet } from 'lucide-react'
 
 interface AccountsOverviewProps {
   userSettings: UserSettings
@@ -46,6 +48,33 @@ function AccountsOverview({
     currency === userSettings.currency
       ? formatter.format(value)
       : GetFormatterForCurrency(currency).format(value)
+
+  // no cartão, o número principal é o que sobra do limite, e negativo se passou
+  const amounts = (account: (typeof accounts)[number]) => {
+    const money = (value: number) => formatAccount(account.currency, value)
+    const { creditLimit, availableCredit, balance } = account
+    if (creditLimit === null || availableCredit === null)
+      return { value: money(balance), negative: balance < 0 }
+    if (account.type !== 'CREDIT_CARD')
+      return {
+        value: money(balance),
+        negative: balance < 0,
+        footer: t('availableOf', {
+          currency: money(availableCredit),
+          currency2: money(creditLimit),
+        }),
+      }
+    const over = availableCredit < 0
+    return {
+      value: money(availableCredit),
+      negative: over,
+      label: t(over ? 'overLimit' : 'availableLimit'),
+      footer: t('usedOf', {
+        used: money(limitUsage(balance, creditLimit).used),
+        limit: money(creditLimit),
+      }),
+    }
+  }
 
   // a conta salva pode ter sido removida: volta para "todas"
   useEffect(() => {
@@ -76,7 +105,11 @@ function AccountsOverview({
           title={t('allCards')}
           subtitle={
             otherCurrencies > 0
-              ? t('cardsInCurrency', { count: sameCurrency.length, currency: userSettings.currency, otherCurrencies })
+              ? t('cardsInCurrency', {
+                  count: sameCurrency.length,
+                  currency: userSettings.currency,
+                  otherCurrencies,
+                })
               : t('cardCount', { count: accounts.length })
           }
           value={formatter.format(total)}
@@ -89,30 +122,18 @@ function AccountsOverview({
             onClick={() => onSelect(account.id)}
             color={account.color}
             cardStyle={account.cardStyle}
-            icon={
-              account.type === 'CREDIT_CARD' ? (
-                <CreditCard className="h-4 w-4" />
-              ) : (
-                <Landmark className="h-4 w-4" />
-              )
-            }
+            icon={<AccountIcon type={account.type} className="h-4 w-4" />}
             title={account.name}
             subtitle={
               account.institution
                 ? `${account.institution} · ${tType(BankAccountTypeLabel[account.type])}`
                 : tType(BankAccountTypeLabel[account.type])
             }
-            value={formatAccount(account.currency, account.balance)}
-            negative={account.balance < 0}
-            footer={
-              account.availableCredit !== null && account.creditLimit !== null
-                ? t('availableOf', { currency: formatAccount(account.currency, account.availableCredit), currency2: formatAccount(account.currency, account.creditLimit) })
-                : undefined
-            }
+            {...amounts(account)}
           />
         ))}
 
-        <CreditCardDialog
+        <AccountDialog
           trigger={
             <Button
               variant="outline"
@@ -140,6 +161,7 @@ function AccountCard({
   subtitle,
   value,
   negative,
+  label,
   footer,
 }: {
   active: boolean
@@ -151,6 +173,8 @@ function AccountCard({
   subtitle: string
   value: string
   negative?: boolean
+  /** O que é o valor, quando não é o saldo. */
+  label?: string
   footer?: string
 }) {
   const look = cardLook(cardStyle, color)
@@ -189,6 +213,13 @@ function AccountCard({
         <span className="truncate">{title}</span>
       </div>
       <span className="truncate text-xs text-muted-foreground">{subtitle}</span>
+      {label && (
+        <span
+          className={cn('text-xs font-medium', negative && 'text-rose-500')}
+        >
+          {label}
+        </span>
+      )}
       <span
         className={cn(
           'text-lg font-semibold',

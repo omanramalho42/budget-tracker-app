@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 import { getTranslations } from 'next-intl/server'
 
+import { PlansDialogProvider } from '@/components/plans/plans-dialog'
 import { UNCATEGORIZED } from '@/lib/constants'
 import { getNotificationUserId } from '@/lib/notifications'
 import { prisma } from '@/lib/prisma'
@@ -72,11 +73,14 @@ export default async function QuickPage({
   ])
   if (!settings) redirect('/wizard')
   return (
-    <QuickEntry
-      startType={readQuickType(searchParams.nova)}
-      currency={settings.currency}
-      accounts={accounts}
-      categories={{ expanse, income }}
-    />
+    // o scanner usa créditos: sem saldo, mostra os planos
+    <PlansDialogProvider>
+      <QuickEntry
+        startType={readQuickType(searchParams.nova)}
+        currency={settings.currency}
+        accounts={accounts}
+        categories={{ expanse, income }}
+      />
+    </PlansDialogProvider>
   )
 }

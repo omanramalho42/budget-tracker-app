@@ -102,6 +102,7 @@ export default function CardStyleDialog({ card }: { card: CardAccount }) {
           <div className="rounded-xl bg-muted px-6 py-5">
             <CreditCardVisual
               className="mx-auto max-w-xs"
+              type={card.type}
               name={card.name}
               color={color}
               cardStyle={style}

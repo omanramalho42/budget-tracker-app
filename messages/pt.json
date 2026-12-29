@@ -11,11 +11,14 @@
     "noLinkedAccount": "Sem conta vinculada"
   },
   "AccountsOverview": {
-    "allCards": "Todos os cartões",
-    "cardsInCurrency": "{count, plural, one {# cartão} other {# cartões}} em {currency} · {otherCurrencies} em outra moeda",
-    "cardCount": "{count, plural, one {# cartão} other {# cartões}}",
+    "allCards": "Todas as contas",
+    "cardsInCurrency": "{count, plural, one {# conta} other {# contas}} em {currency} · {otherCurrencies} em outra moeda",
+    "cardCount": "{count, plural, one {# conta ou cartão} other {# contas e cartões}}",
     "availableOf": "Disponível {currency} de {currency2}",
-    "newCard": "Novo cartão"
+    "newCard": "Conta ou cartão",
+    "overLimit": "Acima do limite",
+    "availableLimit": "Limite disponível",
+    "usedOf": "Usado {used} de {limit}"
   },
   "CategoriesStats": {
     "distribution": "Distribuição por categoria",
@@ -135,7 +138,8 @@
     "setADateForThis": "Defina uma data para isso",
     "cancel": "Cancelar",
     "checking": "Consultando…",
-    "create": "Criar"
+    "create": "Criar",
+    "repeatThis": "Repetir ou parcelar"
   },
   "ReceiptScanner": {
     "title": "Escanear recibo",
@@ -162,19 +166,18 @@
     "photoAttached": "Vai anexada à transação",
     "use": "Usar na transação"
   },
-  "CreditCardDialog": {
-    "cardUpdated": "Cartão {name} atualizado",
-    "cardAdded": "Cartão {name} cadastrado 🎉",
+  "AccountDialog": {
+    "cardUpdated": "{name}: dados atualizados",
+    "cardAdded": "{name}: cadastro feito 🎉",
     "somethingWentWrong": "Aconteceu algo de errado",
-    "savingCard": "Salvando cartão...",
-    "addingCard": "Cadastrando cartão...",
-    "newCard": "Novo cartão",
-    "editCard": "Editar cartão",
-    "addCard": "Cadastrar cartão",
+    "savingCard": "Salvando...",
+    "addingCard": "Cadastrando...",
+    "newCard": "Nova conta ou cartão",
+    "editCard": "Editar conta ou cartão",
+    "addCard": "Cadastrar",
     "enterTheLimitAndStatementDays": "Informe o limite e os dias da fatura para acompanhar quanto ainda dá para gastar e quando pagar.",
     "limit": "Limite",
     "cardName": "Nome do cartão",
-    "eGNubankVisaPlatinum": "Ex.: Nubank, Itaú Platinum",
     "limitInBrazilianReais": "Limite em reais",
     "closingDay": "Dia do fechamento",
     "dueDay": "Dia do vencimento",
@@ -183,12 +186,24 @@
     "andIsDueOn": "e vence em",
     "color": "Cor",
     "colorOption": "Cor {color}",
-    "defaultCard": "Cartão padrão",
+    "defaultCard": "Conta principal",
     "preselectedWhenYouCreateTransactions": "Já vem selecionado ao criar transações",
     "cancel": "Cancelar",
     "saveChanges": "Salvar alterações",
     "day": "Dia",
-    "dayOption": "Dia {value}"
+    "dayOption": "Dia {value}",
+    "type": "Tipo de conta",
+    "balance": "Saldo",
+    "enterTheBalance": "Informe quanto você tem hoje. Cada entrada ou gasto nesta conta atualiza o saldo.",
+    "accountName": "Nome da conta",
+    "howMuchYouHave": "Quanto você tem hoje",
+    "balanceHint": "Não tem limite nem fatura. Se estiver no negativo, comece com o sinal de menos.",
+    "balanceKeep": "Deixe em branco para manter o saldo atual.",
+    "example_CREDIT_CARD": "Ex.: Nubank, Itaú Platinum",
+    "example_CHECKING": "Ex.: Pix Nubank",
+    "example_SAVINGS": "Ex.: Poupança Caixa",
+    "example_WALLET": "Ex.: Dinheiro na carteira",
+    "example_INVESTMENT": "Ex.: Tesouro Direto"
   },
   "CardStyleDialog": {
     "customize": "Personalizar visual",
@@ -217,12 +232,12 @@
     "limit": "Limite"
   },
   "DeleteAccountDialog": {
-    "cardRemoved": "Cartão removido com sucesso",
+    "cardRemoved": "Removido com sucesso",
     "somethingWentWrong": "Aconteceu algo de errado",
-    "removeCardTitle": "Remover o cartão {name}?",
-    "thisCardsTransactionsWontBeDeleted": "As transações desse cartão não serão apagadas: elas ficam sem cartão vinculado. Essa ação não poderá ser desfeita.",
+    "removeCardTitle": "Remover {name}?",
+    "thisCardsTransactionsWontBeDeleted": "As transações não serão apagadas: elas ficam sem conta vinculada. Essa ação não poderá ser desfeita.",
     "cancel": "Cancelar",
-    "removingCard": "Removendo cartão...",
+    "removingCard": "Removendo...",
     "continue": "Continuar"
   },
   "DeleteCategoryDialog": {
@@ -1290,12 +1305,12 @@
     "noCategoriesFor": "Sem categorias de",
     "yet": "ainda",
     "createOneToGetStarted": "Crie uma para começar",
-    "defaultCardUpdated": "Cartão padrão atualizado",
+    "defaultCardUpdated": "Conta principal atualizada",
     "somethingWentWrong": "Aconteceu algo de errado",
-    "cards": "Cartões",
-    "limitClosingDayAndDueDay": "Limite, fechamento e vencimento de cada cartão",
-    "youHaventAddedAnyCardsYet": "Você ainda não cadastrou nenhum cartão",
-    "addOneToTrackTheLimit": "Cadastre um para acompanhar o limite e as datas da fatura",
+    "cards": "Contas e cartões",
+    "limitClosingDayAndDueDay": "Saldo das contas, limite e fatura dos cartões",
+    "youHaventAddedAnyCardsYet": "Você ainda não cadastrou nenhuma conta ou cartão",
+    "addOneToTrackTheLimit": "Cadastre para acompanhar o saldo, o limite e a fatura",
     "availableLimit": "Limite disponível",
     "balance": "Saldo",
     "totalLimit": "Limite total",
@@ -1304,7 +1319,8 @@
     "edit": "Editar",
     "remove": "Remover",
     "countryTitle": "País e idioma",
-    "countryDescription": "O idioma muda os textos do app, e o país, o formato das datas."
+    "countryDescription": "O idioma muda os textos do app, e o país, o formato das datas.",
+    "overLimit": "Acima do limite"
   },
   "NotificationsPage": {
     "notifications": "Notificações",
@@ -1321,7 +1337,7 @@
     "newTransaction": "Nova transação",
     "newDeposit": "Novo depósito 🤑",
     "newWithdrawal": "Nova Retirada 😡",
-    "newCard": "Novo cartão"
+    "newCard": "Conta ou cartão"
   },
   "Diagnosis": {
     "title": "Como está o seu mundo financeiro?",
@@ -1613,8 +1629,8 @@
     "noValidScopeRequested": "Nenhum escopo válido solicitado."
   },
   "WizardAccounts": {
-    "addAnotherCard": "Adicionar outro cartão",
-    "addCard": "Adicionar cartão"
+    "addAnotherCard": "Adicionar outra conta ou cartão",
+    "addCard": "Adicionar conta ou cartão"
   },
   "WizardPage": {
     "welcome": "Bem vindo",
@@ -1622,15 +1638,15 @@
     "youCanChangeTheseSettingsAt": "Você pode mudar essas configurações a qualquer momento.",
     "currency": "Moeda",
     "setYourDefaultCurrencyItsUsed": "Defina sua moeda padrão. Ela é usada nas transações e nos novos cartões.",
-    "cards": "Cartões",
+    "cards": "Contas e cartões",
     "optional": "(opcional)",
-    "addYourCardsWithTheirLimit": "Cadastre seus cartões com limite, dia do fechamento e dia do vencimento. Você pode adicionar outros depois em Gerenciar.",
+    "addYourCardsWithTheirLimit": "Cadastre sua conta do Pix com o saldo de hoje e seus cartões com limite e dias da fatura. Você pode adicionar outros depois em Gerenciar.",
     "imReadyTakeMeToThe": "Estou pronto, leve-me para o dashboard",
     "countryTitle": "País e idioma",
     "countryDescription": "O país sugere o idioma e a moeda. Você pode trocar cada um."
   },
   "CreditCardVisual": {
-    "cardName": "Nome do cartão",
+    "cardName": "Nome",
     "closesAndDue": "Fecha {closingDay} · Vence {dueDay}"
   },
   "CurrencyComboBox": {
@@ -1844,7 +1860,11 @@
     "itemsTitle": "Itens da fatura para quem comprou",
     "itemsText": "Mande os itens de outra pessoa para ela ler, descartar ou aplicar na própria conta.",
     "purchaseTitle": "Registre o que já comprou",
-    "purchaseText": "Guarde produto, foto, nota e recibo sem pesquisar antes. Depois, pergunte ao Monny ou no WhatsApp pela garantia e pelas fotos."
+    "purchaseText": "Guarde produto, foto, nota e recibo sem pesquisar antes. Depois, pergunte ao Monny ou no WhatsApp pela garantia e pelas fotos.",
+    "quickScanTitle": "Scanner no lançamento rápido",
+    "quickScanText": "Abra pelos toques no celular, fotografe a nota e o Monny preenche valor, nome, data e itens.",
+    "accountsTitle": "Conta do Pix, poupança e dinheiro",
+    "accountsText": "Cadastre contas sem limite, com o saldo de hoje. No cartão, você vê quando passou do limite e em quanto."
   },
   "WhatsAppLiveSync": {
     "arrivedFromWhatsApp": "{value} de {amount} chegou pelo WhatsApp",
@@ -1853,9 +1873,7 @@
   },
   "AccountErrors": {
     "theresAlreadyAnAccountWithThat": "Já existe uma conta com esse nome",
-    "accountNotFound": "Conta não encontrada",
-    "theresAlreadyACardWithThat": "Já existe um cartão com esse nome",
-    "cardNotFound": "Cartão não encontrado"
+    "accountNotFound": "Conta não encontrada"
   },
   "AssistantErrors": {
     "audioUnavailable": "O envio de áudio está indisponível agora. Você pode escrever para o Monny.",
@@ -2132,10 +2150,10 @@
     "historyRequirement": "Para estimar onde economizar, registre pelo menos cinco despesas distribuídas em dois meses já encerrados. Inclua as categorias e os depósitos para melhorar a análise."
   },
   "Validation": {
-    "checkingAccount": "Conta corrente",
+    "checkingAccount": "Conta / Pix",
     "savingsAccount": "Poupança",
     "creditCard": "Cartão de crédito",
-    "walletCash": "Carteira / dinheiro",
+    "walletCash": "Dinheiro",
     "investments": "Investimentos",
     "nameTooShort": "Dê um nome com pelo menos 2 letras",
     "nameTooLong": "Use no máximo 40 caracteres",
@@ -3844,7 +3862,12 @@
     "saved": "Lançado!",
     "again": "Lançar outro",
     "seeAll": "Ver transações",
-    "failed": "Não foi possível salvar. Confira a internet e tente de novo."
+    "failed": "Não foi possível salvar. Confira a internet e tente de novo.",
+    "scan": "Escanear nota ou recibo",
+    "scanAgain": "Escanear outra foto",
+    "scanned": "Nota lida",
+    "scannedItems": "{count, plural, =0 {sem itens} one {# item} other {# itens}}",
+    "removeScan": "Tirar a nota do lançamento"
   },
   "SharedItems": {
     "share": "Compartilhar",

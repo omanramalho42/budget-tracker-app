@@ -16,6 +16,8 @@ export const BANK_ACCOUNT_TYPES = [
   'INVESTMENT',
 ] as const
 
+export type BankAccountType = (typeof BANK_ACCOUNT_TYPES)[number]
+
 /** Chaves de tradução no grupo `Validation`. */
 export const BankAccountTypeLabel = {
   CHECKING: 'checkingAccount' as const,
@@ -65,8 +67,6 @@ export type DeleteBankAccountSchemaType = z.infer<
   typeof DeleteBankAccountSchema
 >
 
-// Cadastro de cartão de crédito: nome, limite e os dias de fechamento e
-// vencimento da fatura. Por baixo é uma BankAccount do tipo CREDIT_CARD.
 const dayOfMonth = (required: 'closingDay' | 'dueDay') =>
   z.coerce
     .number({ invalid_type_error: required })
@@ -85,7 +85,7 @@ export const CARD_COLORS = [
   '#64748b',
 ] as const
 
-export const CreditCardSchema = z.object({
+const CreditCardSchema = z.object({
   name: z
     .string()
     .trim()
@@ -100,13 +100,39 @@ export const CreditCardSchema = z.object({
   isDefault: z.boolean().default(false).optional(),
 })
 
-export type CreditCardSchemaType = z.infer<typeof CreditCardSchema>
+/**
+ * Cadastro de qualquer conta. O cartão tem limite e dias da fatura; as outras,
+ * como a do Pix, têm o saldo de hoje.
+ */
+export const AccountSchema = z
+  .object({
+    id: z.string().uuid().optional(),
+    type: z.enum(BANK_ACCOUNT_TYPES),
+    name: CreditCardSchema.shape.name,
+    creditLimit: z.number().nullish(),
+    closingDay: z.number().nullish(),
+    dueDay: z.number().nullish(),
+    /** Vazio, ao editar: o saldo continua como está. */
+    balance: z.number().finite().nullish(),
+    color: CreditCardSchema.shape.color,
+    isDefault: CreditCardSchema.shape.isDefault,
+  })
+  .superRefine((account, context) => {
+    if (account.type !== 'CREDIT_CARD') return
+    const card = CreditCardSchema.pick({
+      creditLimit: true,
+      closingDay: true,
+      dueDay: true,
+    }).safeParse({
+      // null viraria zero
+      creditLimit: account.creditLimit ?? undefined,
+      closingDay: account.closingDay ?? undefined,
+      dueDay: account.dueDay ?? undefined,
+    })
+    card.error?.issues.forEach((issue) => context.addIssue(issue))
+  })
 
-export const UpdateCreditCardSchema = CreditCardSchema.extend({
-  id: z.string().uuid(),
-})
-
-export type UpdateCreditCardSchemaType = z.infer<typeof UpdateCreditCardSchema>
+export type AccountSchemaType = z.input<typeof AccountSchema>
 
 // Visual do cartão ou banco. Sem estilo, volta ao clássico.
 export const CardStyleSchema = z.object({

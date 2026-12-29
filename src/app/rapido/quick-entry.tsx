@@ -1,13 +1,18 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Check, Loader2, Star, X } from 'lucide-react'
-import { useTranslations } from 'next-intl'
+import { Check, Loader2, ScanLine, Star, X } from 'lucide-react'
+import { useFormatter, useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { toast } from 'sonner'
 
+import { AddCompany } from '@/app/(dashboard)/_actions/companies'
 import CategoryPicker from '@/app/(dashboard)/_components/category-picker'
+import { useCompanyLookup } from '@/app/(dashboard)/_components/company-lookup'
+import ReceiptScannerDialog, {
+  type ScannedReceipt,
+} from '@/app/(dashboard)/_components/receipt-scanner-dialog'
 import { CentsInput } from '@/components/cents-input'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -15,7 +20,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useCategoryName } from '@/hooks/use-category-name'
 import { needsMain, startingAccount, type QuickType } from '@/lib/quick-link'
-import { formatMoney, localToday } from '@/lib/reminders'
+import { receiptPhotoAt } from '@/lib/receipt-photos'
+import { formatMoney, localToday, parseDay } from '@/lib/reminders'
 import { playUiSound } from '@/lib/ui-sounds'
 import { cn } from '@/lib/utils'
 
@@ -32,6 +38,10 @@ type Category = { id: string; name: string; icon: string }
 
 const chip =
   'flex min-h-11 max-w-full items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
+
+const isDay = (value: string) =>
+  /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+  !Number.isNaN(new Date(`${value}T00:00:00Z`).getTime())
 
 /** Valor, nome, categoria e banco: o resto se ajusta depois em Transações. */
 export function QuickEntry({
@@ -58,6 +68,28 @@ export function QuickEntry({
   )
   const [makeMain, setMakeMain] = useState(false)
   const [saved, setSaved] = useState<string | null>(null)
+  const [scan, setScan] = useState<ScannedReceipt | null>(null)
+  const format = useFormatter()
+
+  // a data da nota só vale se for de verdade e não estiver no futuro
+  const scanDay =
+    scan && isDay(scan.date) && scan.date <= localToday() ? scan.date : null
+  const lookup = useCompanyLookup(scan?.cnpj, type, scan !== null)
+  const suggested =
+    lookup.sharing && lookup.suggestion && !lookup.suggestion.isNew
+      ? lookup.suggestion.name
+      : ''
+  // sugere uma vez por nota, sem trocar o que a pessoa escolheu
+  useEffect(() => {
+    if (scan && suggested) setCategory((current) => current || suggested)
+  }, [scan, suggested])
+
+  const applyScan = (receipt: ScannedReceipt) => {
+    setScan(receipt)
+    if (receipt.amount > 0) setCents(Math.round(receipt.amount * 100))
+    const read = (receipt.description || receipt.merchant).trim()
+    if (read) setName(read.slice(0, 120))
+  }
 
   const account = accounts.find(({ id }) => id === accountId)
   const choosing = needsMain(accounts)
@@ -77,6 +109,18 @@ export function QuickEntry({
             isDefault: each.id === input.accountId,
           })),
         )
+      // quem compartilha preços não precisa salvar a empresa à parte
+      if (
+        input.type === 'expanse' &&
+        input.receipt &&
+        lookup.valid &&
+        lookup.sharing &&
+        !lookup.saved
+      )
+        AddCompany(
+          lookup.cnpj,
+          lookup.found ? undefined : input.receipt.merchant,
+        ).catch(() => console.error('Falha ao salvar a empresa no catálogo'))
       void queryClient.invalidateQueries()
       setSaved(`${input.name} · ${formatMoney(input.cents / 100, code)}`)
     },
@@ -92,6 +136,7 @@ export function QuickEntry({
     setMakeMain(false)
     setAccountId(startingAccount(accounts))
     setSaved(null)
+    setScan(null)
   }
 
   if (saved)
@@ -177,10 +222,73 @@ export function QuickEntry({
             category: category || undefined,
             accountId,
             makeMain: Boolean(account) && (choosing || makeMain),
-            day: localToday(),
+            day: scanDay ?? localToday(),
+            receipt: scan
+              ? {
+                  url: scan.url,
+                  merchant: scan.merchant.trim().slice(0, 180),
+                  cnpj: scan.cnpj,
+                  items: scan.items,
+                }
+              : undefined,
           })
         }}
       >
+        <div className="space-y-3">
+          <ReceiptScannerDialog
+            onApply={applyScan}
+            trigger={
+              <Button
+                type="button"
+                variant="outline"
+                className="h-auto min-h-14 w-full gap-2 whitespace-normal rounded-2xl border-primary/50 text-base"
+              >
+                <ScanLine
+                  aria-hidden
+                  className="size-5 shrink-0 text-primary"
+                />
+                {t(scan ? 'scanAgain' : 'scan')}
+              </Button>
+            }
+          />
+          {scan && (
+            <div
+              role="status"
+              className="flex items-center gap-3 rounded-2xl border bg-card p-3 text-sm"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={receiptPhotoAt(scan.url, 300)}
+                alt=""
+                className="size-12 shrink-0 rounded-lg bg-muted object-cover"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium">
+                  {scan.merchant || t('scanned')}
+                </p>
+                <p className="text-muted-foreground">
+                  {[
+                    format.dateTime(parseDay(scanDay ?? localToday()), {
+                      dateStyle: 'medium',
+                      timeZone: 'UTC',
+                    }),
+                    t('scannedItems', { count: scan.items.length }),
+                  ].join(' · ')}
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-11 shrink-0"
+                aria-label={t('removeScan')}
+                onClick={() => setScan(null)}
+              >
+                <X aria-hidden className="size-4" />
+              </Button>
+            </div>
+          )}
+        </div>
         <div className="space-y-2">
           <Label htmlFor="quick-amount">{t('amount')}</Label>
           <CentsInput

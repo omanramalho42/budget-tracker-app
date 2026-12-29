@@ -4,8 +4,9 @@ import { useTranslations } from 'next-intl'
 import React from 'react'
 
 import { useAccounts } from '@/app/(dashboard)/_components/account-picker'
-import CreditCardDialog from '@/app/(dashboard)/_components/credit-card-dialog'
+import AccountDialog from '@/app/(dashboard)/_components/account-dialog'
 
+import { AccountIcon } from '@/components/account-icon'
 import SkeletonWrapper from '@/components/skeleton-wrapper'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -13,7 +14,7 @@ import { Button } from '@/components/ui/button'
 import { GetFormatterForCurrency } from '@/lib/helpers'
 import { BankAccountTypeLabel } from '@/schema/account'
 
-import { CreditCard, Plus } from 'lucide-react'
+import { Plus } from 'lucide-react'
 
 export function WizardAccounts() {
   const t = useTranslations('WizardAccounts')
@@ -35,7 +36,10 @@ export function WizardAccounts() {
                 style={{ borderLeftColor: account.color }}
               >
                 <div className="flex min-w-0 items-center gap-2">
-                  <CreditCard className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  <AccountIcon
+                    type={account.type}
+                    className="h-4 w-4 shrink-0 text-muted-foreground"
+                  />
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium">
                       {account.name}
@@ -64,7 +68,7 @@ export function WizardAccounts() {
         )}
       </SkeletonWrapper>
 
-      <CreditCardDialog
+      <AccountDialog
         trigger={
           <Button variant="outline" className="w-full gap-2 border-dashed">
             <Plus className="h-4 w-4" />

@@ -12,6 +12,7 @@ import {
   PhoneCall,
   PiggyBank,
   ReceiptText,
+  ScanLine,
   Share2,
   ShoppingBag,
   ShieldCheck,
@@ -36,6 +37,14 @@ export type Release = {
  * topo faz o Monny voar de novo para todo mundo.
  */
 export const RELEASES: [Release, ...Release[]] = [
+  {
+    id: '2026-12-29-scanner-rapido',
+    date: '2026-12-29',
+    changes: [
+      { icon: ScanLine, title: 'quickScanTitle', text: 'quickScanText' },
+      { icon: CreditCard, title: 'accountsTitle', text: 'accountsText' },
+    ],
+  },
   {
     id: '2026-12-28-compras',
     date: '2026-12-28',

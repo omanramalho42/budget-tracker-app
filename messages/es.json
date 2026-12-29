@@ -11,11 +11,14 @@
     "noLinkedAccount": "Sin cuenta vinculada"
   },
   "AccountsOverview": {
-    "allCards": "Todas las tarjetas",
-    "cardsInCurrency": "{count, plural, one {# tarjeta} other {# tarjetas}} en {currency} · {otherCurrencies} en otra moneda",
-    "cardCount": "{count, plural, one {# tarjeta} other {# tarjetas}}",
+    "allCards": "Todas las cuentas",
+    "cardsInCurrency": "{count, plural, one {# cuenta} other {# cuentas}} en {currency} · {otherCurrencies} en otra moneda",
+    "cardCount": "{count, plural, one {# cuenta o tarjeta} other {# cuentas y tarjetas}}",
     "availableOf": "Disponible {currency} de {currency2}",
-    "newCard": "Nueva tarjeta"
+    "newCard": "Cuenta o tarjeta",
+    "overLimit": "Por encima del límite",
+    "availableLimit": "Límite disponible",
+    "usedOf": "Usado {used} de {limit}"
   },
   "CategoriesStats": {
     "distribution": "Distribución por categoría",
@@ -135,7 +138,8 @@
     "setADateForThis": "Define una fecha para esto",
     "cancel": "Cancelar",
     "checking": "Consultando…",
-    "create": "Crear"
+    "create": "Crear",
+    "repeatThis": "Repetir o dividir en cuotas"
   },
   "ReceiptScanner": {
     "title": "Escanear recibo",
@@ -162,19 +166,18 @@
     "photoAttached": "Se adjuntará a la transacción",
     "use": "Usar en la transacción"
   },
-  "CreditCardDialog": {
-    "cardUpdated": "Tarjeta {name} actualizada",
-    "cardAdded": "Tarjeta {name} registrada 🎉",
+  "AccountDialog": {
+    "cardUpdated": "{name}: datos actualizados",
+    "cardAdded": "{name}: registro hecho 🎉",
     "somethingWentWrong": "Algo salió mal",
-    "savingCard": "Guardando tarjeta...",
-    "addingCard": "Registrando tarjeta...",
-    "newCard": "Nueva tarjeta",
-    "editCard": "Editar tarjeta",
-    "addCard": "Registrar tarjeta",
+    "savingCard": "Guardando...",
+    "addingCard": "Registrando...",
+    "newCard": "Nueva cuenta o tarjeta",
+    "editCard": "Editar cuenta o tarjeta",
+    "addCard": "Registrar",
     "enterTheLimitAndStatementDays": "Indica el límite y los días de la factura para saber cuánto puedes gastar todavía y cuándo pagar.",
     "limit": "Límite",
     "cardName": "Nombre de la tarjeta",
-    "eGNubankVisaPlatinum": "Ej.: Nubank, Visa Platinum",
     "limitInBrazilianReais": "Límite en reales",
     "closingDay": "Día de cierre",
     "dueDay": "Día de vencimiento",
@@ -183,12 +186,24 @@
     "andIsDueOn": "y vence el",
     "color": "Color",
     "colorOption": "Color {color}",
-    "defaultCard": "Tarjeta predeterminada",
+    "defaultCard": "Cuenta principal",
     "preselectedWhenYouCreateTransactions": "Ya viene seleccionada al crear transacciones",
     "cancel": "Cancelar",
     "saveChanges": "Guardar cambios",
     "day": "Día",
-    "dayOption": "Día {value}"
+    "dayOption": "Día {value}",
+    "type": "Tipo de cuenta",
+    "balance": "Saldo",
+    "enterTheBalance": "Indica cuánto tienes hoy. Cada ingreso o gasto en esta cuenta actualiza el saldo.",
+    "accountName": "Nombre de la cuenta",
+    "howMuchYouHave": "Cuánto tienes hoy",
+    "balanceHint": "No tiene límite ni factura. Si está en negativo, empieza con el signo menos.",
+    "balanceKeep": "Déjalo en blanco para mantener el saldo actual.",
+    "example_CREDIT_CARD": "Ej.: Nubank, Visa Platinum",
+    "example_CHECKING": "Ej.: Pix Nubank",
+    "example_SAVINGS": "Ej.: Ahorro del banco",
+    "example_WALLET": "Ej.: Efectivo en la cartera",
+    "example_INVESTMENT": "Ej.: Fondo de inversión"
   },
   "CardStyleDialog": {
     "customize": "Personalizar diseño",
@@ -217,12 +232,12 @@
     "limit": "Límite"
   },
   "DeleteAccountDialog": {
-    "cardRemoved": "Tarjeta eliminada con éxito",
+    "cardRemoved": "Eliminado con éxito",
     "somethingWentWrong": "Algo salió mal",
-    "removeCardTitle": "¿Eliminar la tarjeta {name}?",
-    "thisCardsTransactionsWontBeDeleted": "Las transacciones de esta tarjeta no se borran: quedan sin tarjeta vinculada. Esta acción no se puede deshacer.",
+    "removeCardTitle": "¿Eliminar {name}?",
+    "thisCardsTransactionsWontBeDeleted": "Sus transacciones no se eliminarán: quedan sin cuenta vinculada. Esta acción no se puede deshacer.",
     "cancel": "Cancelar",
-    "removingCard": "Eliminando tarjeta...",
+    "removingCard": "Eliminando...",
     "continue": "Continuar"
   },
   "DeleteCategoryDialog": {
@@ -1290,12 +1305,12 @@
     "noCategoriesFor": "Sin categorías de",
     "yet": "todavía",
     "createOneToGetStarted": "Crea una para empezar",
-    "defaultCardUpdated": "Tarjeta predeterminada actualizada",
+    "defaultCardUpdated": "Cuenta principal actualizada",
     "somethingWentWrong": "Algo salió mal",
-    "cards": "Tarjetas",
-    "limitClosingDayAndDueDay": "Límite, cierre y vencimiento de cada tarjeta",
-    "youHaventAddedAnyCardsYet": "Todavía no registraste ninguna tarjeta",
-    "addOneToTrackTheLimit": "Registra una para seguir el límite y las fechas de la factura",
+    "cards": "Cuentas y tarjetas",
+    "limitClosingDayAndDueDay": "Saldo de las cuentas, límite y factura de las tarjetas",
+    "youHaventAddedAnyCardsYet": "Aún no has registrado ninguna cuenta o tarjeta",
+    "addOneToTrackTheLimit": "Registra una para seguir el saldo, el límite y la factura",
     "availableLimit": "Límite disponible",
     "balance": "Saldo",
     "totalLimit": "Límite total",
@@ -1304,7 +1319,8 @@
     "edit": "Editar",
     "remove": "Eliminar",
     "countryTitle": "País e idioma",
-    "countryDescription": "El idioma cambia los textos de la app, y el país, el formato de las fechas."
+    "countryDescription": "El idioma cambia los textos de la app, y el país, el formato de las fechas.",
+    "overLimit": "Por encima del límite"
   },
   "NotificationsPage": {
     "notifications": "Notificaciones",
@@ -1321,7 +1337,7 @@
     "newTransaction": "Nueva transacción",
     "newDeposit": "Nuevo depósito 🤑",
     "newWithdrawal": "Nuevo retiro 😡",
-    "newCard": "Nueva tarjeta"
+    "newCard": "Cuenta o tarjeta"
   },
   "Diagnosis": {
     "title": "¿Cómo está tu mundo financiero?",
@@ -1613,8 +1629,8 @@
     "noValidScopeRequested": "No se solicitó ningún permiso válido."
   },
   "WizardAccounts": {
-    "addAnotherCard": "Agregar otra tarjeta",
-    "addCard": "Agregar tarjeta"
+    "addAnotherCard": "Agregar otra cuenta o tarjeta",
+    "addCard": "Agregar cuenta o tarjeta"
   },
   "WizardPage": {
     "welcome": "Te damos la bienvenida,",
@@ -1622,15 +1638,15 @@
     "youCanChangeTheseSettingsAt": "Puedes cambiar esta configuración en cualquier momento.",
     "currency": "Moneda",
     "setYourDefaultCurrencyItsUsed": "Define tu moneda predeterminada. Se usa en las transacciones y en las nuevas tarjetas.",
-    "cards": "Tarjetas",
+    "cards": "Cuentas y tarjetas",
     "optional": "(opcional)",
-    "addYourCardsWithTheirLimit": "Registra tus tarjetas con límite, día de cierre y día de vencimiento. Puedes agregar otras después en Administrar.",
+    "addYourCardsWithTheirLimit": "Registra tu cuenta de Pix con el saldo de hoy y tus tarjetas con el límite y los días de la factura. Puedes agregar más después en Administrar.",
     "imReadyTakeMeToThe": "Todo listo, llévame al panel",
     "countryTitle": "País e idioma",
     "countryDescription": "El país sugiere el idioma y la moneda. Puedes cambiar cada uno."
   },
   "CreditCardVisual": {
-    "cardName": "Nombre de la tarjeta",
+    "cardName": "Nombre",
     "closesAndDue": "Cierra {closingDay} · Vence {dueDay}"
   },
   "CurrencyComboBox": {
@@ -1844,7 +1860,11 @@
     "itemsTitle": "Ítems del estado de cuenta para quien compró",
     "itemsText": "Envía a otra persona sus ítems para que los lea, descarte o aplique en su cuenta.",
     "purchaseTitle": "Registra lo que ya compraste",
-    "purchaseText": "Guarda producto, foto, factura y recibo sin buscar antes. Después, pide a Monny o por WhatsApp la garantía y las fotos."
+    "purchaseText": "Guarda producto, foto, factura y recibo sin buscar antes. Después, pide a Monny o por WhatsApp la garantía y las fotos.",
+    "quickScanTitle": "Escáner en el registro rápido",
+    "quickScanText": "Ábrelo con toques en el celular, fotografía la factura y Monny completa valor, nombre, fecha e ítems.",
+    "accountsTitle": "Cuenta de Pix, ahorro y efectivo",
+    "accountsText": "Registra cuentas sin límite, con el saldo de hoy. En la tarjeta, ves cuándo pasaste del límite y por cuánto."
   },
   "WhatsAppLiveSync": {
     "arrivedFromWhatsApp": "{value} de {amount} llegó por WhatsApp",
@@ -1853,9 +1873,7 @@
   },
   "AccountErrors": {
     "theresAlreadyAnAccountWithThat": "Ya existe una cuenta con ese nombre",
-    "accountNotFound": "Cuenta no encontrada",
-    "theresAlreadyACardWithThat": "Ya existe una tarjeta con ese nombre",
-    "cardNotFound": "Tarjeta no encontrada"
+    "accountNotFound": "Cuenta no encontrada"
   },
   "AssistantErrors": {
     "audioUnavailable": "El envío de audio no está disponible ahora. Puedes escribirle a Monny.",
@@ -2132,10 +2150,10 @@
     "historyRequirement": "Para estimar dónde ahorrar, registra al menos cinco gastos distribuidos en dos meses ya cerrados. Incluye las categorías y los depósitos para mejorar el análisis."
   },
   "Validation": {
-    "checkingAccount": "Cuenta corriente",
+    "checkingAccount": "Cuenta / Pix",
     "savingsAccount": "Caja de ahorro",
     "creditCard": "Tarjeta de crédito",
-    "walletCash": "Cartera / efectivo",
+    "walletCash": "Efectivo",
     "investments": "Inversiones",
     "nameTooShort": "Usa un nombre con al menos 2 letras",
     "nameTooLong": "Usa como máximo 40 caracteres",
@@ -3844,7 +3862,12 @@
     "saved": "¡Registrado!",
     "again": "Registrar otro",
     "seeAll": "Ver transacciones",
-    "failed": "No se pudo guardar. Revisa tu conexión e inténtalo de nuevo."
+    "failed": "No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.",
+    "scan": "Escanear factura o recibo",
+    "scanAgain": "Escanear otra foto",
+    "scanned": "Factura leída",
+    "scannedItems": "{count, plural, =0 {sin ítems} one {# ítem} other {# ítems}}",
+    "removeScan": "Quitar la factura del registro"
   },
   "SharedItems": {
     "share": "Compartir",

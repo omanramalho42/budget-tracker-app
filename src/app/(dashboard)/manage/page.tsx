@@ -39,7 +39,7 @@ import { useCategoryName } from '@/hooks/use-category-name'
 import { cn } from '@/lib/utils'
 import { Category } from '@prisma/client'
 import DeleteCategoryDialog from '../_components/delete-category-dialog'
-import CreditCardDialog from '../_components/credit-card-dialog'
+import AccountDialog from '../_components/account-dialog'
 import { CreditCardVisual } from '@/components/credit-card-visual'
 import CardStyleDialog from '../_components/card-style-dialog'
 import DeleteAccountDialog from '../_components/delete-account-dialog'
@@ -287,7 +287,7 @@ function CardList() {
               </div>
             </div>
 
-            <CreditCardDialog />
+            <AccountDialog />
           </CardTitle>
         </CardHeader>
         <Separator />
@@ -308,12 +308,19 @@ function CardList() {
               return (
                 <div key={card.id} className="flex flex-col gap-2">
                   <CreditCardVisual
+                    type={card.type}
                     name={card.name}
                     color={card.color}
                     cardStyle={card.cardStyle}
                     closingDay={card.closingDay}
                     dueDay={card.dueDay}
-                    amountLabel={hasLimit ? t('availableLimit') : t('balance')}
+                    amountLabel={t(
+                      !hasLimit
+                        ? 'balance'
+                        : card.availableCredit! < 0
+                          ? 'overLimit'
+                          : 'availableLimit',
+                    )}
                     amount={formatter.format(
                       hasLimit ? card.availableCredit! : card.balance,
                     )}
@@ -345,7 +352,7 @@ function CardList() {
                         {t('makeDefault')}
                       </Button>
                     )}
-                    <CreditCardDialog
+                    <AccountDialog
                       card={card}
                       trigger={
                         <Button

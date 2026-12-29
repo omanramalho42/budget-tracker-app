@@ -40,3 +40,13 @@ export function formatDayMonth(date: Date, locale: string) {
 export function padDay(day?: number | null) {
   return day ? String(day).padStart(2, '0') : '--'
 }
+
+/**
+ * Quanto do limite está em uso e quanto sobra. `left` fica negativo quando os
+ * gastos passam do limite: é o valor excedido.
+ */
+export function limitUsage(balance: number, creditLimit: number) {
+  const cents = (value: number) => Math.round(value * 100)
+  const used = Math.max(0, -cents(balance))
+  return { used: used / 100, left: (cents(creditLimit) - used) / 100 }
+}
