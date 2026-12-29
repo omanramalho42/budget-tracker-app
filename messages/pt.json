@@ -88,7 +88,8 @@
     "tapToSelect": "Toque para selecionar",
     "thisIconRepresentsYourCategory": "Esse ícone representa visualmente sua categoria",
     "cancel": "Cancelar",
-    "create": "Criar"
+    "create": "Criar",
+    "chooseIcon": "Escolha um ícone"
   },
   "CreateTransactionDialog": {
     "purchaseAt": "Compra em",

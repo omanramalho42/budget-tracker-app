@@ -31,11 +31,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from '@/components/ui/popover'
 import { Button } from '@/components/ui/button'
 import {
   Form,
@@ -110,6 +105,7 @@ function CreateCategoryDialog({
     if (next && initialName?.trim()) form.setValue('name', initialName.trim())
   }
   const [iconSearch, setIconSearch] = useState('')
+  const [picking, setPicking] = useState(false)
   const form = useForm<CreateCategoriesSchemaType>({
     resolver: zodResolver(CreateCategoriesSchema),
     defaultValues: {
@@ -235,9 +231,12 @@ function CreateCategoryDialog({
                     <FormControl>
                       <div className="space-y-3 rounded-xl border p-3">
                         <div className="grid gap-3 sm:grid-cols-[120px_1fr]">
-                          <Popover>
-                            <PopoverTrigger asChild>
+                          {/* em uma janela própria: preso ao botão, o
+                              seletor não cabe na tela do celular */}
+                          <Dialog open={picking} onOpenChange={setPicking}>
+                            <DialogTrigger asChild>
                               <Button
+                                type="button"
                                 variant="outline"
                                 className="min-h-28 w-full"
                               >
@@ -259,14 +258,23 @@ function CreateCategoryDialog({
                                   </div>
                                 )}
                               </Button>
-                            </PopoverTrigger>
-
-                            <PopoverContent
-                              side="bottom"
-                              align="center"
-                              className="max-h-[80vh] w-[95vw] max-w-sm overflow-hidden p-0 sm:w-[420px]"
+                            </DialogTrigger>
+                            <DialogContent
+                              aria-describedby={undefined}
+                              className="flex h-[min(85dvh,30rem)] w-[calc(100vw-1rem)] max-w-md flex-col gap-3 overflow-hidden rounded-2xl p-3"
                             >
-                              <div className="max-h-[70vh] overflow-y-auto">
+                              <DialogHeader className="shrink-0 px-1 pt-1 text-left">
+                                <DialogTitle className="pr-8 text-base">
+                                  {t('chooseIcon')}
+                                </DialogTitle>
+                              </DialogHeader>
+                              <div
+                                className="min-h-0 flex-1 [&>div]:h-full [&_em-emoji-picker]:h-full [&_em-emoji-picker]:max-h-none [&_em-emoji-picker]:min-h-0 [&_em-emoji-picker]:w-full"
+                                // a trava de rolagem da janela não enxerga a
+                                // lista de dentro do seletor e a bloquearia
+                                onTouchMove={(event) => event.stopPropagation()}
+                                onWheel={(event) => event.stopPropagation()}
+                              >
                                 <Picker
                                   data={data}
                                   // o seletor só lê o idioma ao ser montado
@@ -274,19 +282,22 @@ function CreateCategoryDialog({
                                   locale={language}
                                   i18n={EMOJI_TEXTS[language]}
                                   theme={theme.resolvedTheme}
+                                  // cabe quantos emojis a largura permitir
+                                  dynamicWidth
                                   navPosition="bottom"
-                                  previewPosition="top"
+                                  previewPosition="none"
                                   searchPosition="sticky"
-                                  skinTonePosition="preview"
+                                  skinTonePosition="search"
                                   onEmojiSelect={(emoji: {
                                     native: string
                                   }) => {
                                     field.onChange(emoji.native)
+                                    setPicking(false)
                                   }}
                                 />
                               </div>
-                            </PopoverContent>
-                          </Popover>
+                            </DialogContent>
+                          </Dialog>
                           <div className="space-y-3">
                             <Input
                               value={iconSearch}
