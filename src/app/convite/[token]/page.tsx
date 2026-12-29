@@ -5,6 +5,10 @@ import { redirect } from 'next/navigation'
 import { getLocale, getTranslations } from 'next-intl/server'
 
 import { SubmitButton } from '@/app/lembrete/submit-button'
+import {
+  Confetti,
+  GoalJoinedScene,
+} from '@/components/social/goal-joined-scene'
 import { publicUrl } from '@/lib/app-url'
 import { getNotificationUserId } from '@/lib/notifications'
 import { prisma } from '@/lib/prisma'
@@ -12,8 +16,10 @@ import { formatMoney } from '@/lib/reminders'
 import {
   acceptInvite,
   closeInvite,
+  personFields,
   readInvite,
   SocialError,
+  toPerson,
 } from '@/lib/social'
 import { syncCurrentUser } from '@/lib/sync-user'
 import { SOCIAL_ERRORS } from '@/schema/social'
@@ -118,8 +124,27 @@ export default async function InviteLinkPage({
       (await prisma.user.count({
         where: { id: viewerId, settings: {}, bankAccounts: { some: {} } },
       }))
+    const me =
+      kind === 'goal' && viewerId
+        ? await prisma.user.findUnique({
+            where: { id: viewerId },
+            select: personFields,
+          })
+        : null
     return (
-      <Frame art="/monny/conquista.webp" title={t(`${kind}Joined`, names)}>
+      <Frame
+        art={
+          me ? (
+            <>
+              <Confetti />
+              <GoalJoinedScene me person={toPerson(me)} className="mx-auto" />
+            </>
+          ) : (
+            '/monny/conquista.webp'
+          )
+        }
+        title={t(`${kind}Joined`, names)}
+      >
         <p>{t(ready ? `${kind}JoinedText` : 'setupText')}</p>
         <Link
           href={!ready ? '/wizard' : kind === 'goal' ? '/cofrinho' : '/amigos'}
@@ -226,24 +251,28 @@ function Frame({
   title,
   children,
 }: {
-  art: string
+  /** Imagem ou a cena animada. */
+  art: React.ReactNode
   title: string
   children: React.ReactNode
 }) {
-  const scene = art.includes('/passos/')
   return (
-    <div className="dark grid min-h-dvh place-items-center bg-[#1a0b47] px-5 py-8 font-[family-name:var(--font-geist-sans)] text-white">
+    <div className="dark relative grid min-h-dvh place-items-center overflow-hidden bg-[#1a0b47] px-5 py-8 font-[family-name:var(--font-geist-sans)] text-white">
       <div className="w-full max-w-md space-y-6 text-lg leading-snug text-violet-100">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={art}
-          alt=""
-          className={
-            scene
-              ? 'aspect-[4/3] w-full rounded-3xl object-cover'
-              : 'mx-auto h-56 w-auto'
-          }
-        />
+        {typeof art === 'string' ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={art}
+            alt=""
+            className={
+              art.includes('/passos/')
+                ? 'aspect-[4/3] w-full rounded-3xl object-cover'
+                : 'mx-auto h-56 w-auto'
+            }
+          />
+        ) : (
+          art
+        )}
         <h1 className="text-balance break-words text-3xl font-black leading-[1.1] tracking-tight text-white">
           {title}
         </h1>

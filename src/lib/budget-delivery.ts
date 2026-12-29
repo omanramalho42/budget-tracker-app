@@ -260,7 +260,7 @@ export async function deliverBudgetChannel(id: string, channel: Channel) {
     const body = own?.text ?? general.text
     const payload = JSON.stringify({
       id,
-      ...pushNotice(notice.dedupeKey, language, { title, body }),
+      ...pushNotice(notice.dedupeKey, language, { title, body }, id),
       ...(lead && { url: '/admin#leads' }),
       unread: await countUnreadNotifications(notice.userId),
     })
