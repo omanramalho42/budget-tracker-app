@@ -25,6 +25,7 @@ import { Input } from './ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from './ui/dialog'
 
 import { useSignOut } from '@/hooks/use-sign-out'
+import { useSocialPending } from '@/hooks/use-social'
 import { cn } from '@/lib/utils'
 import { coverScreen, plainClick } from '@/components/cover-screen'
 import { StreakPill } from './achievements/streak-pill'
@@ -52,6 +53,7 @@ const items = [
   { label: 'transactions', link: '/transactions' },
   { label: 'assistant', link: '/assistente' },
   { label: 'savings', link: '/cofrinho' },
+  { label: 'friends', link: '/amigos' },
   { label: 'saveMoney', link: '/economizar' },
   { label: 'manage', link: '/manage' },
 ] as const
@@ -79,6 +81,7 @@ function NavigationLinks({ onSelect }: { onSelect?: () => void }) {
   const router = useRouter()
   const allowed = usePlanGate()
   const selected = useRef<string>()
+  const waiting = useSocialPending().data ?? 0
   return items.map(({ label, link }) => {
     const active =
       pathname === link || (link !== '/' && pathname.startsWith(link + '/'))
@@ -119,6 +122,12 @@ function NavigationLinks({ onSelect }: { onSelect?: () => void }) {
           />
         )}
         {t(label)}
+        {link === '/amigos' && waiting > 0 && (
+          <span className="ml-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-rose-600 px-1 text-xs font-bold tabular-nums text-white">
+            <span aria-hidden>{waiting > 9 ? '9+' : waiting}</span>
+            <span className="sr-only">{t('waiting', { count: waiting })}</span>
+          </span>
+        )}
       </Link>
     )
   })
@@ -280,8 +289,10 @@ export function Navbar({ isAdmin }: { isAdmin: boolean }) {
             aria-label={t('searchShortcuts')}
           >
             <Search className="size-4" />
-            <span className="hidden lg:inline">{t('search')}</span>
-            <kbd className="ml-2 hidden rounded bg-muted px-1.5 py-0.5 text-xs lg:inline">
+            <span className="hidden lg:max-xl:inline 2xl:inline">
+              {t('search')}
+            </span>
+            <kbd className="ml-2 hidden rounded bg-muted px-1.5 py-0.5 text-xs lg:max-xl:inline 2xl:inline">
               Ctrl K
             </kbd>
           </Button>

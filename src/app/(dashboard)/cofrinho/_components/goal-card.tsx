@@ -38,6 +38,7 @@ import {
 } from '../../_actions/savings'
 
 import GoalDialog from './goal-dialog'
+import { GoalPeople } from './goal-people'
 import MovementDialog from './movement-dialog'
 
 import {
@@ -61,6 +62,8 @@ export default function GoalCard({ goal }: { goal: SavingsGoalWithSummary }) {
   const [showHistory, setShowHistory] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [editing, setEditing] = useState(false)
+
+  const shared = goal.people.length > 1
 
   const refresh = async () => {
     await queryClient.invalidateQueries({ queryKey: ['savings-goals'] })
@@ -116,37 +119,44 @@ export default function GoalCard({ goal }: { goal: SavingsGoalWithSummary }) {
               </span>
             </span>
           </span>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label={t('goalOptions')}>
-                <MoreVertical className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => setEditing(true)}>
-                <Pencil className="mr-2 h-4 w-4" /> {t('edit')}
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => archive.mutate()}>
-                {goal.archived ? (
-                  <>
-                    <ArchiveRestore className="mr-2 h-4 w-4" />{' '}
-                    {t('reactivate')}
-                  </>
-                ) : (
-                  <>
-                    <Archive className="mr-2 h-4 w-4" /> {t('archive')}
-                  </>
-                )}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                className="text-rose-500 focus:text-rose-500"
-                onSelect={() => setConfirmDelete(true)}
-              >
-                <Trash2 className="mr-2 h-4 w-4" /> {t('delete')}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          {/* em conjunto, só o dono edita, arquiva e exclui */}
+          {goal.isOwner && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t('goalOptions')}
+                >
+                  <MoreVertical className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onSelect={() => setEditing(true)}>
+                  <Pencil className="mr-2 h-4 w-4" /> {t('edit')}
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => archive.mutate()}>
+                  {goal.archived ? (
+                    <>
+                      <ArchiveRestore className="mr-2 h-4 w-4" />{' '}
+                      {t('reactivate')}
+                    </>
+                  ) : (
+                    <>
+                      <Archive className="mr-2 h-4 w-4" /> {t('archive')}
+                    </>
+                  )}
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  className="text-rose-500 focus:text-rose-500"
+                  onSelect={() => setConfirmDelete(true)}
+                >
+                  <Trash2 className="mr-2 h-4 w-4" /> {t('delete')}
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
         </CardTitle>
       </CardHeader>
 
@@ -217,8 +227,17 @@ export default function GoalCard({ goal }: { goal: SavingsGoalWithSummary }) {
                   monthlyNeeded: formatter.format(goal.monthlyNeeded ?? 0),
                   monthsLeft: goal.monthsLeft ?? 0,
                 })}
+            {shared &&
+              !goal.isOverdue &&
+              ` ${t('perPerson', {
+                amount: formatter.format(
+                  (goal.monthlyNeeded ?? 0) / goal.people.length,
+                ),
+              })}`}
           </p>
         )}
+
+        <GoalPeople goal={goal} />
 
         {(goal.cdiPercent !== null || goal.yield.pending > 0) && (
           <YieldBox goal={goal} />
@@ -242,7 +261,7 @@ export default function GoalCard({ goal }: { goal: SavingsGoalWithSummary }) {
                 <Button
                   variant="outline"
                   className="gap-1"
-                  disabled={goal.saved <= 0}
+                  disabled={goal.mine <= 0}
                 >
                   <Minus className="h-4 w-4" /> {t('withdraw')}
                 </Button>
@@ -277,6 +296,7 @@ export default function GoalCard({ goal }: { goal: SavingsGoalWithSummary }) {
                       {new Date(d.date).toLocaleDateString(locale, {
                         dateStyle: 'short',
                       })}
+                      {shared || !d.isMine ? ` · ${d.authorName}` : ''}
                       {d.isYield ? ` · ${t('yieldEntry')}` : ''}
                       {d.note ? ` · ${d.note}` : ''}
                     </span>
@@ -289,10 +309,11 @@ export default function GoalCard({ goal }: { goal: SavingsGoalWithSummary }) {
                         {d.amount >= 0 ? '+' : '−'}
                         {formatter.format(Math.abs(d.amount))}
                       </span>
+                      {/* cada um desfaz só o que lançou */}
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="h-6 w-6"
+                        className={cn('h-6 w-6', !d.isMine && 'invisible')}
                         aria-label={t('undoMovement')}
                         disabled={removeMovement.isPending}
                         onClick={() => removeMovement.mutate(d.id)}
@@ -322,7 +343,7 @@ export default function GoalCard({ goal }: { goal: SavingsGoalWithSummary }) {
               {t('deleteTitle', { name: goal.name })}
             </AlertDialogTitle>
             <AlertDialogDescription>
-              {t('theGoalAndAllItsMovements')}
+              {t(shared ? 'deleteShared' : 'theGoalAndAllItsMovements')}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

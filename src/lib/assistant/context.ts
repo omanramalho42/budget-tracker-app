@@ -5,6 +5,7 @@ import { UNCATEGORIZED } from '@/lib/constants'
 import { analysisStart, analyzeSpending } from '@/lib/expense-analysis'
 import { evaluateAssistants } from '@/lib/financial-assistants'
 import { GetFormatterForCurrency } from '@/lib/helpers'
+import { visibleGoals } from '@/lib/social'
 import { prisma } from '@/lib/prisma'
 import { formatDay, remainingAmount } from '@/lib/reminders'
 import { summarizeGoal } from '@/lib/savings'
@@ -46,8 +47,11 @@ export async function buildAnalysis(userId: string) {
       },
     }),
     prisma.savingsGoal.findMany({
-      where: { userId, archived: false },
-      include: { deposits: { select: { amount: true, date: true } } },
+      where: { archived: false, ...visibleGoals(userId) },
+      include: {
+        deposits: { select: { amount: true, date: true } },
+        _count: { select: { members: true } },
+      },
     }),
     prisma.userSettings.findUnique({
       where: { userId },
@@ -61,6 +65,7 @@ export async function buildAnalysis(userId: string) {
     icon: goal.icon,
     targetAmount: goal.targetAmount,
     targetDate: goal.targetDate,
+    people: goal._count.members + 1,
     ...summarizeGoal(goal, goal.deposits),
   }))
 
@@ -68,6 +73,11 @@ export async function buildAnalysis(userId: string) {
   const sameCurrencyGoals = goalSummaries.filter(
     (_, index) => goals[index].currency === currency,
   )
+  // em conjunto, a análise conta só a parte de uma pessoa no que falta
+  .map((goal) => ({
+    ...goal,
+    monthlyNeeded: goal.monthlyNeeded && goal.monthlyNeeded / goal.people,
+  }))
   const tCategory = await getTranslations('CategoryPicker')
   const named = transactions.map((transaction) =>
     transaction.category.name === UNCATEGORIZED
@@ -172,6 +182,8 @@ export async function financialSummary(
       falta: g.remaining,
       prazo: g.targetDate ? g.targetDate.toISOString().slice(0, 10) : null,
       porMesNecessario: g.monthlyNeeded,
+      // os valores acima são do grupo todo
+      pessoasNoCofrinho: g.people,
     })),
     // cadastrados em Assistente; ainda não viraram lançamentos
     lembretes: reminders.map((reminder) => ({

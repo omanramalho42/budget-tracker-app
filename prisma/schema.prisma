@@ -72,6 +72,16 @@ model User {
   diagnosis                    Diagnosis?
   purchaseBundles              PurchaseBundle[]
   wishes                       WishItem[]
+  // o @ que a pessoa escolheu; sem ele, ninguém a encontra pela busca
+  username                     String?                       @unique
+  friendsLow                   Friendship[]                  @relation("low")
+  friendsHigh                  Friendship[]                  @relation("high")
+  invitesSent                  SocialInvite[]                @relation("sender")
+  invitesReceived              SocialInvite[]                @relation("recipient")
+  goalMemberships              GoalMember[]
+  savingsDeposits              SavingsDeposit[]
+  sharedBills                  SharedBill[]
+  billShares                   BillShare[]
 }
 
 // Quiz da página pública, trazido para o app por quem assina
@@ -616,6 +626,7 @@ model Transaction {
   shownInMessages    MessageReceipt[]
   purchaseItem       PurchaseBundleItem?
   wish               WishItem?
+  sharedBill         SharedBill?
 
   @@unique([userId, fingerprint])
   @@index([sourceApp, sourceRefId])
@@ -714,6 +725,9 @@ model SavingsGoal {
   userId       String
   user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   deposits     SavingsDeposit[]
+  // quem guarda junto com o dono (userId)
+  members      GoalMember[]
+  invites      SocialInvite[]
   diagnosis    Diagnosis?
   wish         WishItem?
 
@@ -731,8 +745,12 @@ model SavingsDeposit {
   date      DateTime    @default(now())
   goalId    String
   goal      SavingsGoal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  // quem guardou; null = o dono do objetivo
+  authorId  String?
+  author    User?       @relation(fields: [authorId], references: [id], onDelete: Cascade)
 
   @@index([goalId, date])
+  @@index([authorId])
 }
 
 // Taxa anual do CDI a partir do dia em que o app a viu mudar. Vale para todos
@@ -1179,4 +1197,97 @@ model WishProof {
   wish      WishItem @relation(fields: [wishId], references: [id], onDelete: Cascade)
 
   @@index([wishId])
+}
+
+/// Amizade, uma linha por par: `lowId` é sempre o menor dos dois ids.
+model Friendship {
+  id        String   @id @default(uuid())
+  createdAt DateTime @default(now())
+  lowId     String
+  highId    String
+  low       User     @relation("low", fields: [lowId], references: [id], onDelete: Cascade)
+  high      User     @relation("high", fields: [highId], references: [id], onDelete: Cascade)
+
+  @@unique([lowId, highId])
+  @@index([highId])
+}
+
+/// Convite por link (sem destinatário) ou para alguém que já usa o app.
+model SocialInvite {
+  id          String       @id @default(uuid())
+  createdAt   DateTime     @default(now())
+  expiresAt   DateTime
+  token       String       @unique
+  // friend | goal | bill
+  kind        String
+  // pending | accepted | declined | canceled
+  status      String       @default("pending")
+  respondedAt DateTime?
+  senderId    String
+  recipientId String?
+  goalId      String?
+  shareId     String?
+  sender      User         @relation("sender", fields: [senderId], references: [id], onDelete: Cascade)
+  recipient   User?        @relation("recipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  goal        SavingsGoal? @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  share       BillShare?   @relation(fields: [shareId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, status])
+  @@index([senderId, status])
+  @@index([goalId])
+  @@index([shareId])
+}
+
+/// Quem entrou no cofrinho de outra pessoa.
+model GoalMember {
+  id        String      @id @default(uuid())
+  createdAt DateTime    @default(now())
+  goalId    String
+  userId    String
+  goal      SavingsGoal @relation(fields: [goalId], references: [id], onDelete: Cascade)
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([goalId, userId])
+  @@index([userId])
+}
+
+/// Conta paga por uma pessoa (o dono) e dividida com outras.
+model SharedBill {
+  id            String       @id @default(uuid())
+  createdAt     DateTime     @default(now())
+  title         String
+  totalCents    Int
+  currency      String       @default("BRL")
+  date          DateTime     @db.Date
+  ownerId       String
+  // o gasto que deu origem à divisão, para não dividir duas vezes
+  transactionId String?      @unique
+  owner         User         @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  transaction   Transaction? @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+  shares        BillShare[]
+
+  @@index([ownerId, date])
+}
+
+/// Quanto cada um deve a quem pagou. A parte do dono é o que sobra do total.
+model BillShare {
+  id              String         @id @default(uuid())
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  billId          String
+  // null: alguém sem conta no app, só pelo nome
+  personId        String?
+  name            String
+  cents           Int
+  // pending | claimed (disse que pagou) | settled (o dono recebeu) | declined
+  status          String         @default("pending")
+  // já virou transação de quem pagou a parte e de quem recebeu
+  expenseRecorded Boolean        @default(false)
+  incomeRecorded  Boolean        @default(false)
+  bill            SharedBill     @relation(fields: [billId], references: [id], onDelete: Cascade)
+  person          User?          @relation(fields: [personId], references: [id], onDelete: SetNull)
+  invites         SocialInvite[]
+
+  @@unique([billId, personId])
+  @@index([personId, status])
 }

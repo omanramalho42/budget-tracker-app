@@ -41,6 +41,14 @@ const definitions: Record<TourPageId, { intro: Copy; steps: TourStep[] }> = {
       step('[data-tour="savings-goals"]', ['Movimente cada objetivo', 'Manage each goal', 'Gestiona cada meta'], ['Em cada cartão você pode guardar ou retirar dinheiro e acompanhar o prazo.', 'On each goal card, save or withdraw money and track the deadline.', 'En cada tarjeta puedes ahorrar o retirar dinero y seguir la fecha límite.']),
     ],
   },
+  friends: {
+    intro: ['Aqui você convida amigos, guarda dinheiro junto e divide contas.', 'Invite friends, save together, and split bills here.', 'Aquí invitas a amigos, ahorras en conjunto y divides cuentas.'],
+    steps: [
+      step('[data-tour="friends-actions"]', ['Convide e divida', 'Invite and split', 'Invita y divide'], ['Mande um convite por link ou pela busca, ou divida uma conta que você pagou.', 'Send an invite by link or search, or split a bill you paid.', 'Envía una invitación por enlace o búsqueda, o divide una cuenta que pagaste.']),
+      step('[data-tour="friends-bills"]', ['Contas divididas', 'Split bills', 'Cuentas divididas'], ['Veja quem ainda deve, avise que pagou e confirme o que recebeu.', 'See who still owes, say you paid, and confirm what you received.', 'Mira quién debe, avisa que pagaste y confirma lo que recibiste.']),
+      step('[data-tour="friends-username"]', ['Seu @', 'Your @', 'Tu @'], ['Escolha um @ para seus amigos encontrarem você. Sem ele, você não aparece na busca.', 'Pick an @ so friends can find you. Without it, you do not show up in search.', 'Elige un @ para que te encuentren. Sin él, no apareces en la búsqueda.']),
+    ],
+  },
   compare: {
     intro: ['Compare preços de produtos e serviços usando os dados compartilhados pela comunidade.', 'Compare product and service prices using community-shared data.', 'Compara precios de productos y servicios con datos compartidos por la comunidad.'],
     steps: [

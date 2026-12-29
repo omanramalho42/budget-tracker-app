@@ -4,6 +4,7 @@ import type { Language } from '@/i18n/config'
 import { MESSAGES } from '@/i18n/messages'
 import { isAchievementKey, type AchievementKey } from '@/lib/achievements'
 import type { AlertLanguage } from '@/lib/alert-languages'
+import { SOCIAL_NOTICE, socialNoticeUrl } from '@/lib/social-notices'
 
 // O tipo e os dados do aviso vêm da chave que evita repeti-lo, para o push
 // poder ser escrito no idioma escolhido para os avisos.
@@ -81,6 +82,7 @@ const LOOKS = {
   limit: { art: 'limite', url: '/assistente#meus-assistentes' },
   callEntries: { art: 'geral', url: '/assistente#monny-me-liga' },
   wish: { art: 'geral', url: '/cofrinho#desejos' },
+  social: { art: 'geral', url: '/amigos' },
   other: { art: 'geral', url: '/notificacoes' },
 } as const
 type Kind = keyof typeof LOOKS
@@ -91,6 +93,7 @@ function kindOf(dedupeKey: string): Kind {
   if (dedupeKey.startsWith(CALL_ENTRIES_NOTICE)) return 'callEntries'
   if (dedupeKey.startsWith(REMINDER_NOTICE)) return 'reminder'
   if (dedupeKey.startsWith(WISH_NOTICE)) return 'wish'
+  if (dedupeKey.startsWith(SOCIAL_NOTICE)) return 'social'
   // orçamento: <id do assistente>:<mês>:<nível>
   const level = dedupeKey.match(/^[0-9a-f-]{36}:\d{4}-\d{2}:(warning|limit)$/)
   return (level?.[1] as 'warning' | 'limit' | undefined) ?? 'other'
@@ -138,7 +141,7 @@ export function pushNotice(
   const { art, url } = LOOKS[kind]
   return {
     ...text,
-    url,
+    url: socialNoticeUrl(dedupeKey) ?? url,
     icon: `/monny/push/${art}.png`,
     image: `/monny/push/${art}-grande.jpg`,
   }

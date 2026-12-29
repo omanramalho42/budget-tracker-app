@@ -100,6 +100,8 @@ export function budgetEmail(input: {
       ? '/assistente'
       : input.data?.type === 'wish'
         ? '/cofrinho'
+        : input.data?.type === 'social'
+        ? '/amigos'
         : input.data?.type === 'summary'
         ? '/transactions'
         : '/',

@@ -164,7 +164,10 @@ export function NotificationDialog() {
                 {t('noUnread')}
               </p>
             ) : (
-              <NotificationList notifications={visibleNotifications} />
+              <NotificationList
+                notifications={visibleNotifications}
+                onOpen={() => setOpen(false)}
+              />
             ))}
         </div>
         {markRead.isError && (

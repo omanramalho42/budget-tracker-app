@@ -152,9 +152,13 @@ const FormMessage = React.forwardRef<
   const t = useTranslations('Validation')
   // os schemas guardam a chave do texto; o resto vem do zod, em inglês
   const key = error?.message as Parameters<typeof t>[0] | undefined
+  // regra da própria tela, com o texto já traduzido (ex.: quanto há guardado)
+  const own = error?.type === 'custom' && key && !/^Invalid/.test(key)
   const body = error
     ? key && t.has(key)
       ? t(key)
+      : own
+        ? key
       : t(error.type === 'invalid_type' ? 'required' : 'invalid')
     : children
 

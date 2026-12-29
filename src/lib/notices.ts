@@ -10,6 +10,7 @@ import {
   type TwilioCredentials,
 } from "@/lib/alert-templates";
 import { formatMoney, parseDay } from "@/lib/reminders";
+import { socialNoticeData, socialNoticeText } from "@/lib/social-notices";
 
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 
@@ -39,6 +40,8 @@ const noticeData = z.discriminatedUnion("type", [
   }),
   // pergunta mensal sobre o que está na lista de desejos
   z.object({ type: z.literal("wish"), items: z.array(z.string()).min(1) }),
+  // amigos, cofrinho em conjunto e contas divididas
+  socialNoticeData,
   z.object({
     type: z.literal("summary"),
     day,
@@ -355,6 +358,15 @@ export function noticeText(data: NoticeData, alertLanguage: AlertLanguage) {
       text: message,
       message: `Budget Tracker: ${message}`,
       // sem modelo próprio: no WhatsApp, só sai com o modelo geral
+      template: { names: [] },
+    };
+  }
+  if (data.type === "social") {
+    const { title, message, push } = socialNoticeText(data, language);
+    return {
+      title,
+      text: push,
+      message: `Budget Tracker: ${message}`,
       template: { names: [] },
     };
   }

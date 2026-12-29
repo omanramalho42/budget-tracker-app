@@ -21,6 +21,7 @@ import GoalCard from './_components/goal-card'
 import GoalDialog from './_components/goal-dialog'
 import GoalGrid from './_components/goal-grid'
 import { WishList } from './_components/wish-list'
+import { ReceivedInvites } from '@/components/social/received-invites'
 
 import {
   ChevronDown,
@@ -53,9 +54,13 @@ export default function SavingsPage() {
 
   // objetivos guardam a moeda de quando foram criados: somamos por moeda
   const totals = sumByCurrency(active, currency)
-  const totalSaved = totals.format((g) => g.saved)
+  // nos cofrinhos em conjunto, conta só a minha parte
+  const shared = active.some((g) => g.people.length > 1)
+  const totalSaved = totals.format((g) => g.mine)
   const totalTarget = totals.format((g) => g.targetAmount)
-  const monthlyNeeded = totals.format((g) => g.monthlyNeeded ?? 0)
+  const monthlyNeeded = totals.format(
+    (g) => (g.monthlyNeeded ?? 0) / g.people.length,
+  )
   const sameCurrency = active.every((g) => g.currency === currency)
   const savedRatio =
     sameCurrency && active.length
@@ -113,6 +118,7 @@ export default function SavingsPage() {
       </div>
 
       <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 px-4 py-7 sm:px-6 lg:px-8">
+        <ReceivedInvites kind="goal" />
         <div data-tour="savings-summary" className="grid gap-3 sm:grid-cols-3">
           <SummaryCard
             title={t('totalSaved')}
@@ -120,12 +126,14 @@ export default function SavingsPage() {
             hint={
               !active.length
                 ? t('createYourFirstGoal')
-                : savedRatio !== null
-                  ? t('savedShare', {
-                      savedRatio: Math.round(savedRatio * 100),
-                      totalTarget,
-                    })
-                  : t('totalTarget', { totalTarget })
+                : shared
+                  ? t('onlyYourPart')
+                  : savedRatio !== null
+                    ? t('savedShare', {
+                        savedRatio: Math.round(savedRatio * 100),
+                        totalTarget,
+                      })
+                    : t('totalTarget', { totalTarget })
             }
             icon={
               <PiggyBank className="h-10 w-10 rounded-lg bg-primary/10 p-2 text-primary" />

@@ -13,6 +13,7 @@ import {
   type Facts,
 } from '@/lib/achievements'
 import { UNCATEGORIZED } from '@/lib/constants'
+import { visibleGoals } from '@/lib/social'
 import { prisma } from '@/lib/prisma'
 import { summarizeGoal } from '@/lib/savings'
 import { mainStepsDone, trailChoices } from '@/lib/trail'
@@ -79,11 +80,14 @@ async function countFacts(userId: string, today: string) {
   const [categories, goals, invoices, [months], [caps], [tools]] = await Promise.all([
     prisma.category.count({ where: { userId, name: { not: UNCATEGORIZED } } }),
     prisma.savingsGoal.findMany({
-      where: { userId },
+      where: visibleGoals(userId),
       select: {
+        userId: true,
         targetAmount: true,
         targetDate: true,
-        deposits: { select: { amount: true, date: true, isYield: true } },
+        deposits: {
+          select: { amount: true, date: true, isYield: true, authorId: true },
+        },
       },
     }),
     prisma.invoiceImport.count({ where: { userId } }),
@@ -159,7 +163,11 @@ async function countFacts(userId: string, today: string) {
     categories,
     invoices,
     deposits: goals
-      .flatMap(({ deposits }) => deposits)
+      .flatMap((goal) =>
+        goal.deposits.filter(
+          ({ authorId }) => (authorId ?? goal.userId) === userId,
+        ),
+      )
       .filter(({ amount, isYield }) => amount > 0 && !isYield).length,
     goals: goals.filter(
       (goal) => summarizeGoal(goal, goal.deposits).isCompleted,

@@ -45,6 +45,7 @@ export async function resetAccount(
     db.invoiceImport.deleteMany(mine),
     db.bankAccount.deleteMany(mine),
     db.wishItem.deleteMany(mine),
+    db.goalMember.deleteMany(mine),
     db.savingsGoal.deleteMany(mine),
     db.whatsAppDraft.deleteMany(mine),
     db.callEntry.deleteMany(mine),

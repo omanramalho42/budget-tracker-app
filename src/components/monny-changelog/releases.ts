@@ -1,6 +1,7 @@
 import {
   AudioLines,
   Camera,
+  ChartColumn,
   ChartLine,
   CreditCard,
   Heart,
@@ -9,7 +10,10 @@ import {
   MapPin,
   MessageCircle,
   PhoneCall,
+  PiggyBank,
+  ReceiptText,
   ShieldCheck,
+  UsersRound,
 } from 'lucide-react'
 
 import type { Messages } from '@/i18n/messages'
@@ -29,6 +33,16 @@ export type Release = {
  * topo faz o Monny voar de novo para todo mundo.
  */
 export const RELEASES: [Release, ...Release[]] = [
+  {
+    id: '2026-12-28-amigos',
+    date: '2026-12-28',
+    changes: [
+      { icon: UsersRound, title: 'friendsTitle', text: 'friendsText' },
+      { icon: PiggyBank, title: 'togetherTitle', text: 'togetherText' },
+      { icon: ReceiptText, title: 'splitTitle', text: 'splitText' },
+      { icon: ChartColumn, title: 'chartsTitle', text: 'chartsText' },
+    ],
+  },
   {
     id: '2026-12-28-desejos',
     date: '2026-12-28',

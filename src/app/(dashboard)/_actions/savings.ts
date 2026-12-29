@@ -16,6 +16,8 @@ import {
 } from '@/lib/cdi-yield'
 import { prisma } from '@/lib/prisma'
 import { formatDay, parseDay } from '@/lib/reminders'
+import { personFields, toPerson, visibleGoals } from '@/lib/social'
+import { notifyPeople } from '@/lib/social-notify'
 import { summarizeGoal } from '@/lib/savings'
 import { todayInBrazil } from '@/lib/whatsapp-assistant/understand'
 
@@ -55,11 +57,42 @@ async function lockGoalBalance(tx: Tx, goalId: string) {
   return _sum.amount ?? 0
 }
 
+/** Quanto uma pessoa guardou: em conjunto, cada um só mexe no que é seu. */
+async function contributionOf(
+  tx: Tx,
+  goal: Pick<SavingsGoal, 'id' | 'userId'>,
+  userId: string,
+) {
+  const { _sum } = await tx.savingsDeposit.aggregate({
+    where: {
+      goalId: goal.id,
+      OR: [
+        { authorId: userId },
+        // movimentação antiga, sem autor: é do dono
+        ...(goal.userId === userId ? [{ authorId: null }] : []),
+      ],
+    },
+    _sum: { amount: true },
+  })
+  return _sum.amount ?? 0
+}
+
 const toCents = (value: number) => Math.round(value * 100)
 
 async function getOwnedGoal(userId: string, id: string) {
   const t = await getTranslations('SavingsErrors')
   const goal = await prisma.savingsGoal.findFirst({ where: { id, userId } })
+  if (!goal) throw new Error(t('goalNotFound'))
+  return goal
+}
+
+/** Para guardar e retirar: vale também para quem entrou no cofrinho. */
+async function getVisibleGoal(userId: string, id: string) {
+  const t = await getTranslations('SavingsErrors')
+  const goal = await prisma.savingsGoal.findFirst({
+    where: { id, ...visibleGoals(userId) },
+    include: { members: { select: { userId: true } } },
+  })
   if (!goal) throw new Error(t('goalNotFound'))
   return goal
 }
@@ -107,21 +140,45 @@ export async function GetSavingsGoals() {
   const userDb = await getUserDb()
 
   const goals = await prisma.savingsGoal.findMany({
-    where: { userId: userDb.id },
+    where: visibleGoals(userDb.id),
     orderBy: [{ archived: 'asc' }, { createdAt: 'asc' }],
     include: {
-      deposits: { orderBy: [{ date: 'desc' }, { createdAt: 'desc' }] },
+      user: { select: personFields },
+      members: {
+        orderBy: { createdAt: 'asc' },
+        include: { user: { select: personFields } },
+      },
+      deposits: {
+        orderBy: [{ date: 'desc' }, { createdAt: 'desc' }],
+        include: { author: { select: personFields } },
+      },
     },
   })
   const rates = goals.some((goal) => readPeriods(goal).length)
     ? await cdiRates() : []
 
   return goals.map((goal) => {
-    const { deposits, ...rest } = goal
+    const { deposits, user, members, ...rest } = goal
+    const contributed = (id: string) =>
+      Math.round(
+        deposits.reduce(
+          (sum, d) =>
+            (d.authorId ?? goal.userId) === id ? sum + d.amount : sum,
+          0,
+        ) * 100,
+      ) / 100
     const { earned, perDay } = pendingYield(goal, deposits, rates)
     return {
       ...rest,
       ...summarizeGoal(goal, deposits),
+      isOwner: goal.userId === userDb.id,
+      /** Quanto eu guardei; sozinho, é igual ao total. */
+      mine: contributed(userDb.id),
+      /** O dono primeiro; uma só pessoa quando o cofrinho não é dividido. */
+      people: [user, ...members.map((member) => member.user)].map((person) => ({
+        ...toPerson(person),
+        saved: contributed(person.id),
+      })),
       yield: {
         // para baixo: não mostra um centavo que ainda não rendeu
         pending: Math.floor(earned * 100 + 1e-6) / 100,
@@ -136,7 +193,11 @@ export async function GetSavingsGoals() {
         annualRate: rates.at(-1)?.annualRate ?? null,
       },
       // as últimas movimentações bastam para o histórico do cartão
-      deposits: deposits.slice(0, 50),
+      deposits: deposits.slice(0, 50).map(({ author, ...deposit }) => ({
+        ...deposit,
+        authorName: toPerson(author ?? user).name,
+        isMine: (deposit.authorId ?? goal.userId) === userDb.id,
+      })),
     }
   })
 }
@@ -228,23 +289,36 @@ export async function SetSavingsGoalArchived(form: {
 export async function DeleteSavingsGoal(form: { id: string }) {
   const { id } = GoalIdSchema.parse(form)
   const userDb = await getUserDb()
-  await getOwnedGoal(userDb.id, id)
+  const goal = await getOwnedGoal(userDb.id, id)
+  const members = await prisma.goalMember.findMany({ where: { goalId: id } })
 
-  // as movimentações saem junto (onDelete: Cascade)
-  return prisma.savingsGoal.delete({ where: { id } })
+  // as movimentações e os participantes saem junto (onDelete: Cascade)
+  await prisma.savingsGoal.delete({ where: { id } })
+  await notifyPeople(
+    members.map(({ userId }) => userId),
+    { event: 'goal_deleted', person: toPerson(userDb).name, title: goal.name },
+    id,
+  )
 }
 
 export async function AddSavingsMovement(form: SavingsMovementSchemaType) {
   const t = await getTranslations('SavingsErrors')
   const data = SavingsMovementSchema.parse(form)
   const userDb = await getUserDb()
-  await getOwnedGoal(userDb.id, data.goalId)
+  const visible = await getVisibleGoal(userDb.id, data.goalId)
 
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     const saved = await lockGoalBalance(tx, data.goalId)
+    // com a linha travada: quem saiu ou foi tirado agora não mexe mais
+    const owner = await tx.savingsGoal.findFirst({
+      where: { id: data.goalId, ...visibleGoals(userDb.id) },
+      select: { id: true, userId: true },
+    })
+    if (!owner) throw new Error(t('goalNotFound'))
     if (data.kind === 'withdraw') {
       // confere o saldo com a linha travada para não deixar o cofrinho negativo
-      if (toCents(data.amount) > toCents(saved)) {
+      const mine = await contributionOf(tx, owner, userDb.id)
+      if (toCents(data.amount) > toCents(Math.min(saved, mine))) {
         throw new Error(t('theAmountIsGreaterThanWhats'))
       }
     }
@@ -258,7 +332,7 @@ export async function AddSavingsMovement(form: SavingsMovementSchemaType) {
       })
       // outra aba já registrou: confirmar de novo contaria duas vezes
       if (yieldRevision(goal, goal.deposits) !== data.revision)
-        return { stale: true }
+        return { stale: true, id: null, reached: false }
       await tx.savingsGoal.update({
         where: { id: data.goalId },
         data: {
@@ -271,16 +345,39 @@ export async function AddSavingsMovement(form: SavingsMovementSchemaType) {
         },
       })
     }
-    await tx.savingsDeposit.create({
+    const { id } = await tx.savingsDeposit.create({
       data: {
         goalId: data.goalId,
+        authorId: userDb.id,
         amount: data.kind === 'withdraw' ? -data.amount : data.amount,
         note: data.note || null,
         isYield,
       },
     })
-    return { stale: false }
+    return {
+      stale: false,
+      id,
+      reached:
+        data.kind !== 'withdraw' &&
+        toCents(saved) < toCents(visible.targetAmount) &&
+        toCents(saved) + toCents(data.amount) >= toCents(visible.targetAmount),
+    }
   })
+  if (result.id && data.kind !== 'withdraw')
+    await notifyPeople(
+      [visible.userId, ...visible.members.map(({ userId }) => userId)].filter(
+        (id) => id !== userDb.id,
+      ),
+      {
+        event: result.reached ? 'goal_reached' : 'goal_saved',
+        person: toPerson(userDb).name,
+        title: visible.name,
+        cents: toCents(data.amount),
+        currency: visible.currency,
+      },
+      result.id,
+    )
+  return { stale: result.stale }
 }
 
 export async function DeleteSavingsMovement(form: { id: string }) {
@@ -289,12 +386,24 @@ export async function DeleteSavingsMovement(form: { id: string }) {
   const userDb = await getUserDb()
 
   const movement = await prisma.savingsDeposit.findFirst({
-    where: { id, goal: { userId: userDb.id } },
+    where: {
+      id,
+      goal: visibleGoals(userDb.id),
+      // só quem lançou desfaz; as antigas, sem autor, são do dono
+      OR: [
+        { authorId: userDb.id },
+        { authorId: null, goal: { userId: userDb.id } },
+      ],
+    },
+    include: { goal: { select: { id: true, userId: true } } },
   })
   if (!movement) throw new Error(t('movementNotFound'))
 
   return prisma.$transaction(async (tx) => {
-    const saved = await lockGoalBalance(tx, movement.goalId)
+    const saved = Math.min(
+      await lockGoalBalance(tx, movement.goalId),
+      await contributionOf(tx, movement.goal, userDb.id),
+    )
     // desfazer um depósito não pode deixar o saldo negativo
     if (toCents(saved) - toCents(movement.amount) < 0) {
       throw new Error(
