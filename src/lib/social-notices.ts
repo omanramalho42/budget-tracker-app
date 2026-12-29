@@ -6,6 +6,8 @@ import { MESSAGES } from '@/i18n/messages'
 import { formatMoney } from '@/lib/reminders'
 
 export const SOCIAL_NOTICE = 'social:'
+/** Quem ainda não preencheu o nome nem o @; o texto diz "Alguém". */
+export const NO_NAME = '…'
 export const SOCIAL_EVENTS = [
   'friend_request',
   'friend_joined',
@@ -77,7 +79,13 @@ export function socialNoticeText(data: SocialNoticeData, language: Language) {
   const { event, person, title = '', cents = 0, currency = 'BRL' } = data
   const { count = 0, of = count } = data
   const amount = formatMoney(cents / 100, currency)
-  const values = { person, title, amount, count, of }
+  const values = {
+    person: person === NO_NAME ? t('someone') : person,
+    title,
+    amount,
+    count,
+    of,
+  }
   const hidden =
     event === 'goal_saved' ||
     event === 'bill_new' ||

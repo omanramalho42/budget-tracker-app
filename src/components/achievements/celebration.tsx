@@ -87,7 +87,7 @@ export function Celebration() {
     <Dialog open onOpenChange={close}>
       <DialogContent
         className={cn(
-          'flex h-dvh max-w-none flex-col gap-0 overflow-hidden border-0 p-0 font-[family-name:var(--font-geist-sans)] text-white sm:h-[min(44rem,calc(100dvh-2rem))] sm:max-w-md sm:rounded-3xl [&>button:last-child]:right-3 [&>button:last-child]:top-3 [&>button:last-child]:grid [&>button:last-child]:size-11 [&>button:last-child]:place-items-center',
+          'dialog-fit-full flex h-dvh max-w-none flex-col gap-0 overflow-hidden border-0 p-0 font-[family-name:var(--font-geist-sans)] text-white sm:h-[min(44rem,calc(100dvh-2rem))] sm:max-w-md sm:rounded-3xl [&>button:last-child]:right-3 [&>button:last-child]:top-3 [&>button:last-child]:grid [&>button:last-child]:size-11 [&>button:last-child]:place-items-center',
           step === 'streak' ? styles.burst : styles.trophyRoom,
         )}
       >

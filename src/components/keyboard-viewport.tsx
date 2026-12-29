@@ -26,8 +26,10 @@ export function KeyboardViewport() {
     if (!viewport) return
     const root = document.documentElement
     const update = () => {
+      // com a tela deslocada, o iPhone corta o que é fixo no fim da página
+      const left = window.innerHeight - viewport.offsetTop
       // sem teclado, a altura informada pode ser a de quando ele estava aberto
-      const height = isTyping() ? viewport.height : window.innerHeight
+      const height = isTyping() ? Math.min(viewport.height, left) : left
       // com zoom, a pessoa escolheu o que ver
       const moved =
         Math.abs(viewport.scale - 1) < 0.01 &&

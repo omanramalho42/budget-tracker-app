@@ -3762,7 +3762,8 @@
     "partyOther": "{person} entrou no cofrinho “{goal}”!",
     "partyMeText": "Guarde o primeiro valor quando quiser. Quem convidou você já foi avisado.",
     "partyOtherText": "Agora vocês guardam juntos e acompanham quanto cada um já colocou.",
-    "partyOpen": "Ver o cofrinho"
+    "partyOpen": "Ver o cofrinho",
+    "someone": "Alguém"
   },
   "SocialNotices": {
     "titles": {
@@ -3810,7 +3811,8 @@
     "bill_canceled": "{person} cancelou a divisão de “{title}”.",
     "items_new": "{person} enviou {count, plural, one {# item} other {# itens}} de uma fatura. Leia, descarte ou aplique na sua conta.",
     "items_applied": "{person} aceitou {count} de {of} itens que você enviou.",
-    "items_declined": "{person} descartou os itens que você enviou. Se forem seus, lance na sua conta."
+    "items_declined": "{person} descartou os itens que você enviou. Se forem seus, lance na sua conta.",
+    "someone": "Alguém"
   },
   "InvitePage": {
     "pageTitle": "Convite do Budget Tracker",

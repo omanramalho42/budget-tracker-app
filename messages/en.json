@@ -3762,7 +3762,8 @@
     "partyOther": "{person} joined the “{goal}” savings goal!",
     "partyMeText": "Save your first amount whenever you like. Whoever invited you has been told.",
     "partyOtherText": "Now you save together and can see how much each person has put in.",
-    "partyOpen": "See the goal"
+    "partyOpen": "See the goal",
+    "someone": "Someone"
   },
   "SocialNotices": {
     "titles": {
@@ -3810,7 +3811,8 @@
     "bill_canceled": "{person} canceled the split for “{title}”.",
     "items_new": "{person} sent you {count, plural, one {# item} other {# items}} from a statement. Read, discard, or apply to your account.",
     "items_applied": "{person} accepted {count} of {of} items you sent.",
-    "items_declined": "{person} discarded the items you sent. If they are yours, add them to your account."
+    "items_declined": "{person} discarded the items you sent. If they are yours, add them to your account.",
+    "someone": "Someone"
   },
   "InvitePage": {
     "pageTitle": "Budget Tracker invite",

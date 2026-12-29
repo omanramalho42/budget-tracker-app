@@ -39,11 +39,12 @@ export function GoalJoinedParty({
   onClose: () => void
 }) {
   const t = useTranslations('Social')
+  const name = person.name || t('someone')
   return (
     <Dialog open onOpenChange={onClose}>
       <DialogContent
         className={cn(
-          'flex h-dvh max-w-none flex-col gap-0 overflow-hidden border-0 p-0 font-[family-name:var(--font-geist-sans)] text-white sm:h-[min(40rem,calc(100dvh-2rem))] sm:max-w-md sm:rounded-3xl [&>button:last-child]:right-3 [&>button:last-child]:top-3 [&>button:last-child]:grid [&>button:last-child]:size-11 [&>button:last-child]:place-items-center',
+          'dialog-fit-full flex h-dvh max-w-none flex-col gap-0 overflow-hidden border-0 p-0 font-[family-name:var(--font-geist-sans)] text-white sm:h-[min(40rem,calc(100dvh-2rem))] sm:max-w-md sm:rounded-3xl [&>button:last-child]:right-3 [&>button:last-child]:top-3 [&>button:last-child]:grid [&>button:last-child]:size-11 [&>button:last-child]:place-items-center',
           styles.party,
         )}
       >
@@ -56,11 +57,11 @@ export function GoalJoinedParty({
           />
           <div className={cn('mb-auto mt-8 w-full', styles.text)}>
             <DialogTitle className="text-balance break-words text-3xl font-black leading-tight">
-              {t(me ? 'partyMe' : 'partyOther', { person: person.name, goal })}
+              {t(me ? 'partyMe' : 'partyOther', { person: name, goal })}
             </DialogTitle>
             <DialogDescription className="mt-3 text-balance text-base text-violet-100">
               {t(me ? 'partyMeText' : 'partyOtherText', {
-                person: person.name,
+                person: name,
               })}
             </DialogDescription>
           </div>
