@@ -1,7 +1,7 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
-import React, { useState } from 'react'
+import React, { Suspense, useState } from 'react'
 
 import Link from 'next/link'
 
@@ -21,6 +21,7 @@ import GoalCard from './_components/goal-card'
 import GoalDialog from './_components/goal-dialog'
 import GoalGrid from './_components/goal-grid'
 import { WishList } from './_components/wish-list'
+import { GoalJoinedNotice } from '@/components/social/goal-joined'
 import { ReceivedInvites } from '@/components/social/received-invites'
 
 import {
@@ -119,6 +120,9 @@ export default function SavingsPage() {
 
       <div className="mx-auto flex w-full max-w-screen-2xl flex-col gap-6 px-4 py-7 sm:px-6 lg:px-8">
         <ReceivedInvites kind="goal" />
+        <Suspense>
+          <GoalJoinedNotice />
+        </Suspense>
         <div data-tour="savings-summary" className="grid gap-3 sm:grid-cols-3">
           <SummaryCard
             title={t('totalSaved')}

@@ -1,0 +1,117 @@
+.party {
+  background: radial-gradient(
+    ellipse 95% 55% at 50% 32%,
+    #6a35c9,
+    #2f1a66 50%,
+    #150c33
+  );
+}
+.rays {
+  position: absolute;
+  inset: -20%;
+  background: repeating-conic-gradient(
+    rgb(255 220 170 / 0.13) 0 9deg,
+    transparent 9deg 24deg
+  );
+  mask-image: radial-gradient(closest-side, #000 20%, transparent 75%);
+  animation: turn 50s linear infinite;
+}
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.monny {
+  animation: leap 0.8s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+@keyframes leap {
+  from {
+    transform: translateY(60%) scale(0.6);
+    opacity: 0;
+  }
+}
+/* o cofrinho chega e amassa quando a pessoa cai nele */
+.piggy {
+  transform-origin: 50% 100%;
+  animation:
+    arrive 0.6s cubic-bezier(0.2, 1.5, 0.4, 1) 0.35s both,
+    squash 0.55s ease-out 1.6s;
+}
+@keyframes arrive {
+  from {
+    transform: translateX(60%) scale(0.5);
+    opacity: 0;
+  }
+}
+@keyframes squash {
+  30% {
+    transform: scale(1.12, 0.84);
+  }
+  60% {
+    transform: scale(0.95, 1.07);
+  }
+}
+.person {
+  animation: drop 1s ease-in 1s both;
+}
+@keyframes drop {
+  0% {
+    transform: translateY(-260%) rotate(-25deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  62% {
+    transform: translateY(14%) rotate(0);
+    animation-timing-function: ease-out;
+  }
+  80% {
+    transform: translateY(-34%) rotate(8deg);
+    animation-timing-function: ease-in;
+  }
+}
+.text {
+  animation: appear 0.5s ease-out 1.6s both;
+}
+@keyframes appear {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+.confetti {
+  position: absolute;
+  top: -4%;
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: fall 3.2s linear 2;
+}
+@keyframes fall {
+  0% {
+    transform: none;
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(24px, 95vh) rotate(720deg) rotateX(540deg);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confetti {
+    display: none;
+  }
+  .rays,
+  .monny,
+  .piggy,
+  .person,
+  .text {
+    animation: none;
+  }
+}

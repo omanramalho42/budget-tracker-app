@@ -12,6 +12,7 @@ import {
   pushTtl,
   streakNoticeKey,
 } from './push-notices'
+import { socialNoticeKey } from './social-notices'
 
 const user = 'e3c3f9a0-5a0a-4a51-9f0e-0a4b8c1f2d11'
 const fallback = { title: 'Alerte de budget', body: 'Texte général' }
@@ -87,4 +88,16 @@ test('os lançamentos da ligação abrem a tela de confirmar, sem valores', () =
   const push = pushNotice(callEntriesNoticeKey(user, 2), 'pt_BR', fallback)
   assert.match(push.body, /2 lançamentos/)
   assert.equal(push.url, '/assistente#monny-me-liga')
+})
+
+test('o aviso de quem entrou no cofrinho abre a comemoração', () => {
+  const push = (event: 'goal_joined' | 'goal_saved') =>
+    pushNotice(
+      socialNoticeKey(event, user, 'convite', 'pessoa'),
+      'pt_BR',
+      fallback,
+      'aviso-1',
+    ).url
+  assert.equal(push('goal_joined'), '/cofrinho?entrou=aviso-1')
+  assert.equal(push('goal_saved'), '/cofrinho')
 })

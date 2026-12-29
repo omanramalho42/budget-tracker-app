@@ -1,5 +1,6 @@
 'use client'
 
+import { dropParam } from '@/lib/drop-param'
 import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { syncSubscription } from '@/lib/push-client'
@@ -22,8 +23,7 @@ export function RegisterServiceWorker({ publicKey }: { publicKey?: string }) {
   }, [publicKey])
   useEffect(() => {
     // public/sw.js põe na URL o aviso que a pessoa tocou: abrir é ler
-    const url = new URL(window.location.href)
-    const id = url.searchParams.get('aviso')
+    const id = new URL(window.location.href).searchParams.get('aviso')
     if (!id) return
     updateBudgetNotification(id, 'read')
       .then(() =>
@@ -31,12 +31,7 @@ export function RegisterServiceWorker({ publicKey }: { publicKey?: string }) {
       )
       // continua como não lido no sino
       .catch(() => {})
-      .finally(() => {
-        // null: com o estado do Next, o roteador poria o endereço antigo de volta
-        url.searchParams.delete('aviso')
-        if (window.location.pathname === url.pathname)
-          window.history.replaceState(null, '', url)
-      })
+      .finally(() => dropParam(client, 'aviso', id))
   }, [client])
   return null
 }

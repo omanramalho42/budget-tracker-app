@@ -108,6 +108,7 @@ export function pushNotice(
   dedupeKey: string,
   alertLanguage: AlertLanguage,
   fallback: { title: string; body: string },
+  id?: string,
 ) {
   const kind = kindOf(dedupeKey)
   const base = alertLanguage.split('_')[0]
@@ -141,7 +142,7 @@ export function pushNotice(
   const { art, url } = LOOKS[kind]
   return {
     ...text,
-    url: socialNoticeUrl(dedupeKey) ?? url,
+    url: socialNoticeUrl(dedupeKey, id) ?? url,
     icon: `/monny/push/${art}.png`,
     image: `/monny/push/${art}-grande.jpg`,
   }

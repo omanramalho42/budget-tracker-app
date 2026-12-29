@@ -6,6 +6,7 @@ import { Prisma } from '@prisma/client'
 import { isOpen } from '@/lib/bill-split'
 import { prisma } from '@/lib/prisma'
 import { formatDay, inviterName, parseDay } from '@/lib/reminders'
+import { socialNoticeData, socialNoticeKey } from '@/lib/social-notices'
 import { notifyPeople } from '@/lib/social-notify'
 import type {
   BillInput,
@@ -478,6 +479,31 @@ export async function acceptInvite(userId: string, token: string) {
     userId,
   )
   return invite.kind as InviteKind
+}
+
+/** Quem entrou em qual cofrinho, a partir do aviso que a própria pessoa recebeu. */
+export async function goalJoinOf(userId: string, noticeId: string) {
+  const notice = await prisma.budgetNotification.findFirst({
+    where: {
+      id: noticeId,
+      userId,
+      dedupeKey: { startsWith: socialNoticeKey('goal_joined', userId) },
+    },
+    select: { dedupeKey: true, data: true },
+  })
+  const data = socialNoticeData.safeParse(notice?.data)
+  if (!notice || !data.success) return null
+  // o nome é o do dia em que a pessoa entrou; a foto, a de agora
+  const joinerId = notice.dedupeKey.split(':').pop()
+  const joiner = await prisma.user.findUnique({
+    where: { id: joinerId },
+    select: { imageUrl: true },
+  })
+  return {
+    person: { name: data.data.person, imageUrl: joiner?.imageUrl ?? null },
+    goal: data.data.title ?? '',
+    me: false,
+  }
 }
 
 /** Quem recebeu recusa; quem enviou cancela. */

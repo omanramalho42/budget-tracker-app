@@ -54,10 +54,14 @@ export const goesByEmail = (event: SocialEvent) =>
   event === 'bill_reminder' ||
   event === 'items_new'
 
-/** Tela que o aviso abre; null nos avisos de outros assuntos. */
-export function socialNoticeUrl(dedupeKey: string) {
+/**
+ * Tela que o aviso abre; null nos avisos de outros assuntos. Com o `id` do aviso,
+ * a entrada de alguém no cofrinho abre a comemoração.
+ */
+export function socialNoticeUrl(dedupeKey: string, id?: string) {
   if (!dedupeKey.startsWith(SOCIAL_NOTICE)) return null
   const event = dedupeKey.split(':')[1]
+  if (event === 'goal_joined' && id) return `/cofrinho?entrou=${id}`
   return event.startsWith('goal_') && event !== 'goal_invite'
     ? '/cofrinho'
     : '/amigos'

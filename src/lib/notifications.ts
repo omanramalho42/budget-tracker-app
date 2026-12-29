@@ -64,7 +64,7 @@ export async function getBudgetNotifications(userId: string) {
     })
     return notifications.map(({ createdAt, readAt, dedupeKey, ...item }) => ({
       ...item,
-      url: socialNoticeUrl(dedupeKey),
+      url: socialNoticeUrl(dedupeKey, item.id),
       createdAt: createdAt.toISOString(),
       readAt: readAt?.toISOString() ?? null,
     }))

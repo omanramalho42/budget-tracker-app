@@ -90,6 +90,11 @@ export async function CreateInviteLink(input: InviteLinkInput) {
   return run((userId) => social.inviteLink(userId, linkSchema.parse(input)))
 }
 
+/** Para a comemoração aberta pelo aviso de que alguém entrou no cofrinho. */
+export async function GetGoalJoin(value: string) {
+  return social.goalJoinOf(await currentUserId(), id.parse(value))
+}
+
 export async function AcceptInvite(value: string) {
   return run((userId) => social.acceptInvite(userId, token.parse(value)))
 }
