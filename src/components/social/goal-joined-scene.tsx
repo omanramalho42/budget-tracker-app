@@ -1,3 +1,5 @@
+import { User } from 'lucide-react'
+
 import { cn } from '@/lib/utils'
 
 import styles from './goal-joined.module.css'
@@ -76,7 +78,9 @@ export function GoalJoinedScene({
             className="size-full object-cover"
           />
         ) : (
-          person.name.replace(/^@/, '').slice(0, 1).toUpperCase()
+          person.name.replace(/^@/, '').slice(0, 1).toUpperCase() || (
+            <User className="size-1/2" />
+          )
         )}
       </span>
     </div>

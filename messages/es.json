@@ -3762,7 +3762,8 @@
     "partyOther": "¡{person} entró en la alcancía “{goal}”!",
     "partyMeText": "Guarda el primer valor cuando quieras. Ya avisamos a quien te invitó.",
     "partyOtherText": "Ahora guardan juntos y ven cuánto puso cada persona.",
-    "partyOpen": "Ver la alcancía"
+    "partyOpen": "Ver la alcancía",
+    "someone": "Alguien"
   },
   "SocialNotices": {
     "titles": {
@@ -3810,7 +3811,8 @@
     "bill_canceled": "{person} canceló la división de “{title}”.",
     "items_new": "{person} te envió {count, plural, one {# ítem} other {# ítems}} de un estado de cuenta. Léelos, descártalos o aplícalos en tu cuenta.",
     "items_applied": "{person} aceptó {count} de {of} ítems que enviaste.",
-    "items_declined": "{person} descartó los ítems que enviaste. Si son tuyos, regístralos en tu cuenta."
+    "items_declined": "{person} descartó los ítems que enviaste. Si son tuyos, regístralos en tu cuenta.",
+    "someone": "Alguien"
   },
   "InvitePage": {
     "pageTitle": "Invitación de Budget Tracker",

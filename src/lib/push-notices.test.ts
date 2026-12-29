@@ -12,7 +12,7 @@ import {
   pushTtl,
   streakNoticeKey,
 } from './push-notices'
-import { socialNoticeKey } from './social-notices'
+import { NO_NAME, socialNoticeKey, socialNoticeText } from './social-notices'
 
 const user = 'e3c3f9a0-5a0a-4a51-9f0e-0a4b8c1f2d11'
 const fallback = { title: 'Alerte de budget', body: 'Texte général' }
@@ -100,4 +100,12 @@ test('o aviso de quem entrou no cofrinho abre a comemoração', () => {
     ).url
   assert.equal(push('goal_joined'), '/cofrinho?entrou=aviso-1')
   assert.equal(push('goal_saved'), '/cofrinho')
+})
+
+test('quem não tem nome aparece como alguém', () => {
+  const { message } = socialNoticeText(
+    { type: 'social', event: 'goal_joined', person: NO_NAME, title: 'Rio' },
+    'pt',
+  )
+  assert.match(message, /^Alguém /)
 })

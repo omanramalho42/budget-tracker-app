@@ -6,7 +6,11 @@ import { Prisma } from '@prisma/client'
 import { isOpen } from '@/lib/bill-split'
 import { prisma } from '@/lib/prisma'
 import { formatDay, inviterName, parseDay } from '@/lib/reminders'
-import { socialNoticeData, socialNoticeKey } from '@/lib/social-notices'
+import {
+  NO_NAME,
+  socialNoticeData,
+  socialNoticeKey,
+} from '@/lib/social-notices'
 import { notifyPeople } from '@/lib/social-notify'
 import type {
   BillInput,
@@ -76,7 +80,7 @@ export async function nameOf(userId: string) {
     where: { id: userId },
     select: personFields,
   })
-  return toPerson(user).name || '…'
+  return toPerson(user).name || NO_NAME
 }
 
 // ---------------------------------------------------------------- pessoas
@@ -497,10 +501,14 @@ export async function goalJoinOf(userId: string, noticeId: string) {
   const joinerId = notice.dedupeKey.split(':').pop()
   const joiner = await prisma.user.findUnique({
     where: { id: joinerId },
-    select: { imageUrl: true },
+    select: personFields,
   })
+  const { person } = data.data
   return {
-    person: { name: data.data.person, imageUrl: joiner?.imageUrl ?? null },
+    person: {
+      name: person === NO_NAME ? (joiner ? toPerson(joiner).name : '') : person,
+      imageUrl: joiner?.imageUrl ?? null,
+    },
     goal: data.data.title ?? '',
     me: false,
   }
