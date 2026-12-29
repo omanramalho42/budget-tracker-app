@@ -2,8 +2,10 @@
 
 import { useTranslations } from 'next-intl'
 import { DateRangePicker } from '@/components/ui/date-range-picker'
+import { AccountFilter } from '@/components/account-filter'
 import SaveFilterButton from '@/components/save-filter-button'
 import { useSavedDateFilter } from '@/hooks/use-saved-date-filter'
+import { useSelectedAccount } from '@/hooks/use-selected-account'
 import { validDateRange } from '@/schema/overview'
 import { useUser } from '@clerk/nextjs'
 import React from 'react'
@@ -26,6 +28,7 @@ function TransactionsPage() {
 
 function TransactionHistory({ storageKey }: { storageKey: string }) {
   const t = useTranslations('TransactionsPage')
+  const { accountId } = useSelectedAccount()
   const { dateRange, setDateRange, isSaved, toggleSaved, isLoaded } =
     useSavedDateFilter(storageKey)
 
@@ -45,6 +48,7 @@ function TransactionHistory({ storageKey }: { storageKey: string }) {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
+            <AccountFilter className="h-10 w-full sm:w-52" />
             <SaveFilterButton
               isSaved={isSaved}
               onToggle={toggleSaved}
@@ -84,7 +88,11 @@ function TransactionHistory({ storageKey }: { storageKey: string }) {
         className="mx-auto w-full max-w-screen-xl px-4 py-6 sm:px-6 lg:px-8"
       >
         {isLoaded && (
-          <TransactionTable from={dateRange.from} to={dateRange.to} />
+          <TransactionTable
+            from={dateRange.from}
+            to={dateRange.to}
+            accountId={accountId}
+          />
         )}
       </div>
     </main>

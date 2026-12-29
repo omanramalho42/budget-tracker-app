@@ -49,6 +49,9 @@ export const featureCredits = {
   invoicePage: 5,
   savings: 3,
   chat: 1,
+  goalQuestions: 1,
+  /** Plano de um objetivo, com preços pesquisados na web. */
+  goalPlan: 20,
   /** Mensagem de áudio no chat: a resposta e a transcrição. */
   chatAudio: 2,
   whatsappText: 12,

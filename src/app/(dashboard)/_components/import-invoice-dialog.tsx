@@ -13,6 +13,7 @@ import { scanDocument } from '@/lib/scan-document'
 import { playUiSound } from '@/lib/ui-sounds'
 import { usePlanGate } from '@/components/plans/plans-dialog'
 import { featureCredits } from '@/lib/plan-catalog'
+import { useSelectedAccount } from '@/hooks/use-selected-account'
 import { usePlanErrorToast } from '@/lib/use-plan-error'
 
 import {
@@ -109,6 +110,7 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
   const tPdf = useTranslations('PdfReader')
   const tScan = useTranslations('ScanDocument')
   const planErrorToast = usePlanErrorToast()
+  const { accountId: selectedAccountId } = useSelectedAccount()
   const allowed = usePlanGate()
   const locale = useLocale()
   const moneyFormatter = useMoney()
@@ -122,6 +124,14 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
       year: 'numeric',
     })
   const [open, setOpen] = useState(false)
+  // o WhatsApp manda para cá quando o PDF é grande demais
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    if (url.searchParams.get('importar') !== 'fatura') return
+    url.searchParams.delete('importar')
+    window.history.replaceState(window.history.state, '', url)
+    setOpen(true)
+  }, [])
   const [files, setFiles] = useState<File[]>([])
   const [accountId, setAccountId] = useState<string | null>(null)
   const [result, setResult] = useState<ExtractInvoiceResult | null>(null)
@@ -150,11 +160,14 @@ function ImportInvoiceDialog({ trigger }: ImportInvoiceDialogProps) {
     defaultAppliedRef.current = true
     const accounts = accountsQuery.data
     const card =
+      accounts.find(
+        (a) => a.type === 'CREDIT_CARD' && a.id === selectedAccountId,
+      ) ||
       accounts.find((a) => a.type === 'CREDIT_CARD' && a.isDefault) ||
       accounts.find((a) => a.type === 'CREDIT_CARD') ||
       accounts.find((a) => a.isDefault)
     if (card) setAccountId(card.id)
-  }, [open, accountsQuery.data])
+  }, [open, accountsQuery.data, selectedAccountId])
 
   const categoriesQuery = useQuery<Category[]>({
     queryKey: ['categories', 'expanse'],

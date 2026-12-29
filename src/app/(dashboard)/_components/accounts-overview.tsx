@@ -1,7 +1,7 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import React, { useEffect, useMemo } from 'react'
+import React, { useMemo } from 'react'
 
 import { UserSettings } from '@prisma/client'
 
@@ -75,14 +75,6 @@ function AccountsOverview({
       }),
     }
   }
-
-  // a conta salva pode ter sido removida: volta para "todas"
-  useEffect(() => {
-    if (!accountsQuery.isSuccess || !selectedAccountId) return
-    if (!accounts.some((account) => account.id === selectedAccountId)) {
-      onSelect(null)
-    }
-  }, [accountsQuery.isSuccess, accountsQuery.data, selectedAccountId, onSelect]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // o total soma só as contas na moeda principal do usuário: converter
   // câmbio entre moedas fica para depois

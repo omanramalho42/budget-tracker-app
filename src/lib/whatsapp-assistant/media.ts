@@ -27,14 +27,14 @@ export async function downloadMedia(
   config: WhatsAppConfig,
   messageSid: string,
   mediaSid: string,
-  limits: { types: ReadonlySet<string>; maxBytes: number },
+  limits: { types: ReadonlySet<string>; maxBytes: number; timeout?: number },
 ) {
   const url = `https://api.twilio.com/2010-04-01/Accounts/${config.accountSid}/Messages/${messageSid}/Media/${mediaSid}`
   const response = await fetch(url, {
     headers: {
       Authorization: authorization(config),
     },
-    signal: AbortSignal.timeout(15_000),
+    signal: AbortSignal.timeout(limits.timeout ?? 15_000),
     cache: 'no-store',
   })
   if (!response.ok) throw new Error('Falha no download da mídia do Twilio')

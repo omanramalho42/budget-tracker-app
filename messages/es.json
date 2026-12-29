@@ -18,7 +18,8 @@
     "newCard": "Cuenta o tarjeta",
     "overLimit": "Por encima del límite",
     "availableLimit": "Límite disponible",
-    "usedOf": "Usado {used} de {limit}"
+    "usedOf": "Usado {used} de {limit}",
+    "filter": "Cuenta mostrada"
   },
   "CategoriesStats": {
     "distribution": "Distribución por categoría",
@@ -377,7 +378,13 @@
   "StatsCards": {
     "deposit": "Depósito",
     "withdrawal": "Retiro",
-    "wallet": "Cartera"
+    "wallet": "Cartera",
+    "cardLimit": "Límite de la tarjeta",
+    "overLimit": "Por encima del límite",
+    "availableLimit": "Límite disponible",
+    "cardIncome": "Más {amount} en reembolsos o pagos en el período",
+    "openingIncluded": "Incluye {amount} de saldo inicial",
+    "sinceStart": "Suma todos los gastos de la tarjeta"
   },
   "TransactionItemsField": {
     "receiptItems": "Artículos del recibo",
@@ -1864,7 +1871,13 @@
     "quickScanTitle": "Escáner en el registro rápido",
     "quickScanText": "Ábrelo con toques en el celular, fotografía la factura y Monny completa valor, nombre, fecha e ítems.",
     "accountsTitle": "Cuenta de Pix, ahorro y efectivo",
-    "accountsText": "Registra cuentas sin límite, con el saldo de hoy. En la tarjeta, ves cuándo pasaste del límite y por cuánto."
+    "accountsText": "Registra cuentas sin límite, con el saldo de hoy. En la tarjeta, ves cuándo pasaste del límite y por cuánto.",
+    "goalPlanTitle": "Plan con IA para tus objetivos",
+    "goalPlanText": "Monny hace algunas preguntas y arma costos, opciones y pasos dentro de tu tope. También puedes planificar en cuotas.",
+    "sameAccountTitle": "La cuenta elegida vale en todo",
+    "sameAccountText": "Elige una cuenta en el inicio y ve solo esa en Transacciones, historial y totales hasta que la cambies.",
+    "pdfTitle": "Factura en PDF por WhatsApp",
+    "pdfText": "Envía el PDF de la factura de hasta 15 MB en el chat. Los más grandes entran por Importar factura."
   },
   "WhatsAppLiveSync": {
     "arrivedFromWhatsApp": "{value} de {amount} llegó por WhatsApp",
@@ -1999,7 +2012,8 @@
     "whatsappRequest": "Pedido por WhatsApp",
     "savingsAssistant": "Asistente de ahorro",
     "priceComparison": "Comparación de precios",
-    "liveVoice": "Voz en vivo"
+    "liveVoice": "Voz en vivo",
+    "goalPlan": "Plan de objetivo"
   },
   "CompanyStatus": {
     "activeInTheTaxRegistry": "Activa en el registro fiscal",
@@ -3912,5 +3926,55 @@
     "cancelSend": "Cancelar envío",
     "removeSend": "Quitar de la lista",
     "removed": "Envío eliminado."
+  },
+  "Installments": {
+    "open": "Planificar en cuotas",
+    "title": "Cuánto guardar al mes",
+    "description": "Faltan {amount}. Elige en cuántas cuotas quieres juntarlo.",
+    "byTimes": "En cuántas cuotas",
+    "byAmount": "Cuánto al mes",
+    "canSave": "Cuánto puedes guardar al mes",
+    "times": "{count}x",
+    "less": "Una cuota menos",
+    "more": "Una cuota más",
+    "result": "{count}x de {amount} al mes",
+    "weekly": "O {amount} por semana",
+    "until": "Terminas en {date}, contando este mes.",
+    "typeAmount": "Escribe un valor para ver en cuántas cuotas llegas.",
+    "tooLong": "Con ese valor pasa de {max} meses. Intenta guardar un poco más.",
+    "noInterest": "Es cuánto apartar antes de comprar. Si la tienda cobra intereses por las cuotas, suma la diferencia.",
+    "apply": "Usar este plan",
+    "applied": "Plan guardado en Alcancía",
+    "failed": "No se pudo guardar. Inténtalo de nuevo.",
+    "months": "{count, plural, one {# mes} other {# meses}}"
+  },
+  "GoalPlan": {
+    "open": "Armar un plan con Monny",
+    "again": "Rehacer el plan",
+    "title": "¿Planificamos?",
+    "description": "{name}, con un tope de {amount}.",
+    "howLong": "¿En cuántos meses quieres lograrlo?",
+    "start": "Responder las preguntas",
+    "thinking": "Pensando en las preguntas…",
+    "cost": "{questions, plural, one {Las preguntas usan # crédito} other {Las preguntas usan # créditos}} y el plan, {plan}. Si algo falla, los créditos vuelven.",
+    "progress": "Pregunta {current} de {total}",
+    "other": "Otra respuesta",
+    "back": "Volver",
+    "next": "Continuar",
+    "skip": "Saltar",
+    "finish": "Armar el plan",
+    "building": "Armando tu plan…",
+    "wait": "Monny busca precios y puede tardar hasta 2 minutos. Puedes cerrar esta ventana y seguir en esta pantalla.",
+    "ready": "Plan de {name} listo",
+    "failed": "No pude ahora. Inténtalo de nuevo en un momento.",
+    "heading": "Plan de Monny",
+    "stepsDone": "{done} de {total} pasos hechos",
+    "total": "Total estimado",
+    "left": "Sobran {amount} de tu tope",
+    "over": "Pasa {amount} de tu tope",
+    "steps": "Paso a paso",
+    "month": "Mes {month}",
+    "searchedOn": "Precios buscados en la web el {date}. Confírmalos antes de comprar, porque cambian.",
+    "estimatedOn": "Valores estimados por la IA el {date}, sin buscar precios. Confírmalos antes de comprar."
   }
 }

@@ -41,6 +41,7 @@ export async function GET(request: Request) {
       userDb.id,
       queryParams.data.from,
       queryParams.data.to,
+      searchParams.get('accountId'),
     )
   
     return Response.json(transaction)
@@ -52,7 +53,12 @@ export type GetTransactionHistoryResponseType = Awaited<
   ReturnType<typeof getTransactionHistory>
 >
 
-async function getTransactionHistory(userId: string, from: Date, to: Date) {
+async function getTransactionHistory(
+  userId: string,
+  from: Date,
+  to: Date,
+  accountId: string | null,
+) {
   const userSettings = await prisma.userSettings.findUnique({
     where: {
       userId,
@@ -66,6 +72,7 @@ async function getTransactionHistory(userId: string, from: Date, to: Date) {
   const transactions = await prisma.transaction.findMany({
     where: {
       userId,
+      ...(accountId && { accountId }),
       date: {
         gte: startOfDay(from),
         lte: endOfDay(to),

@@ -26,8 +26,10 @@ export const es: Texts = {
     `Tu acceso al asistente terminó. Elige un plan en la app para continuar: ${link}`,
   planCredits: (link: string) =>
     `No tienes créditos suficientes para este mensaje. Consulta tu saldo y los planes en la app: ${link}`,
+  pdfUnread: (link) =>
+    `No pude abrir este PDF. Si pesa más de 15 MB, WhatsApp no me entrega el archivo. Impórtalo en la app, en *Importar factura*, que acepta PDF de cualquier tamaño: ${link}`,
   unsupportedMedia:
-    'Envía un audio diciendo lo que gastaste o recibiste, o una foto legible del documento (recibo, factura, estado de cuenta o comprobante) en JPG, PNG o WEBP.',
+    'Envía un audio diciendo lo que gastaste o recibiste, o una foto legible del documento (recibo, factura, estado de cuenta o comprobante) en JPG, PNG, WEBP o PDF.',
 
   draftWaiting: '⏳ El movimiento anterior sigue esperando tu respuesta.',
   stillPending:

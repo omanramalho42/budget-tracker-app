@@ -71,12 +71,11 @@ export async function ListWishes() {
     /** Se o gasto está em Transações e de qual empresa ele é. */
     recorded: wish.transaction !== null,
     cnpj:
-      wish.transaction?.sourceRefId &&
-      isValidCnpj(wish.transaction.sourceRefId)
+      wish.transaction?.sourceRefId && isValidCnpj(wish.transaction.sourceRefId)
         ? wish.transaction.sourceRefId
         : null,
     goal: wish.goal && {
-      saved: summarizeGoal(wish.goal, wish.goal.deposits).saved,
+      ...summarizeGoal(wish.goal, wish.goal.deposits),
       target: wish.goal.targetAmount,
     },
     proofs: wish.proofs.flatMap(({ id, kind, url }) =>
@@ -173,8 +172,13 @@ export async function AnswerWish(form: WishActionInput) {
 }
 
 /** Cria no cofrinho o objetivo que junta o dinheiro deste desejo. */
-export async function SaveForWish(input: string) {
+export async function SaveForWish(input: string, endDay?: string) {
   const id = WishIdSchema.parse(input)
+  // meio-dia: em nenhum fuso daqui o prazo cai no dia anterior
+  const deadline =
+    endDay === undefined
+      ? null
+      : new Date(`${z.string().date().parse(endDay)}T12:00:00Z`)
   const userId = await requireUserId()
   await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "WishItem" WHERE "id" = ${id} FOR UPDATE`
@@ -182,7 +186,19 @@ export async function SaveForWish(input: string) {
       where: { id, userId, status: 'wanted' },
     })
     if (!wish) throw new Error('Wish not found')
-    if (wish.goalId) return
+    if (deadline)
+      await tx.wishItem.update({
+        where: { id },
+        data: { wantedAt: parseDay(endDay!) },
+      })
+    if (wish.goalId) {
+      if (deadline)
+        await tx.savingsGoal.updateMany({
+          where: { id: wish.goalId, userId },
+          data: { targetDate: deadline },
+        })
+      return
+    }
     const today = parseDay(todayInBrazil())
     const goal = await tx.savingsGoal.create({
       data: {
@@ -191,10 +207,10 @@ export async function SaveForWish(input: string) {
         icon: '🎁',
         targetAmount: wish.price,
         targetDate:
-          wish.wantedAt && wish.wantedAt > today
-            ? // meio-dia: em nenhum fuso daqui o prazo cai no dia anterior
-              new Date(wish.wantedAt.getTime() + 12 * 3_600_000)
-            : null,
+          deadline ??
+          (wish.wantedAt && wish.wantedAt > today
+            ? new Date(wish.wantedAt.getTime() + 12 * 3_600_000)
+            : null),
         currency: wish.currency,
       },
       select: { id: true },

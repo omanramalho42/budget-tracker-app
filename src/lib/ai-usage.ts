@@ -15,6 +15,7 @@ export const aiFeatures = {
   call_entries: 'callEntries' as const,
   assistant_voice: 'liveVoice' as const,
   prices: 'priceComparison' as const,
+  goal_plan: 'goalPlan' as const,
 } as const
 
 /** Registra o consumo. Nunca falha: o usuário não perde o resultado por isso. */

@@ -18,6 +18,7 @@ import { prisma } from '@/lib/prisma'
 import { formatDay, parseDay } from '@/lib/reminders'
 import { personFields, toPerson, visibleGoals } from '@/lib/social'
 import { notifyPeople } from '@/lib/social-notify'
+import { savedPlan } from '@/lib/goal-plan'
 import { summarizeGoal } from '@/lib/savings'
 import { todayInBrazil } from '@/lib/whatsapp-assistant/understand'
 
@@ -170,6 +171,7 @@ export async function GetSavingsGoals() {
     const { earned, perDay } = pendingYield(goal, deposits, rates)
     return {
       ...rest,
+      plan: savedPlan(goal.plan),
       ...summarizeGoal(goal, deposits),
       isOwner: goal.userId === userDb.id,
       /** Quanto eu guardei; sozinho, é igual ao total. */
@@ -268,6 +270,47 @@ export async function UpdateSavingsGoal(form: UpdateSavingsGoalSchemaType) {
           ),
         }),
       },
+    })
+  })
+}
+
+/** Muda só o prazo, escolhido em parcelas. */
+export async function SetGoalDeadline(form: { id: string; day: string }) {
+  const { id } = GoalIdSchema.parse(form)
+  const day = z.string().date().parse(form.day)
+  const userDb = await getUserDb()
+  await getOwnedGoal(userDb.id, id)
+  await prisma.savingsGoal.update({
+    where: { id },
+    // meio-dia: em nenhum fuso daqui o prazo cai no dia anterior
+    data: { targetDate: new Date(`${day}T12:00:00Z`) },
+  })
+}
+
+/** Marca ou desmarca um passo do plano. */
+export async function CheckPlanStep(form: {
+  id: string
+  step: number
+  done: boolean
+}) {
+  const { id } = GoalIdSchema.parse(form)
+  const step = z.number().int().min(0).parse(form.step)
+  const done = z.boolean().parse(form.done)
+  const userDb = await getUserDb()
+  await getOwnedGoal(userDb.id, id)
+  await prisma.$transaction(async (tx) => {
+    // dois toques seguidos não podem apagar a marca um do outro
+    await lockGoalBalance(tx, id)
+    const goal = await tx.savingsGoal.findUniqueOrThrow({
+      where: { id },
+      select: { plan: true },
+    })
+    const plan = savedPlan(goal.plan)
+    if (!plan || step >= plan.steps.length) throw new Error('Step not found')
+    const others = plan.done.filter((index) => index !== step)
+    await tx.savingsGoal.update({
+      where: { id },
+      data: { plan: { ...plan, done: done ? [...others, step] : others } },
     })
   })
 }

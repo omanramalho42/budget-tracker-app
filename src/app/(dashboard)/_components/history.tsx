@@ -32,11 +32,13 @@ import CountUp from 'react-countup'
 
 import { GetFormatterForCurrency } from '@/lib/helpers'
 import { Period, Timeframe } from '@/lib/types'
+import { useSelectedAccount } from '@/hooks/use-selected-account'
 import { cn } from '@/lib/utils'
 
 function History({ userSettings }: { userSettings: UserSettings }) {
   const t = useTranslations('History')
   const locale = useLocale()
+  const { accountId, account } = useSelectedAccount()
   const [timeframe, setTimeframe] = useState<Timeframe>('month')
   const [chartType, setChartType] = useState<'bar' | 'area'>('bar')
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
@@ -46,14 +48,14 @@ function History({ userSettings }: { userSettings: UserSettings }) {
   })
 
   const formatter = useMemo(() => {
-    return GetFormatterForCurrency(userSettings.currency)
-  }, [userSettings.currency])
+    return GetFormatterForCurrency(account?.currency ?? userSettings.currency)
+  }, [account?.currency, userSettings.currency])
 
   const historyDataQuery = useQuery({
-    queryKey: ['overview', 'history', timeframe, period],
+    queryKey: ['overview', 'history', timeframe, period, accountId],
     queryFn: () =>
       fetch(
-        `/api/history-data?timeframe=${timeframe}&year=${period.year}&month=${period.month}`,
+        `/api/history-data?timeframe=${timeframe}&year=${period.year}&month=${period.month}${accountId ? `&accountId=${accountId}` : ''}`,
       ).then((res) => res.json()),
   })
 

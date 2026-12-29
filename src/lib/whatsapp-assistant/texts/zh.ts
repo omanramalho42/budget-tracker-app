@@ -24,8 +24,10 @@ export const zh: Texts = {
     `您的助手使用权限已到期。请在应用中选择方案以继续使用：${link}`,
   planCredits: (link: string) =>
     `您的积分不足以处理此消息。请在应用中查看余额和方案：${link}`,
+  pdfUnread: (link) =>
+    `无法打开此 PDF。超过 15 MB 的文件，WhatsApp 不会传给我。请在应用中导入，应用支持任意大小的 PDF：${link}`,
   unsupportedMedia:
-    '请发送语音说明您的支出或收入，或发送清晰的单据照片（小票、发票、账单或转账凭证），格式为 JPG、PNG 或 WEBP。',
+    '请发送语音说明您的支出或收入，或发送清晰的单据照片（小票、发票、账单或转账凭证），格式为 JPG、PNG、WEBP 或 PDF。',
 
   draftWaiting: '⏳ 上一笔记录仍在等待您的答复。',
   stillPending:

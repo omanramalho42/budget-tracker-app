@@ -4,6 +4,7 @@ import {
   ChartColumn,
   ChartLine,
   CreditCard,
+  FileText,
   Heart,
   Languages,
   type LucideIcon,
@@ -14,10 +15,12 @@ import {
   ReceiptText,
   ScanLine,
   Share2,
-  ShoppingBag,
   ShieldCheck,
+  ShoppingBag,
   Smartphone,
+  Sparkles,
   UsersRound,
+  Wallet,
 } from 'lucide-react'
 
 import type { Messages } from '@/i18n/messages'
@@ -37,6 +40,15 @@ export type Release = {
  * topo faz o Monny voar de novo para todo mundo.
  */
 export const RELEASES: [Release, ...Release[]] = [
+  {
+    id: '2026-12-29-plano-do-objetivo',
+    date: '2026-12-29',
+    changes: [
+      { icon: Sparkles, title: 'goalPlanTitle', text: 'goalPlanText' },
+      { icon: Wallet, title: 'sameAccountTitle', text: 'sameAccountText' },
+      { icon: FileText, title: 'pdfTitle', text: 'pdfText' },
+    ],
+  },
   {
     id: '2026-12-29-scanner-rapido',
     date: '2026-12-29',
