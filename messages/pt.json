@@ -831,6 +831,11 @@
     "yieldRegister": "Registrar"
   },
   "SavingsPage": {
+    "blockchainTitle": "Estamos criando algo incrível para o seu cofrinho. Quer ver?",
+    "blockchainText": "Crie sua conta no Blockchain Tracker e conheça outras formas de render, por enquanto sem dinheiro real.",
+    "blockchainTest": "Teste",
+    "blockchainLinked": "Seu Blockchain Tracker",
+    "blockchainSummary": "{total} investidos. Resultado: {result}.",
     "projection": "Projeção de acumulação das metas",
     "savingsGoals": "Cofrinho",
     "saveForEachGoalAndTrack": "Junte dinheiro para cada objetivo e acompanhe quanto falta",

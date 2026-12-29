@@ -831,6 +831,11 @@
     "yieldRegister": "Record"
   },
   "SavingsPage": {
+    "blockchainTitle": "We are building something amazing for your savings. Want to see it?",
+    "blockchainText": "Create your Blockchain Tracker account and explore other ways to earn, without real money for now.",
+    "blockchainTest": "Test",
+    "blockchainLinked": "Your Blockchain Tracker",
+    "blockchainSummary": "{total} invested. Result: {result}.",
     "projection": "Goal savings projection",
     "savingsGoals": "Savings goals",
     "saveForEachGoalAndTrack": "Save for each goal and track how much is left",
