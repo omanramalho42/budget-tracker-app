@@ -26,6 +26,8 @@ export const zh: Texts = {
     `您的积分不足以处理此消息。请在应用中查看余额和方案：${link}`,
   pdfUnread: (link) =>
     `无法打开此 PDF。超过 15 MB 的文件，WhatsApp 不会传给我。请在应用中导入，应用支持任意大小的 PDF：${link}`,
+  fileTooLarge: (link) =>
+    `该文件超过 15 MB，WhatsApp 不会传给我。如果是账单，请在应用中导入，应用支持任意大小的 PDF：${link}`,
   unsupportedMedia:
     '请发送语音说明您的支出或收入，或发送清晰的单据照片（小票、发票、账单或转账凭证），格式为 JPG、PNG、WEBP 或 PDF。',
 

@@ -28,6 +28,8 @@ export const fr: Texts = {
     `Vous n’avez pas assez de crédits pour ce message. Consultez votre solde et les offres dans l’application : ${link}`,
   pdfUnread: (link) =>
     `Je n’ai pas pu ouvrir ce PDF. S’il dépasse 15 Mo, WhatsApp ne me transmet pas le fichier. Importez-le dans l’application, qui accepte les PDF de toute taille : ${link}`,
+  fileTooLarge: (link) =>
+    `Ce fichier dépasse 15 Mo et WhatsApp ne me le transmet pas. Si c’est votre relevé, importez-le dans l’application, qui accepte les PDF de toute taille : ${link}`,
   unsupportedMedia:
     'Envoyez un audio disant ce que vous avez dépensé ou reçu, ou une photo lisible du document (ticket, facture, relevé ou reçu) en JPG, PNG, WEBP ou PDF.',
 
