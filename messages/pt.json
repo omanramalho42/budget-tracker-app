@@ -1844,7 +1844,9 @@
     "itemsTitle": "Itens da fatura para quem comprou",
     "itemsText": "Mande os itens de outra pessoa para ela ler, descartar ou aplicar na própria conta.",
     "purchaseTitle": "Registre o que já comprou",
-    "purchaseText": "Guarde produto, foto, nota e recibo sem pesquisar antes. Depois, pergunte ao Monny ou no WhatsApp pela garantia e pelas fotos."
+    "purchaseText": "Guarde produto, foto, nota e recibo sem pesquisar antes. Depois, pergunte ao Monny ou no WhatsApp pela garantia e pelas fotos.",
+    "quickScanTitle": "Scanner no lançamento rápido",
+    "quickScanText": "Abra pelos toques no celular, fotografe a nota e o Monny preenche valor, nome, data e itens."
   },
   "WhatsAppLiveSync": {
     "arrivedFromWhatsApp": "{value} de {amount} chegou pelo WhatsApp",
@@ -3844,7 +3846,12 @@
     "saved": "Lançado!",
     "again": "Lançar outro",
     "seeAll": "Ver transações",
-    "failed": "Não foi possível salvar. Confira a internet e tente de novo."
+    "failed": "Não foi possível salvar. Confira a internet e tente de novo.",
+    "scan": "Escanear nota ou recibo",
+    "scanAgain": "Escanear outra foto",
+    "scanned": "Nota lida",
+    "scannedItems": "{count, plural, =0 {sem itens} one {# item} other {# itens}}",
+    "removeScan": "Tirar a nota do lançamento"
   },
   "SharedItems": {
     "share": "Compartilhar",

@@ -1844,7 +1844,9 @@
     "itemsTitle": "Statement items for whoever bought them",
     "itemsText": "Send someone their items to read, discard, or apply to their own account.",
     "purchaseTitle": "Add what you already bought",
-    "purchaseText": "Keep the product, photo, invoice and receipt without searching first. Later, ask Monny or WhatsApp for the warranty and photos."
+    "purchaseText": "Keep the product, photo, invoice and receipt without searching first. Later, ask Monny or WhatsApp for the warranty and photos.",
+    "quickScanTitle": "Scanner in quick entry",
+    "quickScanText": "Open it with taps on your phone, photograph the receipt and Monny fills in amount, name, date and items."
   },
   "WhatsAppLiveSync": {
     "arrivedFromWhatsApp": "{value} of {amount} arrived from WhatsApp",
@@ -3844,7 +3846,12 @@
     "saved": "Saved!",
     "again": "Add another",
     "seeAll": "See transactions",
-    "failed": "Couldn’t save. Check your connection and try again."
+    "failed": "Couldn’t save. Check your connection and try again.",
+    "scan": "Scan an invoice or receipt",
+    "scanAgain": "Scan another photo",
+    "scanned": "Receipt read",
+    "scannedItems": "{count, plural, =0 {no items} one {# item} other {# items}}",
+    "removeScan": "Remove the receipt from this entry"
   },
   "SharedItems": {
     "share": "Share",

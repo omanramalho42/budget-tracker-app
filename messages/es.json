@@ -1844,7 +1844,9 @@
     "itemsTitle": "Ítems del estado de cuenta para quien compró",
     "itemsText": "Envía a otra persona sus ítems para que los lea, descarte o aplique en su cuenta.",
     "purchaseTitle": "Registra lo que ya compraste",
-    "purchaseText": "Guarda producto, foto, factura y recibo sin buscar antes. Después, pide a Monny o por WhatsApp la garantía y las fotos."
+    "purchaseText": "Guarda producto, foto, factura y recibo sin buscar antes. Después, pide a Monny o por WhatsApp la garantía y las fotos.",
+    "quickScanTitle": "Escáner en el registro rápido",
+    "quickScanText": "Ábrelo con toques en el celular, fotografía la factura y Monny completa valor, nombre, fecha e ítems."
   },
   "WhatsAppLiveSync": {
     "arrivedFromWhatsApp": "{value} de {amount} llegó por WhatsApp",
@@ -3844,7 +3846,12 @@
     "saved": "¡Registrado!",
     "again": "Registrar otro",
     "seeAll": "Ver transacciones",
-    "failed": "No se pudo guardar. Revisa tu conexión e inténtalo de nuevo."
+    "failed": "No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.",
+    "scan": "Escanear factura o recibo",
+    "scanAgain": "Escanear otra foto",
+    "scanned": "Factura leída",
+    "scannedItems": "{count, plural, =0 {sin ítems} one {# ítem} other {# ítems}}",
+    "removeScan": "Quitar la factura del registro"
   },
   "SharedItems": {
     "share": "Compartir",
