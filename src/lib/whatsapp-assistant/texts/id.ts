@@ -14,7 +14,7 @@ export const id: Texts = {
       `Bicara dengan Monny: ${link}`,
     ].join('\n\n'),
   howTo:
-    'Ceritakan lewat teks atau pesan suara apa yang Anda belanjakan atau terima, misalnya “makan siang habis 25 real”, atau kirim foto struk, faktur, tagihan kartu, atau bukti transfer Pix. Saya baca dan catat di aplikasi.\n\nSaya juga menjawab pertanyaan, seperti “berapa pengeluaran saya kemarin?”, “pengeluaran terbesar bulan ini di mana?”, atau “berapa saldo rekening saya?”.',
+    'Ceritakan lewat teks atau pesan suara apa yang Anda belanjakan atau terima, misalnya “makan siang habis 25 real”, atau kirim foto struk, faktur, tagihan kartu, atau bukti transfer Pix. Saya baca dan catat di aplikasi.\n\nTagihan juga bisa dikirim dalam PDF hingga 15 MB. Berkas yang lebih besar tidak sampai ke saya, jadi tidak akan dibalas: impor lewat aplikasi.\n\nSaya juga menjawab pertanyaan, seperti “berapa pengeluaran saya kemarin?”, “pengeluaran terbesar bulan ini di mana?”, atau “berapa saldo rekening saya?”.',
   notLinked:
     'Nomor ini belum terhubung ke akun. Di aplikasi, buka Manage > WhatsApp, buat kode, lalu kirim “VINCULAR <kode>” ke sini.',
   linked: 'Nomor terhubung!',

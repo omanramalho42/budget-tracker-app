@@ -5,6 +5,7 @@ import { usePlanErrorToast } from '@/lib/use-plan-error'
 import { useLocale, useTranslations } from 'next-intl'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { MessageCircle } from 'lucide-react'
+import Link from 'next/link'
 import { toast } from 'sonner'
 
 import {
@@ -64,7 +65,7 @@ export default function WhatsAppLinkCard() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <MessageCircle className="h-12 w-12 rounded-lg bg-emerald-400/10 p-2 text-emerald-500" />
+            <MessageCircle className="h-12 w-12 shrink-0 rounded-lg bg-emerald-400/10 p-2 text-emerald-500" />
             <div>
               WhatsApp
               <div className="text-sm font-normal text-muted-foreground">
@@ -166,6 +167,19 @@ export default function WhatsAppLinkCard() {
                 </Button>
               </div>
             </div>
+          )}
+
+          {/* o Twilio descarta o arquivo acima de 16 MB sem avisar o app */}
+          {data?.enabled && (
+            <p className="text-muted-foreground">
+              {t('pdfLimit')}{' '}
+              <Link
+                href="/?importar=fatura"
+                className="font-medium text-foreground underline underline-offset-4"
+              >
+                {t('importInApp')}
+              </Link>
+            </p>
           )}
         </CardContent>
       </Card>

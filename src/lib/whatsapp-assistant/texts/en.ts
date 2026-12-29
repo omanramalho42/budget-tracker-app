@@ -14,7 +14,7 @@ export const en: Texts = {
       `Talk to Monny: ${link}`,
     ].join('\n\n'),
   howTo:
-    'Tell me by text or voice what you spent or received, for example “I had lunch and spent 25 reais”, or send a photo of a receipt, invoice, card statement or Pix transfer. I read it and save it in the app.\n\nI also answer questions, like “how much did I spend yesterday?”, “where did I spend the most this month?” or “what are my account balances?”.',
+    'Tell me by text or voice what you spent or received, for example “I had lunch and spent 25 reais”, or send a photo of a receipt, invoice, card statement or Pix transfer. I read it and save it in the app.\n\nYou can also send the statement as a PDF of up to 15 MB. A larger file never reaches me, so you won’t get a reply: in that case, use *Import statement* in the app.\n\nI also answer questions, like “how much did I spend yesterday?”, “where did I spend the most this month?” or “what are my account balances?”.',
   notLinked:
     'This number isn’t linked to an account yet. In the app, open Manage > WhatsApp, generate a code and send “VINCULAR <code>” here.',
   linked: 'Number linked!',

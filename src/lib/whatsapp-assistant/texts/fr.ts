@@ -14,7 +14,7 @@ export const fr: Texts = {
       `Parler à Monny : ${link}`,
     ].join('\n\n'),
   howTo:
-    'Dites-moi par texte ou par audio ce que vous avez dépensé ou reçu, par exemple « j’ai déjeuné et dépensé 25 réaux », ou envoyez la photo d’un ticket, d’une facture, d’un relevé de carte ou d’un reçu Pix. Je le lis et l’enregistre dans l’application.\n\nJe réponds aussi aux questions, comme « combien ai-je dépensé hier ? », « où ai-je le plus dépensé ce mois-ci ? » ou « quel est le solde de mes comptes ? ».',
+    'Dites-moi par texte ou par audio ce que vous avez dépensé ou reçu, par exemple « j’ai déjeuné et dépensé 25 réaux », ou envoyez la photo d’un ticket, d’une facture, d’un relevé de carte ou d’un reçu Pix. Je le lis et l’enregistre dans l’application.\n\nVous pouvez aussi envoyer le relevé en PDF, jusqu’à 15 Mo. Un fichier plus lourd ne me parvient pas et reste sans réponse : dans ce cas, importez-le dans l’application.\n\nJe réponds aussi aux questions, comme « combien ai-je dépensé hier ? », « où ai-je le plus dépensé ce mois-ci ? » ou « quel est le solde de mes comptes ? ».',
   notLinked:
     'Ce numéro n’est pas encore associé à un compte. Dans l’application, ouvrez Manage > WhatsApp, générez un code et envoyez « VINCULAR <code> » ici.',
   linked: 'Numéro associé !',

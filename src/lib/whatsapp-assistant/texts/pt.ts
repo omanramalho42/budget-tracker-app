@@ -15,7 +15,7 @@ export const pt = {
       `Fale com o Monny: ${link}`,
     ].join('\n\n'),
   howTo:
-    'Conte por texto ou áudio o que você gastou ou recebeu, por exemplo “almocei e gastei 25 reais”, ou envie a foto de um cupom, nota fiscal, fatura do cartão ou comprovante de Pix. Eu leio e registro no app.\n\nTambém respondo perguntas, como “quanto gastei ontem?”, “onde gastei mais este mês?” ou “qual o saldo das minhas contas?”.',
+    'Conte por texto ou áudio o que você gastou ou recebeu, por exemplo “almocei e gastei 25 reais”, ou envie a foto de um cupom, nota fiscal, fatura do cartão ou comprovante de Pix. Eu leio e registro no app.\n\nA fatura também pode vir em PDF de até 15 MB. Um arquivo maior não chega até mim e fica sem resposta: nesse caso, use *Importar fatura* no app.\n\nTambém respondo perguntas, como “quanto gastei ontem?”, “onde gastei mais este mês?” ou “qual o saldo das minhas contas?”.',
   notLinked:
     'Este número ainda não está vinculado a uma conta. No app, abra Gerenciar > WhatsApp, gere um código e envie "VINCULAR <código>" para cá.',
   linked: 'Número vinculado!',
