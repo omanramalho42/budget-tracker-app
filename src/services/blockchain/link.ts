@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto";
+import { createHmac } from 'node:crypto'
 
 /**
  * Convite para ligar a conta do Budget à do Blockchain Tracker. Só prova de
@@ -16,11 +16,11 @@ export function blockchainLink(
       name: user.name.slice(0, 120),
       exp: Math.floor(now / 1000) + 3600,
     }),
-  ).toString("base64url");
-  const signature = createHmac("sha256", key)
+  ).toString('base64url')
+  const signature = createHmac('sha256', key)
     .update(`budget-link:${payload}`)
-    .digest("base64url");
-  const url = new URL("/ligar", baseUrl);
-  url.searchParams.set("t", `${payload}.${signature}`);
-  return url.toString();
+    .digest('base64url')
+  const url = new URL('/ligar', baseUrl)
+  url.searchParams.set('t', `${payload}.${signature}`)
+  return url.toString()
 }
