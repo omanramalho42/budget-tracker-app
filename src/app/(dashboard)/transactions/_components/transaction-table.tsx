@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import Link from 'next/link'
 import { useLocale, useTranslations } from 'next-intl'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 
@@ -93,7 +94,13 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover'
 
-import { ListChecks, MoreHorizontal, Search, TrashIcon } from 'lucide-react'
+import {
+  ListChecks,
+  MoreHorizontal,
+  Search,
+  TrashIcon,
+  UsersRound,
+} from 'lucide-react'
 
 interface TransactionTableProps {
   from: Date
@@ -796,6 +803,14 @@ function RowActions({ transaction }: { transaction: Transaction }) {
         <DropdownMenuContent align="end">
           <DropdownMenuLabel>{t('actions')}</DropdownMenuLabel>
           <DropdownMenuSeparator />
+          {transaction.type === 'expanse' && (
+            <DropdownMenuItem asChild className="flex items-center gap-2">
+              <Link href={`/amigos?dividir=${transaction.id}`}>
+                <UsersRound className="h-4 w-4 text-muted-foreground" />
+                {t('split')}
+              </Link>
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem
             onSelect={() => {
               setShowDeleteDialog((prev) => !prev)

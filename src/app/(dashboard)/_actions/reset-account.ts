@@ -8,6 +8,7 @@ import { getNotificationUserId } from '@/lib/notifications'
 import { prisma } from '@/lib/prisma'
 import { resetAccount } from '@/lib/reset-account'
 import { requestPriceSync } from '@/lib/shared-prices'
+import { leaveEverything } from '@/lib/social'
 
 /** Apaga os dados de quem está logado e devolve a conta ao primeiro uso. */
 export async function ResetAccount() {
@@ -22,6 +23,8 @@ export async function ResetAccount() {
     select: { id: true },
   })
   await Promise.allSettled(calls.map(({ id }) => finishCall(id)))
+  // antes de apagar, para o cofrinho em conjunto ficar com os outros
+  await leaveEverything(userId)
   await resetAccount(prisma, userId)
   // retira do mapa de preços o que veio dos cupons apagados
   await requestPriceSync(userId)

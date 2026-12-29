@@ -6,6 +6,7 @@ import { prisma } from '@/lib/prisma'
 import { evaluateAssistants } from '@/lib/financial-assistants'
 import { GetFormatterForCurrency } from '@/lib/helpers'
 import { STREAK_NOTICE, STREAK_NOTICE_MS } from '@/lib/push-notices'
+import { socialNoticeUrl } from '@/lib/social-notices'
 
 export async function recordBudgetActivation(userId: string, budget: {
   id: string
@@ -54,14 +55,16 @@ export async function getBudgetNotifications(userId: string) {
       take: 50,
       select: {
         id: true,
+        dedupeKey: true,
         title: true,
         message: true,
         createdAt: true,
         readAt: true,
       },
     })
-    return notifications.map(({ createdAt, readAt, ...item }) => ({
+    return notifications.map(({ createdAt, readAt, dedupeKey, ...item }) => ({
       ...item,
+      url: socialNoticeUrl(dedupeKey),
       createdAt: createdAt.toISOString(),
       readAt: readAt?.toISOString() ?? null,
     }))

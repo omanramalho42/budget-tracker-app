@@ -86,7 +86,11 @@ export async function loadBudget(
       select: { amount: true, paidAmount: true },
     }),
     db.savingsDeposit.aggregate({
-      where: { goal: { userId, currency, archived: false } },
+      where: {
+        // num cofrinho em conjunto, só o que esta pessoa guardou
+        OR: [{ authorId: userId }, { authorId: null, goal: { userId } }],
+        goal: { currency, archived: false },
+      },
       _sum: { amount: true },
     }),
     categoryId

@@ -58,16 +58,18 @@ export default function MovementDialog({
   const formatter = GetFormatterForCurrency(goal.currency)
   const isWithdraw = kind === 'withdraw'
   const isYield = kind === 'yield'
+  // em conjunto, cada um só retira o que guardou
+  const available = Math.min(goal.saved, goal.mine)
 
   const form = useForm<SavingsMovementSchemaType>({
     resolver: zodResolver(
       SavingsMovementSchema.refine(
         (v) =>
           v.kind !== 'withdraw' ||
-          Math.round(v.amount * 100) <= Math.round(goal.saved * 100),
+          Math.round(v.amount * 100) <= Math.round(available * 100),
         {
           path: ['amount'],
-          message: t('onlySaved', { saved: formatter.format(goal.saved) }),
+          message: t('onlySaved', { saved: formatter.format(available) }),
         },
       ),
     ),
@@ -126,7 +128,8 @@ export default function MovementDialog({
             amount: isYield
               ? goal.yield.pending || (undefined as unknown as number)
               : !isWithdraw && goal.monthlyNeeded
-                ? goal.monthlyNeeded
+                ? Math.ceil((goal.monthlyNeeded / goal.people.length) * 100) /
+                  100
                 : (undefined as unknown as number),
           })
         }
@@ -146,7 +149,7 @@ export default function MovementDialog({
                 ? t('remainingToTarget', {
                     remaining: formatter.format(goal.remaining),
                   })
-                : t('availableSaved', { saved: formatter.format(goal.saved) })}
+                : t('availableSaved', { saved: formatter.format(available) })}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>

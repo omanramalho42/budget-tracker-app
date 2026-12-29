@@ -1,6 +1,7 @@
 'use client'
 
 import { useLocale, useTranslations } from 'next-intl'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Badge } from '@/components/ui/badge'
@@ -15,8 +16,11 @@ export type BudgetNotifications = Awaited<
 
 export function NotificationList({
   notifications,
+  onOpen,
 }: {
   notifications: BudgetNotifications
+  /** Fecha a janela dos avisos ao ir para outra tela. */
+  onOpen?: () => void
 }) {
   const t = useTranslations('NotificationList')
   const date = new Intl.DateTimeFormat(useLocale(), {
@@ -86,6 +90,20 @@ export function NotificationList({
               {date.format(new Date(item.createdAt))}
             </time>
             <div className="flex flex-wrap gap-1 pt-1">
+              {item.url && (
+                <Button asChild size="sm">
+                  <Link
+                    href={item.url}
+                    onClick={() => {
+                      onOpen?.()
+                      if (!item.readAt)
+                        update.mutate({ id: item.id, action: 'read' })
+                    }}
+                  >
+                    {t('see')}
+                  </Link>
+                </Button>
+              )}
               {!item.readAt && (
                 <Button
                   type="button"

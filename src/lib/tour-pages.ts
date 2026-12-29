@@ -2,7 +2,7 @@ export const TOUR_VERSION = 1
 
 export const TOUR_PAGE_IDS = [
   'home', 'transactions', 'assistant', 'chat', 'savings', 'compare',
-  'manage', 'settings', 'notifications', 'plans', 'admin', 'wizard', 'diagnosis', 'achievements', 'trail',
+  'manage', 'settings', 'notifications', 'plans', 'admin', 'wizard', 'diagnosis', 'achievements', 'trail', 'friends',
 ] as const
 
 export type TourPageId = (typeof TOUR_PAGE_IDS)[number]
@@ -14,6 +14,7 @@ export function tourPageForPath(pathname: string): TourPageId | null {
     '/transactions': 'transactions',
     '/assistente': 'assistant',
     '/cofrinho': 'savings',
+    '/amigos': 'friends',
     '/economizar': 'compare',
     '/manage': 'manage',
     '/configuracoes': 'settings',

@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl'
 import React, { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -21,58 +22,24 @@ import {
 } from '@/components/ui/dialog'
 
 import {
-  CalendarRange,
-  CreditCard,
-  FileSpreadsheet,
-  Landmark,
-  ListChecks,
+  ChartColumn,
+  PiggyBank,
   ReceiptText,
-  Share2,
   Sparkles,
+  UsersRound,
 } from 'lucide-react'
 
 // Change the campaign id to show a future announcement once per browser.
-const CAMPAIGN_ID = '2026-12-extracao-contas-exportacao'
+const CAMPAIGN_ID = '2026-12-amigos-cofrinho-contas'
 const STORAGE_KEY = `@monny-announcement-seen:${CAMPAIGN_ID}`
 const AUTO_HIDE_MS = 12_000
 
 const FEATURES = [
-  {
-    icon: CreditCard,
-    title: 'importYourCardStatement' as const,
-    description: 'uploadTheMonthlyStatementPhotosOr' as const,
-  },
-  {
-    icon: ReceiptText,
-    title: 'receiptItems' as const,
-    description: 'whenYouScanAGroceryReceipt' as const,
-  },
-  {
-    icon: Landmark,
-    title: 'multipleBankAccounts' as const,
-    description: 'addBanksCardsAndWalletsEach' as const,
-  },
-  {
-    icon: ListChecks,
-    title: 'reviewWithFilters' as const,
-    description: 'whenImportingFilterBySelectedUncategorized' as const,
-  },
-  {
-    icon: Share2,
-    title: 'exportAndShare' as const,
-    description: 'exportTransactionsOrSelectedItemsAs' as const,
-  },
-  {
-    icon: CalendarRange,
-    title: 'periodsOfUpTo1Year' as const,
-    description: 'theDatePickerAcceptsUpTo' as const,
-  },
-  {
-    icon: FileSpreadsheet,
-    title: 'handierHistory' as const,
-    description: 'adjustablePaginationAndBulkActionsOn' as const,
-  },
-]
+  { icon: UsersRound, title: 'friends', description: 'friendsText' },
+  { icon: PiggyBank, title: 'together', description: 'togetherText' },
+  { icon: ReceiptText, title: 'split', description: 'splitText' },
+  { icon: ChartColumn, title: 'charts', description: 'chartsText' },
+] as const
 
 export function WhatsNewBanner() {
   const t = useTranslations('WhatsNewBanner')
@@ -146,7 +113,7 @@ export function WhatsNewBanner() {
                 onMouseLeave={() => setTooltipOpen(false)}
                 onFocus={() => setTooltipOpen(true)}
                 onBlur={() => setTooltipOpen(false)}
-                aria-label="Monny: ver novidades desta atualização"
+                aria-label={t('open')}
                 className="relative block w-full cursor-pointer rounded-t-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-400"
               >
                 <Image
@@ -161,12 +128,12 @@ export function WhatsNewBanner() {
                   onError={() => setVisible(false)}
                 />
                 <Badge className="absolute right-0 top-3 gap-1 border border-violet-200/40 bg-violet-600 px-2 py-1 text-[11px] text-white shadow-lg shadow-violet-950/40">
-                  <Sparkles className="size-3" aria-hidden="true" /> Novidade
+                  <Sparkles className="size-3" aria-hidden="true" /> {t('new')}
                 </Badge>
               </button>
             </TooltipTrigger>
             <TooltipContent side="top" sideOffset={4}>
-              Toque no Monny para ver o que mudou
+              {t('tapMonny')}
             </TooltipContent>
           </Tooltip>
         </div>
@@ -174,6 +141,14 @@ export function WhatsNewBanner() {
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[90vh] w-[95vw] max-w-lg overflow-y-auto">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/monny/passos/juntos.webp"
+            alt=""
+            width={640}
+            height={480}
+            className="aspect-[8/5] h-auto w-full rounded-xl object-cover"
+          />
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-primary" /> {t('whatsNew')}
@@ -199,8 +174,15 @@ export function WhatsNewBanner() {
             ))}
           </ul>
 
-          <DialogFooter>
-            <Button onClick={dismiss}>Entendi</Button>
+          <DialogFooter className="gap-2 sm:space-x-0">
+            <Button variant="outline" onClick={dismiss}>
+              {t('gotIt')}
+            </Button>
+            <Button asChild>
+              <Link href="/amigos" onClick={dismiss}>
+                {t('tryFriends')}
+              </Link>
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
