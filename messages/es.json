@@ -1281,6 +1281,8 @@
     "whatsappUnlinked": "WhatsApp desvinculado",
     "somethingWentWrong": "Algo salió mal",
     "askByTextOrAudioIn": "Pide por texto o audio, como “almorcé y gasté 25 reales”, o envía la foto de un recibo, y confirma el movimiento en la conversación",
+    "pdfLimit": "Acepta PDF de facturas de hasta 15 MB. Un archivo más grande no llega por WhatsApp y se queda sin respuesta.",
+    "importInApp": "Importar factura en la app",
     "theWhatsappIntegrationIsntSetUp": "La integración con WhatsApp todavía no está configurada en este servidor.",
     "linkedByTheAdministrator": "Vinculado por el administrador",
     "toRemoveItAskTheServer": "· para quitarlo, pídeselo al administrador del servidor",

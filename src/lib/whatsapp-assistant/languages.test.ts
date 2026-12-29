@@ -107,3 +107,11 @@ test('a legenda do vídeo de boas-vindas cabe no WhatsApp', () => {
     assert.ok(caption.includes(link) && caption.includes('50'), language)
   }
 })
+
+test('as instruções avisam o limite do PDF e cabem em uma mensagem', () => {
+  for (const [language, { howTo }] of Object.entries(TEXTS)) {
+    assert.match(howTo, /PDF/, language)
+    assert.match(howTo, /15/, language)
+    assert.ok(howTo.length <= 1024, `${language}: ${howTo.length}`)
+  }
+})

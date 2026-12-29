@@ -14,7 +14,7 @@ export const es: Texts = {
       `Habla con Monny: ${link}`,
     ].join('\n\n'),
   howTo:
-    'Cuéntame por texto o audio lo que gastaste o recibiste, por ejemplo “almorcé y gasté 25 reales”, o envía la foto de un recibo, una factura, el estado de cuenta de la tarjeta o un comprobante de Pix. Yo lo leo y lo registro en la app.\n\nTambién respondo preguntas, como “¿cuánto gasté ayer?”, “¿en qué gasté más este mes?” o “¿cuál es el saldo de mis cuentas?”.',
+    'Cuéntame por texto o audio lo que gastaste o recibiste, por ejemplo “almorcé y gasté 25 reales”, o envía la foto de un recibo, una factura, el estado de cuenta de la tarjeta o un comprobante de Pix. Yo lo leo y lo registro en la app.\n\nTambién puedes enviar el estado de cuenta en PDF de hasta 15 MB. Un archivo más grande no me llega y se queda sin respuesta: en ese caso, usa *Importar factura* en la app.\n\nTambién respondo preguntas, como “¿cuánto gasté ayer?”, “¿en qué gasté más este mes?” o “¿cuál es el saldo de mis cuentas?”.',
   notLinked:
     'Este número todavía no está vinculado a una cuenta. En la app, abre Administrar > WhatsApp, genera un código y envía “VINCULAR <código>” aquí.',
   linked: '¡Número vinculado!',
