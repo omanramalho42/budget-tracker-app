@@ -28,6 +28,8 @@ export const es: Texts = {
     `No tienes créditos suficientes para este mensaje. Consulta tu saldo y los planes en la app: ${link}`,
   pdfUnread: (link) =>
     `No pude abrir este PDF. Si pesa más de 15 MB, WhatsApp no me entrega el archivo. Impórtalo en la app, en *Importar factura*, que acepta PDF de cualquier tamaño: ${link}`,
+  fileTooLarge: (link) =>
+    `Ese archivo pesa más de 15 MB y WhatsApp no me lo entrega. Si es la factura, usa *Importar factura* en la app, que acepta PDF de cualquier tamaño: ${link}`,
   unsupportedMedia:
     'Envía un audio diciendo lo que gastaste o recibiste, o una foto legible del documento (recibo, factura, estado de cuenta o comprobante) en JPG, PNG, WEBP o PDF.',
 

@@ -28,6 +28,8 @@ export const id: Texts = {
     `Kredit Anda tidak cukup untuk pesan ini. Lihat saldo dan paket di aplikasi: ${link}`,
   pdfUnread: (link) =>
     `Saya tidak bisa membuka PDF ini. Jika lebih dari 15 MB, WhatsApp tidak mengirimkan berkasnya kepada saya. Impor lewat aplikasi, yang menerima PDF ukuran apa pun: ${link}`,
+  fileTooLarge: (link) =>
+    `Berkas itu lebih dari 15 MB, jadi WhatsApp tidak mengirimkannya kepada saya. Jika itu tagihan, impor lewat aplikasi, yang menerima PDF ukuran apa pun: ${link}`,
   unsupportedMedia:
     'Kirim pesan suara tentang apa yang Anda belanjakan atau terima, atau foto dokumen yang jelas (struk, faktur, tagihan, atau bukti transfer) dalam JPG, PNG, WEBP, atau PDF.',
 

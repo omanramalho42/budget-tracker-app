@@ -28,6 +28,8 @@ export const en: Texts = {
     `You don’t have enough credits for this message. See your balance and the plans in the app: ${link}`,
   pdfUnread: (link) =>
     `I couldn’t open this PDF. If it’s over 15 MB, WhatsApp doesn’t deliver the file to me. Use *Import statement* in the app, which takes PDFs of any size: ${link}`,
+  fileTooLarge: (link) =>
+    `That file is over 15 MB, so WhatsApp doesn’t deliver it to me. If it’s your statement, use *Import statement* in the app, which takes PDFs of any size: ${link}`,
   unsupportedMedia:
     'Send a voice message saying what you spent or received, or a clear photo of the document (receipt, invoice, statement or transfer) in JPG, PNG, WEBP or PDF.',
 
