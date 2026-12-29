@@ -6,6 +6,7 @@ import { z } from 'zod'
 import { chatPhotoTypes, storeChatPhoto } from '@/lib/assistant/chat-photo'
 import { sessionUserId } from '@/lib/assistant/session'
 import { notifyBudgetAfterExpense } from '@/lib/budget-after-write'
+import { isValidCnpj } from '@/lib/cnpj'
 import { MAX_UPLOAD_BYTES } from '@/lib/compress-image'
 import { prisma } from '@/lib/prisma'
 import { isReceiptPhoto } from '@/lib/receipt-photos'
@@ -14,7 +15,14 @@ import { summarizeGoal } from '@/lib/savings'
 import { dayOrNull, markWishBought } from '@/lib/services/wish-list'
 import { uncategorized } from '@/lib/uncategorized'
 import { updateTransactionHistory } from '@/lib/update-transaction-history'
-import { addMonths, firstAsk, isAsking, nextAsk } from '@/lib/wishes'
+import {
+  addMonths,
+  firstAsk,
+  isAsking,
+  MAX_PROOFS,
+  MAX_WISHES,
+  nextAsk,
+} from '@/lib/wishes'
 import { todayInBrazil } from '@/lib/whatsapp-assistant/understand'
 import {
   BuyWishSchema,
@@ -27,9 +35,6 @@ import {
   type SaveWishInput,
   type WishActionInput,
 } from '@/schema/wish'
-
-const MAX_WISHES = 200
-const MAX_PROOFS = 6
 
 async function requireUserId() {
   const userId = await sessionUserId()
@@ -45,11 +50,13 @@ export async function ListWishes() {
     include: {
       goal: { include: { deposits: { select: { amount: true, date: true } } } },
       proofs: { orderBy: { createdAt: 'asc' } },
+      transaction: { select: { sourceRefId: true } },
     },
   })
   return wishes.map((wish) => ({
     id: wish.id,
     title: wish.title,
+    description: wish.description,
     price: wish.price,
     currency: wish.currency,
     merchant: wish.merchant,
@@ -61,6 +68,13 @@ export async function ListWishes() {
     wantedAt: wish.wantedAt && formatDay(wish.wantedAt),
     boughtAt: wish.boughtAt && formatDay(wish.boughtAt),
     warrantyUntil: wish.warrantyUntil && formatDay(wish.warrantyUntil),
+    /** Se o gasto está em Transações e de qual empresa ele é. */
+    recorded: wish.transaction !== null,
+    cnpj:
+      wish.transaction?.sourceRefId &&
+      isValidCnpj(wish.transaction.sourceRefId)
+        ? wish.transaction.sourceRefId
+        : null,
     goal: wish.goal && {
       saved: summarizeGoal(wish.goal, wish.goal.deposits).saved,
       target: wish.goal.targetAmount,

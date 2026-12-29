@@ -102,8 +102,9 @@ export const saveAnswer = (
             })),
           },
           receipts: {
-            create: receipts.map(({ transactionId }, position) => ({
+            create: receipts.map(({ transactionId, proofId }, position) => ({
               transactionId,
+              proofId,
               position,
             })),
           },

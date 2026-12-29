@@ -19,6 +19,8 @@ import {
   ShieldCheck,
   ShieldX,
   Trash2,
+  ShoppingBag,
+  ScanLine,
   X,
 } from 'lucide-react'
 import { useFormatter, useTranslations } from 'next-intl'
@@ -46,15 +48,14 @@ import {
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { prepareUploads } from '@/lib/compress-image'
-import { receiptPhotoAt } from '@/lib/receipt-photos'
+import { isReceiptPhoto, receiptPhotoAt } from '@/lib/receipt-photos'
 import { formatMoney, localToday, parseDay } from '@/lib/reminders'
 import { cn } from '@/lib/utils'
 import { monthlySaving } from '@/lib/wishes'
 import type { ProofKind, WishActionInput } from '@/schema/wish'
 
+import { ApplyInvoice } from '../../_actions/direct-purchases'
 import {
-  AddWishProof,
   AnswerWish,
   DeleteWish,
   DeleteWishProof,
@@ -62,8 +63,14 @@ import {
   SaveForWish,
   type Wish,
 } from '../../_actions/wishes'
+import ReceiptScannerDialog, {
+  type ScannedReceipt,
+} from '../../_components/receipt-scanner-dialog'
 
 import { BuyWishDialog } from './buy-wish-dialog'
+import { EditPurchaseDialog } from './edit-purchase-dialog'
+import { PurchaseDialog } from './purchase-dialog'
+import { PROOF_FILES, useProofUpload } from './use-proof-upload'
 import { WishDialog } from './wish-dialog'
 
 export const wishesKey = ['wishes'] as const
@@ -80,7 +87,7 @@ function useDay() {
 export function WishList() {
   const t = useTranslations('Wishes')
   const [tab, setTab] = useState<Tab>('wanted')
-  const [adding, setAdding] = useState(false)
+  const [adding, setAdding] = useState<'wish' | 'purchase' | null>(null)
   const section = useRef<HTMLElement>(null)
   const { data, isError, refetch } = useQuery({
     queryKey: wishesKey,
@@ -111,14 +118,23 @@ export function WishList() {
           </h2>
           <p className="text-sm text-muted-foreground">{t('description')}</p>
         </div>
-        <Button
-          variant="outline"
-          className="h-11 gap-2"
-          onClick={() => setAdding(true)}
-        >
-          <Plus aria-hidden className="size-4" />
-          {t('add')}
-        </Button>
+        <div className="flex w-full flex-col gap-2 min-[380px]:flex-row sm:w-auto">
+          <Button
+            variant="outline"
+            className="h-11 flex-1 gap-2 px-3"
+            onClick={() => setAdding('wish')}
+          >
+            <Plus aria-hidden className="size-4 shrink-0" />
+            {t('add')}
+          </Button>
+          <Button
+            className="h-11 flex-1 gap-2 px-3"
+            onClick={() => setAdding('purchase')}
+          >
+            <ShoppingBag aria-hidden className="size-4 shrink-0" />
+            {t('register')}
+          </Button>
+        </div>
       </div>
       {isError ? (
         <div className="flex items-center justify-between gap-3 rounded-2xl border p-4 text-sm">
@@ -165,7 +181,16 @@ export function WishList() {
           })}
         </Tabs>
       )}
-      {adding && <WishDialog onClose={() => setAdding(false)} />}
+      {adding === 'wish' && <WishDialog onClose={() => setAdding(null)} />}
+      {adding === 'purchase' && (
+        <PurchaseDialog
+          onClose={() => setAdding(null)}
+          onSaved={() => {
+            setAdding(null)
+            setTab('bought')
+          }}
+        />
+      )}
     </section>
   )
 }
@@ -217,6 +242,11 @@ function WishCard({ wish, onBought }: { wish: Wish; onBought: () => void }) {
               {wish.merchant}
             </p>
           )}
+          {wish.description && (
+            <p className="mt-1 line-clamp-3 whitespace-pre-line break-words text-xs text-muted-foreground">
+              {wish.description}
+            </p>
+          )}
         </div>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -261,6 +291,12 @@ function WishCard({ wish, onBought }: { wish: Wish; onBought: () => void }) {
                   {t(wish.remind ? 'mute' : 'unmute')}
                 </DropdownMenuItem>
               </>
+            )}
+            {wish.status === 'bought' && (
+              <DropdownMenuItem onSelect={() => setOpen('edit')}>
+                <Pencil aria-hidden className="mr-2 size-4" />
+                {t('editPurchase')}
+              </DropdownMenuItem>
             )}
             <DropdownMenuSeparator />
             <DropdownMenuItem
@@ -334,9 +370,12 @@ function WishCard({ wish, onBought }: { wish: Wish; onBought: () => void }) {
         </Button>
       )}
 
-      {open === 'edit' && (
-        <WishDialog wish={wish} onClose={() => setOpen(null)} />
-      )}
+      {open === 'edit' &&
+        (wanted ? (
+          <WishDialog wish={wish} onClose={() => setOpen(null)} />
+        ) : (
+          <EditPurchaseDialog wish={wish} onClose={() => setOpen(null)} />
+        ))}
       {open === 'buy' && (
         <BuyWishDialog
           wish={wish}
@@ -380,7 +419,7 @@ function WishPhoto({ url }: { url: string | null }) {
   return url && !broken ? (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={url}
+      src={isReceiptPhoto(url) ? receiptPhotoAt(url, 300) : url}
       alt=""
       loading="lazy"
       referrerPolicy="no-referrer"
@@ -460,31 +499,38 @@ function Plan({ wish }: { wish: Wish }) {
 /** Garantia, nota fiscal e recibo de um produto comprado. */
 function Proofs({ wish }: { wish: Wish }) {
   const t = useTranslations('Wishes')
-  const tUploads = useTranslations('Uploads')
+  const upload = useProofUpload()
   const day = useDay()
   const client = useQueryClient()
   const fileRef = useRef<HTMLInputElement>(null)
   const kind = useRef<ProofKind>('invoice')
   const refresh = () => client.invalidateQueries({ queryKey: wishesKey })
   const add = useMutation({
-    mutationFn: async (file: File) => {
-      const prepared = await prepareUploads([file], tUploads)
-      if ('error' in prepared) {
-        toast.error(prepared.error)
-        return false
-      }
-      const form = new FormData()
-      form.append('id', wish.id)
-      form.append('kind', kind.current)
-      form.append('photo', prepared.files[0])
-      await AddWishProof(form)
-      return true
+    mutationFn: (file: File) => upload(wish.id, kind.current, file),
+    onSuccess: () => {
+      toast.success(t('proofSaved'))
+      return refresh()
     },
-    onSuccess: async (added) => {
-      if (added) toast.success(t('proofSaved'))
-      await refresh()
+    onError: () => {
+      toast.error(t('proofFailed'))
+      return refresh()
     },
-    onError: () => toast.error(t('proofFailed')),
+  })
+  const read = useMutation({
+    mutationFn: ({ url, cnpj, merchant, items }: ScannedReceipt) =>
+      ApplyInvoice({
+        id: wish.id,
+        url,
+        cnpj,
+        merchant: merchant.trim().slice(0, 180),
+        items,
+      }),
+    onSuccess: async ({ priced }) => {
+      toast.success(t(priced ? 'invoicePriced' : 'invoiceKept'))
+      // a cotação da empresa e o lançamento também mudaram
+      await client.invalidateQueries()
+    },
+    onError: () => toast.error(t('failed')),
   })
   const remove = useMutation({
     mutationFn: (id: string) => DeleteWishProof(id),
@@ -557,7 +603,7 @@ function Proofs({ wish }: { wish: Wish }) {
       <input
         ref={fileRef}
         type="file"
-        accept="image/*"
+        accept={PROOF_FILES}
         hidden
         onChange={(event) => {
           const file = event.target.files?.[0]
@@ -586,6 +632,25 @@ function Proofs({ wish }: { wish: Wish }) {
           )
         })}
       </div>
+      {wish.recorded && !wish.cnpj && (
+        <ReceiptScannerDialog
+          onApply={(receipt) => read.mutate(receipt)}
+          trigger={
+            <Button
+              variant="ghost"
+              className="h-auto min-h-11 w-full gap-1.5 whitespace-normal px-2 text-xs"
+              disabled={read.isPending}
+            >
+              {read.isPending ? (
+                <Loader2 aria-hidden className="size-4 shrink-0 animate-spin" />
+              ) : (
+                <ScanLine aria-hidden className="size-4 shrink-0" />
+              )}
+              {t('readForPrice')}
+            </Button>
+          }
+        />
+      )}
     </div>
   )
 }

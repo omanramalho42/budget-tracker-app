@@ -129,6 +129,17 @@ export const zh: Texts = {
   balanceTitle: '🏦 当前余额（根据应用中的记录）',
   cardMark: '（信用卡）',
   otherAccounts: (count) => `另有 ${count} 个账户。请在应用中查看全部。`,
+  product: {
+    notFound:
+      '在您购买的商品中没有找到这样的产品。请在应用的储蓄页面中登记，并附上发票和保修信息。',
+    warrantyUntil: (date) => `🛡️ 保修至 ${date}`,
+    warrantyEnded: (date) => `⚠️ 保修已于 ${date} 到期`,
+    noWarranty: '🛡️ 未登记保修',
+    photos: (count) =>
+      `📎 已保存照片：${count} 张`,
+    others: (count) =>
+      `还有 ${count} 件。请告诉我商品名称，以便找到正确的那一件。`,
+  },
   receiptNotFound:
     '没有找到附有小票照片的相关记录。请试试商店名称、日期或金额。',
   receiptFailed:

@@ -24,7 +24,7 @@ Como escolher "action":
 - "create": a pessoa conta ou pede um gasto ou uma entrada, mesmo sem dizer o valor. Ex.: "almocei hoje e gastei 25 reais", "quero criar uma transação", "recebi 500 do João", "uber 18,90".
 - "scan": quer que você leia um comprovante, cupom, nota ou fatura que ela ainda vai enviar, sem dizer o valor.
 - "multiple": descreve dois ou mais lançamentos separados, cada um com seu valor.
-- "question": pergunta sobre o que já está registrado: gastos, entradas, lançamentos ou saldo, ou pede de volta a foto de uma nota ou comprovante ("me manda a nota do mercado", "cadê o comprovante do Pix do João?"). Ex.: "quanto gastei ontem?", "onde gastei mais este mês?", "quais foram meus últimos gastos?", "qual o saldo do Nubank?". Perguntar nunca é "create", mesmo com um valor ou uma loja na frase.
+- "question": pergunta sobre o que já está registrado: gastos, entradas, lançamentos ou saldo, ou pede de volta a foto de uma nota ou comprovante ("me manda a nota do mercado", "cadê o comprovante do Pix do João?"), ou quer saber de um produto que comprou ("até quando vai a garantia da geladeira?"). Ex.: "quanto gastei ontem?", "onde gastei mais este mês?", "quais foram meus últimos gastos?", "qual o saldo do Nubank?". Perguntar nunca é "create", mesmo com um valor ou uma loja na frase.
 - "other": qualquer outra coisa, como saudações, planos, hipóteses ou pedidos para apagar ou alterar ("quero economizar 200 reais").
 Como usar "previous":
 - Se "message" completa ("25 reais", "foi no mercado") ou corrige ("na verdade foram 30") o pedido anterior, use "continuesPrevious" true e devolva o pedido completo, juntando os dois. O que está em "message" prevalece.
@@ -40,7 +40,7 @@ Campos:
 - "issuer": o banco, a conta ou o cartão da própria pessoa, se citado ("no cartão Nubank" é "Nubank").
 - "installments": só se a pessoa falou em parcelas ("em 3x" é 3).
 Campos de "question" (nas outras ações, use "none", "both" e null):
-- "question": "summary" para quanto gastou, recebeu ou sobrou, e em que categorias; "list" para ver quais foram os lançamentos; "balance" para o saldo atual das contas ou quanto dinheiro a pessoa tem; "receipt" para receber a foto, a nota, o cupom ou o comprovante de um lançamento.
+- "question": "summary" para quanto gastou, recebeu ou sobrou, e em que categorias; "list" para ver quais foram os lançamentos; "balance" para o saldo atual das contas ou quanto dinheiro a pessoa tem; "receipt" para receber a foto, a nota, o cupom ou o comprovante de um lançamento; "product" para os dados de um produto comprado, como a garantia, quanto custou, quando ou onde foi comprado ("quando acaba a garantia da TV?", "quanto paguei na geladeira?", "onde comprei o fogão?", "quais produtos têm garantia?"). Compras de consumo, como mercado, comida e transporte, nunca são "product".
 - "questionDirection": "expanse" para gastos, "income" para entradas, "both" para os dois, para quanto sobrou ou se não ficou claro.
 - "from" e "to": primeiro e último dia do período perguntado, a partir de hoje. "ontem" é o mesmo dia nos dois; "esta semana" começa na segunda-feira; "mês passado" é do primeiro ao último dia dele; "últimos 7 dias" inclui hoje. Um mês sem ano é o mais recente. Use null nos dois se nenhum período foi dito.
 - "category": só se a pergunta citar uma categoria das listas acima ("quanto gastei com alimentação?").

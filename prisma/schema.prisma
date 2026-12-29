@@ -163,12 +163,16 @@ model MessageReceipt {
   id            String           @id @default(uuid())
   position      Int
   messageId     String
-  transactionId String
+  // a foto é do lançamento ou, em um produto comprado, do comprovante
+  transactionId String?
+  proofId       String?
   message       AssistantMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
-  transaction   Transaction      @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  transaction   Transaction?     @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  proof         WishProof?       @relation(fields: [proofId], references: [id], onDelete: Cascade)
 
   @@index([messageId])
   @@index([transactionId])
+  @@index([proofId])
 }
 
 // Conta ou cobrança que o Monny preparou no chat. Só vira lembrete quando a
@@ -1154,6 +1158,8 @@ model WishItem {
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
   title         String
+  // o que a pessoa escreveu sobre um produto comprado
+  description   String?
   price         Float
   currency      String
   merchant      String?
@@ -1190,13 +1196,14 @@ model WishItem {
 
 // Foto da nota fiscal ou do recibo, para acionar a garantia
 model WishProof {
-  id        String   @id @default(uuid())
-  createdAt DateTime @default(now())
+  id              String           @id @default(uuid())
+  createdAt       DateTime         @default(now())
   // invoice | receipt
-  kind      String
-  url       String
-  wishId    String
-  wish      WishItem @relation(fields: [wishId], references: [id], onDelete: Cascade)
+  kind            String
+  url             String
+  wishId          String
+  wish            WishItem         @relation(fields: [wishId], references: [id], onDelete: Cascade)
+  shownInMessages MessageReceipt[]
 
   @@index([wishId])
 }

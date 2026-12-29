@@ -141,6 +141,17 @@ export const hi: Texts = {
   balanceTitle: '🏦 मौजूदा बैलेंस, ऐप की एंट्री के अनुसार',
   cardMark: '(कार्ड)',
   otherAccounts: (count) => `और ${count} खाते हैं। सभी ऐप में देखें।`,
+  product: {
+    notFound:
+      'आपकी खरीदारी में ऐसा कोई उत्पाद नहीं मिला। ऐप में बचत वाले भाग में बिल और वारंटी के साथ उसे दर्ज करें।',
+    warrantyUntil: (date) => `🛡️ वारंटी ${date} तक`,
+    warrantyEnded: (date) => `⚠️ वारंटी ${date} को समाप्त हो गई`,
+    noWarranty: '🛡️ कोई वारंटी दर्ज नहीं',
+    photos: (count) =>
+      `📎 सहेजी गई फ़ोटो: ${count}`,
+    others: (count) =>
+      `और ${count}। सही उत्पाद ढूँढने के लिए उसका नाम बताएँ।`,
+  },
   receiptNotFound:
     'ऐसी किसी एंट्री के साथ रसीद की फ़ोटो नहीं मिली। दुकान का नाम, दिन या रकम बताकर देखें।',
   receiptFailed:

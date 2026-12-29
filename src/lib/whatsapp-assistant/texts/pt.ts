@@ -146,6 +146,17 @@ export const pt = {
   balanceTitle: '🏦 Saldo atual, pelos lançamentos do app',
   cardMark: '(cartão)',
   otherAccounts: (count: number) => `E mais ${count}. Veja todas no app.`,
+  product: {
+    notFound:
+      'Não encontrei um produto assim entre os que você comprou. Registre em Cofrinho, no app, com a nota e a garantia.',
+    warrantyUntil: (date: string) => `🛡️ Garantia até ${date}`,
+    warrantyEnded: (date: string) => `⚠️ A garantia terminou em ${date}`,
+    noWarranty: '🛡️ Sem garantia informada',
+    photos: (count: number) =>
+      `📎 ${count} ${count === 1 ? 'foto guardada' : 'fotos guardadas'}`,
+    others: (count: number) =>
+      `E mais ${count}. Diga o nome do produto para eu achar o certo.`,
+  },
   receiptNotFound:
     'Não encontrei foto de nota ou comprovante anexada a um lançamento assim. Tente com o nome da loja, o dia ou o valor.',
   receiptFailed:

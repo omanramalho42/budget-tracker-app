@@ -9,6 +9,7 @@ import {
   isReceiptPhoto,
   matchesReceipt,
   whatsappMessageOf,
+  MAX_RECEIPTS,
   type ReceiptFilter,
 } from './receipt-photos'
 
@@ -61,7 +62,11 @@ export async function keepWhatsAppPhoto(userId: string, messageSid: string) {
 }
 
 export type FoundReceipt = {
-  transactionId: string
+  /** Um dos dois: a foto do lançamento ou o comprovante do produto. */
+  transactionId: string | null
+  proofId: string | null
+  /** Só nos comprovantes de produtos. */
+  kind: string | null
   url: string
   description: string
   amount: number
@@ -69,10 +74,52 @@ export type FoundReceipt = {
   date: string
 }
 
+/** Nota e recibo dos produtos comprados, mesmo sem lançamento. */
+async function findProofs(
+  userId: string,
+  filter: Parameters<typeof findReceipts>[1],
+) {
+  const products = await prisma.wishItem.findMany({
+    where: {
+      userId,
+      status: 'bought',
+      proofs: { some: {} },
+      boughtAt: {
+        ...(filter.from && { gte: new Date(`${filter.from}T00:00:00Z`) }),
+        ...(filter.to && {
+          lt: new Date(`${shiftDay(filter.to, 1)}T00:00:00Z`),
+        }),
+      },
+      ...(filter.accountIds && {
+        transaction: { accountId: { in: filter.accountIds } },
+      }),
+    },
+    include: {
+      // a nota vem antes do recibo
+      proofs: { orderBy: [{ kind: 'asc' }, { createdAt: 'asc' }] },
+      transaction: { select: { category: { select: { name: true } } } },
+    },
+    orderBy: { boughtAt: 'desc' },
+  })
+  return products.filter((product) =>
+    matchesReceipt(
+      {
+        description: `${product.title} ${product.description ?? ''}`,
+        sourceRefLabel: product.merchant,
+        amount: product.price,
+        category: product.transaction?.category ?? { name: '' },
+        items: [],
+      },
+      filter,
+    ),
+  )
+}
+
 /**
- * As fotos dos lançamentos que combinam com o pedido, da mais nova para a mais
- * antiga. `more` conta as que passaram do limite e `failed`, as que existem mas
- * não abriram agora.
+ * As fotos dos lançamentos e dos produtos comprados que combinam com o pedido,
+ * da mais nova para a mais antiga. `limit` conta compras: a nota e o recibo do
+ * mesmo produto vêm juntos, sem passar de `maxPhotos`. `more` conta as compras
+ * que ficaram de fora e `failed`, as fotos que existem mas não abriram agora.
  */
 export async function findReceipts(
   userId: string,
@@ -82,7 +129,12 @@ export async function findReceipts(
     accountIds?: string[]
   },
   limit: number,
+  maxPhotos = MAX_RECEIPTS,
 ) {
+  const products = await findProofs(userId, filter)
+  const proofUrls = new Set(
+    products.flatMap(({ proofs }) => proofs.map(({ url }) => url)),
+  )
   const rows = await prisma.transaction.findMany({
     where: {
       userId,
@@ -133,13 +185,38 @@ export async function findReceipts(
       : !row.receiptUrl && message && withPhoto.has(message)
         ? message
         : null
-    if (key && !photos.has(key)) photos.set(key, row)
+    // a foto do produto já traz o nome dele e o outro comprovante
+    if (key && !photos.has(key) && !proofUrls.has(key)) photos.set(key, row)
   }
+
+  const day = (date: Date) => date.toISOString().slice(0, 10)
+  const purchases = [
+    ...Array.from(photos.values(), (row) => ({ date: row.date, row })),
+    ...products.map((product) => ({ date: product.boughtAt!, product })),
+  ].sort((a, b) => b.date.getTime() - a.date.getTime())
 
   const receipts: FoundReceipt[] = []
   let failed = 0
-  const chosen = Array.from(photos.values()).slice(0, limit)
-  for (const row of chosen) {
+  let used = 0
+  for (const purchase of purchases.slice(0, limit)) {
+    if (receipts.length >= maxPhotos) break
+    used++
+    if ('product' in purchase) {
+      const { title, price, proofs } = purchase.product
+      for (const proof of proofs)
+        if (receipts.length < maxPhotos && isReceiptPhoto(proof.url))
+          receipts.push({
+            transactionId: null,
+            proofId: proof.id,
+            kind: proof.kind,
+            url: proof.url,
+            description: title,
+            amount: price,
+            date: day(purchase.date),
+          })
+      continue
+    }
+    const { row } = purchase
     let url = row.receiptUrl
     if (!url) {
       try {
@@ -157,11 +234,13 @@ export async function findReceipts(
     if (!isReceiptPhoto(url)) continue
     receipts.push({
       transactionId: row.id,
+      proofId: null,
+      kind: null,
       url,
       description: row.description,
       amount: row.amount,
-      date: row.date.toISOString().slice(0, 10),
+      date: day(row.date),
     })
   }
-  return { receipts, failed, more: photos.size - chosen.length }
+  return { receipts, failed, more: purchases.length - used }
 }

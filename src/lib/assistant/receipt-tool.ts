@@ -8,7 +8,7 @@ import { parseDocumentDate } from '@/lib/whatsapp-assistant/document'
 export const receiptTool: Anthropic.Beta.BetaTool = {
   name: 'show_receipt',
   description:
-    'Mostra na conversa a foto do comprovante ou da nota fiscal anexada a um lançamento. Use quando a pessoa pedir para ver, mandar ou devolver a foto, o comprovante, a nota, o cupom ou a fatura de algo já registrado.',
+    'Mostra na conversa a foto do comprovante ou da nota fiscal anexada a um lançamento ou a um produto comprado. A nota e o recibo do mesmo produto vêm juntos. Use quando a pessoa pedir para ver, mandar ou devolver a foto, o comprovante, a nota, o cupom ou a fatura de algo já registrado.',
   input_schema: {
     type: 'object',
     properties: {
@@ -67,18 +67,29 @@ export async function runReceiptTool(
       true,
     )
   const { count, ...filter } = input.data
-  const found = await findReceipts(userId, filter, Math.min(count, room))
+  const found = await findReceipts(
+    userId,
+    filter,
+    Math.min(count, room),
+    room,
+  )
   for (const receipt of found.receipts)
     if (!receipts.some(({ url }) => url === receipt.url)) receipts.push(receipt)
   if (!found.receipts.length)
     return result(
       found.failed
         ? 'A foto existe, mas não abriu agora. Peça para tentar de novo em alguns minutos.'
-        : 'Nenhum lançamento com foto anexada combina com o pedido. O lançamento pode existir sem foto.',
+        : 'Nenhum lançamento ou produto com foto anexada combina com o pedido. Ele pode existir sem foto.',
     )
   return result(
     JSON.stringify({
-      mostradas: found.receipts.map(({ description, amount, date }) => ({
+      mostradas: found.receipts.map(({ kind, description, amount, date }) => ({
+        tipo:
+          kind === 'invoice'
+            ? 'nota fiscal'
+            : kind === 'receipt'
+              ? 'recibo'
+              : 'comprovante',
         descricao: description,
         valor: amount,
         dia: date,
