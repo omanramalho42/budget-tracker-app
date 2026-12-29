@@ -17,6 +17,7 @@ import { cn } from '@/lib/utils'
 
 import { GetSavingsGoals, SavingsGoalWithSummary } from '../_actions/savings'
 
+import { BlockchainShortcut } from './_components/blockchain-shortcut'
 import GoalCard from './_components/goal-card'
 import GoalDialog from './_components/goal-dialog'
 import GoalGrid from './_components/goal-grid'
@@ -177,6 +178,8 @@ export default function SavingsPage() {
             {t('savingsAssistant')} <ArrowRight className="size-4" />
           </span>
         </Link>
+
+        <BlockchainShortcut />
 
         <div data-tour="savings-goals">
           <SkeletonWrapper isLoading={goalsQuery.isLoading}>
